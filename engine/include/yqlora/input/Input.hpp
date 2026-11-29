@@ -98,4 +98,15 @@ private:
     std::map<std::string, ActionState, std::less<>> m_actions;
 };
 
+// Насколько ось действия сдвигает величину за кадр: сдвиг мыши - perUnit
+// за единицу, отклонение стика и клавиш - perSecond за секунду. Так обзор,
+// приближение и движение от мыши и от стика не зависят от частоты кадров.
+YQLORA_API float actionChange(
+    const Input& input,
+    std::string_view action,
+    float perUnit,
+    float perSecond,
+    float deltaSeconds
+);
+
 } // namespace yqlora

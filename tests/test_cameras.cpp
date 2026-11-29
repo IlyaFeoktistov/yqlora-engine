@@ -313,6 +313,26 @@ TEST_CASE_FIXTURE(Fixture, "Cameras: LookX turns the yaw node, LookY tilts the r
     CHECK(rig.pitch() == doctest::Approx(-89.0f));
 }
 
+TEST_CASE_FIXTURE(Fixture, "Cameras: the first person camera keeps a head offset that code moved and does not lag")
+{
+    Node3D& body = node("Body", Vec3(0.0f));
+    auto& head = body.addChild<Node3D>("Head");
+    head.transform().setPosition({0.0f, 1.6f, 0.0f});
+    auto& rig = head.addComponent<FirstPersonCamera>();
+    rig.setYawNode(refTo(body));
+    rig.setPositionSmoothing(1.0f);
+    frame();
+
+    // Присед: код опускает голову, риг её не возвращает.
+    head.transform().setPosition({0.0f, 1.0f, 0.0f});
+    frame();
+    CHECK(math::nearlyEqual(head.transform().position(), Vec3(0.0f, 1.0f, 0.0f)));
+    // Тело ушло - камера с ним в том же кадре, несмотря на сглаживание.
+    body.transform().setPosition({3.0f, 0.0f, 0.0f});
+    moveMouse({90.0f * kPointsPerDegree, 0.0f});
+    CHECK(math::nearlyEqual(head.worldPosition(), Vec3(3.0f, 1.0f, 0.0f)));
+}
+
 TEST_CASE_FIXTURE(Fixture, "Cameras: invertY tilts down when the mouse goes up")
 {
     auto& rig = camera->addComponent<FirstPersonCamera>();

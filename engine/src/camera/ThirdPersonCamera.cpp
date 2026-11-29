@@ -79,8 +79,7 @@ void ThirdPersonCamera::zoom(float deltaSeconds)
         return;
     }
     // От себя (колесо вперёд, крестовина вверх) - ближе.
-    const float closer = input->actionDelta(m_zoomAction) * m_zoomStep
-                         + input->actionRate(m_zoomAction) * m_zoomSpeed * deltaSeconds;
+    const float closer = actionChange(*input, m_zoomAction, m_zoomStep, m_zoomSpeed, deltaSeconds);
     setDistance(m_distance - closer);
 }
 

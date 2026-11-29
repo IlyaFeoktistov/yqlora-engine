@@ -4,6 +4,7 @@
 #include "yqlora/editor/ui/style/Theme.hpp"
 
 #include "yqlora/camera/CameraRig.hpp"
+#include "yqlora/editor/CameraPreview.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -56,10 +57,7 @@ void drawFrustum(ImDrawList& list, const GizmoContext& context, const Mat4& worl
 // Где риг поставит камеру без ввода и куда он смотрит; линия к цели.
 void drawRig(ImDrawList& list, const GizmoContext& context, const CameraRig& rig, ImU32 color)
 {
-    // В игре - где риг сейчас, в редактируемой сцене - где он встанет.
-    const Scene* scene = rig.owner()->scene();
-    const bool playing = scene && scene->playing();
-    const auto pose = playing ? std::optional<CameraPose>(rig.pose()) : rig.restPose();
+    const auto pose = shownRigPose(rig);
     if (!pose) {
         return;
     }
@@ -67,6 +65,7 @@ void drawRig(ImDrawList& list, const GizmoContext& context, const CameraRig& rig
     const float ownFov = camera ? camera->fovDegrees() : kDefaultCameraFov;
     const Mat4 world = glm::translate(Mat4(1.0f), pose->pose.position) * glm::mat4_cast(pose->pose.rotation);
     drawFrustum(list, context, world, pose->fov > 0.0f ? pose->fov : ownFov, color);
+    const Scene* scene = rig.owner()->scene();
     if (const Node3D* target = scene ? scene->find<Node3D>(rig.target()) : nullptr) {
         drawWorldLine(list, context, pose->pose.position, target->worldPosition(), color);
     }

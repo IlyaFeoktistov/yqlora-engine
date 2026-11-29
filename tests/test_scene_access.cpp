@@ -49,9 +49,9 @@ struct Shield final : Component {
 struct Journal : Component {
     YQLORA_TYPE(Journal, Component)
 
-    explicit Journal(std::vector<std::string>* log = nullptr, std::string tag = {})
-        : log(log)
-        , tag(std::move(tag))
+    explicit Journal(std::vector<std::string>* journal = nullptr, std::string name = {})
+        : log(journal)
+        , tag(std::move(name))
     {
     }
 

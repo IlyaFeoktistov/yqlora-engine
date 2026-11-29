@@ -2,7 +2,6 @@
 
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
-#include "yqlora/scene/Transform3D.hpp"
 
 namespace yqlora {
 
@@ -29,18 +28,9 @@ std::optional<Pose> FirstPersonCamera::wantedPose() const
     if (!node) {
         return std::nullopt;
     }
-    const auto* parent = dynamic_cast<const Node3D*>(node->parent());
-    const Vec3 position = parent ? parent->toWorld(m_localPosition) : m_localPosition;
-
-    return Pose{position, viewRotation()};
-}
-
-void FirstPersonCamera::onEnterScene()
-{
-    LookCamera::onEnterScene();
-    if (const Node3D* node = ownNode()) {
-        m_localPosition = node->transform().position();
-    }
+    // Риг ставит узлу то же положение, поэтому оно всегда - положение
+    // относительно головы, которое задали редактор или код.
+    return Pose{node->worldPosition(), viewRotation()};
 }
 
 } // namespace yqlora

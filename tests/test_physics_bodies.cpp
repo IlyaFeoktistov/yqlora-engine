@@ -299,9 +299,9 @@ TEST_CASE_FIXTURE(ProjectFixture, "PhysicsWorld: the fixed step of the settings 
     auto& time = project->settings().get<TimeSettings>();
     time.setFixedStep(1.0f / 50.0f);
     run(1.0f);
-    const auto atFifty = world().stepCount();
+    const auto atFifty = static_cast<double>(world().stepCount());
     time.setFixedStep(1.0f / 100.0f);
     run(1.0f);
     CHECK(atFifty == doctest::Approx(50.0).epsilon(0.05));
-    CHECK(world().stepCount() - atFifty == doctest::Approx(100.0).epsilon(0.05));
+    CHECK(static_cast<double>(world().stepCount()) - atFifty == doctest::Approx(100.0).epsilon(0.05));
 }

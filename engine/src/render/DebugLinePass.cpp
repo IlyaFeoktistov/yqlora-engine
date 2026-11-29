@@ -69,7 +69,9 @@ DebugLinePass::~DebugLinePass() = default;
 DebugLinePass::Lines DebugLinePass::upload(const FrameData& frame) const
 {
     const DebugLineData& data = frame.debugLines;
-    Lines lines{.testedCount = vertexCount(data.tested), .overlayCount = vertexCount(data.overlay)};
+    Lines lines;
+    lines.testedCount = vertexCount(data.tested);
+    lines.overlayCount = vertexCount(data.overlay);
     if (lines.testedCount > 0) {
         lines.tested = m_vertices.push(std::as_bytes(std::span(data.tested)));
     }

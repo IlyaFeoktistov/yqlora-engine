@@ -112,11 +112,9 @@ void LookCamera::step(float deltaSeconds)
     if (!input) {
         return;
     }
-    const auto look = [&](const std::string& action) {
-        return input->actionDelta(action) * m_sensitivity + input->actionRate(action) * m_lookSpeed * deltaSeconds;
-    };
-    const float y = look(m_lookYAction);
-    addLook(look(m_lookXAction), m_invertY ? -y : y);
+    const float x = actionChange(*input, m_lookXAction, m_sensitivity, m_lookSpeed, deltaSeconds);
+    const float y = actionChange(*input, m_lookYAction, m_sensitivity, m_lookSpeed, deltaSeconds);
+    addLook(x, m_invertY ? -y : y);
 }
 
 void LookCamera::onEnterScene()

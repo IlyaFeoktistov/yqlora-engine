@@ -22,6 +22,14 @@ const CameraRig* enabledRig(const Node& node)
 
 } // namespace
 
+std::optional<CameraPose> shownRigPose(const CameraRig& rig)
+{
+    const Node* node = rig.owner();
+    const Scene* scene = node ? node->scene() : nullptr;
+
+    return scene && scene->playing() ? std::optional(rig.pose()) : rig.restPose();
+}
+
 std::optional<CameraPreview> cameraPreviewOf(const Node* selected)
 {
     if (!selected) {
@@ -37,8 +45,7 @@ std::optional<CameraPreview> cameraPreviewOf(const Node* selected)
         const RenderSystem* render = scene->system<RenderSystem>();
         camera = render ? render->mainCamera() : nullptr;
     }
-    const bool playing = scene && scene->playing();
-    const auto pose = playing ? std::optional(rig->pose()) : rig->restPose();
+    const auto pose = shownRigPose(*rig);
     if (!camera || !pose) {
         return std::nullopt;
     }

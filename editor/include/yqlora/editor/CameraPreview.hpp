@@ -6,6 +6,7 @@
 
 namespace yqlora {
 class Camera3D;
+class CameraRig;
 class Node;
 } // namespace yqlora
 
@@ -17,6 +18,10 @@ struct CameraPreview {
     const Camera3D* camera = nullptr;
     std::optional<CameraPose> pose;
 };
+
+// Поза рига, которую показывает редактор: в игре - где риг сейчас, в
+// редактируемой сцене - где он встанет без ввода (CameraRig::restPose).
+std::optional<CameraPose> shownRigPose(const CameraRig& rig);
 
 // Превью выбранного узла. Узел с включённым ригом камеры - вид рига: в
 // редактируемой сцене - где риг встанет без ввода (CameraRig::restPose), в

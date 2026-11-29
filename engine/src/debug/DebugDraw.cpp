@@ -50,7 +50,8 @@ DebugLines* DebugDraw::begin(const DebugOptions& options)
         return nullptr;
     }
     const GameTime& time = scene().time();
-    Entry entry{.channel = std::string(options.channel)};
+    Entry entry;
+    entry.channel = std::string(options.channel);
     if (options.duration > 0.0f) {
         entry.life = Life::Timed;
         entry.expires = time.elapsed() + options.duration;

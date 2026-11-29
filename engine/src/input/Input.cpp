@@ -123,6 +123,11 @@ float Input::actionDelta(std::string_view action) const
     return state ? state->delta : 0.0f;
 }
 
+float actionChange(const Input& input, std::string_view action, float perUnit, float perSecond, float deltaSeconds)
+{
+    return input.actionDelta(action) * perUnit + input.actionRate(action) * perSecond * deltaSeconds;
+}
+
 const Input::ActionState* Input::findAction(std::string_view action) const
 {
     const auto it = m_actions.find(action);
