@@ -1,0 +1,202 @@
+# Ready-made gameplay components
+
+[Русская версия](gameplay.ru.md)
+
+What almost every game needs, out of the box: add a component and the
+character runs, the platform moves, the door opens on a key press, the
+player respawns at a checkpoint. Every component is optional and is built
+only from the public API of physics, input, cameras and events - the same
+one scripts have - so a game it does not suit leaves it out and writes its
+own on the same primitives.
+
+Status marks: see [README](README.md).
+
+## Decisions [planned, after cameras]
+
+- **One component per task.** Walking, moving along a path, health,
+  respawning and interaction are separate components that know no more of
+  each other than they need. They are tied together by events, including
+  [events bound in the inspector](events.md): `Interactable.onInteract` ->
+  `PathMover.toggle` is a door without a line of code.
+- **Public API only.** A ready component does not reach into engine
+  internals: everything it does a script can do by itself. So replacing it
+  with your own code loses nothing, and the ready components also serve as
+  examples of how to write your own.
+- **Input is actions.** Components read actions by the names in their
+  properties (the standard ones by default: `MoveX`, `MoveY`, `Jump`,
+  `Sprint`, `Crouch`, `Interact`, see
+  [input](input.md#default-actions-done)), each has `inputEnabled`, and
+  code can drive them without input (a cutscene, AI, a replay).
+- **Defaults are a usual third person game**: a 1.8 m tall person walks
+  at 4 m/s, runs at 7 m/s, jumps 1.2 m high. Every behaviour can be tuned
+  and switched off.
+- **A "Gameplay" shelf** in the add component window, with icons and
+  descriptions like the others.
+
+## Walking with keys (`PlayerController`)
+
+- On a node with a `CharacterController` (added by itself,
+  `requiresComponent`): every frame it turns input into a velocity and
+  calls `move`.
+- **Direction**: `moveSpace` - `Camera` (the default: forward is where the
+  camera looks, on the ground plane; `camera` is a node reference, empty
+  means the main camera of the scene), `World` or `Self` (forward is where
+  the node looks, `MoveX` turns it, "tank" controls).
+- **Speed**: `walkSpeed`, `sprintSpeed` (`Sprint`, hold or toggle),
+  `crouchSpeed`; `acceleration` and `deceleration` (m/s per second),
+  `airControl` (share of acceleration in the air, 0..1). A stick gives an
+  intermediate speed, a keyboard the full one.
+- **Jump**: `jumpHeight` in metres (the velocity is computed from the
+  height and gravity, so the height stays the same under other gravity),
+  `maxJumps` (2 is a double jump), `coyoteTime` (a jump can still be
+  pressed a moment after leaving an edge), `jumpBuffer` (a press just
+  before the ground fires on landing), `jumpCut` (releasing the button
+  cuts the rise: jump height follows press length; 1 switches it off).
+- **Gravity**: the physics world gravity times `gravityScale`;
+  `maxFallSpeed`. The character controller does not fall by itself (see
+  [physics](physics.md#character-controller-done)); this is where it
+  falls.
+- **Crouching**: `Crouch` (hold or toggle), `crouchHeight` through
+  `CharacterController::resize`; under a low ceiling the character stays
+  crouched until there is room.
+- **Turning**: `rotation` - `ToMovement` (the node turns where it walks
+  at `turnSpeed` degrees per second), `ToCamera` (faces where the camera
+  looks: third person shooting) or `None` (something else turns it, for
+  example `FirstPersonCamera` through `yawNode`).
+- **From code**: `setMoveInput(x, y)` and `jump()` instead of input,
+  `velocity()`, `isSprinting()`, `isCrouching()`; events `onJumped`,
+  `onLanded` with the fall speed (the game computes fall damage from it)
+  and `onCrouchChanged`.
+- **Walking by mouse click** is the same component, the `clickToMove`
+  way, once there is a navigation map (after the MVP, see
+  [navigation](navigation.md#player-control-planned)).
+
+## Moving along a path (`PathMover`, `Rotator`, `Oscillator`)
+
+- **`PathMover`**: the node travels through points - the `points` child
+  nodes (they are visible and moved in the scene view, and do not travel
+  with it: the path is taken from their positions at game start). `speed`
+  (m/s) or `duration` per segment, `wait` at each point, a `Linear` or
+  `EaseInOut` curve, `rotate` (turn to the rotation of the point), mode
+  `Once`, `PingPong`, `Loop`, `autostart`.
+- **From code and events**: `play()`, `stop()`, `toggle()` (goes to the
+  other end: a door, a lift), `goTo(index)`; events `onArrived(index)` and
+  `onStarted`.
+- **A body travels as a body**: if the node has a `Kinematic`
+  `RigidBody`, the path goes through `moveTo` and `rotateTo`, so a
+  platform carries a character (`groundVelocity`) and pushes crates;
+  without a body the node moves.
+- **`Rotator`** spins at a constant speed around an axis (in node or world
+  axes); **`Oscillator`** sways position and rotation along a sine with an
+  amplitude, a period and a phase shift (coins, buoys, a pendulum). Both
+  also go through `moveTo` and `rotateTo` when there is a kinematic body.
+
+## Health, damage and respawning
+
+- **`Health`**: `maxHealth`, `health`, `invulnerableTime` (after a hit),
+  regeneration (`regenPerSecond` after `regenDelay` without damage).
+  `damage(amount, source)`, `heal(amount)`, `kill()`, `revive()`,
+  `isDead()`; events `onDamaged(amount, source)`, `onHealed`, `onDied`,
+  `onRevived`. `destroyOnDeath` (off) destroys the node after `onDied`.
+- **`DamageZone`** (on a trigger collider): damage to those with a
+  `Health` - `damageOnEnter` and `damagePerSecond`, a layer mask. Spikes,
+  lava, fire.
+- **`KillZone`** (on a trigger): `kill()` on whoever enters; one without a
+  `Health` but with a `Respawner` respawns at once. The pit under a level.
+- **`Respawner`** on the player: after `onDied` (or on `respawn()`) and
+  `delay` seconds it moves the node (`teleport` of the body or character)
+  to the last respawn point, zeroes the velocity, calls `revive()`; event
+  `onRespawned`. The first point is `spawnPoint` (a node reference), empty
+  means where the node stood at game start.
+- **`Checkpoint`** (on a trigger): a node with a `Respawner` entering it
+  makes this node its respawn point; `once` fires only once; event
+  `onReached`. Points are not kept between runs: saving the game is the
+  game's business (see [build](build.md)).
+
+## Interaction (`Interactor`, `Interactable`)
+
+- **`Interactable`** on an item with a collider: `prompt` (hint text, a
+  translation key such as "Open"), `enabled`, `holdTime` (0 is a press,
+  otherwise a hold: a chest, a lever); events `onInteract(interactor)`,
+  `onFocused`, `onUnfocused` (highlighting), `onHoldProgress`.
+- **`Interactor`** on the player picks one item: `mode` - `Look` (a ray
+  from the camera to the screen centre, first person) or `Nearby` (the
+  nearest in a cone in front of the node, third person), `distance`, a
+  layer mask, the `Interact` action. From code: `current()`,
+  `interact()`; event `onFocusChanged`.
+- **The on-screen hint** is a ready player UI element `InteractionPrompt`
+  ("[E] Open" with the key of the current action binding and a hold
+  circle): it takes an `Interactor` by reference, empty means the first in
+  the scene. It comes with the player UI ([step 8](ui.md)).
+
+## Editor
+
+- `PathMover` draws the path as a line through the points with point
+  numbers; `Oscillator` its range; `Interactor` its search ray or cone;
+  zones are visible as their colliders.
+- In Play the inspector shows the current health of a `Health` and the
+  path segment of a `PathMover`.
+
+## Where the engine ends and the game begins
+
+The engine gives primitives (character controller, bodies, triggers,
+rigs, input) and on top of them the ready components of this document:
+walking, moving along a path, health with damage zones and respawning,
+interaction with a hint. The game decides its rules: what counts as
+damage and from what (weapons, teams, armour, damage types), what happens
+on death (animation, a game over screen, losing lives), what an item does
+on interaction, how progress is saved. If a ready component does not fit
+(other controls, another health model), the game leaves it out:
+everything it does is done with the same API from a script.
+
+## Phases (a commit per phase)
+
+### GM.1 Walking with keys (after CAM.3)
+
+- `PlayerController`, the "Gameplay" shelf, icons and descriptions.
+- Tests: `MoveY` with `Camera` leads forward along the camera view on the
+  ground plane, even when the camera looks down; acceleration and
+  deceleration follow their `acceleration` and `deceleration`; a jump
+  rises `jumpHeight` under different gravity; a jump `coyoteTime` after an
+  edge works, later it does not; a press `jumpBuffer` before the ground
+  jumps on landing; `maxJumps` 2 is a double jump, a third is not;
+  `jumpCut` - a short press is lower; under a ceiling crouching is not
+  released; `ToMovement` turns at `turnSpeed`; with `inputEnabled` off
+  input does nothing and `setMoveInput` works; `onLanded` carries the fall
+  speed.
+
+### GM.2 Moving along a path
+
+- `PathMover`, `Rotator`, `Oscillator`, their gizmos.
+- Tests: `PingPong`, `Loop` and `Once` pass the points in their order
+  with `wait`; `toggle` midway turns back to the other end; `onArrived`
+  once per point; a kinematic platform carries a character standing on
+  it; the path is taken from game start, not from moved points;
+  `Oscillator` is back at the start after a period.
+
+### GM.3 Health, damage and respawning
+
+- `Health`, `DamageZone`, `KillZone`, `Respawner`, `Checkpoint`.
+- Tests: damage within `invulnerableTime` does not pass; regeneration
+  only after `regenDelay`; health stays within 0 and `maxHealth`;
+  `onDied` fires once; `DamageZone` per second damages by time, not by
+  frames; `KillZone` respawns even without a `Health`; `Respawner` moves
+  to the last reached `Checkpoint` and kills the velocity; `once` fires
+  once.
+
+### GM.4 Interaction and the guide
+
+- `Interactor`, `Interactable`, their gizmos; the "Ready-made gameplay
+  components" guide (a character, a door, a lift, lava, checkpoints
+  without code).
+- Tests: `Look` picks the item under the screen centre, a wall between
+  them blocks it; `Nearby` picks the nearest in the cone and not one
+  behind; `holdTime` - the event only after the hold, releasing resets;
+  a disabled `Interactable` is not picked; `onFocused` and `onUnfocused`
+  once per change.
+
+### GM.5 On-screen hint (step 8, after UI.5)
+
+- `InteractionPrompt` in the player UI; this file - [done].
+- Tests: the hint shows the key of the current binding, the new one after
+  rebinding; hidden without an item; the hold circle follows `holdTime`.

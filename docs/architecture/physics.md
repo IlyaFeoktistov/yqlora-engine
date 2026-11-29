@@ -252,9 +252,9 @@ keeps to the ground, stops at steep slopes, rides platforms and pushes
 bodies. The game decides how the player wants to move: input into a
 velocity, acceleration and turning, running and crouching, jumping and
 gravity (the controller does not fall by itself, so a game may float,
-double-jump or walk on walls), and animation. A ready player controller
-built on it, with input actions and a camera, is the game part of
-[navigation](navigation.md) (after the MVP).
+double-jump or walk on walls), and animation. Ready player walking
+built on it, with input actions and a camera, is `PlayerController` (see
+[ready-made gameplay components](gameplay.md)).
 
 ## Joints [done]
 

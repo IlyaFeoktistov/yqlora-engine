@@ -22,6 +22,7 @@ documents keep only how the engine works.
 | [Noise](noise.md) | noise in code, scripts, textures and shaders from one set of algorithms |
 | [Animation](animation.md) | the animation resource, `AnimationPlayer`, the Animation panel with keys |
 | [Particles](particles.md) | particle effects: the effect resource, `ParticleEmitter`, instanced drawing |
+| [ECS](ecs.md) | mass objects as a second layer beside the node tree: a flecs world per scene, instanced rendering, physics, prefab baking (after the MVP) |
 | [Wind](wind.md) | wind zones, gusts, one wind field for vegetation, cloth and particles on the CPU and the GPU (after the MVP) |
 | [Terrain and vegetation](terrain.md) | height map terrain with LOD, layers, holes, brushes; grass and placed trees and rocks (after the MVP) |
 | [Game interface](ui.md) | controls, layout, text, themes, focus and input, menus and run-time settings (step 8) |
@@ -30,9 +31,10 @@ documents keep only how the engine works.
 | [Building](build.md) | the player, cooking and the import cache, the package, scene changes, saves (step 9) |
 | [Physics](physics.md) | rigid bodies, colliders, contacts and triggers, queries, the character controller, joints (step 6) |
 | [Cameras](cameras.md) | camera rigs: flight, first and third person, following, transitions between shots (after step 6) |
-| [Blockout](blockout.md) | grid materials, block shapes, drawing and pulling a test level in the scene view (after cameras) |
+| [Ready-made gameplay components](gameplay.md) | player walking, moving along a path, health and respawning, interaction - add and it works (after cameras) |
+| [Blockout](blockout.md) | grid materials, block shapes, drawing and pulling a test level in the scene view (after the ready-made gameplay components) |
 | [Cloth and ropes](cloth.md) | soft bodies: cloth and soft ropes with pinning, wind and a speed budget (after the MVP) |
-| [Navigation and player control](navigation.md) | navigation map, path finding, agents, `PlayerController` (after the MVP) |
+| [Navigation and player control](navigation.md) | navigation map, path finding, agents, walking by mouse click (after the MVP) |
 | [Scripts](scripting.md) | C++, Luau, visual scripts, hot reload, scene access from code, timers |
 | [Prefabs](prefabs.md) | prefabs with overrides, nesting and variants, creating objects in a game |
 | [Events](events.md) | events of components from code and wired in the inspector |
@@ -65,22 +67,27 @@ The rest of the MVP, in this order; each stage has its plan with phases
    window of components and nodes on shelves with icons and descriptions,
    see [editor](editor.md#adding-components-and-nodes-done).
 4. **Cameras** (after step 6) **[next]**: [cameras](cameras.md); CAM.1 (rigs and the director) **[done]**.
-5. **Blockout** (after cameras): [blockout](blockout.md).
-6. **The game interface** (step 8): [game interface](ui.md).
-7. **Running a game without the editor** (step 9): [building](build.md).
-8. **Audio** (step 7): [audio](audio.md).
-9. **Checking the whole MVP**: every step tried in the live editor and
+5. **Ready-made gameplay components** (after cameras): [ready-made
+   gameplay components](gameplay.md), GM.1 - GM.4; GM.5 (the on-screen
+   hint) is in step 8.
+6. **Blockout**: [blockout](blockout.md).
+7. **The game interface** (step 8): [game interface](ui.md).
+8. **Running a game without the editor** (step 9): [building](build.md).
+9. **Audio** (step 7): [audio](audio.md).
+10. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-10. **Documents and version 0.0.2** (step 10): [documentation and the release](documentation.md).
+11. **Documents and version 0.0.2** (step 10): [documentation and the release](documentation.md).
 
 After the MVP: protecting a game, before the first game is sold
 ([building](build.md#protecting-a-game-planned-after-the-mvp)); animation;
-particles and noise; wind, terrain and
+particles and noise; ECS for mass objects
+([ECS](ecs.md)); wind, terrain and
 vegetation ([wind](wind.md), [terrain](terrain.md)); cloth and ropes
 ([cloth](cloth.md)); post-processing, the first part of the photorealism
 stage ([post-processing](post-processing.md)); Luau; the shader graph
 ([shader graph](shader-graph.md)); 2D; visual scripts on the graph editor
-of the shader graph. The order follows the dependencies: wind needs noise,
+of the shader graph. The order follows the dependencies: ECS needs the instancing of particles,
+wind needs noise,
 terrain needs the instancing of particles and the wind, cloth needs the
 wind and the run-time meshes of blockout, the shader graph needs the time
 of wind and the depth sampling of post-processing.

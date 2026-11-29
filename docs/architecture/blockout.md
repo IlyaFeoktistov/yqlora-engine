@@ -8,7 +8,7 @@ materials that show sizes in metres, with collisions at once. A blockout
 is an ordinary part of a scene: it is played, saved, put into prefabs and
 later replaced by models piece by piece.
 
-## Decisions [planned, after cameras]
+## Decisions [planned, after GM.4]
 
 - **A shape is a component with parameters, not a mesh file.**
   `BlockoutShape` (on `Node3D`, `requiresComponent` `MeshRenderer`) keeps

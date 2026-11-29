@@ -2,8 +2,8 @@
 
 [Русская версия](navigation.ru.md)
 
-The map characters find paths on, and a ready component for player
-control: walking with keys and by a mouse click. Comes after the MVP: it
+The map characters find paths on, and the player walking by a mouse
+click. Comes after the MVP: it
 builds on physics (step 6) and input actions.
 
 Status marks: see [README](README.md).
@@ -60,17 +60,13 @@ Status marks: see [README](README.md).
 
 ## Player control [planned]
 
-- **The `PlayerController` component** on the player node: ready movement
-  without a script of your own. Each way is switched on separately, each
-  with its own parameters:
-  - **keys**: the `MoveX`, `MoveY` actions (WASD and the left stick by
-    default, see [input](input.md)), direction relative to the camera or
-    the world, speed, sprint (`Sprint`), jump (`Jump`), acceleration and
-    deceleration;
-  - **mouse click**: a ray from the main camera through the cursor, the hit
-    point is brought to the nearest point of the navigation map, and the
-    `NavigationAgent` of the same node walks there; holding the button
-    updates the target; an optional target marker in the world.
+- **Walking by mouse click** is the `clickToMove` way of the
+  `PlayerController` component, whose walking with keys is ready earlier
+  (see [ready-made gameplay components](gameplay.md#walking-with-keys-playercontroller)):
+  a ray from the main camera through the cursor, the hit point is brought
+  to the nearest point of the navigation map, and the `NavigationAgent` of
+  the same node walks there; holding the button updates the target; an
+  optional target marker in the world.
 - Pressing a movement key interrupts the click path, so both ways work
   together.
 - **The camera** does not belong to the controller: a third person, top
@@ -78,6 +74,5 @@ Status marks: see [README](README.md).
   the controller takes only the direction from it.
 - **Tests**: on a baked plane with an obstacle the path goes around it; an
   agent reaches the target and fires the event; two agents facing each
-  other in a corridor pass; the `MoveY` axis moves the player forward
-  relative to the camera; a click on a point off the map leads to the
+  other in a corridor pass; a click on a point off the map leads to the
   nearest point of the map; a movement key interrupts the click path.
