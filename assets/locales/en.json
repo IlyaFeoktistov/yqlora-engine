@@ -219,6 +219,10 @@
         "ThirdPersonCamera": {
             "name": "Third person camera",
             "description": "An orbit around a target with the mouse or a stick, zoom with the wheel, an over-the-shoulder offset, returning behind; walls bring the camera closer so it does not look through them."
+        },
+        "PlayerController": {
+            "name": "Player controller",
+            "description": "Player walking with keys and a stick without a script of your own: direction from the camera, running, crouching, jumping, gravity, turning to the movement. Needs a character controller."
         }
     },
     "editor": {
@@ -849,7 +853,29 @@
         "recenterTime": "Return smoothness",
         "collisionRadius": "Radius at walls",
         "collisionMask": "Wall layers",
-        "collisionRecovery": "Smoothness off a wall"
+        "collisionRecovery": "Smoothness off a wall",
+        "moveSpace": "Forward relative to",
+        "camera": "Camera",
+        "walkSpeed": "Walk speed",
+        "sprintSpeed": "Sprint speed",
+        "crouchSpeed": "Crouch speed",
+        "airControl": "Air control",
+        "jumpHeight": "Jump height",
+        "maxJumps": "Jumps in a row",
+        "coyoteTime": "Edge grace",
+        "jumpBuffer": "Press grace",
+        "jumpCut": "Jump cut",
+        "maxFallSpeed": "Fall speed up to",
+        "sprintMode": "Sprint",
+        "crouchMode": "Crouch",
+        "crouchHeight": "Crouched height",
+        "facing": "Facing",
+        "turnSpeed": "Turn speed",
+        "jumpAction": "Jump",
+        "crouchAction": "Crouch",
+        "onJumped": "On jumped",
+        "onLanded": "On landed",
+        "onCrouchChanged": "On crouch changed"
     },
     "enum": {
         "Point": "Point",
@@ -893,7 +919,13 @@
         "Linear": "Linear",
         "EaseInOut": "Ease in and out",
         "Target": "Target",
-        "World": "World"
+        "World": "World",
+        "Camera": "Camera",
+        "Self": "Self",
+        "ToMovement": "To movement",
+        "ToCamera": "To camera",
+        "Hold": "Hold",
+        "Toggle": "Toggle"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1317,6 +1349,37 @@
             "collisionRadius": "The radius of the ball swept from the pivot to the camera: a wall closer than that brings the camera in, m. More keeps the camera farther from walls.",
             "collisionMask": "Layers that bring the camera closer. The target's own bodies never do.",
             "collisionRecovery": "In how many seconds the camera moves half the way back out when a wall is no longer in the way. It comes to a wall at once."
+        },
+        "PlayerController": {
+            "inputEnabled": "Listen to keys and the stick. Off - only code drives the player: setMoveInput, jump, setSprinting, setCrouching (a cutscene, a replay, AI).",
+            "moveSpace": "Camera: forward is where the camera looks, over the ground. World: forward is along the world -Z. Self: forward is where the node looks, and left and right turn it.",
+            "camera": "The camera \"forward\" is taken from and the player turns to. Empty - the scene's main camera.",
+            "walkSpeed": "Walking speed, m/s. 4 is a usual human walk.",
+            "sprintSpeed": "Running speed, m/s, while sprint is held.",
+            "crouchSpeed": "Speed while crouched, m/s.",
+            "acceleration": "How fast the player picks up speed, m/s per second. 40 is full speed in a tenth of a second; less feels heavier.",
+            "deceleration": "How fast the player stops when the keys are released, m/s per second. Less slides as on ice.",
+            "airControl": "Share of acceleration and braking in the air: 0 - no control in a jump, 1 - as on the ground.",
+            "jumpHeight": "Jump height, m: the same under any gravity.",
+            "maxJumps": "How many times the player may jump before landing: 1 - a usual jump, 2 - a double jump, 0 - no jumping.",
+            "coyoteTime": "For how many seconds after an edge a jump still works: the player does not notice being late. 0 - only from the ground.",
+            "jumpBuffer": "How many seconds before landing a jump press is remembered and fires on touching the ground.",
+            "jumpCut": "Which share of the rising speed stays when the button is released early: a short press is a low jump. 1 - always full height.",
+            "gravityScale": "The physics world gravity is multiplied by this: less makes a jump floatier and longer.",
+            "maxFallSpeed": "The player does not fall faster than this, m/s.",
+            "sprintMode": "Hold: runs while sprint is held. Toggle: press - runs, press again - walks.",
+            "crouchMode": "Hold: crouches while held. Toggle: press - crouches, press again - stands up.",
+            "crouchHeight": "Capsule height while crouched, m. Under a low ceiling the player does not stand up until there is room.",
+            "facing": "To movement: turns where it walks. To camera: looks where the camera does (third person shooting). None: something else turns it (a first person camera, your code).",
+            "turnSpeed": "Degrees per second the player turns at. 720 is a half turn in a quarter of a second.",
+            "moveXAction": "The action for stepping left and right. Usually MoveX: A and D, the left stick.",
+            "moveYAction": "The action for stepping forward and back. Usually MoveY: W and S, the left stick.",
+            "jumpAction": "The jump action. Usually Jump: Space.",
+            "sprintAction": "The sprint action. Usually Sprint: Shift.",
+            "crouchAction": "The crouch action. Usually Crouch: Ctrl or C.",
+            "onJumped": "Methods called on every jump.",
+            "onLanded": "Methods called on landing, with the fall speed in m/s: fall damage is computed from it.",
+            "onCrouchChanged": "Methods called when the player crouches or stands up."
         }
     },
     "category": {
@@ -1326,7 +1389,8 @@
         "Colliders": "Colliders",
         "Joints": "Joints",
         "Scripts": "Scripts",
-        "Cameras": "Cameras"
+        "Cameras": "Cameras",
+        "Gameplay": "Gameplay"
     },
     "shaderField": {
         "standard": {

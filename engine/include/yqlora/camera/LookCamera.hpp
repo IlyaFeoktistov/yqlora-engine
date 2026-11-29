@@ -149,13 +149,4 @@ private:
     float m_pitch = 0.0f;
 };
 
-// Поворот взгляда из yaw и pitch по соглашению LookCamera.
-YQLORA_API Quat lookRotationOf(float yawDegrees, float pitchDegrees);
-
-// Поворот yaw, при котором риг смотрит по плану вдоль direction: 0 - вдоль
-// -Z, плюс - вправо. Вертикальное направление даёт 0.
-YQLORA_API float yawDegreesOf(const Vec3& direction);
-// Наклон pitch для единичного направления: плюс - вверх.
-YQLORA_API float pitchDegreesOf(const Vec3& direction);
-
 } // namespace yqlora

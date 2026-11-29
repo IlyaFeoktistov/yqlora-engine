@@ -10,8 +10,9 @@ components with one behaviour each. How it works inside is in the
 
 ## 1. A camera behind the player
 
-1. The scene has a player - a node that moves (for example with a
-   `CharacterController`, see [physics](physics.md)).
+1. The scene has a player - a node with a `PlayerController` (it adds a
+   `CharacterController` by itself): the player walks with keys relative
+   to the camera.
 2. Select the scene's camera and add a `ThirdPersonCamera` to it (the
    "Cameras" shelf).
 3. Drag the player node into the `target` field.
@@ -39,8 +40,10 @@ there.
 3. The tilt limits are `minPitch` and `maxPitch`; mouse sensitivity is
    `sensitivity`, stick speed is `lookSpeed`, `invertY` inverts.
 
-The rig's `forward()` - the view direction over the ground - helps walk
-where the player looks:
+For the player to walk with keys without code of your own, add a
+`PlayerController` to it with `facing` - `None`: forward is where the
+camera looks. Your own walking is built on the rig's `forward()` - the
+view direction over the ground:
 
 ```cpp
 #include <yqlora/camera/FirstPersonCamera.hpp>

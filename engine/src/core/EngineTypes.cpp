@@ -2,6 +2,7 @@
 
 #include "yqlora/camera/CameraTypes.hpp"
 #include "yqlora/debug/DebugTypes.hpp"
+#include "yqlora/gameplay/GameplayTypes.hpp"
 #include "yqlora/input/InputTypes.hpp"
 #include "yqlora/physics/PhysicsTypes.hpp"
 #include "yqlora/project/ProjectTypes.hpp"
@@ -21,6 +22,7 @@ void registerEngineTypes(TypeRegistry& registry)
     registerRenderTypes(registry);
     registerPhysicsTypes(registry);
     registerCameraTypes(registry);
+    registerGameplayTypes(registry);
     registerScriptingTypes(registry);
 }
 

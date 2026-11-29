@@ -43,6 +43,19 @@ inline float halfLifeStep(float halfLifeSeconds, float deltaSeconds)
     return halfLifeSeconds > 0.0f ? 1.0f - std::exp2(-deltaSeconds / halfLifeSeconds) : 1.0f;
 }
 
+// current идёт к target не дальше maxStep: разгон и торможение с
+// постоянным ускорением.
+inline Vec3 moveTowards(const Vec3& current, const Vec3& target, float maxStep)
+{
+    const Vec3 difference = target - current;
+    const float distance = glm::length(difference);
+    if (distance <= maxStep || distance == 0.0f) {
+        return target;
+    }
+
+    return current + difference * (maxStep / distance);
+}
+
 // Угол в градусах, приведённый к (-180, 180]: разность двух таких углов
 // после приведения - кратчайший поворот от одного к другому.
 inline float wrapDegrees(float degrees)

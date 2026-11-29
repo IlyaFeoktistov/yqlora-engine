@@ -11,18 +11,6 @@ namespace {
 
 constexpr Vec3 kRightAxis{1.0f, 0.0f, 0.0f};
 
-// current идёт к target не быстрее maxStep.
-Vec3 moveTowards(const Vec3& current, const Vec3& target, float maxStep)
-{
-    const Vec3 difference = target - current;
-    const float distance = glm::length(difference);
-    if (distance <= maxStep || distance == 0.0f) {
-        return target;
-    }
-
-    return current + difference * (maxStep / distance);
-}
-
 } // namespace
 
 void FlyCamera::setSpeed(float metersPerSecond)
@@ -69,7 +57,7 @@ void FlyCamera::step(float deltaSeconds)
         wanted = direction * m_speed * multiplier;
     }
     const bool speedingUp = glm::length(wanted) > 0.0f;
-    m_velocity = moveTowards(m_velocity, wanted, (speedingUp ? m_acceleration : m_deceleration) * deltaSeconds);
+    m_velocity = math::moveTowards(m_velocity, wanted, (speedingUp ? m_acceleration : m_deceleration) * deltaSeconds);
     m_position += m_velocity * deltaSeconds;
 }
 

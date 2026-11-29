@@ -12,22 +12,6 @@
 
 namespace yqlora {
 
-namespace {
-
-constexpr Vec3 kPitchAxis{1.0f, 0.0f, 0.0f};
-
-} // namespace
-
-float yawDegreesOf(const Vec3& direction)
-{
-    return glm::degrees(std::atan2(direction.x, -direction.z));
-}
-
-float pitchDegreesOf(const Vec3& direction)
-{
-    return glm::degrees(std::asin(std::clamp(direction.y, -1.0f, 1.0f)));
-}
-
 void LookCamera::setSensitivity(float degreesPerUnit)
 {
     m_sensitivity = std::max(degreesPerUnit, 0.0f);
@@ -68,14 +52,6 @@ Vec3 LookCamera::forward() const
     const float yaw = glm::radians(m_yaw);
 
     return {std::sin(yaw), 0.0f, -std::cos(yaw)};
-}
-
-Quat lookRotationOf(float yawDegrees, float pitchDegrees)
-{
-    // Плюс yaw - вправо, то есть по часовой при взгляде сверху: против
-    // правила правой руки вокруг +Y.
-    return glm::angleAxis(glm::radians(-yawDegrees), math::kWorldUp)
-           * glm::angleAxis(glm::radians(pitchDegrees), kPitchAxis);
 }
 
 Quat LookCamera::yawRotation() const

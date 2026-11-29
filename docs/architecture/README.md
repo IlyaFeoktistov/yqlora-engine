@@ -69,7 +69,7 @@ The rest of the MVP, in this order; each stage has its plan with phases
 4. **Cameras** (after step 6) **[done]**: [cameras](cameras.md), the guide [cameras](../guide/cameras.md); shake (CAM.5) comes after noise.
 5. **Ready-made gameplay components** **[next]**
    (after cameras): [ready-made
-   gameplay components](gameplay.md), GM.1 - GM.4; GM.5 (the on-screen
+   gameplay components](gameplay.md), GM.1 (walking with keys) **[done]**, GM.2 - GM.4; GM.5 (the on-screen
    hint) is in step 8, GM.6 ("Make it mine") comes after Luau.
 6. **Blockout**: [blockout](blockout.md).
 7. **The game interface** (step 8): [game interface](ui.md).

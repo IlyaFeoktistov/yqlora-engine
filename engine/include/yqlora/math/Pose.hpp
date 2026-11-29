@@ -31,6 +31,16 @@ YQLORA_API Mat4 worldWithPose(const Mat4& world, const Pose& pose);
 // nullopt - направление нулевое.
 YQLORA_API std::optional<Quat> lookRotation(const Vec3& direction, const Vec3& up = math::kWorldUp);
 
+// Поворот по горизонтали и наклон в градусах, как у обзора камер и
+// поворота персонажа: yaw - вокруг вертикали мира, 0 - взгляд вдоль -Z,
+// плюс - вправо; pitch - плюс вверх.
+YQLORA_API Quat lookRotationOf(float yawDegrees, float pitchDegrees);
+// yaw, при котором взгляд по плану идёт вдоль direction; вертикальное
+// направление даёт 0.
+YQLORA_API float yawDegreesOf(const Vec3& direction);
+// pitch для единичного направления.
+YQLORA_API float pitchDegreesOf(const Vec3& direction);
+
 // Между a и b на долю t (0 - a, 1 - b): положение по прямой, поворот по дуге.
 YQLORA_API Pose blendPoses(const Pose& a, const Pose& b, float t);
 

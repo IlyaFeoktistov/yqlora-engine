@@ -43,17 +43,18 @@ Status marks: see [README](README.md).
 - **A "Gameplay" shelf** in the add component window, with icons and
   descriptions like the others.
 
-## Walking with keys (`PlayerController`)
+## Walking with keys (`PlayerController`) [done]
 
 - On a node with a `CharacterController` (added by itself,
-  `requiresComponent`): every frame it turns input into a velocity and
-  calls `move`.
+  `requiresComponent`): in `onUpdate` it turns input into a velocity and
+  calls `move`, so the camera, which runs after `onLateUpdate`, sees the
+  player already moved. The `gameplay` module, the "Gameplay" shelf.
 - **Direction**: `moveSpace` - `Camera` (the default: forward is where the
   camera looks, on the ground plane; `camera` is a node reference, empty
   means the main camera of the scene), `World` or `Self` (forward is where
   the node looks, `MoveX` turns it, "tank" controls).
-- **Speed**: `walkSpeed`, `sprintSpeed` (`Sprint`, hold or toggle),
-  `crouchSpeed`; `acceleration` and `deceleration` (m/s per second),
+- **Speed**: `walkSpeed`, `sprintSpeed` (`Sprint`; `sprintMode` - `Hold`
+  or `Toggle`), `crouchSpeed`; `acceleration` and `deceleration` (m/s per second),
   `airControl` (share of acceleration in the air, 0..1). A stick gives an
   intermediate speed, a keyboard the full one.
 - **Jump**: `jumpHeight` in metres (the velocity is computed from the
@@ -62,19 +63,25 @@ Status marks: see [README](README.md).
   pressed a moment after leaving an edge), `jumpBuffer` (a press just
   before the ground fires on landing), `jumpCut` (releasing the button
   cuts the rise: jump height follows press length; 1 switches it off).
+  Within a frame it moves at the frame's average vertical speed, so the
+  jump height is exact at any frame rate. Walking off an edge without a
+  jump and being later than `coyoteTime` loses the ground jump, air jumps
+  remain.
 - **Gravity**: the physics world gravity times `gravityScale`;
   `maxFallSpeed`. The character controller does not fall by itself (see
   [physics](physics.md#character-controller-done)); this is where it
   falls.
-- **Crouching**: `Crouch` (hold or toggle), `crouchHeight` through
-  `CharacterController::resize`; under a low ceiling the character stays
+- **Crouching**: `Crouch` (`crouchMode` - `Hold` or `Toggle`),
+  `crouchHeight` through `CharacterController::resize` (standing is the
+  controller's height on entering the scene); under a low ceiling the character stays
   crouched until there is room.
-- **Turning**: `rotation` - `ToMovement` (the node turns where it walks
+- **Turning**: `facing` - `ToMovement` (the node turns where it walks
   at `turnSpeed` degrees per second), `ToCamera` (faces where the camera
   looks: third person shooting) or `None` (something else turns it, for
   example `FirstPersonCamera` through `yawNode`).
-- **From code**: `setMoveInput(x, y)` and `jump()` instead of input,
-  `velocity()`, `isSprinting()`, `isCrouching()`; events `onJumped`,
+- **From code**: `setMoveInput(x, y)`, `setSprinting`, `setCrouching` -
+  with `inputEnabled` off; `jump()` - always, with the same `jumpBuffer`
+  grace; `velocity()`, `isSprinting()`, `isCrouching()`; events `onJumped`,
   `onLanded` with the fall speed (the game computes fall damage from it)
   and `onCrouchChanged`.
 - **Walking by mouse click** is the same component, the `clickToMove`
@@ -161,7 +168,7 @@ everything it does is done with the same API from a script.
 
 ## Phases (a commit per phase)
 
-### GM.1 Walking with keys (after CAM.3)
+### GM.1 Walking with keys [done]
 
 - `PlayerController`, the "Gameplay" shelf, icons and descriptions.
 - Tests: `MoveY` with `Camera` leads forward along the camera view on the

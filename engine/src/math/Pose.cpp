@@ -3,6 +3,9 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/quaternion.hpp>
 
+#include <algorithm>
+#include <cmath>
+
 namespace yqlora {
 
 Vec3 axisScaleOf(const Mat4& world)
@@ -42,6 +45,25 @@ std::optional<Quat> lookRotation(const Vec3& direction, const Vec3& up)
     const Vec3 upAxis = alongUp ? math::kWorldForward : up;
 
     return glm::quatLookAt(forward, upAxis);
+}
+
+Quat lookRotationOf(float yawDegrees, float pitchDegrees)
+{
+    constexpr Vec3 kPitchAxis{1.0f, 0.0f, 0.0f};
+    // Плюс yaw - вправо, то есть по часовой при взгляде сверху: против
+    // правила правой руки вокруг +Y.
+    return glm::angleAxis(glm::radians(-yawDegrees), math::kWorldUp)
+           * glm::angleAxis(glm::radians(pitchDegrees), kPitchAxis);
+}
+
+float yawDegreesOf(const Vec3& direction)
+{
+    return glm::degrees(std::atan2(direction.x, -direction.z));
+}
+
+float pitchDegreesOf(const Vec3& direction)
+{
+    return glm::degrees(std::asin(std::clamp(direction.y, -1.0f, 1.0f)));
 }
 
 } // namespace yqlora
