@@ -28,6 +28,9 @@ enum class CameraClear : std::uint8_t {
 // constexpr-значения тем, кто берёт на них ссылку.
 inline constexpr float kDefaultCameraExposure = 15.0f;
 inline constexpr ToneMapping kDefaultCameraToneMapping = ToneMapping::AgX;
+// Пределы вертикального угла обзора, градусы: при 0 и 180 проекция вырождается.
+inline constexpr float kMinCameraFov = 1.0f;
+inline constexpr float kMaxCameraFov = 179.0f;
 
 // Перспективная камера. Смотрит вдоль своей оси -Z.
 // Соотношение сторон это свойство области вывода, а не камеры,

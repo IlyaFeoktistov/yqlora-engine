@@ -184,6 +184,25 @@
         "MeshCollider": {
             "description": "The triangles of a mesh for collisions: floors, walls, terrain. Static and kinematic bodies only.",
             "name": "Mesh collider"
+        },
+        "CameraSystem": {
+            "description": "Camera rigs and directors of the scene: rigs place their nodes after the late update, then directors place their cameras."
+        },
+        "CameraRig": {
+            "name": "Camera rig",
+            "description": "A camera behavior: every frame it computes a pose and puts its node there. Base of the camera rigs."
+        },
+        "StaticCamera": {
+            "name": "Static camera",
+            "description": "A shot that stands where its node stands; with Look at target it turns after the target. A security camera, a cutscene shot."
+        },
+        "FollowCamera": {
+            "name": "Follow camera",
+            "description": "Follows a target with an offset and an optional lag: a chase camera, a top-down or side view."
+        },
+        "CameraDirector": {
+            "name": "Camera director",
+            "description": "Puts its camera into the pose of the enabled rig with the highest priority and moves it smoothly when the rig changes."
         }
     },
     "editor": {
@@ -772,7 +791,20 @@
         "onTriggerExit": "On trigger exit",
         "x": "X",
         "y": "Y",
-        "z": "Z"
+        "z": "Z",
+        "priority": "Priority",
+        "blend": "Blend",
+        "blendIn": "Blend in",
+        "unscaledTime": "Unscaled time",
+        "positionSmoothing": "Position smoothing",
+        "rotationSmoothing": "Rotation smoothing",
+        "lookAtTarget": "Look at target",
+        "offset": "Offset",
+        "offsetSpace": "Offset space",
+        "defaultBlend": "Default blend",
+        "onRigChanged": "On rig changed",
+        "curve": "Curve",
+        "seconds": "Seconds"
     },
     "enum": {
         "Point": "Point",
@@ -809,7 +841,14 @@
         "Average": "Average",
         "Minimum": "Minimum",
         "Multiply": "Multiply",
-        "Maximum": "Maximum"
+        "Maximum": "Maximum",
+        "Default": "Default",
+        "Custom": "Custom",
+        "Cut": "Cut",
+        "Linear": "Linear",
+        "EaseInOut": "Ease in and out",
+        "Target": "Target",
+        "World": "World"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1168,6 +1207,32 @@
                 "sunDiscSize": "The visible size of the disc in degrees; 0 as the angular diameter of the sun light. Only the look: light and shadows use the size of the light.",
                 "sunDiscSoftness": "The width of the soft edge outside the disc, in its radii: 0 a sharp edge, 0.6 soft, 2 to 4 a wide glow. The disc itself keeps its size."
             }
+        },
+        "CameraRig": {
+            "priority": "The camera director takes the enabled rig with the highest priority; on a tie, the one enabled last. Raise it to take over the camera (aiming, a cutscene).",
+            "blend": "How the director's camera comes to this rig. Default: the director's default blend. Custom: Blend in of this rig.",
+            "blendIn": "The transition of the director's camera to this rig: its curve and its length in seconds.",
+            "fov": "Vertical field of view the rig gives the camera, in degrees; 0 keeps the camera's own. A smaller angle for aiming, 60 is usual.",
+            "unscaledTime": "Count real time: the rig moves during a pause and does not slow down with the game. For the camera of a pause menu.",
+            "target": "The node the rig follows or looks at.",
+            "positionSmoothing": "Seconds the rig takes to cover half the way to its new place; 0 - at once. 0.1 is a light lag, 0.5 a loose chase camera.",
+            "rotationSmoothing": "Seconds the rig takes to turn half the way to its new direction; 0 - at once."
+        },
+        "StaticCamera": {
+            "lookAtTarget": "Turn towards the target every frame; off - keep the rotation of the node."
+        },
+        "FollowCamera": {
+            "offset": "Where the camera stands relative to the target, in meters. Behind and above is (0, 2, 5): the target looks along -Z.",
+            "offsetSpace": "Target: the offset turns with the target (behind a car). World: it does not (a top-down or side view).",
+            "lookAtTarget": "Look at the target; off - turn as the target (Target) or keep the rotation of the node (World)."
+        },
+        "CameraDirector": {
+            "defaultBlend": "The transition to a rig that has no blend of its own: its curve and length in seconds.",
+            "onRigChanged": "Methods called when the director switches to another rig, with the previous and the new rig."
+        },
+        "CameraBlend": {
+            "curve": "Cut: at once. Linear: at an even speed. Ease in and out: starts and stops smoothly.",
+            "seconds": "How long the transition lasts, in seconds. 0.5 is quick, 2 is slow."
         }
     },
     "category": {
@@ -1176,7 +1241,8 @@
         "Physics": "Physics",
         "Colliders": "Colliders",
         "Joints": "Joints",
-        "Scripts": "Scripts"
+        "Scripts": "Scripts",
+        "Cameras": "Cameras"
     },
     "shaderField": {
         "standard": {

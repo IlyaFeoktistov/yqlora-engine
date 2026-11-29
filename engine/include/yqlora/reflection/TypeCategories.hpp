@@ -11,6 +11,7 @@ inline constexpr char kSeparator = '/';
 
 inline constexpr std::string_view kLogic = "Logic";
 inline constexpr std::string_view kRendering = "Rendering";
+inline constexpr std::string_view kCameras = "Cameras";
 inline constexpr std::string_view kPhysics = "Physics";
 inline constexpr std::string_view kColliders = "Physics/Colliders";
 inline constexpr std::string_view kJoints = "Physics/Joints";

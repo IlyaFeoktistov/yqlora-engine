@@ -3,7 +3,7 @@
 
 // Управление телом из кода: часть RigidBody, которой нужен мир Jolt.
 
-#include "yqlora/physics/BodyPose.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/JoltBodyMass.hpp"
 #include "yqlora/physics/JoltMath.hpp"
 #include "yqlora/physics/PhysicsWorldImpl.hpp"
@@ -159,7 +159,7 @@ void RigidBody::moveTo(const Vec3& position)
 void RigidBody::rotateTo(const Quat& rotation)
 {
     if (Node3D* node = spatialOwner(*this)) {
-        const BodyPose pose = bodyPoseOf(node->worldMatrix());
+        const Pose pose = poseOf(node->worldMatrix());
         node->setWorldMatrix(worldWithPose(node->worldMatrix(), {pose.position, rotation}));
     }
 }

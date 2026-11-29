@@ -94,7 +94,7 @@ JPH::EAllowedDOFs allowedDofs(const RigidBody& body)
 }
 
 // Мировое положение датчика: положение тела и сдвиг коллайдера от него.
-BodyPose sensorPose(const BodyPose& body, const BodyPose& offset)
+Pose sensorPose(const Pose& body, const Pose& offset)
 {
     return {body.position + body.rotation * offset.position, body.rotation * offset.rotation};
 }
@@ -333,7 +333,7 @@ void PhysicsBodies::rebuild(NodeId owner)
     }
 
     const Mat4 ownerWorld = node3D->worldMatrix();
-    const BodyPose pose = bodyPoseOf(ownerWorld);
+    const Pose pose = poseOf(ownerWorld);
     CollectedShapes collected = collectShapes(*node3D, owner, pose, motion, rigidBody != nullptr);
     const bool solid = rigidBody || !collected.shapes.empty();
     if (!solid && collected.triggers.empty()) {
@@ -390,7 +390,7 @@ void PhysicsBodies::rebuild(NodeId owner)
 PhysicsBodies::CollectedShapes PhysicsBodies::collectShapes(
     const Node3D& node,
     NodeId owner,
-    const BodyPose& pose,
+    const Pose& pose,
     JPH::EMotionType motion,
     bool withDescendants
 )
@@ -402,7 +402,7 @@ PhysicsBodies::CollectedShapes PhysicsBodies::collectShapes(
     forEachBodyCollider(node, withDescendants, [&](const Collider& collider, const Node& colliderNode) {
         const Mat4 local = toBody * static_cast<const Node3D&>(colliderNode).worldMatrix()
                            * glm::translate(Mat4(1.0f), collider.center()) * glm::mat4_cast(collider.rotation());
-        const BodyPose place = bodyPoseOf(local);
+        const Pose place = poseOf(local);
         const Vec3 scale = axisScaleOf(local);
         ColliderShape shape = collider.shape();
         PlacedShape placed{
@@ -442,7 +442,7 @@ PhysicsBodies::CollectedShapes PhysicsBodies::collectShapes(
         m_colliderOwners[collider.id()] = owner;
         if (collider.isTrigger()) {
             // Датчик стоит на месте коллайдера сам, его фигура - в начале осей.
-            const BodyPose offset{placed.position, placed.rotation};
+            const Pose offset{placed.position, placed.rotation};
             placed.position = Vec3(0.0f);
             placed.rotation = Quat(1.0f, 0.0f, 0.0f, 0.0f);
             collected.triggers.push_back({
@@ -519,14 +519,14 @@ bool PhysicsBodies::addSolid(
 void PhysicsBodies::addSensor(
     const Node& node,
     NodeId owner,
-    const BodyPose& pose,
+    const Pose& pose,
     PendingSensor& trigger,
     const MeshShapeSource& meshes,
     Body& body
 )
 {
     const BodyShape shape = joltBodyShape(std::span(&trigger.placed, 1), meshes);
-    const BodyPose world = sensorPose(pose, trigger.offset);
+    const Pose world = sensorPose(pose, trigger.offset);
     // Кинематический и никогда не спящий датчик видит и спящие тела: иначе
     // уснувшее в зоне тело выходило бы из неё.
     JPH::BodyCreationSettings settings(
@@ -570,7 +570,7 @@ void PhysicsBodies::beforeStep(float stepSeconds)
         if (!node) {
             continue;
         }
-        const BodyPose pose = bodyPoseOf(node->worldMatrix());
+        const Pose pose = poseOf(node->worldMatrix());
         const bool moved = pose != body.remembered;
         body.remembered = pose;
         // Датчики тела не толкают, им скорость не нужна.
@@ -605,7 +605,7 @@ void PhysicsBodies::place(NodeId owner)
         return;
     }
     Body& body = found->second;
-    const BodyPose pose = bodyPoseOf(node->worldMatrix());
+    const Pose pose = poseOf(node->worldMatrix());
     body.remembered = pose;
     body.settle(pose);
     if (!body.id.IsInvalid()) {
@@ -616,10 +616,10 @@ void PhysicsBodies::place(NodeId owner)
     placeSensors(body, pose);
 }
 
-void PhysicsBodies::placeSensors(const Body& body, const BodyPose& pose)
+void PhysicsBodies::placeSensors(const Body& body, const Pose& pose)
 {
     for (const Sensor& sensor : body.sensors) {
-        const BodyPose world = sensorPose(pose, sensor.offset);
+        const Pose world = sensorPose(pose, sensor.offset);
         m_interface.SetPositionAndRotation(
             sensor.id,
             toJolt(world.position),
@@ -633,17 +633,17 @@ void PhysicsBodies::placeMoved()
 {
     for (const NodeId owner : m_order) {
         const auto* node = dynamic_cast<const Node3D*>(m_scene.find(owner));
-        if (node && bodyPoseOf(node->worldMatrix()) != m_bodies.at(owner).remembered) {
+        if (node && poseOf(node->worldMatrix()) != m_bodies.at(owner).remembered) {
             place(owner);
         }
     }
 }
 
-void PhysicsBodies::writePose(Node& node, Body& body, const BodyPose& pose)
+void PhysicsBodies::writePose(Node& node, Body& body, const Pose& pose)
 {
     auto& node3D = static_cast<Node3D&>(node);
     node3D.setWorldMatrix(worldWithPose(node3D.worldMatrix(), pose));
-    body.remembered = bodyPoseOf(node3D.worldMatrix());
+    body.remembered = poseOf(node3D.worldMatrix());
 }
 
 void PhysicsBodies::afterStep()
@@ -676,7 +676,7 @@ void PhysicsBodies::interpolate(float fraction)
         if (body.motion != JPH::EMotionType::Dynamic || !body.interpolation) {
             continue;
         }
-        const BodyPose target = blendPoses(body.previous, body.current, fraction);
+        const Pose target = blendPoses(body.previous, body.current, fraction);
         Node* node = m_scene.find(owner);
         if (node && target != body.lastTarget) {
             writePose(*node, body, target);

@@ -2,6 +2,9 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/camera/CameraDirector.hpp"
+#include "yqlora/camera/FollowCamera.hpp"
+#include "yqlora/camera/StaticCamera.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
 #include "yqlora/physics/CharacterController.hpp"
@@ -63,6 +66,10 @@ const IconRow kIcons[] = {
     {ConeJoint::staticTypeName(), icons::kConeJoint},
     {PhysicsChain::staticTypeName(), icons::kPhysicsChain},
     {Script::staticTypeName(), icons::kScript},
+    {CameraRig::staticTypeName(), icons::kCameraRig},
+    {StaticCamera::staticTypeName(), icons::kStaticCamera},
+    {FollowCamera::staticTypeName(), icons::kFollowCamera},
+    {CameraDirector::staticTypeName(), icons::kCameraDirector},
 };
 
 const char* tableIcon(std::string_view type)

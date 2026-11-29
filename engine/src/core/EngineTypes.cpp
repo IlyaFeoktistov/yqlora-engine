@@ -1,5 +1,6 @@
 #include "yqlora/core/EngineTypes.hpp"
 
+#include "yqlora/camera/CameraTypes.hpp"
 #include "yqlora/debug/DebugTypes.hpp"
 #include "yqlora/input/InputTypes.hpp"
 #include "yqlora/physics/PhysicsTypes.hpp"
@@ -19,6 +20,7 @@ void registerEngineTypes(TypeRegistry& registry)
     registerDebugTypes(registry);
     registerRenderTypes(registry);
     registerPhysicsTypes(registry);
+    registerCameraTypes(registry);
     registerScriptingTypes(registry);
 }
 

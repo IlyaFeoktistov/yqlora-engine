@@ -57,6 +57,10 @@ inline constexpr const char* kDistanceJoint = "\uE14B";    // ruler
 inline constexpr const char* kConeJoint = "\uE523";        // cone
 inline constexpr const char* kPhysicsChain = "\uE5DA";     // worm
 inline constexpr const char* kScript = "\uE093";           // code
+inline constexpr const char* kCameraRig = "\uE064";        // camera
+inline constexpr const char* kStaticCamera = "\uE57D";     // cctv
+inline constexpr const char* kFollowCamera = "\uE1DA";     // locate
+inline constexpr const char* kCameraDirector = "\uE0D0";   // film
 
 // Файлы и действия.
 inline constexpr const char* kFolder = "\uE0D7";          // folder

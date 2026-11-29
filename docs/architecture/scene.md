@@ -156,6 +156,18 @@ are components on `Node3D`:
 - Physics state (velocities, contacts) lives in the physics world and is
   not saved; the properties are.
 
+### Camera components [done]
+
+Where a camera looks is decided by rigs, see [cameras](cameras.md):
+
+- **Rigs** (`StaticCamera`, `FollowCamera` derive from `CameraRig`) stand
+  on a `Node3D` and move it every frame after `onLateUpdate`; a rig on the
+  node of a `Camera3D` moves the camera.
+- **`CameraDirector`** stands on a `Camera3D` and moves it between the
+  scene's rigs by priority with smooth transitions.
+- A rig's pose and a transition in progress are run-time state and are not
+  saved; the properties are.
+
 ## Lifecycle
 
 | Call | Where | What for |

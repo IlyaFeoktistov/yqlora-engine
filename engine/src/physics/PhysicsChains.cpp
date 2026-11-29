@@ -44,12 +44,12 @@ Node3D* nodeOf(const PhysicsChain& chain)
 }
 
 // Поза b в осях позы a - в мире.
-BodyPose compose(const BodyPose& a, const BodyPose& b)
+Pose compose(const Pose& a, const Pose& b)
 {
     return {a.position + a.rotation * b.position, glm::normalize(a.rotation * b.rotation)};
 }
 
-BodyPose inverse(const BodyPose& pose)
+Pose inverse(const Pose& pose)
 {
     const Quat rotation = glm::inverse(pose.rotation);
 
@@ -145,7 +145,7 @@ void PhysicsChains::build(Entry& entry)
     entry.dirty = false;
     const PhysicsChain& chain = *entry.chain;
     const Node3D& node = *nodeOf(chain);
-    const BodyPose nodePose = bodyPoseOf(node.worldMatrix());
+    const Pose nodePose = poseOf(node.worldMatrix());
     const int count = chain.segments();
     const float segment = chain.length() / static_cast<float>(count);
     const float linkMass = chain.mass() / static_cast<float>(count);
@@ -165,10 +165,10 @@ void PhysicsChains::build(Entry& entry)
     const PhysicsObjectLayer layer = physicsObjectLayer(node.layer(), true);
     JPH::BodyInterface& bodies = m_system.GetBodyInterface();
 
-    std::vector<BodyPose> worlds;
+    std::vector<Pose> worlds;
     for (int i = 0; i < count; ++i) {
-        const BodyPose rest{kChainAxis * (segment * (static_cast<float>(i) + 0.5f)), Quat(1.0f, 0.0f, 0.0f, 0.0f)};
-        const BodyPose world = compose(nodePose, rest);
+        const Pose rest{kChainAxis * (segment * (static_cast<float>(i) + 0.5f)), Quat(1.0f, 0.0f, 0.0f, 0.0f)};
+        const Pose world = compose(nodePose, rest);
         JPH::BodyCreationSettings
             settings(shape, toJolt(world.position), toJolt(world.rotation), JPH::EMotionType::Dynamic, layer);
         settings.mUserData = node.id();
@@ -234,8 +234,8 @@ void PhysicsChains::build(Entry& entry)
         const std::size_t index = followers.size();
         const bool known = m_scene.playing() && index < entry.followers.size()
                            && entry.followers[index].node == child3D->id();
-        const BodyPose offset = known ? entry.followers[index].offset
-                                      : compose(inverse(worlds[index]), bodyPoseOf(child3D->worldMatrix()));
+        const Pose offset = known ? entry.followers[index].offset
+                                  : compose(inverse(worlds[index]), poseOf(child3D->worldMatrix()));
         followers.push_back({child3D->id(), offset});
     }
     entry.followers = std::move(followers);
@@ -282,7 +282,7 @@ void PhysicsChains::configure(Entry& entry)
     }
 }
 
-BodyPose PhysicsChains::linkPose(const Link& link) const
+Pose PhysicsChains::linkPose(const Link& link) const
 {
     JPH::RVec3 position;
     JPH::Quat rotation;
@@ -291,13 +291,13 @@ BodyPose PhysicsChains::linkPose(const Link& link) const
     return {fromJolt(position), glm::normalize(fromJolt(rotation))};
 }
 
-void PhysicsChains::moveTo(Entry& entry, const BodyPose& pose)
+void PhysicsChains::moveTo(Entry& entry, const Pose& pose)
 {
-    const BodyPose head = compose(linkPose(entry.links.front()), entry.headOffset);
-    const BodyPose shift = compose(pose, inverse(head));
+    const Pose head = compose(linkPose(entry.links.front()), entry.headOffset);
+    const Pose shift = compose(pose, inverse(head));
     JPH::BodyInterface& bodies = m_system.GetBodyInterface();
     for (Link& link : entry.links) {
-        const BodyPose moved = compose(shift, linkPose(link));
+        const Pose moved = compose(shift, linkPose(link));
         bodies.SetPositionAndRotation(
             link.id,
             toJolt(moved.position),
@@ -337,7 +337,7 @@ void PhysicsChains::sync()
             build(entry);
             continue;
         }
-        const BodyPose pose = bodyPoseOf(node->worldMatrix());
+        const Pose pose = poseOf(node->worldMatrix());
         if (pose != entry.remembered) {
             moveTo(entry, pose);
         }
@@ -428,11 +428,11 @@ void PhysicsChains::afterStep(const std::vector<RawContact>& contacts)
     }
 }
 
-void PhysicsChains::write(Entry& entry, const std::vector<BodyPose>& poses)
+void PhysicsChains::write(Entry& entry, const std::vector<Pose>& poses)
 {
     Node3D& node = *nodeOf(*entry.chain);
     node.setWorldMatrix(worldWithPose(node.worldMatrix(), compose(poses.front(), entry.headOffset)));
-    entry.remembered = bodyPoseOf(node.worldMatrix());
+    entry.remembered = poseOf(node.worldMatrix());
     for (std::size_t i = 0; i < entry.followers.size(); ++i) {
         auto* child = dynamic_cast<Node3D*>(m_scene.find(entry.followers[i].node));
         if (child) {
@@ -447,7 +447,7 @@ void PhysicsChains::interpolate(float fraction)
     if (!m_scene.playing()) {
         return;
     }
-    std::vector<BodyPose> poses;
+    std::vector<Pose> poses;
     for (auto& [id, entry] : m_chains) {
         const Node3D* node = nodeOf(*entry.chain);
         if (entry.links.empty() || !node) {
@@ -460,7 +460,7 @@ void PhysicsChains::interpolate(float fraction)
             moved = moved || link.previous != link.current;
         }
         // Всё стоит, а узел там, куда его поставила цепь: писать нечего.
-        if (moved || entry.remembered != bodyPoseOf(node->worldMatrix())) {
+        if (moved || entry.remembered != poseOf(node->worldMatrix())) {
             write(entry, poses);
         }
     }

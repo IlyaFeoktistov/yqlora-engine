@@ -13,10 +13,6 @@ namespace yqlora {
 
 namespace {
 
-// При 0 и 180 градусах проекция вырождается.
-constexpr float kMinFovDegrees = 1.0f;
-constexpr float kMaxFovDegrees = 179.0f;
-
 constexpr float kMinNearPlane = 0.001f;
 constexpr float kMinPlaneGap = 0.001f;
 
@@ -53,7 +49,7 @@ void Camera3D::onExitScene()
 
 void Camera3D::setFovDegrees(float fov)
 {
-    m_fovDegrees = std::clamp(fov, kMinFovDegrees, kMaxFovDegrees);
+    m_fovDegrees = std::clamp(fov, kMinCameraFov, kMaxCameraFov);
 }
 
 void Camera3D::setClipPlanes(float nearPlane, float farPlane)

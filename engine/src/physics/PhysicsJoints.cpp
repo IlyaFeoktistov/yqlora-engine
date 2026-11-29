@@ -4,7 +4,7 @@
 #include "yqlora/physics/PhysicsJoints.hpp"
 
 #include "yqlora/core/Log.hpp"
-#include "yqlora/physics/BodyPose.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/CollisionIgnores.hpp"
 #include "yqlora/physics/Joint.hpp"
 #include "yqlora/physics/JoltMath.hpp"
@@ -37,7 +37,7 @@ namespace {
 
 JointFrame toWorld(const Mat4& world, const JointFrame& local)
 {
-    const Quat rotation = bodyPoseOf(world).rotation;
+    const Quat rotation = poseOf(world).rotation;
 
     return {
         .point = Vec3(world * Vec4(local.point, 1.0f)),
@@ -48,7 +48,7 @@ JointFrame toWorld(const Mat4& world, const JointFrame& local)
 
 JointFrame toLocal(const Mat4& world, const JointFrame& frame)
 {
-    const Quat inverse = glm::inverse(bodyPoseOf(world).rotation);
+    const Quat inverse = glm::inverse(poseOf(world).rotation);
 
     return {
         .point = Vec3(glm::inverse(world) * Vec4(frame.point, 1.0f)),

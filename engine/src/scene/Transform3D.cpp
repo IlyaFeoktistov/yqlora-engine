@@ -1,5 +1,6 @@
 #include "yqlora/scene/Transform3D.hpp"
 
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/scene/Node3D.hpp"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -42,11 +43,9 @@ void Transform3D::setValues(const TransformValues& values)
 
 void Transform3D::lookAt(const Vec3& target, const Vec3& up)
 {
-    const Vec3 direction = target - m_position;
-    if (glm::length(direction) < 1e-6f) {
-        return;
+    if (const auto rotation = lookRotation(target - m_position, up)) {
+        setRotation(*rotation);
     }
-    setRotation(glm::quatLookAt(glm::normalize(direction), up));
 }
 
 void Transform3D::touch()

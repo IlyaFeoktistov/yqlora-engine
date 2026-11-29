@@ -65,6 +65,13 @@ add_custom_command(
 
 add_library(yqlora SHARED
     ${YQLORA_ENGINE_SHADERS_HEADER}
+    src/camera/CameraDirector.cpp
+    src/camera/CameraPose.cpp
+    src/camera/CameraRig.cpp
+    src/camera/CameraSystem.cpp
+    src/camera/CameraTypes.cpp
+    src/camera/FollowCamera.cpp
+    src/camera/StaticCamera.cpp
     src/core/Application.cpp
     src/core/AppPaths.cpp
     src/core/EngineServices.cpp
@@ -112,6 +119,7 @@ add_library(yqlora SHARED
     src/input/InputSettings.cpp
     src/input/InputTypes.cpp
     src/math/Euler.cpp
+    src/math/Pose.cpp
     src/scene/ExecutionOrder.cpp
     src/scene/ExecutionOrderSettings.cpp
     src/scene/Event.cpp
@@ -208,7 +216,6 @@ add_library(yqlora SHARED
     src/render/PrimitiveMeshes.cpp
     src/render/RenderSystem.cpp
     src/render/RenderTypes.cpp
-    src/physics/BodyPose.cpp
     src/physics/BoxCollider.cpp
     src/physics/CapsuleCollider.cpp
     src/physics/CharacterController.cpp

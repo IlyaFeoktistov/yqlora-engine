@@ -38,12 +38,13 @@ looks is decided by the rigs of this document.
   `unscaledTime` a rig runs during a pause too (the camera of a pause
   menu).
 
-## A rig: the shared part (`CameraRig`)
+## A rig: the shared part (`CameraRig`) [done]
 
-- `priority` (an integer; higher wins), `blendIn` (the transition to this
-  rig: a time and a curve `Cut`, `Linear`, `EaseInOut`; empty means the
-  director's default), `fov` (0 leaves the camera's field of view),
-  `inputEnabled`, `unscaledTime`.
+- `priority` (an integer; higher wins), `blend` (`Default` - the
+  director's default transition, `Custom` - this rig's own `blendIn`: a
+  curve `Cut`, `Linear`, `EaseInOut` and seconds), `fov` (0 leaves the
+  camera's field of view), `unscaledTime`. `inputEnabled` belongs to the
+  rigs that read input (CAM.2), not to the base.
 - `target` (a node reference) and position and rotation smoothing for the
   rigs that follow something.
 - From code: all properties, `pose()` (the pose of the last frame),
@@ -72,16 +73,19 @@ looks is decided by the rigs of this document.
   default); a hit brings the camera closer at once, and it moves back out
   smoothly so it does not twitch at the edge of a wall. From code:
   `orbit(yaw, pitch)`, `setDistance`, `forward()`.
-- **`FollowCamera`** - following with an `offset` (in the target's or the
-  world's axes), with a lag and `lookAtTarget`: a chase camera, a top-down
-  view, isometric, the side view of a platformer.
-- **`StaticCamera`** - stands where its node stands; with `lookAtTarget`
-  it turns after the target (a security camera, a cutscene shot).
+- **`FollowCamera`** [done] - following with an `offset` (`offsetSpace`:
+  the target's or the world's axes), with a lag (position smoothing) and
+  `lookAtTarget`: a chase camera, a top-down view, isometric, the side
+  view of a platformer. Without `lookAtTarget` it turns as the target (in
+  the target's axes) or keeps its node's rotation (in the world's).
+- **`StaticCamera`** [done] - stands where its node stands; with
+  `lookAtTarget` it turns after the target (a security camera, a cutscene
+  shot).
 - **Shake** (after [noise](noise.md), N.1): `CameraShake` over any rig -
   kicks from code (`shake(strength, seconds)`) and a constant shake by
   noise with a frequency and a falloff.
 
-## The director (`CameraDirector`)
+## The director (`CameraDirector`) [done]
 
 - On the node of a `Camera3D`. Every frame it picks the scene's enabled
   rig with the highest `priority` (on a tie, the one enabled last) and puts
@@ -98,6 +102,10 @@ looks is decided by the rigs of this document.
   transition at once), the event `onRigChanged` with the old and the new
   rig.
 - With no enabled rig the camera stays where it was.
+- The director owns its node: rigs on that node take no part in the choice
+  and do not move it.
+- A field of view set by the game (not by the director) becomes the
+  camera's own; a rig with `fov` 0 brings the camera back to it.
 
 ## Cursor capture
 
@@ -130,7 +138,7 @@ its rules. A ready player control built on the rigs is in
 
 ## Phases (a commit per phase)
 
-### CAM.1 Rigs and the director
+### CAM.1 Rigs and the director [done]
 
 - `CameraRig`, the rig system (updating after `onLateUpdate`),
   `StaticCamera`, `FollowCamera`, `CameraDirector` with priorities and

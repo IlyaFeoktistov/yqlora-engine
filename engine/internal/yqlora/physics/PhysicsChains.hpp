@@ -3,7 +3,7 @@
 // Только для кода движка, который включает Jolt (Jolt.h - раньше этого файла).
 
 #include "yqlora/core/WarnOnce.hpp"
-#include "yqlora/physics/BodyPose.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/JoltContacts.hpp"
 #include "yqlora/scene/NodeId.hpp"
 #include "yqlora/scene/ObjectId.hpp"
@@ -71,9 +71,9 @@ private:
     struct Link {
         JPH::BodyID id;
         // Поза в осях узла цепи при создании: туда звено встаёт заново.
-        BodyPose rest;
-        BodyPose previous;
-        BodyPose current;
+        Pose rest;
+        Pose previous;
+        Pose current;
         // Нормаль земли под звеном (наружу из земли) и тело земли после
         // последнего шага; нулевая - звено земли не касается.
         Vec3 groundNormal{0.0f};
@@ -83,7 +83,7 @@ private:
     // Узел, который следует за звеном: поза узла в осях звена при создании.
     struct Follower {
         NodeId node = 0;
-        BodyPose offset;
+        Pose offset;
     };
 
     struct Entry {
@@ -91,12 +91,12 @@ private:
         std::vector<Link> links;
         std::vector<JPH::Ref<JPH::SwingTwistConstraint>> joints;
         // Поза узла цепи в осях первого звена.
-        BodyPose headOffset;
+        Pose headOffset;
         // Узлы звеньев по номерам; пусто - звено без узла.
         std::vector<Follower> followers;
         // Положение, которое цепь последней записала в узел: отличие - узел
         // сдвинули кодом или редактором.
-        BodyPose remembered;
+        Pose remembered;
         // Слой узла, с которым построены звенья.
         int layer = 0;
         bool dirty = true;
@@ -107,9 +107,9 @@ private:
     void destroy(Entry& entry);
     void configure(Entry& entry);
     // Переносит звенья так, что узел цепи встаёт в pose, а изгиб остаётся.
-    void moveTo(Entry& entry, const BodyPose& pose);
-    BodyPose linkPose(const Link& link) const;
-    void write(Entry& entry, const std::vector<BodyPose>& poses);
+    void moveTo(Entry& entry, const Pose& pose);
+    Pose linkPose(const Link& link) const;
+    void write(Entry& entry, const std::vector<Pose>& poses);
     const Link* linkOf(const PhysicsChain& chain, int index) const;
 
     Scene& m_scene;

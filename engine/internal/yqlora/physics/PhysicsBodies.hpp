@@ -3,7 +3,7 @@
 // Только для кода движка, который включает Jolt (Jolt.h - раньше этого файла).
 
 #include "yqlora/core/WarnOnce.hpp"
-#include "yqlora/physics/BodyPose.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/Collision.hpp"
 #include "yqlora/physics/JoltShapes.hpp"
 #include "yqlora/resource/ResourceId.hpp"
@@ -148,7 +148,7 @@ private:
     struct Sensor {
         JPH::BodyID id;
         BodyPart part;
-        BodyPose offset;
+        Pose offset;
     };
 
     struct Body {
@@ -160,12 +160,12 @@ private:
         int depth = 0;
         // Положение, которое тело последним записало в узел или взяло у узла:
         // отличие от него - узел сдвинули кодом или редактором.
-        BodyPose remembered;
+        Pose remembered;
         // Два последних шага - для сглаживания.
-        BodyPose previous;
-        BodyPose current;
+        Pose previous;
+        Pose current;
         // Сглаженное положение, записанное последним: то же - писать нечего.
-        BodyPose lastTarget;
+        Pose lastTarget;
         // Ревизии трансформов между дочерними коллайдерами и узлом тела.
         std::vector<std::uint64_t> childRevisions;
         // Масштаб осей узла тела: он в размерах фигур.
@@ -179,7 +179,7 @@ private:
         std::vector<Sensor> sensors{};
 
         // Тело встало в pose без движения: сглаживать не от чего.
-        void settle(const BodyPose& pose)
+        void settle(const Pose& pose)
         {
             previous = pose;
             current = pose;
@@ -191,7 +191,7 @@ private:
     struct PendingSensor {
         PlacedShape placed;
         BodyPart part;
-        BodyPose offset;
+        Pose offset;
         bool detectStatic = false;
     };
 
@@ -225,7 +225,7 @@ private:
     CollectedShapes collectShapes(
         const Node3D& node,
         NodeId owner,
-        const BodyPose& pose,
+        const Pose& pose,
         JPH::EMotionType motion,
         bool withDescendants
     );
@@ -242,11 +242,11 @@ private:
         Body& body
     );
     // Датчики тела - туда, где их коллайдеры при положении тела pose.
-    void placeSensors(const Body& body, const BodyPose& pose);
+    void placeSensors(const Body& body, const Pose& pose);
     void addSensor(
         const Node& node,
         NodeId owner,
-        const BodyPose& pose,
+        const Pose& pose,
         PendingSensor& trigger,
         const MeshShapeSource& meshes,
         Body& body
@@ -259,7 +259,7 @@ private:
     // Ревизии трансформов от узлов дочерних коллайдеров до хозяина.
     std::vector<std::uint64_t> childRevisionsOf(const Node& owner) const;
     // Пишет положение тела в узел и запоминает, что в узле получилось.
-    void writePose(Node& node, Body& body, const BodyPose& pose);
+    void writePose(Node& node, Body& body, const Pose& pose);
     void sortByDepth();
 
     Scene& m_scene;

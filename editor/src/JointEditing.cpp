@@ -1,6 +1,6 @@
 #include "yqlora/editor/JointEditing.hpp"
 
-#include "yqlora/physics/BodyPose.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/Joint.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -17,7 +17,7 @@ JointWorldFrame jointWorldFrame(const Joint& joint, const Node3D& node)
 {
     // Как физика: точка - через всю матрицу узла, оси - только поворотом.
     const Mat4& world = node.worldMatrix();
-    const Quat rotation = bodyPoseOf(world).rotation;
+    const Quat rotation = poseOf(world).rotation;
     const Vec3 axis = jointAxis(joint.definition());
 
     return {

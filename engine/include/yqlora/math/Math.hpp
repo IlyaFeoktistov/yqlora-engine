@@ -30,9 +30,18 @@ namespace math {
 
 // Направление вверх в мире: система координат правая, +Y вверх, взгляд вдоль -Z.
 inline constexpr Vec3 kWorldUp{0.0f, 1.0f, 0.0f};
+inline constexpr Vec3 kWorldForward{0.0f, 0.0f, -1.0f};
 
 // Допуск для сравнения результатов вычислений с плавающей точкой.
 inline constexpr float kEpsilon = 1e-4f;
+
+// Доля пути к цели за deltaSeconds при сглаживании, у которого до половины
+// пути halfLifeSeconds: одна и та же при любой частоте кадров. halfLife 0 и
+// меньше - сразу весь путь.
+inline float halfLifeStep(float halfLifeSeconds, float deltaSeconds)
+{
+    return halfLifeSeconds > 0.0f ? 1.0f - std::exp2(-deltaSeconds / halfLifeSeconds) : 1.0f;
+}
 
 // Перспективная проекция по соглашению движка для всех графических API:
 // правая система, глубина клипа от 0 (ближняя плоскость) до 1 (дальняя).

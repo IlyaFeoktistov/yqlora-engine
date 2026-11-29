@@ -65,7 +65,7 @@
    [редактор](editor.ru.md#описания-свойств-done); окно
    компонентов и узлов по полкам с иконками и описаниями, см.
    [редактор](editor.ru.md#добавление-компонентов-и-узлов-done).
-4. **Камеры** (после шага 6): [камеры](cameras.ru.md).
+4. **Камеры** (после шага 6) **[next]**: [камеры](cameras.ru.md); CAM.1 (риги и директор) **[done]**.
 5. **Блокаут** (после камер): [блокаут](blockout.ru.md).
 6. **Интерфейс игрока** (шаг 8): [интерфейс игрока](ui.ru.md).
 7. **Запуск игры без редактора** (шаг 9): [сборка](build.ru.md).
@@ -110,7 +110,7 @@ engine/include/yqlora/scripting/   Script, ModuleRegistrar; GameModule in intern
 engine/include/yqlora/render/      Camera3D, MeshRenderer, RenderSystem, свет, Environment
 engine/include/yqlora/material/    MaterialOverrides, SharedMaterial (материалы из скриптов)
 engine/include/yqlora/physics/     RigidBody, colliders, joints, PhysicsChain, PhysicsWorld
-engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector                     [after step 6]
+engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector, CameraSystem
 engine/include/yqlora/audio/       AudioSource, AudioListener, AudioWorld              [step 7]
 engine/include/yqlora/ui/          Control, Label, Button                              [step 8]
 examples/scripts/                  example game module (Rotator), built as game.dll / libgame.so

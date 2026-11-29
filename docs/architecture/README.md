@@ -64,7 +64,7 @@ The rest of the MVP, in this order; each stage has its plan with phases
    [editor](editor.md#descriptions-of-properties-done); a
    window of components and nodes on shelves with icons and descriptions,
    see [editor](editor.md#adding-components-and-nodes-done).
-4. **Cameras** (after step 6): [cameras](cameras.md).
+4. **Cameras** (after step 6) **[next]**: [cameras](cameras.md); CAM.1 (rigs and the director) **[done]**.
 5. **Blockout** (after cameras): [blockout](blockout.md).
 6. **The game interface** (step 8): [game interface](ui.md).
 7. **Running a game without the editor** (step 9): [building](build.md).
@@ -109,7 +109,7 @@ engine/include/yqlora/scripting/   Script, ModuleRegistrar; GameModule in intern
 engine/include/yqlora/render/      Camera3D, MeshRenderer, RenderSystem, lights, Environment
 engine/include/yqlora/material/    MaterialOverrides, SharedMaterial (materials from scripts)
 engine/include/yqlora/physics/     RigidBody, colliders, joints, PhysicsChain, PhysicsWorld
-engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector                     [after step 6]
+engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector, CameraSystem
 engine/include/yqlora/audio/       AudioSource, AudioListener, AudioWorld              [step 7]
 engine/include/yqlora/ui/          Control, Label, Button                              [step 8]
 examples/scripts/                  example game module (Rotator), built as game.dll / libgame.so
