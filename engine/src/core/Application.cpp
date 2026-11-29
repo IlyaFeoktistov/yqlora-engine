@@ -151,6 +151,11 @@ void Application::setMouseWrapping(bool wrapping)
     m_window->setMouseWrapping(wrapping);
 }
 
+void Application::setCursorMode(CursorMode mode)
+{
+    m_window->setCursorMode(mode);
+}
+
 Vec2 Application::windowSize() const
 {
     return m_window->sizeInPoints();
@@ -213,6 +218,7 @@ public:
     {
         m_app.m_game->simulate(deltaSeconds);
         m_app.onUpdate(deltaSeconds);
+        m_app.setCursorMode(m_app.m_services.cursor().mode());
     }
 
     void updateTransforms() override

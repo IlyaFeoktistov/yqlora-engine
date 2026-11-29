@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
 
 #include <memory>
@@ -51,11 +52,20 @@ public:
         return playing() && !m_paused;
     }
 
-    // Окно игры в фокусе: со следующего кадра игра видит ввод.
-    void setInputFocused(bool focused)
+    // Окно игры в фокусе: со следующего кадра игра видит ввод. Вернувшийся
+    // фокус снова отдаёт игре курсор, отпущенный по Escape.
+    void setInputFocused(bool focused);
+
+    // Щелчок по картинке игры: курсор, отпущенный по Escape, снова у игры.
+    void recaptureCursor()
     {
-        m_inputFocused = focused;
+        m_cursorReleased = false;
     }
+
+    // Курсор, который редактор ставит своему окну: какой просит игра, пока
+    // окно игры в фокусе и курсор не отпущен по Escape; иначе видимый,
+    // чтобы из игры можно было выйти в редактор.
+    CursorMode windowCursor() const;
 
     // input - ввод приложения за этот кадр.
     void update(float deltaSeconds, const Input& input);
@@ -81,6 +91,7 @@ private:
     std::unique_ptr<Scene> m_scene;
     bool m_paused = false;
     bool m_inputFocused = false;
+    bool m_cursorReleased = false;
 };
 
 } // namespace yqlora::editor

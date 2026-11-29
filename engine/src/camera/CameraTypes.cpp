@@ -3,7 +3,10 @@
 #include "yqlora/camera/CameraDirector.hpp"
 #include "yqlora/camera/CameraRig.hpp"
 #include "yqlora/camera/CameraSystem.hpp"
+#include "yqlora/camera/FirstPersonCamera.hpp"
+#include "yqlora/camera/FlyCamera.hpp"
 #include "yqlora/camera/FollowCamera.hpp"
+#include "yqlora/camera/LookCamera.hpp"
 #include "yqlora/camera/StaticCamera.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -38,6 +41,42 @@ void registerCameraTypes(TypeRegistry& registry)
         .property("offset", &FollowCamera::offset, &FollowCamera::setOffset)
         .property("offsetSpace", &FollowCamera::offsetSpace, &FollowCamera::setOffsetSpace)
         .property("lookAtTarget", &FollowCamera::lookAtTarget, &FollowCamera::setLookAtTarget);
+    registry.registerComponent<LookCamera>()
+        .property("inputEnabled", &LookCamera::inputEnabled, &LookCamera::setInputEnabled)
+        .property("lookXAction", &LookCamera::lookXAction, &LookCamera::setLookXAction, PropertyHint::InputActionName)
+        .property("lookYAction", &LookCamera::lookYAction, &LookCamera::setLookYAction, PropertyHint::InputActionName)
+        .property("sensitivity", &LookCamera::sensitivity, &LookCamera::setSensitivity)
+        .min(0.0f)
+        .property("lookSpeed", &LookCamera::lookSpeed, &LookCamera::setLookSpeed, PropertyHint::Angle)
+        .min(0.0f)
+        .property("invertY", &LookCamera::invertY, &LookCamera::setInvertY)
+        .property("minPitch", &LookCamera::minPitch, &LookCamera::setMinPitch, PropertyHint::Angle)
+        .range(-kMaxPitchLimit, kMaxPitchLimit)
+        .property("maxPitch", &LookCamera::maxPitch, &LookCamera::setMaxPitch, PropertyHint::Angle)
+        .range(-kMaxPitchLimit, kMaxPitchLimit)
+        .method("yaw", &LookCamera::yaw)
+        .method("pitch", &LookCamera::pitch)
+        .method("setYawPitch", &LookCamera::setYawPitch, {{"yaw"}, {"pitch"}})
+        .method("addLook", &LookCamera::addLook, {{"x"}, {"y"}})
+        .method("forward", &LookCamera::forward);
+    registry.registerComponent<FirstPersonCamera>()
+        .property("yawNode", &FirstPersonCamera::yawNode, &FirstPersonCamera::setYawNode);
+    registry.registerComponent<FlyCamera>()
+        .property("moveXAction", &FlyCamera::moveXAction, &FlyCamera::setMoveXAction, PropertyHint::InputActionName)
+        .property("moveYAction", &FlyCamera::moveYAction, &FlyCamera::setMoveYAction, PropertyHint::InputActionName)
+        .property("upAction", &FlyCamera::upAction, &FlyCamera::setUpAction, PropertyHint::InputActionName)
+        .property("downAction", &FlyCamera::downAction, &FlyCamera::setDownAction, PropertyHint::InputActionName)
+        .property("sprintAction", &FlyCamera::sprintAction, &FlyCamera::setSprintAction, PropertyHint::InputActionName)
+        .property("speed", &FlyCamera::speed, &FlyCamera::setSpeed)
+        .min(0.0f)
+        .property("sprintMultiplier", &FlyCamera::sprintMultiplier, &FlyCamera::setSprintMultiplier)
+        .min(0.0f)
+        .property("acceleration", &FlyCamera::acceleration, &FlyCamera::setAcceleration)
+        .min(0.0f)
+        .property("deceleration", &FlyCamera::deceleration, &FlyCamera::setDeceleration)
+        .min(0.0f)
+        .method("velocity", &FlyCamera::velocity)
+        .method("teleport", &FlyCamera::teleport, {{"position"}});
 
     registry.registerComponent<CameraDirector>()
         .category(std::string(categories::kCameras))

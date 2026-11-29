@@ -236,6 +236,34 @@ TEST_CASE("InputControl: gamepad and mouse axes by name, the mouse is not limite
     CHECK(input.isActionDown("Fire"));
 }
 
+TEST_CASE("InputFeeder: an axis gives its stick part and its mouse part apart")
+{
+    InputSettings settings;
+    settings.actions = {
+        {.name = "LookX",
+         .kind = InputActionKind::Axis,
+         .bindings = {{.control = "MouseX", .scale = 0.1f}, {.control = "Right"}, {.control = "GamepadRightStickX"}}},
+        {.name = "Jump", .kind = InputActionKind::Button, .bindings = {{.control = "Space"}}},
+    };
+    Input input;
+    InputFeeder feeder(input);
+    feeder.gamepadConnected(true);
+    feeder.keyDown(Key::Right);
+    feeder.gamepadAxisMoved(GamepadAxis::RightStickX, 1.0f);
+    feeder.mouseMoved({50.0f, 0.0f}, {50.0f, 0.0f});
+    feeder.keyDown(Key::Space);
+    feeder.updateActions(settings);
+
+    // Клавиша и стик вместе - не больше 1; мышь сверху, за кадр.
+    CHECK(input.actionRate("LookX") == 1.0f);
+    CHECK(input.actionDelta("LookX") == doctest::Approx(5.0f));
+    CHECK(input.actionValue("LookX") == doctest::Approx(6.0f));
+    // У кнопки сдвига нет.
+    CHECK(input.actionRate("Jump") == 1.0f);
+    CHECK(input.actionDelta("Jump") == 0.0f);
+    CHECK(input.actionRate("NoSuchAction") == 0.0f);
+}
+
 TEST_CASE("InputSettings: a new project starts with the default actions for keyboard, mouse and gamepad")
 {
     const InputSettings settings;

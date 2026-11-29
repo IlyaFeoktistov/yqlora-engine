@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/input/Cursor.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/platform/MouseWrap.hpp"
 #include "yqlora/render/GraphicsApi.hpp"
@@ -64,6 +65,14 @@ public:
     {
         return m_mouseWrapping;
     }
+
+    // Locked прячет курсор и держит его на месте, сдвиг мыши приходит как
+    // прежде (перенос у края при этом не нужен и не делается). Система сама
+    // отпускает курсор, пока окно не в фокусе.
+    void setCursorMode(CursorMode mode);
+
+    // Режим, в котором курсор сейчас по словам системы.
+    CursorMode cursorMode() const;
 
     void setTitle(const std::string& title);
 

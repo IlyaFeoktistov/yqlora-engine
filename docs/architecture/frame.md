@@ -29,6 +29,7 @@ Owner (game / editor / test)
 class EngineServices {
 public:
     const Input& input() const;          // raw state + actions from the project settings
+    Cursor& cursor() const;              // how the game wants the cursor, see input
     const Project* project() const;      // settings and resources; nullptr when there is none
     const TypeRegistry& registry() const;
     SceneRequests& scenes();             // "load a level": done between frames  [planned, step 9]

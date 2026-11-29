@@ -126,6 +126,12 @@ public:
 protected:
     CameraRig() = default;
 
+    // Шаг рига перед wantedPose: риг с вводом копит здесь поворот и
+    // скорость за deltaSeconds.
+    virtual void step(float /*deltaSeconds*/)
+    {
+    }
+
     // Поза, в которую риг хочет встать сейчас, до сглаживания; nullopt -
     // встать некуда (нет цели), риг остаётся где был.
     virtual std::optional<Pose> wantedPose() const = 0;

@@ -55,32 +55,57 @@ void Node3D::setWorldPosition(const Vec3& position)
     m_transform->setPosition(local);
 }
 
-std::optional<TransformValues> Node3D::localValuesForWorld(const Mat4& world) const
-{
-    const Node3D* p = parent3D();
-    const Mat4 local = p ? glm::inverse(p->worldMatrix()) * world : world;
+namespace {
 
-    Vec3 scale;
+struct LocalParts {
+    Vec3 position;
     Quat rotation;
-    Vec3 translation;
+    Vec3 scale;
+};
+
+std::optional<LocalParts> decomposeLocal(const Mat4& local)
+{
+    LocalParts parts;
     Vec3 skew;
     Vec4 perspective;
-    if (!glm::decompose(local, scale, rotation, translation, skew, perspective)) {
+    if (!glm::decompose(local, parts.scale, parts.rotation, parts.position, skew, perspective)) {
+        return std::nullopt;
+    }
+
+    return parts;
+}
+
+} // namespace
+
+Mat4 Node3D::localForWorld(const Mat4& world) const
+{
+    const Node3D* p = parent3D();
+
+    return p ? glm::inverse(p->worldMatrix()) * world : world;
+}
+
+std::optional<TransformValues> Node3D::localValuesForWorld(const Mat4& world) const
+{
+    const auto parts = decomposeLocal(localForWorld(world));
+    if (!parts) {
         return std::nullopt;
     }
 
     return TransformValues{
-        .position = translation,
-        .rotationDegrees = math::closestEulerDegrees(rotation, m_transform->rotationDegrees()),
-        .scale = scale,
+        .position = parts->position,
+        .rotationDegrees = math::closestEulerDegrees(parts->rotation, m_transform->rotationDegrees()),
+        .scale = parts->scale,
     };
 }
 
 void Node3D::setWorldMatrix(const Mat4& world)
 {
-    if (const auto values = localValuesForWorld(world)) {
-        m_transform->setValues(*values);
+    const auto parts = decomposeLocal(localForWorld(world));
+    if (!parts) {
+        return;
     }
+    const Vec3 degrees = math::closestEulerDegrees(parts->rotation, m_transform->rotationDegrees());
+    m_transform->setExact(parts->position, parts->rotation, degrees, parts->scale);
 }
 
 Vec3 Node3D::worldForward() const

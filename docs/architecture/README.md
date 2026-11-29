@@ -66,7 +66,7 @@ The rest of the MVP, in this order; each stage has its plan with phases
    [editor](editor.md#descriptions-of-properties-done); a
    window of components and nodes on shelves with icons and descriptions,
    see [editor](editor.md#adding-components-and-nodes-done).
-4. **Cameras** (after step 6) **[next]**: [cameras](cameras.md); CAM.1 (rigs and the director) **[done]**.
+4. **Cameras** (after step 6) **[next]**: [cameras](cameras.md); CAM.1 (rigs and the director) and CAM.2 (first person, flight, the cursor) **[done]**.
 5. **Ready-made gameplay components** (after cameras): [ready-made
    gameplay components](gameplay.md), GM.1 - GM.4; GM.5 (the on-screen
    hint) is in step 8.

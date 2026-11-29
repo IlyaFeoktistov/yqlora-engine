@@ -1,6 +1,7 @@
 #include "yqlora/editor/ui/widgets/ChoiceFields.hpp"
 
 #include "yqlora/i18n/Translate.hpp"
+#include "yqlora/input/InputSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 
 #include <imgui.h>
@@ -39,6 +40,28 @@ bool enumCombo(const Property& property, EnumValue& value)
                 value.value = static_cast<int>(i);
                 changed = true;
             }
+        }
+        ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
+bool inputActionCombo(std::string& value, std::span<const InputAction> actions)
+{
+    bool changed = false;
+    const auto pick = [&](const std::string& name, const std::string& label) {
+        if (ImGui::Selectable(label.c_str(), name == value)) {
+            value = name;
+            changed = true;
+        }
+    };
+    const std::string none = tr("editor.inspector.none");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##value", value.empty() ? none.c_str() : value.c_str())) {
+        pick({}, none);
+        for (const InputAction& action : actions) {
+            pick(action.name, action.name);
         }
         ImGui::EndCombo();
     }

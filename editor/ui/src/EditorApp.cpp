@@ -354,6 +354,7 @@ void EditorApp::onGui()
         m_mouseWrapping = frame.mouseWrapping;
         setMouseWrapping(frame.mouseWrapping);
     }
+    setCursorMode(m_session.gameCursor());
 }
 
 void EditorApp::onCloseRequested()

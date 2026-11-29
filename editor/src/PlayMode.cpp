@@ -32,6 +32,7 @@ bool PlayMode::start(const Scene& source)
     }
     m_scene = std::move(copy);
     m_paused = false;
+    m_cursorReleased = false;
 
     return true;
 }
@@ -52,9 +53,31 @@ void PlayMode::setPaused(bool paused)
     m_paused = playing() && paused;
 }
 
+void PlayMode::setInputFocused(bool focused)
+{
+    if (focused && !m_inputFocused) {
+        m_cursorReleased = false;
+    }
+    m_inputFocused = focused;
+}
+
+CursorMode PlayMode::windowCursor() const
+{
+    if (!playing() || !m_inputFocused || m_cursorReleased) {
+        return CursorMode::Visible;
+    }
+
+    return m_services->cursor().mode();
+}
+
 void PlayMode::update(float deltaSeconds, const Input& input)
 {
     m_input = m_inputFocused ? input : Input{};
+    // Escape в игре отпускает курсор и редактору: игра видит Escape тоже и
+    // может открыть по нему своё меню паузы.
+    if (windowCursor() != CursorMode::Visible && m_input.wasKeyPressed(Key::Escape)) {
+        m_cursorReleased = true;
+    }
     if (running()) {
         m_scene->advance(deltaSeconds);
     }

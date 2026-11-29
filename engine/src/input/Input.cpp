@@ -109,6 +109,20 @@ float Input::actionValue(std::string_view action) const
     return state ? state->value : 0.0f;
 }
 
+float Input::actionRate(std::string_view action) const
+{
+    const ActionState* state = findAction(action);
+
+    return state ? state->rate : 0.0f;
+}
+
+float Input::actionDelta(std::string_view action) const
+{
+    const ActionState* state = findAction(action);
+
+    return state ? state->delta : 0.0f;
+}
+
 const Input::ActionState* Input::findAction(std::string_view action) const
 {
     const auto it = m_actions.find(action);

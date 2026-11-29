@@ -330,6 +330,8 @@ void valueField(
             result.changed = componentTypeCombo(std::get<std::string>(value), context.registry) || result.changed;
         } else if (property.hint() == PropertyHint::InputControlName) {
             result.changed = inputControlField(std::get<std::string>(value), context.input) || result.changed;
+        } else if (property.hint() == PropertyHint::InputActionName) {
+            result.changed = inputActionCombo(std::get<std::string>(value), context.inputActions) || result.changed;
         } else {
             ImGui::SetNextItemWidth(-FLT_MIN);
             result.changed = ImGui::InputText("##value", &std::get<std::string>(value)) || result.changed;

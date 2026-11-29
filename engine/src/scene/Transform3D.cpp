@@ -41,6 +41,15 @@ void Transform3D::setValues(const TransformValues& values)
     setScale(values.scale);
 }
 
+void Transform3D::setExact(const Vec3& position, const Quat& rotation, const Vec3& rotationDegrees, const Vec3& scale)
+{
+    m_position = position;
+    m_rotation = glm::normalize(rotation);
+    m_rotationDegrees = rotationDegrees;
+    m_scale = scale;
+    touch();
+}
+
 void Transform3D::lookAt(const Vec3& target, const Vec3& up)
 {
     if (const auto rotation = lookRotation(target - m_position, up)) {

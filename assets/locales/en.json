@@ -203,6 +203,18 @@
         "CameraDirector": {
             "name": "Camera director",
             "description": "Puts its camera into the pose of the enabled rig with the highest priority and moves it smoothly when the rig changes."
+        },
+        "LookCamera": {
+            "name": "Look rig",
+            "description": "Turns and tilts the camera with the mouse or a stick within the tilt limits. The base of the first person and fly cameras."
+        },
+        "FirstPersonCamera": {
+            "name": "First person camera",
+            "description": "A first person view on the character's head: the mouse or a stick turns the camera, and the character's body turns with it horizontally."
+        },
+        "FlyCamera": {
+            "name": "Fly camera",
+            "description": "Free flight with the movement keys, up and down, with a sprint; looking with the mouse or a stick. A spectator, debugging, an in-game level editor."
         }
     },
     "editor": {
@@ -804,7 +816,25 @@
         "defaultBlend": "Default blend",
         "onRigChanged": "On rig changed",
         "curve": "Curve",
-        "seconds": "Seconds"
+        "seconds": "Seconds",
+        "inputEnabled": "Input",
+        "lookXAction": "Turn",
+        "lookYAction": "Tilt",
+        "sensitivity": "Mouse sensitivity",
+        "lookSpeed": "Stick speed",
+        "invertY": "Invert tilt",
+        "minPitch": "Tilt down to",
+        "maxPitch": "Tilt up to",
+        "yawNode": "Turn body",
+        "moveXAction": "Sideways",
+        "moveYAction": "Forward",
+        "upAction": "Up",
+        "downAction": "Down",
+        "sprintAction": "Sprint",
+        "speed": "Speed",
+        "sprintMultiplier": "Sprint multiplier",
+        "acceleration": "Acceleration",
+        "deceleration": "Deceleration"
     },
     "enum": {
         "Point": "Point",
@@ -1233,6 +1263,30 @@
         "CameraBlend": {
             "curve": "Cut: at once. Linear: at an even speed. Ease in and out: starts and stops smoothly.",
             "seconds": "How long the transition lasts, in seconds. 0.5 is quick, 2 is slow."
+        },
+        "LookCamera": {
+            "inputEnabled": "The rig listens to input actions. Off - only code turns and moves the camera: a cutscene, a replay, your own look.",
+            "lookXAction": "The action that turns the camera left and right. Usually LookX: the mouse and the right stick.",
+            "lookYAction": "The action that tilts the camera up and down. Usually LookY: the mouse and the right stick.",
+            "sensitivity": "Degrees of turn per unit of mouse movement in the action. In the default actions the mouse gives 0.1 per point, so 1 is 0.1 degrees per point.",
+            "lookSpeed": "Degrees per second with the stick pushed all the way. 150 is usual, 300 is fast.",
+            "invertY": "Pushing the mouse or the stick away tilts the camera down, as in a flight simulator.",
+            "minPitch": "How low the view can go, in degrees; -89 is almost straight down.",
+            "maxPitch": "How high the view can go, in degrees; 89 is almost straight up."
+        },
+        "FirstPersonCamera": {
+            "yawNode": "The node that turns left and right with the camera: usually the character's body, which the camera is a child of. Empty - only the camera turns."
+        },
+        "FlyCamera": {
+            "moveXAction": "The action for flying left and right. Usually MoveX: A and D, the left stick.",
+            "moveYAction": "The action for flying forward and back, where the camera looks. Usually MoveY: W and S, the left stick.",
+            "upAction": "The action for flying up. Usually Jump: Space.",
+            "downAction": "The action for flying down. Usually Crouch: Ctrl or C.",
+            "sprintAction": "While the action is held, the camera flies \"Sprint multiplier\" times faster. Usually Sprint: Shift.",
+            "speed": "Flight speed, m/s. 5 is walking around a room, 20 is flying over a level.",
+            "sprintMultiplier": "How many times faster with the sprint.",
+            "acceleration": "How fast the camera picks up speed, m/s per second; 0 - it does not start. 20 is full speed in a quarter of a second.",
+            "deceleration": "How fast the camera stops when the keys are released, m/s per second; 0 - it keeps flying."
         }
     },
     "category": {

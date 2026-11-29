@@ -3,6 +3,8 @@
 #include "yqlora/editor/ui/style/Icons.hpp"
 
 #include "yqlora/camera/CameraDirector.hpp"
+#include "yqlora/camera/FirstPersonCamera.hpp"
+#include "yqlora/camera/FlyCamera.hpp"
 #include "yqlora/camera/FollowCamera.hpp"
 #include "yqlora/camera/StaticCamera.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
@@ -69,6 +71,8 @@ const IconRow kIcons[] = {
     {CameraRig::staticTypeName(), icons::kCameraRig},
     {StaticCamera::staticTypeName(), icons::kStaticCamera},
     {FollowCamera::staticTypeName(), icons::kFollowCamera},
+    {FirstPersonCamera::staticTypeName(), icons::kFirstPersonCamera},
+    {FlyCamera::staticTypeName(), icons::kFlyCamera},
     {CameraDirector::staticTypeName(), icons::kCameraDirector},
 };
 

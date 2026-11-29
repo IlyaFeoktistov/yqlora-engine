@@ -78,6 +78,13 @@ void GamePanel::draw(EditorContext& context)
 
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     m_view.image(size);
+    if (playing && ImGui::IsItemClicked()) {
+        session.recaptureGameCursor();
+    }
+    // Слой интерфейса иначе показывал бы курсор каждый кадр поверх просьбы игры.
+    if (session.gameCursor() != CursorMode::Visible) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+    }
 
     Scene& scene = session.scene();
     const RenderSystem* render = scene.system<RenderSystem>();

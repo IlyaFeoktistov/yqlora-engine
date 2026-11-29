@@ -2,6 +2,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Export.hpp"
+#include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/platform/Window.hpp"
@@ -102,6 +103,10 @@ public:
 
     // См. Window::setMouseWrapping.
     void setMouseWrapping(bool wrapping);
+
+    // См. Window::setCursorMode. Игра без редактора ставит курсор, который
+    // просит её сцена, сама.
+    void setCursorMode(CursorMode mode);
 
     // Размер окна в тех же единицах, что положение мыши.
     Vec2 windowSize() const;

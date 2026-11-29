@@ -54,6 +54,12 @@ public:
     bool wasActionReleased(std::string_view action) const;
     // Ось: от -1 до 1. Кнопка: 1, пока зажата, иначе 0.
     float actionValue(std::string_view action) const;
+    // Части оси по видам органов. Отклонение (клавиши, стики, курки, от -1
+    // до 1) держится, пока его держат, поэтому его умножают на время кадра;
+    // сдвиг (мышь) уже за кадр. Обзор, который сложил бы их в одно число,
+    // поворачивался бы стиком быстрее при большей частоте кадров.
+    float actionRate(std::string_view action) const;
+    float actionDelta(std::string_view action) const;
 
 private:
     friend class InputFeeder;
@@ -83,6 +89,8 @@ private:
         bool pressed = false;
         bool released = false;
         float value = 0.0f;
+        float rate = 0.0f;
+        float delta = 0.0f;
     };
 
     const ActionState* findAction(std::string_view action) const;

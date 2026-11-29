@@ -46,6 +46,15 @@ Status marks: see [README](README.md).
 - Games ask for actions, not keys: `input.isActionDown("Jump")`,
   `wasActionPressed`, `wasActionReleased`, `actionValue("MoveX")`. An
   unknown action is not down and gives 0. Rebinding never touches game code.
+- An axis adds up controls of two kinds, and each has its own part:
+  `actionRate` is the deflection of keys, sticks and triggers (-1 to 1, it
+  lasts while held: it is multiplied by the frame time), `actionDelta` is
+  the mouse movement per frame. `actionValue` is their sum. Looking takes
+  the parts apart: otherwise a stick would turn faster at a higher frame
+  rate.
+- A component property holding an action name
+  (`PropertyHint::InputActionName`) is picked in the inspector from the
+  project's actions.
 - The actions are computed in the input stage of the frame, right after the
   window events, from the settings of the open project
   (`InputFeeder::updateActions`); an edit of the settings applies from the
@@ -54,6 +63,20 @@ Status marks: see [README](README.md).
   binding waits for the next key, mouse or gamepad button or a stick pushed
   past half way; Escape cancels. A list next to it holds every control,
   mouse axes included, which cannot be set by pressing.
+
+## Cursor [done]
+
+- How the game wants to see the cursor is the scene's `Cursor` service
+  (`services().cursor()`, a script's `cursor()`): `Visible`, `Hidden`
+  (hidden over the window, but moving) and `Locked` (hidden and still, only
+  the mouse movement comes through, no wrapping at the edge is needed).
+  `Input` is read only, so the cursor request lives apart.
+- It is a request: a game without the editor applies it to its window every
+  frame, and the system itself releases the cursor while the window is not
+  focused. The Play copy of a scene has its own cursor; the editor's game
+  view gives it to the game while focused and releases it on Escape (the
+  game sees Escape too and may open its pause menu on it), and a click on
+  the game image takes it back.
 
 ## Default actions [done]
 

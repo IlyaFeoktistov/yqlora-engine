@@ -53,17 +53,29 @@ looks is decided by the rigs of this document.
 
 ## Kinds of rigs
 
-- **`FlyCamera`** - free flight: `MoveX`, `MoveY` and up and down actions
-  (`Jump` and `Crouch` by default), a speed, a `Sprint` boost,
-  acceleration and braking; looking as in first person. A spectator,
-  debugging, level editors inside a game.
-- **`FirstPersonCamera`** - a first-person view: turning by `LookX` and
-  tilting by `LookY` with limits, sensitivity, `invertY`. The rig's node is
-  a child of the character's head; `yawNode` is the node that turns
-  horizontally with the camera (the character's body), otherwise the rig
-  turns itself. From code: `yaw()`, `pitch()`, `setYawPitch`,
-  `addLook(x, y)`, `forward()` (where it looks over the ground plan: a game
-  moves relative to the camera by it).
+- **Looking (`LookCamera`)** [done] - the common base of rigs that look
+  around: turning by `LookX` and tilting by `LookY` with limits
+  (`minPitch`, `maxPitch`), `invertY`, `inputEnabled`. The mouse gives
+  movement per frame and turns `sensitivity` degrees per unit; a stick
+  gives a deflection and turns at `lookSpeed` degrees per second (see
+  [input](input.md#input-actions-done), `actionDelta` and `actionRate`), so
+  looking does not depend on the frame rate. `yaw` is around the world
+  vertical, plus is to the right; `pitch` - plus is up; the starting ones
+  come from the rotation of the rig's node. From code: `yaw()`, `pitch()`,
+  `setYawPitch`, `addLook(x, y)` (degrees right and up), `forward()` (where
+  it looks over the ground plan: a game moves relative to the camera by
+  it).
+- **`FlyCamera`** [done] - free flight: `MoveX`, `MoveY` (forward is where
+  it looks, with the tilt) and up and down actions along the world axis
+  (`Jump` and `Crouch` by default), `speed`, `sprintMultiplier` by
+  `Sprint`, `acceleration` and `deceleration` (m/s per second). The rig
+  keeps its own place: from code - `teleport(position)` and `velocity()`.
+  A spectator, debugging, level editors inside a game.
+- **`FirstPersonCamera`** [done] - a first-person view. The rig's node is
+  a child of the character's head and stays where it was put relative to
+  the parent; `yawNode` is the node that turns horizontally with the
+  camera (the character's body, its tilt is lost), otherwise only the rig
+  turns.
 - **`ThirdPersonCamera`** - an orbit around a target: a pivot above the
   target (`pivotOffset`), a distance with limits and zoom (`zoomAction`), a
   shoulder offset, tilt limits, returning behind the target after
@@ -107,14 +119,16 @@ looks is decided by the rigs of this document.
 - A field of view set by the game (not by the director) becomes the
   camera's own; a rig with `fov` 0 brings the camera back to it.
 
-## Cursor capture
+## Cursor capture [done]
 
 Looking with the mouse needs a cursor that does not stop at the window's
-edge: `Input::setCursorMode` with the modes `Visible`, `Hidden` and
-`Locked` (hidden and still, only its movement comes through). This is part
-of [input](input.md), not of a rig: the game controls the cursor (a pause
-menu gives it back). In the editor's game view the capture is released
-when the view loses focus or Escape is pressed.
+edge: a script's `cursor().setMode(...)` (the scene's `Cursor` service)
+with the modes `Visible`, `Hidden` and `Locked` (hidden and still, only its
+movement comes through). This is part of [input](input.md#cursor-done),
+not of a rig: the game controls the cursor (a pause menu gives it back).
+In the editor's game view the capture is released when the view loses
+focus or Escape is pressed, and comes back with a click on the game
+image.
 
 ## Editor
 
@@ -133,8 +147,8 @@ walls, follows and moves from shot to shot - and cursor capture. The game
 decides which rig leads when (priorities, enabling and disabling), builds
 cutscenes from rigs and transitions, aiming (its own rig with a smaller
 `fov` and a higher priority), target lock and everything that belongs to
-its rules. A ready player control built on the rigs is in
-[navigation](navigation.md#player-control-planned).
+its rules. Ready player walking built on the rigs is in
+[ready-made gameplay components](gameplay.md#walking-with-keys-playercontroller).
 
 ## Phases (a commit per phase)
 
@@ -152,9 +166,10 @@ its rules. A ready player control built on the rigs is in
   camera at once; the camera does not lag behind a character moved in
   `onUpdate`.
 
-### CAM.2 First person, flight and the cursor
+### CAM.2 First person, flight and the cursor [done]
 
-- `FirstPersonCamera`, `FlyCamera`, `Input::setCursorMode`.
+- `LookCamera`, `FirstPersonCamera`, `FlyCamera`, `Cursor`, `actionRate`
+  and `actionDelta`, picking an input action in the inspector.
 - Tests: `LookX` turns the `yawNode`, `LookY` tilts the rig and stops at
   the limit; `invertY`; flight by actions with acceleration and braking;
   with `inputEnabled` off input does nothing and `addLook` works; `Locked`

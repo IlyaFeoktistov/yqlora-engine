@@ -29,6 +29,7 @@
 class EngineServices {
 public:
     const Input& input() const;          // сырое состояние + действия из настроек проекта
+    Cursor& cursor() const;              // каким игра хочет видеть курсор, см. ввод
     const Project* project() const;      // настройки и ресурсы; nullptr, если проекта нет
     const TypeRegistry& registry() const;
     SceneRequests& scenes();             // "загрузить уровень": между кадрами  [planned, step 9]

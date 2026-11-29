@@ -39,6 +39,11 @@ const Input& Script::input() const
     return scene().services().input();
 }
 
+Cursor& Script::cursor() const
+{
+    return scene().services().cursor();
+}
+
 const GameTime& Script::time() const
 {
     return scene().time();

@@ -3,16 +3,21 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/camera/CameraDirector.hpp>
+#include <yqlora/camera/FirstPersonCamera.hpp>
+#include <yqlora/camera/FlyCamera.hpp>
 #include <yqlora/camera/FollowCamera.hpp>
 #include <yqlora/camera/StaticCamera.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/input/InputSettings.hpp>
+#include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/render/Camera3D.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/Transform3D.hpp>
 
 #include <cmath>
+#include <functional>
 #include <string>
 
 using namespace yqlora;
@@ -46,6 +51,7 @@ struct RegistryWithMover : test::EngineRegistry {
 struct Fixture {
     Fixture()
     {
+        settings.actions = defaultInputActions();
         scene.setPlaying(true);
         scene.createRoot<Node3D>("Root");
         camera = &scene.root()->addChild<Camera3D>("Camera");
@@ -84,8 +90,28 @@ struct Fixture {
         }
     }
 
+    // Кадр с вводом: hold держит клавиши и стики, сдвиг мыши - только этот кадр.
+    void frame(const std::function<void(InputFeeder&)>& hold = {}, float seconds = kFrame)
+    {
+        feeder.beginFrame();
+        if (hold) {
+            hold(feeder);
+        }
+        feeder.updateActions(settings);
+        scene.advance(seconds);
+    }
+
+    void moveMouse(const Vec2& delta)
+    {
+        frame([&](InputFeeder& keys) {
+            keys.mouseMoved(Vec2(0.0f), delta);
+        });
+    }
+
     RegistryWithMover registry;
+    InputSettings settings;
     Input input;
+    InputFeeder feeder{input};
     EngineServices services{input, registry};
     Scene scene{services};
     Camera3D* camera = nullptr;
@@ -252,4 +278,151 @@ TEST_CASE_FIXTURE(Fixture, "Cameras: a StaticCamera straight above its target lo
 
     CHECK(math::nearlyEqual(camera->worldForward(), Vec3(0.0f, -1.0f, 0.0f)));
     CHECK(math::nearlyEqual(camera->worldPosition(), Vec3(0.0f, 10.0f, 0.0f)));
+}
+
+// Стандартные действия: мышь в обзоре - 0.1 на точку, чувствительность 1 -
+// 0.1 градуса на точку; вверх по экрану - минус по Y окна.
+constexpr float kPointsPerDegree = 10.0f;
+
+TEST_CASE_FIXTURE(Fixture, "Cameras: LookX turns the yaw node, LookY tilts the rig and stops at its limit")
+{
+    Node3D& body = node("Body", Vec3(0.0f));
+    auto& head = body.addChild<Node3D>("Head");
+    head.transform().setPosition({0.0f, 1.6f, 0.0f});
+    auto& rig = head.addComponent<FirstPersonCamera>();
+    rig.setYawNode(refTo(body));
+    rig.setMaxPitch(60.0f);
+
+    moveMouse({90.0f * kPointsPerDegree, -30.0f * kPointsPerDegree});
+    CHECK(rig.yaw() == doctest::Approx(90.0f));
+    CHECK(rig.pitch() == doctest::Approx(30.0f));
+    // Вправо - к +X; тело повернулось, но не наклонилось.
+    CHECK(math::nearlyEqual(body.worldForward(), Vec3(1.0f, 0.0f, 0.0f)));
+    CHECK(math::nearlyEqual(rig.forward(), Vec3(1.0f, 0.0f, 0.0f)));
+    const float up = std::sin(glm::radians(30.0f));
+    CHECK(math::nearlyEqual(head.worldForward(), Vec3(std::cos(glm::radians(30.0f)), up, 0.0f)));
+    // Голова на своём месте над телом.
+    CHECK(math::nearlyEqual(head.worldPosition(), Vec3(0.0f, 1.6f, 0.0f)));
+
+    moveMouse({0.0f, -90.0f * kPointsPerDegree});
+    CHECK(rig.pitch() == doctest::Approx(60.0f));
+    moveMouse({0.0f, 200.0f * kPointsPerDegree});
+    CHECK(rig.pitch() == doctest::Approx(-89.0f));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Cameras: invertY tilts down when the mouse goes up")
+{
+    auto& rig = camera->addComponent<FirstPersonCamera>();
+    rig.setInvertY(true);
+    moveMouse({0.0f, -20.0f * kPointsPerDegree});
+
+    CHECK(rig.pitch() == doctest::Approx(-20.0f));
+    CHECK(camera->worldForward().y < 0.0f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Cameras: a look rig starts from the rotation of its node")
+{
+    camera->transform().setRotation(glm::angleAxis(glm::radians(-90.0f), math::kWorldUp));
+    auto& rig = camera->addComponent<FirstPersonCamera>();
+    run(kFrame);
+
+    CHECK(rig.yaw() == doctest::Approx(90.0f));
+    CHECK(rig.pitch() == doctest::Approx(0.0f).epsilon(kNear));
+    CHECK(math::nearlyEqual(camera->worldForward(), Vec3(1.0f, 0.0f, 0.0f)));
+}
+
+TEST_CASE("Cameras: the stick turns by lookSpeed per second at any frame rate")
+{
+    const auto turned = [](float frame) {
+        Fixture fixture;
+        auto& rig = fixture.camera->addComponent<FirstPersonCamera>();
+        fixture.feeder.gamepadConnected(true);
+        const int frames = static_cast<int>(std::lround(0.5f / frame));
+        for (int i = 0; i < frames; ++i) {
+            fixture.frame(
+                [](InputFeeder& keys) {
+                    keys.gamepadAxisMoved(GamepadAxis::RightStickX, 1.0f);
+                },
+                frame
+            );
+        }
+
+        return rig.yaw();
+    };
+
+    CHECK(turned(1.0f / 30.0f) == doctest::Approx(kDefaultLookSpeed * 0.5f));
+    CHECK(turned(1.0f / 144.0f) == doctest::Approx(kDefaultLookSpeed * 0.5f).epsilon(kNear));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Cameras: FlyCamera speeds up and slows down by its own rates")
+{
+    auto& rig = camera->addComponent<FlyCamera>();
+    const auto forward = [](InputFeeder& keys) {
+        keys.keyDown(Key::W);
+    };
+    // Разгон 20 м/с за секунду: 0.1 с - 2 м/с, четверть секунды - полные 5.
+    for (int i = 0; i < 6; ++i) {
+        frame(forward);
+    }
+    CHECK(glm::length(rig.velocity()) == doctest::Approx(2.0f));
+    for (int i = 0; i < 30; ++i) {
+        frame(forward);
+    }
+    CHECK(math::nearlyEqual(rig.velocity(), Vec3(0.0f, 0.0f, -kDefaultFlySpeed)));
+    CHECK(camera->worldPosition().z < -1.0f);
+
+    // С ускорением - в sprintMultiplier раз быстрее.
+    for (int i = 0; i < 60; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyDown(Key::W);
+            keys.keyDown(Key::LeftShift);
+        });
+    }
+    CHECK(glm::length(rig.velocity()) == doctest::Approx(kDefaultFlySpeed * kDefaultFlySprintMultiplier));
+
+    // Отпустили: торможение 20 м/с за секунду, от 15 м/с - три четверти секунды.
+    for (int i = 0; i < 30; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyUp(Key::W);
+            keys.keyUp(Key::LeftShift);
+        });
+    }
+    CHECK(glm::length(rig.velocity()) == doctest::Approx(5.0f));
+    for (int i = 0; i < 15; ++i) {
+        frame();
+    }
+    CHECK(glm::length(rig.velocity()) == doctest::Approx(0.0f));
+    const Vec3 stopped = camera->worldPosition();
+    frame();
+    CHECK(math::nearlyEqual(camera->worldPosition(), stopped));
+
+    // Вверх - по оси мира, куда бы ни смотрела камера.
+    rig.setYawPitch(0.0f, -45.0f);
+    for (int i = 0; i < 60; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyDown(Key::Space);
+        });
+    }
+    CHECK(math::nearlyEqual(rig.velocity(), Vec3(0.0f, kDefaultFlySpeed, 0.0f)));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Cameras: with input off the rig ignores input but follows addLook and teleport")
+{
+    auto& rig = camera->addComponent<FlyCamera>();
+    rig.setInputEnabled(false);
+    for (int i = 0; i < 30; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyDown(Key::W);
+            keys.mouseMoved(Vec2(0.0f), {100.0f, 0.0f});
+        });
+    }
+    CHECK(rig.yaw() == doctest::Approx(0.0f));
+    CHECK(math::nearlyEqual(camera->worldPosition(), Vec3(0.0f)));
+
+    rig.addLook(30.0f, 10.0f);
+    rig.teleport({0.0f, 5.0f, 0.0f});
+    frame();
+    CHECK(rig.yaw() == doctest::Approx(30.0f));
+    CHECK(rig.pitch() == doctest::Approx(10.0f));
+    CHECK(math::nearlyEqual(camera->worldPosition(), Vec3(0.0f, 5.0f, 0.0f)));
 }

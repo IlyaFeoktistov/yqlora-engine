@@ -83,6 +83,11 @@ private:
     // Значения изменились: мировая матрица узла и его ветки устарела.
     void touch();
 
+    // Поворот ставится кватернионом как есть, а углы - только для показа:
+    // через углы поворот у их вырожденных значений (90 градусов по Y)
+    // терял бы точность.
+    void setExact(const Vec3& position, const Quat& rotation, const Vec3& rotationDegrees, const Vec3& scale);
+
     Vec3 m_position{0.0f};
     Quat m_rotation{1.0f, 0.0f, 0.0f, 0.0f};
     Vec3 m_rotationDegrees{0.0f};

@@ -153,7 +153,7 @@ void Window::pollEvents(const WindowEvents& events, InputFeeder& input, Gamepads
             const Vec2 position(event.motion.x, event.motion.y);
             Vec2 delta(event.motion.xrel, event.motion.yrel);
             // При переносе курсора xrel содержал бы скачок через всё окно.
-            if (m_mouseWrapping && !m_warpUnsupported) {
+            if (m_mouseWrapping && !m_warpUnsupported && !SDL_GetWindowRelativeMouseMode(m_window)) {
                 delta = wrappedMouseDelta(position);
             }
             input.mouseMoved(position, delta);
@@ -180,6 +180,28 @@ void Window::setMouseWrapping(bool wrapping)
     float y = 0.0f;
     SDL_GetMouseState(&x, &y);
     m_mouseWrap.reset({x, y});
+}
+
+void Window::setCursorMode(CursorMode mode)
+{
+    if (mode == cursorMode()) {
+        return;
+    }
+    SDL_SetWindowRelativeMouseMode(m_window, mode == CursorMode::Locked);
+    if (mode == CursorMode::Visible) {
+        SDL_ShowCursor();
+    } else {
+        SDL_HideCursor();
+    }
+}
+
+CursorMode Window::cursorMode() const
+{
+    if (SDL_GetWindowRelativeMouseMode(m_window)) {
+        return CursorMode::Locked;
+    }
+
+    return SDL_CursorVisible() ? CursorMode::Visible : CursorMode::Hidden;
 }
 
 Vec2 Window::wrappedMouseDelta(const Vec2& position)

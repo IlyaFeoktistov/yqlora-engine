@@ -6,6 +6,8 @@
 #include <yqlora/editor/PlayMode.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/editor/SceneDocument.hpp>
+#include <yqlora/input/Cursor.hpp>
+#include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/TypeRegistry.hpp>
@@ -63,6 +65,41 @@ TEST_CASE_FIXTURE(Fixture, "PlayMode: the game runs in a copy that is thrown awa
     // Без игры пауза не включается.
     play.setPaused(true);
     CHECK_FALSE(play.paused());
+}
+
+TEST_CASE_FIXTURE(Fixture, "PlayMode: the game window gives the cursor back on Escape and on losing focus")
+{
+    scene.createRoot<Node3D>("Root");
+    PlayMode play{serializer};
+    CHECK(play.windowCursor() == CursorMode::Visible);
+    REQUIRE(play.start(scene));
+    // У копии свой курсор: просьба игры не трогает курсор редактируемой сцены.
+    Cursor& cursor = play.scene()->services().cursor();
+    CHECK(&cursor != &scene.services().cursor());
+    cursor.setMode(CursorMode::Locked);
+    CHECK(play.windowCursor() == CursorMode::Visible);
+
+    play.setInputFocused(true);
+    CHECK(play.windowCursor() == CursorMode::Locked);
+
+    Input appInput;
+    InputFeeder feeder(appInput);
+    feeder.keyDown(Key::Escape);
+    play.update(0.0f, appInput);
+    CHECK(play.windowCursor() == CursorMode::Visible);
+    // Игра просит то же, редактор просто не отдаёт ей курсор.
+    CHECK(cursor.mode() == CursorMode::Locked);
+    play.recaptureCursor();
+    CHECK(play.windowCursor() == CursorMode::Locked);
+
+    play.setInputFocused(false);
+    CHECK(play.windowCursor() == CursorMode::Visible);
+    play.update(0.0f, appInput);
+    play.setInputFocused(true);
+    CHECK(play.windowCursor() == CursorMode::Locked);
+
+    play.stop();
+    CHECK(play.windowCursor() == CursorMode::Visible);
 }
 
 TEST_CASE_FIXTURE(Fixture, "SceneDocument: a scene that cannot be read leaves the current one")

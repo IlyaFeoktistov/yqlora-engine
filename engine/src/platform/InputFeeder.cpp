@@ -160,20 +160,27 @@ void InputFeeder::updateActions(const InputSettings& settings)
     auto previous = std::exchange(m_input.m_actions, {});
     for (const InputAction& action : settings.actions) {
         Input::ActionState state;
-        float sum = 0.0f;
+        float rate = 0.0f;
+        float delta = 0.0f;
         bool unbounded = false;
         for (const InputBinding& binding : action.bindings) {
             const auto control = controlFromName(binding.control);
             const float value = control ? controlValue(m_input, *control) : 0.0f;
             if (value != 0.0f) {
                 state.down = true;
-                sum += value * binding.scale;
-                unbounded = unbounded || isUnbounded(*control);
+                const bool shift = isUnbounded(*control);
+                (shift ? delta : rate) += value * binding.scale;
+                unbounded = unbounded || shift;
             }
         }
+        rate = std::clamp(rate, -1.0f, 1.0f);
         // Мышь даёт сдвиг, а не отклонение: обзор мышью не упирается в 1.
-        const float axis = unbounded ? sum : std::clamp(sum, -1.0f, 1.0f);
-        state.value = action.kind == InputActionKind::Axis ? axis : (state.down ? 1.0f : 0.0f);
+        const float sum = rate + delta;
+        const float axis = unbounded ? sum : rate;
+        const bool isAxis = action.kind == InputActionKind::Axis;
+        state.value = isAxis ? axis : (state.down ? 1.0f : 0.0f);
+        state.rate = isAxis ? rate : state.value;
+        state.delta = isAxis ? delta : 0.0f;
         const auto before = previous.find(action.name);
         const bool wasDown = before != previous.end() && before->second.down;
         state.pressed = state.down && !wasDown;

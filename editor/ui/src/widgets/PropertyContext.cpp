@@ -5,6 +5,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/ui/core/EditorHost.hpp"
+#include "yqlora/input/InputSettings.hpp"
 #include "yqlora/scene/LayerSettings.hpp"
 
 namespace yqlora::editor {
@@ -24,6 +25,7 @@ PropertyEditorContext propertyEditorContext(const EditorContext& context)
         .scene = session.scene(),
         .registry = session.registry(),
         .input = context.host.input(),
+        .inputActions = inputSettingsOf(session.scene().services()).actions,
         .resources = project ? &project->resources() : nullptr,
         .cache = session.scene().services().resources(),
         .renderer = context.host.renderer(),

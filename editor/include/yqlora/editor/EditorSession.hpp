@@ -254,6 +254,17 @@ public:
         m_play.setInputFocused(focused);
     }
 
+    void recaptureGameCursor()
+    {
+        m_play.recaptureCursor();
+    }
+
+    // См. PlayMode::windowCursor.
+    CursorMode gameCursor() const
+    {
+        return m_play.windowCursor();
+    }
+
     // nullptr, если такого узла в сцене нет.
     Node* findNode(NodeId id);
     Node* selectedNode();

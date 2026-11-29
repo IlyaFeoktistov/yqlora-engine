@@ -70,7 +70,10 @@ add_library(yqlora SHARED
     src/camera/CameraRig.cpp
     src/camera/CameraSystem.cpp
     src/camera/CameraTypes.cpp
+    src/camera/FirstPersonCamera.cpp
+    src/camera/FlyCamera.cpp
     src/camera/FollowCamera.cpp
+    src/camera/LookCamera.cpp
     src/camera/StaticCamera.cpp
     src/core/Application.cpp
     src/core/AppPaths.cpp

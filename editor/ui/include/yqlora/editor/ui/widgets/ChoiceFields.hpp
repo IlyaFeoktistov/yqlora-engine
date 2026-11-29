@@ -2,11 +2,13 @@
 
 #include "yqlora/reflection/Property.hpp"
 
+#include <span>
 #include <string>
 
 namespace yqlora {
 class Scene;
 class TypeRegistry;
+struct InputAction;
 } // namespace yqlora
 
 namespace yqlora::editor {
@@ -18,5 +20,10 @@ bool enumCombo(const Property& property, EnumValue& value);
 // переопределяют фазы кадра. Выбранный виден всегда, даже если его модуль не
 // загружен.
 bool componentTypeCombo(std::string& value, const TypeRegistry& registry);
+
+// Имя действия ввода (PropertyHint::InputActionName) из действий проекта или
+// пусто. Имя, которого среди них нет, видно как есть: его могли удалить из
+// настроек, а поле сохранило.
+bool inputActionCombo(std::string& value, std::span<const InputAction> actions);
 
 } // namespace yqlora::editor

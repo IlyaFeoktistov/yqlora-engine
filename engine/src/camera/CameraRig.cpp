@@ -59,6 +59,7 @@ const Node3D* CameraRig::ownNode() const
 
 bool CameraRig::advance(float deltaSeconds)
 {
+    step(deltaSeconds);
     const std::optional<Pose> wanted = wantedPose();
     if (!wanted) {
         return false;

@@ -11,6 +11,7 @@ namespace yqlora {
 
 class Component;
 class Input;
+struct InputAction;
 class Node;
 class Renderer;
 class ResourceCache;
@@ -53,6 +54,8 @@ struct PropertyEditorContext {
     const TypeRegistry& registry;
     // Ввод приложения: привязка действия задаётся нажатием (PropertyHint::InputControlName).
     const Input& input;
+    // Действия ввода проекта (PropertyHint::InputActionName).
+    std::span<const InputAction> inputActions;
     // Ресурсы проекта для ссылок на ресурсы. nullptr, если проекта нет.
     const ResourceDatabase* resources = nullptr;
     // Загруженные ресурсы: вид файла для списков и данные для превью.
