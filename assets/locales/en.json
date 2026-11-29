@@ -223,6 +223,18 @@
         "PlayerController": {
             "name": "Player controller",
             "description": "Player walking with keys and a stick without a script of your own: direction from the camera, running, crouching, jumping, gravity, turning to the movement. Needs a character controller."
+        },
+        "PathMover": {
+            "name": "Path mover",
+            "description": "The node travels through points: a platform, a door, a lift. Back and forth, in a loop or once, with stops; toggle and goTo from events. With a kinematic body it carries whoever stands on it."
+        },
+        "Rotator": {
+            "name": "Rotator",
+            "description": "Spins the node at a constant speed around an axis: a coin, a fan, a mill."
+        },
+        "Oscillator": {
+            "name": "Oscillator",
+            "description": "Sways the node along a sine around its position at game start: a coin above the ground, a buoy, a pendulum."
         }
     },
     "editor": {
@@ -875,7 +887,21 @@
         "crouchAction": "Crouch",
         "onJumped": "On jumped",
         "onLanded": "On landed",
-        "onCrouchChanged": "On crouch changed"
+        "onCrouchChanged": "On crouch changed",
+        "points": "Points",
+        "mode": "Mode",
+        "timing": "Timed by",
+        "segmentSeconds": "Seconds per segment",
+        "wait": "Stop",
+        "easing": "Curve",
+        "rotate": "Rotate",
+        "onArrived": "On arrived",
+        "onStarted": "On started",
+        "space": "Axes relative to",
+        "positionAmplitude": "Position amplitude",
+        "rotationAmplitude": "Rotation amplitude",
+        "period": "Period",
+        "phase": "Phase"
     },
     "enum": {
         "Point": "Point",
@@ -925,7 +951,12 @@
         "ToMovement": "To movement",
         "ToCamera": "To camera",
         "Hold": "Hold",
-        "Toggle": "Toggle"
+        "Toggle": "Toggle",
+        "Once": "Once",
+        "PingPong": "Back and forth",
+        "Loop": "Loop",
+        "Speed": "Speed",
+        "Duration": "Duration"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1380,6 +1411,30 @@
             "onJumped": "Methods called on every jump.",
             "onLanded": "Methods called on landing, with the fall speed in m/s: fall damage is computed from it.",
             "onCrouchChanged": "Methods called when the player crouches or stands up."
+        },
+        "PathMover": {
+            "points": "The nodes the path goes through; the first point of the path is where the node stands at game start. The path is taken at game start: points that are children of the node travel with it, but the path does not change.",
+            "mode": "Once: to the last point and stop. Back and forth: from start to end and back, endlessly. Loop: from the last point back to the first.",
+            "timing": "Speed: a segment's time comes from its length. Duration: every segment takes the same time.",
+            "speed": "Speed, m/s.",
+            "segmentSeconds": "How many seconds each segment of the path takes.",
+            "wait": "How many seconds to stand at each point.",
+            "easing": "Linear: at a constant speed. Ease in and out: starts and stops softly.",
+            "rotate": "Turn to the rotation of each point; off - the node's rotation does not change.",
+            "autostart": "Move from game start; off - stands until called: play, toggle, goTo (for example from a button event).",
+            "onArrived": "Methods called at each point of the path, with its index (0 is the starting position).",
+            "onStarted": "Methods called when the node starts moving."
+        },
+        "Rotator": {
+            "axis": "The axis of rotation. (0, 1, 0) is around the vertical.",
+            "space": "Self: the axis turns with the node. World: the axis stays still.",
+            "speed": "Degrees per second; minus is the other way."
+        },
+        "Oscillator": {
+            "positionAmplitude": "How far the node moves from its starting position to one side, m, along its own axes at game start.",
+            "rotationAmplitude": "How far the node tilts to one side, degrees around X, Y, Z. A pendulum tilts around one axis.",
+            "period": "How many seconds one full sway takes.",
+            "phase": "Shift of the sway start, a share of the period: identical items with different phases sway out of step."
         }
     },
     "category": {

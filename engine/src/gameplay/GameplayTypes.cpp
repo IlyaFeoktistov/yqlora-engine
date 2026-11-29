@@ -1,6 +1,9 @@
 #include "yqlora/gameplay/GameplayTypes.hpp"
 
+#include "yqlora/gameplay/Oscillator.hpp"
+#include "yqlora/gameplay/PathMover.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
+#include "yqlora/gameplay/Rotator.hpp"
 #include "yqlora/physics/CharacterController.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -89,6 +92,49 @@ void registerGameplayTypes(TypeRegistry& registry)
         .event("onJumped", &PlayerController::onJumped)
         .event("onLanded", &PlayerController::onLanded, {"fallSpeed"})
         .event("onCrouchChanged", &PlayerController::onCrouchChanged, {"crouching"});
+
+    registry.registerComponent<PathMover>()
+        .category(std::string(categories::kGameplay))
+        .requiresNode<Node3D>()
+        .property("points", &PathMover::points, &PathMover::setPoints)
+        .property("mode", &PathMover::mode, &PathMover::setMode)
+        .property("timing", &PathMover::timing, &PathMover::setTiming)
+        .property("speed", &PathMover::speed, &PathMover::setSpeed)
+        .min(0.0f)
+        .shownWhen("timing", {"Speed"})
+        .property("segmentSeconds", &PathMover::segmentSeconds, &PathMover::setSegmentSeconds)
+        .min(0.0f)
+        .shownWhen("timing", {"Duration"})
+        .property("wait", &PathMover::wait, &PathMover::setWait)
+        .min(0.0f)
+        .property("easing", &PathMover::easing, &PathMover::setEasing)
+        .property("rotate", &PathMover::rotate, &PathMover::setRotate)
+        .property("autostart", &PathMover::autostart, &PathMover::setAutostart)
+        .method("play", &PathMover::play)
+        .method("stop", &PathMover::stop)
+        .method("toggle", &PathMover::toggle)
+        .method("goTo", &PathMover::goTo, {{"index"}})
+        .method("isMoving", &PathMover::isMoving)
+        .method("currentPoint", &PathMover::currentPoint)
+        .event("onArrived", &PathMover::onArrived, {"index"})
+        .event("onStarted", &PathMover::onStarted);
+
+    registry.registerComponent<Rotator>()
+        .category(std::string(categories::kGameplay))
+        .requiresNode<Node3D>()
+        .property("axis", &Rotator::axis, &Rotator::setAxis)
+        .property("space", &Rotator::space, &Rotator::setSpace)
+        .property("speed", &Rotator::speed, &Rotator::setSpeed, PropertyHint::Angle);
+
+    registry.registerComponent<Oscillator>()
+        .category(std::string(categories::kGameplay))
+        .requiresNode<Node3D>()
+        .property("positionAmplitude", &Oscillator::positionAmplitude, &Oscillator::setPositionAmplitude)
+        .property("rotationAmplitude", &Oscillator::rotationAmplitude, &Oscillator::setRotationAmplitude)
+        .property("period", &Oscillator::period, &Oscillator::setPeriod)
+        .min(0.0f)
+        .property("phase", &Oscillator::phase, &Oscillator::setPhase)
+        .range(0.0f, 1.0f);
 }
 
 } // namespace yqlora

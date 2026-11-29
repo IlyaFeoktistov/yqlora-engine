@@ -88,25 +88,37 @@ Status marks: see [README](README.md).
   way, once there is a navigation map (after the MVP, see
   [navigation](navigation.md#player-control-planned)).
 
-## Moving along a path (`PathMover`, `Rotator`, `Oscillator`)
+## Moving along a path (`PathMover`, `Rotator`, `Oscillator`) [done]
 
-- **`PathMover`**: the node travels through points - the `points` child
-  nodes (they are visible and moved in the scene view, and do not travel
-  with it: the path is taken from their positions at game start). `speed`
-  (m/s) or `duration` per segment, `wait` at each point, a `Linear` or
-  `EaseInOut` curve, `rotate` (turn to the rotation of the point), mode
-  `Once`, `PingPong`, `Loop`, `autostart`.
-- **From code and events**: `play()`, `stop()`, `toggle()` (goes to the
-  other end: a door, a lift), `goTo(index)`; events `onArrived(index)` and
-  `onStarted`.
-- **A body travels as a body**: if the node has a `Kinematic`
-  `RigidBody`, the path goes through `moveTo` and `rotateTo`, so a
-  platform carries a character (`groundVelocity`) and pushes crates;
-  without a body the node moves.
-- **`Rotator`** spins at a constant speed around an axis (in node or world
-  axes); **`Oscillator`** sways position and rotation along a sine with an
-  amplitude, a period and a phase shift (coins, buoys, a pendulum). Both
-  also go through `moveTo` and `rotateTo` when there is a kinematic body.
+- **`PathMover`**: the path is the node's position at game start (point
+  0), then `points` - a list of scene nodes (they are visible and moved in
+  the scene view). The path is taken at game start, so points that are
+  children of the node travel with it while the path stays; a door is one
+  point. `timing` - `Speed` (`speed`, m/s) or `Duration` (`segmentSeconds`
+  per segment), `wait` at each point, `easing` - `Linear` or `EaseInOut`
+  (the shared curve `math::ease`), `rotate` (turn to the rotation of the
+  point), mode `Once`, `PingPong`, `Loop`, `autostart`.
+- **From code and events**: `play()` (by mode), `stop()`, `toggle()` (to
+  the other end and stop: a door; midway - turns back on the spot),
+  `goTo(index)` (a lift) - through the points in between and without
+  stops; `isMoving()`, `currentPoint()`, `pathPoints()` (path points in
+  the world: in the game - those taken at start, in the editor - where
+  they stand now); events `onArrived(index)` and `onStarted`.
+- **A body travels as a body**: the component places the node, and a
+  kinematic body on the node follows it (as with `RigidBody::moveTo`), so
+  a platform carries a character (`groundVelocity`) and pushes crates.
+  Colliders without a body are moved and carry nobody: a platform needs a
+  `Kinematic` `RigidBody`.
+- **`Rotator`** spins at a constant speed (`speed`, degrees per second)
+  around `axis` in node or world axes (`space`).
+- **`Oscillator`** sways along a sine: a `positionAmplitude` shift along
+  the node's axes and a `rotationAmplitude` tilt around them, `period`,
+  `phase`. It is an addition to the node's pose: every frame it takes off
+  the previous shift and puts on the new one, so it combines with
+  `Rotator`, `PathMover` and a moving parent. `swingEnds()` gives the
+  extreme positions for the gizmo.
+- **Gizmos** of the selected node: the path as a line through numbered
+  points, the sway as a segment (theme colour `motionGizmo`).
 
 ## Health, damage and respawning
 
@@ -182,14 +194,15 @@ everything it does is done with the same API from a script.
   input does nothing and `setMoveInput` works; `onLanded` carries the fall
   speed.
 
-### GM.2 Moving along a path
+### GM.2 Moving along a path [done]
 
 - `PathMover`, `Rotator`, `Oscillator`, their gizmos.
 - Tests: `PingPong`, `Loop` and `Once` pass the points in their order
   with `wait`; `toggle` midway turns back to the other end; `onArrived`
   once per point; a kinematic platform carries a character standing on
   it; the path is taken from game start, not from moved points;
-  `Oscillator` is back at the start after a period.
+  `Oscillator` is back at the start after a period and combines with
+  `Rotator`.
 
 ### GM.3 Health, damage and respawning
 

@@ -1,8 +1,8 @@
 #include "yqlora/camera/CameraPose.hpp"
 
-#include <glm/common.hpp>
+#include "yqlora/math/Easing.hpp"
 
-#include <algorithm>
+#include <glm/common.hpp>
 
 namespace yqlora {
 
@@ -11,12 +11,9 @@ float cameraBlendProgress(const CameraBlend& blend, float elapsed)
     if (blend.curve == CameraBlendCurve::Cut || blend.seconds <= 0.0f) {
         return 1.0f;
     }
-    const float t = std::clamp(elapsed / blend.seconds, 0.0f, 1.0f);
-    if (blend.curve == CameraBlendCurve::EaseInOut) {
-        return glm::smoothstep(0.0f, 1.0f, t);
-    }
+    const Easing easing = blend.curve == CameraBlendCurve::EaseInOut ? Easing::EaseInOut : Easing::Linear;
 
-    return t;
+    return math::ease(easing, elapsed / blend.seconds);
 }
 
 CameraPose blendCameraPoses(const CameraPose& a, const CameraPose& b, float t)

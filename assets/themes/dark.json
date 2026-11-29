@@ -86,6 +86,7 @@
         "lightGizmo": "#F2D16B",
         "colliderGizmo": "#7FD38A",
         "jointGizmo": "#7AB8F5",
+        "motionGizmo": "#D98CF2",
         "viewportBackground": "#14171F",
         "playMode": "#5FB878",
         "axisX": "#E5534B",

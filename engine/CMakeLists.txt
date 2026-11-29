@@ -77,7 +77,10 @@ add_library(yqlora SHARED
     src/camera/StaticCamera.cpp
     src/camera/ThirdPersonCamera.cpp
     src/gameplay/GameplayTypes.cpp
+    src/gameplay/Oscillator.cpp
+    src/gameplay/PathMover.cpp
     src/gameplay/PlayerController.cpp
+    src/gameplay/Rotator.cpp
     src/core/Application.cpp
     src/core/AppPaths.cpp
     src/core/EngineServices.cpp

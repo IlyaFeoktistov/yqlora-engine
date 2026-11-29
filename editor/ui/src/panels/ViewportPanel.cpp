@@ -8,6 +8,7 @@
 #include "yqlora/editor/ui/gizmos/JointGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/LightGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/ManipulatorGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/MotionGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/PointPickGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SelectionGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
@@ -127,6 +128,7 @@ ViewportPanel::ViewportPanel()
     // чтобы контур выделения рисовался поверх неё.
     m_gizmos.add(std::make_unique<PointPickGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());
+    m_gizmos.add(std::make_unique<MotionGizmo>());
     m_gizmos.add(std::make_unique<ColliderGizmo>());
     m_gizmos.add(std::make_unique<ManipulatorGizmo>());
     m_gizmos.add(std::make_unique<AxisGizmo>());

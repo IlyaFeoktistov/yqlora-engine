@@ -116,6 +116,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/ColliderGizmo.cpp
     ui/src/gizmos/JointGizmo.cpp
     ui/src/gizmos/LightGizmo.cpp
+    ui/src/gizmos/MotionGizmo.cpp
     ui/src/gizmos/PointPickGizmo.cpp
     ui/src/gizmos/GridGizmo.cpp
     ui/src/gizmos/ManipulatorGizmo.cpp

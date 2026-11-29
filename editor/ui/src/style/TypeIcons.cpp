@@ -8,7 +8,10 @@
 #include "yqlora/camera/FollowCamera.hpp"
 #include "yqlora/camera/StaticCamera.hpp"
 #include "yqlora/camera/ThirdPersonCamera.hpp"
+#include "yqlora/gameplay/Oscillator.hpp"
+#include "yqlora/gameplay/PathMover.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
+#include "yqlora/gameplay/Rotator.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
 #include "yqlora/physics/CharacterController.hpp"
@@ -77,6 +80,9 @@ const IconRow kIcons[] = {
     {FlyCamera::staticTypeName(), icons::kFlyCamera},
     {ThirdPersonCamera::staticTypeName(), icons::kThirdPersonCamera},
     {PlayerController::staticTypeName(), icons::kPlayerController},
+    {PathMover::staticTypeName(), icons::kPathMover},
+    {Rotator::staticTypeName(), icons::kRotator},
+    {Oscillator::staticTypeName(), icons::kOscillator},
     {CameraDirector::staticTypeName(), icons::kCameraDirector},
 };
 

@@ -64,6 +64,9 @@ inline constexpr const char* kFirstPersonCamera = "\uE0BA"; // eye
 inline constexpr const char* kFlyCamera = "\uE676";         // drone
 inline constexpr const char* kThirdPersonCamera = "\uE3E7"; // orbit
 inline constexpr const char* kPlayerController = "\uE21E";  // person-standing
+inline constexpr const char* kPathMover = "\uE53E";         // route
+inline constexpr const char* kRotator = "\uE149";           // rotate-cw
+inline constexpr const char* kOscillator = "\uE55B";        // audio-waveform
 inline constexpr const char* kCameraDirector = "\uE0D0";    // film
 
 // Файлы и действия.
