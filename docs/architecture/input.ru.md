@@ -86,6 +86,7 @@
 | MoveX | ось | D / A, Right / Left | левый стик X |
 | MoveY | ось | W / S, Up / Down | левый стик Y |
 | LookX, LookY | ось | сдвиг мыши, множитель 0.1 | правый стик |
+| Zoom | ось | колесо мыши | крестовина вверх / вниз |
 | Jump | кнопка | Space | South |
 | Sprint | кнопка | LeftShift | нажатие левого стика |
 | Crouch | кнопка | LeftCtrl, C | East |

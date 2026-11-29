@@ -14,19 +14,14 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalfTurn = 180.0f;
-constexpr float kFullTurn = 360.0f;
 constexpr Vec3 kPitchAxis{1.0f, 0.0f, 0.0f};
 
-// Угол в (-180, 180].
-float wrapDegrees(float degrees)
-{
-    const float wrapped = std::remainder(degrees, kFullTurn);
-
-    return wrapped == -kHalfTurn ? kHalfTurn : wrapped;
-}
-
 } // namespace
+
+float yawDegreesOf(const Vec3& direction)
+{
+    return glm::degrees(std::atan2(direction.x, -direction.z));
+}
 
 void LookCamera::setSensitivity(float degreesPerUnit)
 {
@@ -54,7 +49,7 @@ void LookCamera::setMaxPitch(float degrees)
 
 void LookCamera::setYawPitch(float yaw, float pitch)
 {
-    m_yaw = wrapDegrees(yaw);
+    m_yaw = math::wrapDegrees(yaw);
     m_pitch = std::clamp(pitch, m_minPitch, m_maxPitch);
 }
 
@@ -112,7 +107,7 @@ void LookCamera::onEnterScene()
     }
     const Vec3 view = poseOf(node->worldMatrix()).rotation * math::kWorldForward;
     const float pitch = glm::degrees(std::asin(std::clamp(view.y, -1.0f, 1.0f)));
-    setYawPitch(glm::degrees(std::atan2(view.x, -view.z)), pitch);
+    setYawPitch(yawDegreesOf(view), pitch);
 }
 
 } // namespace yqlora

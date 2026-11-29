@@ -89,6 +89,7 @@ back (`defaultInputActions`).
 | MoveX | axis | D / A, Right / Left | left stick X |
 | MoveY | axis | W / S, Up / Down | left stick Y |
 | LookX, LookY | axis | mouse movement, scale 0.1 | right stick |
+| Zoom | axis | mouse wheel | d-pad up / down |
 | Jump | button | Space | South |
 | Sprint | button | LeftShift | left stick press |
 | Crouch | button | LeftCtrl, C | East |

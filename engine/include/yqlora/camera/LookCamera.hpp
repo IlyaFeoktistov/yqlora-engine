@@ -147,4 +147,8 @@ private:
     float m_pitch = 0.0f;
 };
 
+// Поворот yaw, при котором риг смотрит по плану вдоль direction: 0 - вдоль
+// -Z, плюс - вправо. Вертикальное направление даёт 0.
+YQLORA_API float yawDegreesOf(const Vec3& direction);
+
 } // namespace yqlora

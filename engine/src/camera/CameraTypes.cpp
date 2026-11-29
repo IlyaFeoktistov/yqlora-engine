@@ -8,6 +8,7 @@
 #include "yqlora/camera/FollowCamera.hpp"
 #include "yqlora/camera/LookCamera.hpp"
 #include "yqlora/camera/StaticCamera.hpp"
+#include "yqlora/camera/ThirdPersonCamera.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
@@ -77,6 +78,40 @@ void registerCameraTypes(TypeRegistry& registry)
         .min(0.0f)
         .method("velocity", &FlyCamera::velocity)
         .method("teleport", &FlyCamera::teleport, {{"position"}});
+    registry.registerComponent<ThirdPersonCamera>()
+        .property("pivotOffset", &ThirdPersonCamera::pivotOffset, &ThirdPersonCamera::setPivotOffset)
+        .property("distance", &ThirdPersonCamera::distance, &ThirdPersonCamera::setDistance)
+        .min(0.0f)
+        .property("minDistance", &ThirdPersonCamera::minDistance, &ThirdPersonCamera::setMinDistance)
+        .min(0.0f)
+        .property("maxDistance", &ThirdPersonCamera::maxDistance, &ThirdPersonCamera::setMaxDistance)
+        .min(0.0f)
+        .property(
+            "zoomAction",
+            &ThirdPersonCamera::zoomAction,
+            &ThirdPersonCamera::setZoomAction,
+            PropertyHint::InputActionName
+        )
+        .property("zoomStep", &ThirdPersonCamera::zoomStep, &ThirdPersonCamera::setZoomStep)
+        .min(0.0f)
+        .property("zoomSpeed", &ThirdPersonCamera::zoomSpeed, &ThirdPersonCamera::setZoomSpeed)
+        .min(0.0f)
+        .property("shoulderOffset", &ThirdPersonCamera::shoulderOffset, &ThirdPersonCamera::setShoulderOffset)
+        .property("recenterDelay", &ThirdPersonCamera::recenterDelay, &ThirdPersonCamera::setRecenterDelay)
+        .min(0.0f)
+        .property("recenterTime", &ThirdPersonCamera::recenterTime, &ThirdPersonCamera::setRecenterTime)
+        .min(0.0f)
+        .property("collisionRadius", &ThirdPersonCamera::collisionRadius, &ThirdPersonCamera::setCollisionRadius)
+        .min(0.0f)
+        .property(
+            "collisionMask",
+            &ThirdPersonCamera::collisionMask,
+            &ThirdPersonCamera::setCollisionMask,
+            PropertyHint::Layers
+        )
+        .property("collisionRecovery", &ThirdPersonCamera::collisionRecovery, &ThirdPersonCamera::setCollisionRecovery)
+        .min(0.0f)
+        .method("currentDistance", &ThirdPersonCamera::currentDistance);
 
     registry.registerComponent<CameraDirector>()
         .category(std::string(categories::kCameras))

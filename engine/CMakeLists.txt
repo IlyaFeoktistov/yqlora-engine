@@ -75,6 +75,7 @@ add_library(yqlora SHARED
     src/camera/FollowCamera.cpp
     src/camera/LookCamera.cpp
     src/camera/StaticCamera.cpp
+    src/camera/ThirdPersonCamera.cpp
     src/core/Application.cpp
     src/core/AppPaths.cpp
     src/core/EngineServices.cpp

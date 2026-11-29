@@ -132,6 +132,20 @@ protected:
     {
     }
 
+    // Сглаживание положения применяет база ко всей позе. false - риг
+    // применяет positionSmoothing сам и к своей части позы: камера от
+    // третьего лица сглаживает опору, а стена приближает её сразу.
+    virtual bool smoothsPosition() const
+    {
+        return true;
+    }
+
+    // В этом кадре риг встанет в позу сразу (snap, включение).
+    bool snapping() const
+    {
+        return m_snap;
+    }
+
     // Поза, в которую риг хочет встать сейчас, до сглаживания; nullopt -
     // встать некуда (нет цели), риг остаётся где был.
     virtual std::optional<Pose> wantedPose() const = 0;

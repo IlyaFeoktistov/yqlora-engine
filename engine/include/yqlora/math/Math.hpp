@@ -43,6 +43,17 @@ inline float halfLifeStep(float halfLifeSeconds, float deltaSeconds)
     return halfLifeSeconds > 0.0f ? 1.0f - std::exp2(-deltaSeconds / halfLifeSeconds) : 1.0f;
 }
 
+// Угол в градусах, приведённый к (-180, 180]: разность двух таких углов
+// после приведения - кратчайший поворот от одного к другому.
+inline float wrapDegrees(float degrees)
+{
+    constexpr float kFullTurn = 360.0f;
+    constexpr float kHalfTurn = 180.0f;
+    const float wrapped = std::remainder(degrees, kFullTurn);
+
+    return wrapped == -kHalfTurn ? kHalfTurn : wrapped;
+}
+
 // Перспективная проекция по соглашению движка для всех графических API:
 // правая система, глубина клипа от 0 (ближняя плоскость) до 1 (дальняя).
 // Под свой API её приводит бэкенд (OpenGL - в шейдере, см. rendering.md).

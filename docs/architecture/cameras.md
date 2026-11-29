@@ -76,15 +76,23 @@ looks is decided by the rigs of this document.
   the parent; `yawNode` is the node that turns horizontally with the
   camera (the character's body, its tilt is lost), otherwise only the rig
   turns.
-- **`ThirdPersonCamera`** - an orbit around a target: a pivot above the
-  target (`pivotOffset`), a distance with limits and zoom (`zoomAction`), a
-  shoulder offset, tilt limits, returning behind the target after
-  `recenterDelay` without input (0 never returns). **Wall avoidance**: a
-  `sphereCast` from the pivot to the wanted camera place with
-  `collisionRadius` by `collisionMask` (all layers but the target's by
-  default); a hit brings the camera closer at once, and it moves back out
-  smoothly so it does not twitch at the edge of a wall. From code:
-  `orbit(yaw, pitch)`, `setDistance`, `forward()`.
+- **`ThirdPersonCamera`** [done] - an orbit around a target, looking as
+  in `LookCamera` (tilt from -70 to 30 by default): a pivot above the
+  target (`pivotOffset`, world axes), `distance` within `minDistance` and
+  `maxDistance` with zoom by `zoomAction` (the default action `Zoom`: the
+  wheel - `zoomStep` metres per step, the d-pad - `zoomSpeed` m/s),
+  `shoulderOffset` to the right, returning behind the target after
+  `recenterDelay` seconds without looking (0 never returns) with
+  `recenterTime` smoothness. It starts behind the target. **Wall
+  avoidance**: a `sphereCast` from the pivot to the camera place with
+  `collisionRadius` by `collisionMask`; the query does not see the
+  target's own bodies (`QueryFilter::ignore`), even on the same layer as
+  the walls. A hit brings the camera closer in the same frame, and it moves
+  back out smoothly (`collisionRecovery`) so it does not twitch at the edge
+  of a wall. The rig's `positionSmoothing` smooths the pivot, not the
+  camera, so a wall brings the camera in even with a lagging pivot. From
+  code: `setYawPitch`, `setDistance`, `currentDistance()` (after walls),
+  `forward()`.
 - **`FollowCamera`** [done] - following with an `offset` (`offsetSpace`:
   the target's or the world's axes), with a lag (position smoothing) and
   `lookAtTarget`: a chase camera, a top-down view, isometric, the side
@@ -176,13 +184,13 @@ its rules. Ready player walking built on the rigs is in
   hides the cursor and gives movement; the game view releases the capture
   on losing focus.
 
-### CAM.3 Third person
+### CAM.3 Third person [done]
 
 - `ThirdPersonCamera` with the orbit, zoom, shoulder, recentering and
   wall avoidance.
 - Tests: a wall between the target and the camera brings the camera
   closer in the same frame, and after it the camera moves back smoothly;
-  the target's layer does not get in the way; distance and tilt limits;
+  the target's body does not get in the way; distance and tilt limits;
   recentering after `recenterDelay`; `forward()` matches the look
   direction over the plan.
 

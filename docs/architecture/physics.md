@@ -190,8 +190,10 @@ is wired as its documentation and samples recommend; nothing here is new.
   `sphereCast`, `boxCast`, `capsuleCast` sweep a shape (a capsule's height
   includes its hemispheres, as in `CapsuleCollider`); `overlapSphere`,
   `overlapBox`, `overlapCapsule` give the colliders inside, by node and
-  collider IDs. `QueryFilter` holds the layer mask and `includeTriggers`
-  (triggers are skipped by default). Query shapes are built by the same
+  collider IDs. `QueryFilter` holds the layer mask, `includeTriggers`
+  (triggers are skipped by default) and `ignore` - a node whose bodies the
+  query does not see (a ray from oneself: the camera behind the player, a
+  character's sight), even on the same layer as the walls. Query shapes are built by the same
   code as collider shapes.
 - Queries see bodies as the last step left them and may be called from
   any phase of the frame; changed bodies are rebuilt before a query. In a

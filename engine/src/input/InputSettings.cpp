@@ -32,6 +32,7 @@ std::vector<InputAction> defaultInputActions()
         axis("MoveY", {{"W", 1.0f}, {"S", -1.0f}, {"Up", 1.0f}, {"Down", -1.0f}, {"GamepadLeftStickY", 1.0f}}),
         axis("LookX", {{"MouseX", kMouseLookScale}, {"GamepadRightStickX", 1.0f}}),
         axis("LookY", {{"MouseY", kMouseLookScale}, {"GamepadRightStickY", 1.0f}}),
+        axis("Zoom", {{"MouseWheel", 1.0f}, {"GamepadDpadUp", 1.0f}, {"GamepadDpadDown", -1.0f}}),
         button("Jump", {{"Space"}, {"GamepadSouth"}}),
         button("Sprint", {{"LeftShift"}, {"GamepadLeftStick"}}),
         button("Crouch", {{"LeftCtrl"}, {"C"}, {"GamepadEast"}}),

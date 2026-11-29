@@ -215,6 +215,10 @@
         "FlyCamera": {
             "name": "Fly camera",
             "description": "Free flight with the movement keys, up and down, with a sprint; looking with the mouse or a stick. A spectator, debugging, an in-game level editor."
+        },
+        "ThirdPersonCamera": {
+            "name": "Third person camera",
+            "description": "An orbit around a target with the mouse or a stick, zoom with the wheel, an over-the-shoulder offset, returning behind; walls bring the camera closer so it does not look through them."
         }
     },
     "editor": {
@@ -834,7 +838,18 @@
         "speed": "Speed",
         "sprintMultiplier": "Sprint multiplier",
         "acceleration": "Acceleration",
-        "deceleration": "Deceleration"
+        "deceleration": "Deceleration",
+        "pivotOffset": "Pivot",
+        "distance": "Distance",
+        "zoomAction": "Zoom",
+        "zoomStep": "Wheel step",
+        "zoomSpeed": "Zoom speed",
+        "shoulderOffset": "Shoulder offset",
+        "recenterDelay": "Return behind after",
+        "recenterTime": "Return smoothness",
+        "collisionRadius": "Radius at walls",
+        "collisionMask": "Wall layers",
+        "collisionRecovery": "Smoothness off a wall"
     },
     "enum": {
         "Point": "Point",
@@ -1287,6 +1302,21 @@
             "sprintMultiplier": "How many times faster with the sprint.",
             "acceleration": "How fast the camera picks up speed, m/s per second; 0 - it does not start. 20 is full speed in a quarter of a second.",
             "deceleration": "How fast the camera stops when the keys are released, m/s per second; 0 - it keeps flying."
+        },
+        "ThirdPersonCamera": {
+            "pivotOffset": "The point above the target the camera orbits and looks at, in metres along the world axes. (0, 1.6, 0) is a person's head.",
+            "distance": "How far the camera is from the pivot when walls are not in the way, m.",
+            "minDistance": "Zooming does not come closer than this, m.",
+            "maxDistance": "Zooming does not go farther than this, m.",
+            "zoomAction": "The zoom action: away means closer. Usually Zoom: the mouse wheel and the d-pad. None - only code changes the distance.",
+            "zoomStep": "Metres per mouse wheel step.",
+            "zoomSpeed": "Metres per second while the d-pad is held.",
+            "shoulderOffset": "Moves the camera right of the pivot, m: the character does not cover the aim. Minus is over the left shoulder.",
+            "recenterDelay": "After how many seconds without looking the camera goes behind the target by itself; 0 - it does not.",
+            "recenterTime": "In how many seconds the camera covers half the way behind.",
+            "collisionRadius": "The radius of the ball swept from the pivot to the camera: a wall closer than that brings the camera in, m. More keeps the camera farther from walls.",
+            "collisionMask": "Layers that bring the camera closer. The target's own bodies never do.",
+            "collisionRecovery": "In how many seconds the camera moves half the way back out when a wall is no longer in the way. It comes to a wall at once."
         }
     },
     "category": {

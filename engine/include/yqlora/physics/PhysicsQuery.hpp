@@ -11,10 +11,12 @@ namespace yqlora {
 class Collider;
 
 // Что запрос к физике видит: коллайдеры на узлах слоёв mask; триггеры -
-// только с includeTriggers.
+// только с includeTriggers; тела узла ignore - нет (луч от себя: камера за
+// игроком, взгляд персонажа), даже на том же слое, что и стены.
 struct QueryFilter {
     LayerMask mask = kAllLayers;
     bool includeTriggers = false;
+    NodeRef ignore;
 
     bool operator==(const QueryFilter&) const = default;
 };
@@ -40,7 +42,8 @@ struct RaycastHit {
 YQLORA_RECORD(
     yqlora::QueryFilter,
     field("mask", &yqlora::QueryFilter::mask, PropertyHint::Layers),
-    field("includeTriggers", &yqlora::QueryFilter::includeTriggers)
+    field("includeTriggers", &yqlora::QueryFilter::includeTriggers),
+    field("ignore", &yqlora::QueryFilter::ignore)
 )
 
 YQLORA_RECORD(

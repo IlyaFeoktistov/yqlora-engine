@@ -731,6 +731,13 @@ std::optional<ContactSide> PhysicsBodies::sideOf(std::uint32_t joltId, std::uint
     return ContactSide{owner, body.parts[index], false};
 }
 
+NodeId PhysicsBodies::ownerOf(std::uint32_t joltId) const
+{
+    const auto found = m_byJoltId.find(joltId);
+
+    return found != m_byJoltId.end() ? found->second.owner : 0;
+}
+
 bool PhysicsBodies::resting(const ContactSide& side) const
 {
     if (side.link != kNoLink) {

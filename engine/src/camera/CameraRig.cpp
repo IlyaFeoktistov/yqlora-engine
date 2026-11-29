@@ -68,7 +68,7 @@ bool CameraRig::advance(float deltaSeconds)
         m_pose.pose = *wanted;
         m_snap = false;
     } else {
-        const float move = math::halfLifeStep(m_positionSmoothing, deltaSeconds);
+        const float move = smoothsPosition() ? math::halfLifeStep(m_positionSmoothing, deltaSeconds) : 1.0f;
         const float turn = math::halfLifeStep(m_rotationSmoothing, deltaSeconds);
         m_pose.pose = {
             glm::mix(m_pose.pose.position, wanted->position, move),

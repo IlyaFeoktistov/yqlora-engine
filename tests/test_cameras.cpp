@@ -7,9 +7,11 @@
 #include <yqlora/camera/FlyCamera.hpp>
 #include <yqlora/camera/FollowCamera.hpp>
 #include <yqlora/camera/StaticCamera.hpp>
+#include <yqlora/camera/ThirdPersonCamera.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/input/InputSettings.hpp>
+#include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/render/Camera3D.hpp>
 #include <yqlora/scene/Node3D.hpp>
@@ -82,11 +84,11 @@ struct Fixture {
         return added;
     }
 
-    void run(float seconds, float frame = kFrame)
+    void run(float seconds, float step = kFrame)
     {
-        const int frames = static_cast<int>(std::lround(seconds / frame));
+        const int frames = static_cast<int>(std::lround(seconds / step));
         for (int i = 0; i < frames; ++i) {
-            scene.advance(frame);
+            frame({}, step);
         }
     }
 
@@ -425,4 +427,95 @@ TEST_CASE_FIXTURE(Fixture, "Cameras: with input off the rig ignores input but fo
     CHECK(rig.yaw() == doctest::Approx(30.0f));
     CHECK(rig.pitch() == doctest::Approx(10.0f));
     CHECK(math::nearlyEqual(camera->worldPosition(), Vec3(0.0f, 5.0f, 0.0f)));
+}
+
+namespace {
+
+// Игрок с коллайдером на 0,0,0 смотрит вдоль -Z; камера за ним на узле
+// камеры: опора (0, 1.6, 0), дистанция 4 - камера в (0, 1.6, 4).
+struct OrbitFixture : Fixture {
+    OrbitFixture()
+    {
+        player->addComponent<BoxCollider>();
+        rig = &camera->addComponent<ThirdPersonCamera>();
+        rig->setTarget(refTo(*player));
+        frame();
+    }
+
+    Node3D* player = &node("Player", Vec3(0.0f));
+    ThirdPersonCamera* rig = nullptr;
+};
+
+constexpr float kWallFace = 2.4f;
+
+} // namespace
+
+TEST_CASE_FIXTURE(OrbitFixture, "Cameras: a wall pulls the third person camera in at once and lets it out smoothly")
+{
+    // Тело самой цели камера не видит, хотя опора внутри него.
+    CHECK(math::nearlyEqual(camera->worldPosition(), Vec3(0.0f, 1.6f, kDefaultOrbitDistance)));
+    CHECK(math::nearlyEqual(camera->worldForward(), math::kWorldForward));
+
+    Node3D& wall = node("Wall", {0.0f, 1.6f, kWallFace + 0.1f});
+    wall.addComponent<BoxCollider>().setSize({4.0f, 4.0f, 0.2f});
+    frame();
+    const float atWall = kWallFace - kDefaultCollisionRadius;
+    CHECK(rig->currentDistance() == doctest::Approx(atWall).epsilon(0.01));
+    CHECK(camera->worldPosition().z == doctest::Approx(atWall).epsilon(0.01));
+    CHECK(rig->distance() == doctest::Approx(kDefaultOrbitDistance));
+
+    wall.transform().setPosition({100.0f, 0.0f, 0.0f});
+    frame();
+    CHECK(rig->currentDistance() > atWall);
+    CHECK(rig->currentDistance() < kDefaultOrbitDistance - 1.0f);
+    // За время возврата - половина пути, потом до конца.
+    run(kDefaultCollisionRecovery - kFrame);
+    const float halfWay = (atWall + kDefaultOrbitDistance) * 0.5f;
+    CHECK(rig->currentDistance() == doctest::Approx(halfWay).epsilon(0.02));
+    run(3.0f);
+    CHECK(rig->currentDistance() == doctest::Approx(kDefaultOrbitDistance).epsilon(0.001));
+}
+
+TEST_CASE_FIXTURE(OrbitFixture, "Cameras: the orbit keeps distance and tilt within limits, the wheel zooms")
+{
+    frame([](InputFeeder& keys) {
+        keys.wheelScrolled(2.0f);
+    });
+    CHECK(rig->distance() == doctest::Approx(kDefaultOrbitDistance - 2.0f * kDefaultZoomStep));
+    rig->setDistance(100.0f);
+    CHECK(rig->distance() == doctest::Approx(kDefaultMaxOrbitDistance));
+    rig->setDistance(0.0f);
+    CHECK(rig->distance() == doctest::Approx(kDefaultMinOrbitDistance));
+
+    moveMouse({0.0f, 500.0f * kPointsPerDegree});
+    CHECK(rig->pitch() == doctest::Approx(kDefaultOrbitMinPitch));
+    // Сверху камера над опорой и смотрит на неё.
+    CHECK(camera->worldPosition().y > 1.6f);
+    moveMouse({0.0f, -500.0f * kPointsPerDegree});
+    CHECK(rig->pitch() == doctest::Approx(kDefaultOrbitMaxPitch));
+}
+
+TEST_CASE_FIXTURE(OrbitFixture, "Cameras: the third person camera goes behind the target after recenterDelay")
+{
+    rig->setRecenterDelay(1.0f);
+    // Цель повернулась к +X, а игрок смотрит вдоль -Z.
+    player->transform().setRotation(glm::angleAxis(glm::radians(-90.0f), math::kWorldUp));
+    run(0.9f);
+    CHECK(rig->yaw() == doctest::Approx(0.0f));
+
+    run(5.0f);
+    CHECK(rig->yaw() == doctest::Approx(90.0f).epsilon(0.01));
+    // Обзор мышью снова откладывает возврат.
+    moveMouse({-45.0f * kPointsPerDegree, 0.0f});
+    run(0.5f);
+    CHECK(rig->yaw() == doctest::Approx(45.0f).epsilon(0.01));
+}
+
+TEST_CASE_FIXTURE(OrbitFixture, "Cameras: forward() is the view of the third person camera over the ground plan")
+{
+    rig->setYawPitch(30.0f, -40.0f);
+    frame();
+    Vec3 view = camera->worldForward();
+    view.y = 0.0f;
+    CHECK(math::nearlyEqual(rig->forward(), glm::normalize(view)));
 }

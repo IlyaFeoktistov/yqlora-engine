@@ -45,21 +45,29 @@ private:
     LayerMask m_mask;
 };
 
-// Датчики триггеров - только по просьбе.
-class TriggerFilter final : public JPH::BodyFilter {
+// Датчики триггеров - только по просьбе; тела узла filter.ignore - никогда.
+class BodiesFilter final : public JPH::BodyFilter {
 public:
-    explicit TriggerFilter(bool includeTriggers)
-        : m_includeTriggers(includeTriggers)
+    BodiesFilter(const QueryFilter& filter, const PhysicsBodies& bodies)
+        : m_includeTriggers(filter.includeTriggers)
+        , m_ignore(filter.ignore.id)
+        , m_bodies(bodies)
     {
     }
 
     bool ShouldCollideLocked(const JPH::Body& body) const override
     {
-        return m_includeTriggers || !body.IsSensor();
+        if (!m_includeTriggers && body.IsSensor()) {
+            return false;
+        }
+
+        return m_ignore == 0 || m_bodies.ownerOf(body.GetID().GetIndexAndSequenceNumber()) != m_ignore;
     }
 
 private:
     bool m_includeTriggers;
+    NodeId m_ignore;
+    const PhysicsBodies& m_bodies;
 };
 
 // Направление луча единичное, длина пути - отдельно.
@@ -132,8 +140,8 @@ std::vector<RaycastHit> PhysicsQueries::raycastAll(
     const JPH::RRayCast ray{toJolt(origin), toJolt(along)};
     JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
     const MaskFilter layers(filter.mask);
-    const TriggerFilter triggers(filter.includeTriggers);
-    m_system.GetNarrowPhaseQuery().CastRay(ray, JPH::RayCastSettings(), collector, {}, layers, triggers);
+    const BodiesFilter bodies(filter, m_bodies);
+    m_system.GetNarrowPhaseQuery().CastRay(ray, JPH::RayCastSettings(), collector, {}, layers, bodies);
     collector.Sort();
     std::vector<RaycastHit> hits;
     for (const JPH::RayCastResult& result : collector.mHits) {
@@ -168,8 +176,8 @@ std::optional<RaycastHit> PhysicsQueries::shapeCast(
     settings.mReturnDeepestPoint = false;
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
     const MaskFilter layers(filter.mask);
-    const TriggerFilter triggers(filter.includeTriggers);
-    m_system.GetNarrowPhaseQuery().CastShape(cast, settings, JPH::RVec3::sZero(), collector, {}, layers, triggers);
+    const BodiesFilter bodies(filter, m_bodies);
+    m_system.GetNarrowPhaseQuery().CastShape(cast, settings, JPH::RVec3::sZero(), collector, {}, layers, bodies);
     if (!collector.HadHit()) {
         return std::nullopt;
     }
@@ -195,7 +203,7 @@ std::vector<ComponentRef<Collider>> PhysicsQueries::overlap(
 {
     JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
     const MaskFilter layers(filter.mask);
-    const TriggerFilter triggers(filter.includeTriggers);
+    const BodiesFilter bodies(filter, m_bodies);
     m_system.GetNarrowPhaseQuery().CollideShape(
         &shape,
         JPH::Vec3::sOne(),
@@ -205,7 +213,7 @@ std::vector<ComponentRef<Collider>> PhysicsQueries::overlap(
         collector,
         {},
         layers,
-        triggers
+        bodies
     );
     std::vector<ComponentRef<Collider>> colliders;
     for (const JPH::CollideShapeResult& result : collector.mHits) {

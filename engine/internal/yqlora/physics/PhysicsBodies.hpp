@@ -109,6 +109,8 @@ public:
     // Сторона касания тела Jolt joltId (BodyID::GetIndexAndSequenceNumber)
     // по номеру коллайдера part (bodyPartOf); nullopt - тела уже нет.
     std::optional<ContactSide> sideOf(std::uint32_t joltId, std::uint32_t part) const;
+    // Узел-хозяин тела Jolt joltId; 0 - тела нет.
+    NodeId ownerOf(std::uint32_t joltId) const;
 
     // Тело стороны касания есть и не движется (спит или неподвижно): Jolt о
     // его касаниях молчит, но они продолжаются.

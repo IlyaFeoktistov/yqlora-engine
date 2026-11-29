@@ -107,7 +107,7 @@ TEST_CASE_FIXTURE(Fixture, "Queries: the mask skips a layer, triggers are seen o
     zone.getComponent<BoxCollider>()->setTrigger(true);
     Node3D& wall = box("Wall", {7.0f, 0.0f, 0.0f});
 
-    const QueryFilter withoutHidden{.mask = kAllLayers & ~(LayerMask{1} << kHiddenLayer)};
+    const QueryFilter withoutHidden{.mask = kAllLayers & ~(LayerMask{1} << kHiddenLayer), .ignore = {}};
     const auto pastHidden = physics().raycast(Vec3(0.0f), kForward, 20.0f, withoutHidden);
     REQUIRE(pastHidden);
     CHECK(pastHidden->node.id == wall.id());
@@ -115,10 +115,28 @@ TEST_CASE_FIXTURE(Fixture, "Queries: the mask skips a layer, triggers are seen o
     REQUIRE(first);
     CHECK(first->node.id == hidden.id());
 
-    const QueryFilter triggers{.mask = withoutHidden.mask, .includeTriggers = true};
+    const QueryFilter triggers{.mask = withoutHidden.mask, .includeTriggers = true, .ignore = {}};
     const auto inZone = physics().raycast(Vec3(0.0f), kForward, 20.0f, triggers);
     REQUIRE(inZone);
     CHECK(inZone->node.id == zone.id());
+}
+
+TEST_CASE_FIXTURE(Fixture, "Queries: the ignored node's own body is not seen, even from inside it")
+{
+    Node3D& self = box("Self", Vec3(0.0f));
+    Node3D& wall = box("Wall", {3.0f, 0.0f, 0.0f});
+
+    const QueryFilter notSelf{.ignore = NodeRef{self.id()}};
+    const auto ray = physics().raycast(Vec3(0.0f), kForward, 20.0f, notSelf);
+    REQUIRE(ray);
+    CHECK(ray->node.id == wall.id());
+    const auto sphere = physics().sphereCast(Vec3(0.0f), 0.2f, kForward, 20.0f, notSelf);
+    REQUIRE(sphere);
+    CHECK(sphere->node.id == wall.id());
+    // Без ignore шар, начатый внутри ящика, упирается в него сразу.
+    const auto stuck = physics().sphereCast(Vec3(0.0f), 0.2f, kForward, 20.0f);
+    REQUIRE(stuck);
+    CHECK(stuck->node.id == self.id());
 }
 
 TEST_CASE_FIXTURE(Fixture, "Queries: shapes are cast and overlapped like colliders")
