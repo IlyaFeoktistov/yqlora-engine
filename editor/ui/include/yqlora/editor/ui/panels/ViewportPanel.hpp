@@ -4,12 +4,14 @@
 #include "yqlora/editor/ui/gizmos/Gizmo.hpp"
 #include "yqlora/editor/ui/widgets/RenderView.hpp"
 
+#include "yqlora/editor/CameraPreview.hpp"
 #include "yqlora/editor/EditorCamera.hpp"
 #include "yqlora/editor/render/BackgroundPass.hpp"
 
 #include <imgui.h>
 
 #include <memory>
+#include <optional>
 
 namespace yqlora {
 
@@ -69,15 +71,15 @@ private:
     // Свет предпросмотра открытого префаба, если он включён; иначе nullptr.
     static const Scene* previewLighting(EditorContext& context);
 
-    // Камера для превью: выбранная, если превью включено.
-    static const Camera3D* previewedCamera(EditorContext& context);
+    // Превью выбранного узла (см. cameraPreviewOf), если превью включено.
+    static std::optional<CameraPreview> previewed(EditorContext& context);
     // Угол окна сцены, где стоит превью: справа снизу, с соотношением сторон окна.
     static Rect previewRect(const ImVec2& origin, const ImVec2& size);
     // Кнопки справа сверху: каскады теней, небо и превью камеры. Возвращает true, если
     // курсор над одной из них.
     static bool drawToggles(EditorContext& context, const ImVec2& origin, const ImVec2& size);
     // Картинка через камеру в своей текстуре, с рамкой и именем камеры.
-    void drawCameraPreview(EditorContext& context, const Camera3D& camera, const Rect& rect);
+    void drawCameraPreview(EditorContext& context, const CameraPreview& preview, const Rect& rect);
 
     EditorCamera m_camera;
     GizmoLayer m_gizmos;

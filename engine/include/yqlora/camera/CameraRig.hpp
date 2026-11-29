@@ -117,6 +117,12 @@ public:
         m_snap = true;
     }
 
+    // Поза, в которую риг встал бы сейчас без ввода, по нынешним узлам,
+    // ничего не двигая: гизмо и превью рига в редактируемой сцене. Риги с
+    // обзором - как повёрнут узел, третье лицо - за спиной цели. fov - угол
+    // рига (0 - угол камеры). nullopt - встать некуда (нет цели).
+    std::optional<CameraPose> restPose() const;
+
     // Переход к этому ригу: свой или defaultBlend режиссёра.
     const CameraBlend& blendFrom(const CameraBlend& defaultBlend) const
     {
@@ -149,6 +155,13 @@ protected:
     // Поза, в которую риг хочет встать сейчас, до сглаживания; nullopt -
     // встать некуда (нет цели), риг остаётся где был.
     virtual std::optional<Pose> wantedPose() const = 0;
+
+    // См. restPose; по умолчанию - wantedPose, у ригов без своего состояния
+    // это одно и то же.
+    virtual std::optional<Pose> poseAtRest() const
+    {
+        return wantedPose();
+    }
 
     // Узел цели и узел самого рига; nullptr - их нет или они не Node3D.
     const Node3D* targetNode() const;

@@ -31,6 +31,8 @@ inline constexpr ToneMapping kDefaultCameraToneMapping = ToneMapping::AgX;
 // Пределы вертикального угла обзора, градусы: при 0 и 180 проекция вырождается.
 inline constexpr float kMinCameraFov = 1.0f;
 inline constexpr float kMaxCameraFov = 179.0f;
+// Вертикальный угол обзора новой камеры, градусы.
+inline constexpr float kDefaultCameraFov = 60.0f;
 
 // Перспективная камера. Смотрит вдоль своей оси -Z.
 // Соотношение сторон это свойство области вывода, а не камеры,
@@ -139,7 +141,7 @@ protected:
     void onExitScene() override;
 
 private:
-    float m_fovDegrees = 60.0f;
+    float m_fovDegrees = kDefaultCameraFov;
     float m_near = 0.1f;
     float m_far = 1000.0f;
     int m_order = 0;

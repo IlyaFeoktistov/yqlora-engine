@@ -23,6 +23,11 @@ float yawDegreesOf(const Vec3& direction)
     return glm::degrees(std::atan2(direction.x, -direction.z));
 }
 
+float pitchDegreesOf(const Vec3& direction)
+{
+    return glm::degrees(std::asin(std::clamp(direction.y, -1.0f, 1.0f)));
+}
+
 void LookCamera::setSensitivity(float degreesPerUnit)
 {
     m_sensitivity = std::max(degreesPerUnit, 0.0f);
@@ -65,16 +70,32 @@ Vec3 LookCamera::forward() const
     return {std::sin(yaw), 0.0f, -std::cos(yaw)};
 }
 
+Quat lookRotationOf(float yawDegrees, float pitchDegrees)
+{
+    // Плюс yaw - вправо, то есть по часовой при взгляде сверху: против
+    // правила правой руки вокруг +Y.
+    return glm::angleAxis(glm::radians(-yawDegrees), math::kWorldUp)
+           * glm::angleAxis(glm::radians(pitchDegrees), kPitchAxis);
+}
+
 Quat LookCamera::yawRotation() const
 {
-    // Плюс - вправо, то есть по часовой при взгляде сверху: против правила
-    // правой руки вокруг +Y.
-    return glm::angleAxis(glm::radians(-m_yaw), math::kWorldUp);
+    return lookRotationOf(m_yaw, 0.0f);
 }
 
 Quat LookCamera::viewRotation() const
 {
-    return yawRotation() * glm::angleAxis(glm::radians(m_pitch), kPitchAxis);
+    return lookRotationOf(m_yaw, m_pitch);
+}
+
+std::optional<Pose> LookCamera::poseAtRest() const
+{
+    const Node3D* node = ownNode();
+    if (!node) {
+        return std::nullopt;
+    }
+
+    return poseOf(node->worldMatrix());
 }
 
 const Input* LookCamera::sceneInput() const
@@ -106,8 +127,7 @@ void LookCamera::onEnterScene()
         return;
     }
     const Vec3 view = poseOf(node->worldMatrix()).rotation * math::kWorldForward;
-    const float pitch = glm::degrees(std::asin(std::clamp(view.y, -1.0f, 1.0f)));
-    setYawPitch(yawDegreesOf(view), pitch);
+    setYawPitch(yawDegreesOf(view), pitchDegreesOf(view));
 }
 
 } // namespace yqlora

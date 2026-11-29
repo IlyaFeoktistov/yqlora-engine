@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/render/FrameData.hpp"
 
 namespace yqlora {
@@ -20,6 +21,9 @@ YQLORA_API FrameData extractFrame(const Scene& scene, float aspect, const Scene*
 
 // Вид через одну камеру, например для превью камеры в редакторе.
 YQLORA_API ViewData cameraView(const Camera3D& camera, float aspect);
+// Вид той же камеры, поставленной в pose с углом обзора fovDegrees (0 - угол
+// камеры): превью рига камеры в редакторе.
+YQLORA_API ViewData cameraView(const Camera3D& camera, float aspect, const Pose& pose, float fovDegrees);
 
 // Экспозиция и тональная компрессия камеры: их берёт и вид не через
 // камеру сцены (окно сцены редактора показывает кадр как главная камера).

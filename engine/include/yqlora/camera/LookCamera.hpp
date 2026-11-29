@@ -124,6 +124,8 @@ protected:
     LookCamera() = default;
 
     void step(float deltaSeconds) override;
+    // Как стоит узел рига: в редакторе его ставят руками.
+    std::optional<Pose> poseAtRest() const override;
     void onEnterScene() override;
 
     // Поворот взгляда из yaw и pitch.
@@ -147,8 +149,13 @@ private:
     float m_pitch = 0.0f;
 };
 
+// Поворот взгляда из yaw и pitch по соглашению LookCamera.
+YQLORA_API Quat lookRotationOf(float yawDegrees, float pitchDegrees);
+
 // Поворот yaw, при котором риг смотрит по плану вдоль direction: 0 - вдоль
 // -Z, плюс - вправо. Вертикальное направление даёт 0.
 YQLORA_API float yawDegreesOf(const Vec3& direction);
+// Наклон pitch для единичного направления: плюс - вверх.
+YQLORA_API float pitchDegreesOf(const Vec3& direction);
 
 } // namespace yqlora

@@ -66,10 +66,11 @@ The rest of the MVP, in this order; each stage has its plan with phases
    [editor](editor.md#descriptions-of-properties-done); a
    window of components and nodes on shelves with icons and descriptions,
    see [editor](editor.md#adding-components-and-nodes-done).
-4. **Cameras** (after step 6) **[next]**: [cameras](cameras.md); CAM.1 (rigs and the director), CAM.2 (first person, flight, the cursor) and CAM.3 (third person) **[done]**.
-5. **Ready-made gameplay components** (after cameras): [ready-made
+4. **Cameras** (after step 6) **[done]**: [cameras](cameras.md), the guide [cameras](../guide/cameras.md); shake (CAM.5) comes after noise.
+5. **Ready-made gameplay components** **[next]**
+   (after cameras): [ready-made
    gameplay components](gameplay.md), GM.1 - GM.4; GM.5 (the on-screen
-   hint) is in step 8.
+   hint) is in step 8, GM.6 ("Make it mine") comes after Luau.
 6. **Blockout**: [blockout](blockout.md).
 7. **The game interface** (step 8): [game interface](ui.md).
 8. **Running a game without the editor** (step 9): [building](build.md).

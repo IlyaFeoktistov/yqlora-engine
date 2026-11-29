@@ -31,6 +31,19 @@ ViewData cameraView(const Camera3D& camera, float aspect)
     };
 }
 
+ViewData cameraView(const Camera3D& camera, float aspect, const Pose& pose, float fovDegrees)
+{
+    ViewData view = cameraView(camera, aspect);
+    view.camera.view = glm::inverse(glm::translate(Mat4(1.0f), pose.position) * glm::mat4_cast(pose.rotation));
+    view.camera.position = pose.position;
+    if (fovDegrees > 0.0f) {
+        view.camera
+            .projection = math::perspective(glm::radians(fovDegrees), aspect, camera.nearPlane(), camera.farPlane());
+    }
+
+    return view;
+}
+
 ViewExposure viewExposure(const Camera3D* camera)
 {
     if (!camera) {

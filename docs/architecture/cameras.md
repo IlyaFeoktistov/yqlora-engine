@@ -8,7 +8,7 @@ and smooth transitions between them. `Camera3D` (see
 [rendering](rendering.md#cameras-and-rendering-done)) only looks; where it
 looks is decided by the rigs of this document.
 
-## Decisions [planned, after step 6]
+## Decisions [done]
 
 - **A rig is a component for one behavior.** Flight, first person and
   third person have different settings (flight speed, the head's tilt
@@ -138,13 +138,20 @@ In the editor's game view the capture is released when the view loses
 focus or Escape is pressed, and comes back with a click on the game
 image.
 
-## Editor
+## Editor [done]
 
-- A rig has a gizmo: the view frustum from the pose the rig would take now
-  (for following rigs, from the target, without input) and a line to the
-  target.
+- `CameraRig::restPose()` is the pose the rig would take now without
+  input, from the nodes as they are, moving nothing: rigs that look around
+  - as their node is turned, the third person one - behind the target with
+  the walls taken into account, following rigs - from the target. A rig
+  gives its own calculation through `poseAtRest`, which is `wantedPose` by
+  default.
+- A rig has a gizmo: the view frustum from that pose (in Play - from the
+  pose of the last frame) and a line to the target.
 - The camera preview in the corner of the scene view shows a selected rig
-  too.
+  too: the view from its pose, with the frame settings of its node's camera
+  or, if the node is not a camera, of the scene's main camera
+  (`editor::cameraPreviewOf`).
 - In Play the game view shows the camera with the director, as in the
   game.
 
@@ -194,7 +201,7 @@ its rules. Ready player walking built on the rigs is in
   recentering after `recenterDelay`; `forward()` matches the look
   direction over the plan.
 
-### CAM.4 Editor and documents
+### CAM.4 Editor and documents [done]
 
 - Rig gizmos, the rig preview, icons and descriptions; a "Cameras" guide;
   this file - [done].

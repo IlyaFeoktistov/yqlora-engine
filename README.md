@@ -25,6 +25,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Prefabs with overrides, nesting and variants, creating objects in a game and a pool ([prefabs](docs/guide/prefabs.md))
 - [x] Scene access from code, references in the inspector, events, timers, opening code in your editor ([first script](docs/guide/first-script.md))
 - [x] Physics: bodies, colliders, triggers, queries, a character controller, joints, body chains ([physics](docs/guide/physics.md))
+- [x] Cameras: third and first person, flight, following, shots with transitions, cursor capture ([cameras](docs/guide/cameras.md))
 - [ ] Audio
 - [ ] Game UI
 - [ ] Running a game without the editor

@@ -152,6 +152,7 @@ public:
 protected:
     void step(float deltaSeconds) override;
     std::optional<Pose> wantedPose() const override;
+    std::optional<Pose> poseAtRest() const override;
     bool smoothsPosition() const override
     {
         return false;
@@ -160,6 +161,13 @@ protected:
     void onEnterScene() override;
 
 private:
+    // Куда от опоры стоит камера и сколько из пути свободно от стен.
+    struct Orbit {
+        Vec3 direction;
+        float clear = 0.0f;
+    };
+
+    Orbit orbitFrom(const Vec3& pivot, const Quat& view, const Node3D& target) const;
     void zoom(float deltaSeconds);
     void recenter(float deltaSeconds, const Node3D& target);
 

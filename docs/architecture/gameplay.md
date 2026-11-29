@@ -13,6 +13,16 @@ Status marks: see [README](README.md).
 
 ## Decisions [planned, after cameras]
 
+- **Engine components, not template scripts.** Scripts today are C++ of
+  the game module, they need a compiler and a build, while ready things
+  must work in a project with no code. An engine component is covered by
+  tests, fixes in it reach every project, and it has descriptions,
+  translations, icons, gizmos and a guide in the editor. To adjust one for
+  yourself, after Luau a **"Make it mine"** item appears in the
+  component's menu: a copy of its source lands in the project as a script
+  with its own name and takes the component's place on the node with the
+  same field values; from then on it is ordinary game code. This works
+  because the component is written only against the public API.
 - **One component per task.** Walking, moving along a path, health,
   respawning and interaction are separate components that know no more of
   each other than they need. They are tied together by events, including
@@ -197,6 +207,15 @@ everything it does is done with the same API from a script.
 
 ### GM.5 On-screen hint (step 8, after UI.5)
 
-- `InteractionPrompt` in the player UI; this file - [done].
+- `InteractionPrompt` in the player UI.
 - Tests: the hint shows the key of the current binding, the new one after
   rebinding; hidden without an item; the hold circle follows `holdTime`.
+
+### GM.6 "Make it mine" (after Luau)
+
+- A component menu item: a copy of a ready component's source as a Luau
+  script in the project, replacing the component on the node and carrying
+  the field values over; this file - [done].
+- Tests: after the replacement the field values are the same; the copy
+  behaves like the component on the same GM.1 tests; references of other
+  components to the replaced one lead to the script.

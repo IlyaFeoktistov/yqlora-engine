@@ -9,6 +9,7 @@
 #include <yqlora/camera/StaticCamera.hpp>
 #include <yqlora/camera/ThirdPersonCamera.hpp>
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/CameraPreview.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/input/InputSettings.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
@@ -518,4 +519,63 @@ TEST_CASE_FIXTURE(OrbitFixture, "Cameras: forward() is the view of the third per
     Vec3 view = camera->worldForward();
     view.y = 0.0f;
     CHECK(math::nearlyEqual(rig->forward(), glm::normalize(view)));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Cameras: in the edited scene a rig's pose is worked out without input and without moving nodes"
+)
+{
+    scene.setPlaying(false);
+    Node3D& player = node("Player", Vec3(0.0f));
+    player.addComponent<BoxCollider>();
+    player.transform().setRotation(glm::angleAxis(glm::radians(-90.0f), math::kWorldUp));
+    camera->transform().setPosition({5.0f, 5.0f, 5.0f});
+    auto& orbit = camera->addComponent<ThirdPersonCamera>();
+    orbit.setTarget(refTo(player));
+    orbit.setFov(40.0f);
+    // Ввод в редактируемой сцене риг не видит.
+    feeder.mouseMoved(Vec2(0.0f), {500.0f, 300.0f});
+    feeder.updateActions(settings);
+
+    // За спиной цели, которая смотрит к +X: опора (0, 1.6, 0), дистанция 4.
+    auto pose = orbit.restPose();
+    REQUIRE(pose);
+    CHECK(math::nearlyEqual(pose->pose.position, Vec3(-kDefaultOrbitDistance, 1.6f, 0.0f)));
+    CHECK(math::nearlyEqual(pose->pose.rotation * math::kWorldForward, Vec3(1.0f, 0.0f, 0.0f)));
+    CHECK(pose->fov == doctest::Approx(40.0f));
+    CHECK(math::nearlyEqual(camera->worldPosition(), Vec3(5.0f)));
+
+    // Стена в редактируемой сцене приближает и позу в покое.
+    Node3D& wall = node("Wall", {-kWallFace - 0.1f, 1.6f, 0.0f});
+    wall.addComponent<BoxCollider>().setSize({0.2f, 4.0f, 4.0f});
+    pose = orbit.restPose();
+    REQUIRE(pose);
+    CHECK(pose->pose.position.x == doctest::Approx(-(kWallFace - kDefaultCollisionRadius)).epsilon(0.01));
+
+    // Превью выбранной камеры с ригом - из позы рига, кадр - этой камеры.
+    const auto preview = editor::cameraPreviewOf(camera);
+    REQUIRE(preview);
+    CHECK(preview->camera == camera);
+    REQUIRE(preview->pose);
+    CHECK(*preview->pose == *pose);
+
+    // Риг не на камере: кадр главной камеры, поза рига.
+    Node3D& shot = node("Shot", {0.0f, 3.0f, 3.0f});
+    auto& follow = shot.addComponent<FollowCamera>();
+    follow.setTarget(refTo(player));
+    const auto shotPreview = editor::cameraPreviewOf(&shot);
+    REQUIRE(shotPreview);
+    CHECK(shotPreview->camera == camera);
+    REQUIRE(shotPreview->pose);
+    CHECK(*shotPreview->pose == *follow.restPose());
+    CHECK(math::nearlyEqual(shot.worldPosition(), Vec3(0.0f, 3.0f, 3.0f)));
+
+    // Риг с обзором стоит, как стоит его узел.
+    Node3D& eyes = node("Eyes", {1.0f, 1.7f, 0.0f});
+    auto& look = eyes.addComponent<FirstPersonCamera>();
+    REQUIRE(look.restPose());
+    CHECK(math::nearlyEqual(look.restPose()->pose.position, Vec3(1.0f, 1.7f, 0.0f)));
+    // Без рига и не камера - превью нет.
+    CHECK_FALSE(editor::cameraPreviewOf(&wall));
 }

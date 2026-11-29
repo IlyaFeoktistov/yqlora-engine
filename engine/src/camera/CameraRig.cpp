@@ -57,6 +57,16 @@ const Node3D* CameraRig::ownNode() const
     return dynamic_cast<const Node3D*>(owner());
 }
 
+std::optional<CameraPose> CameraRig::restPose() const
+{
+    const std::optional<Pose> pose = poseAtRest();
+    if (!pose) {
+        return std::nullopt;
+    }
+
+    return CameraPose{*pose, m_fov};
+}
+
 bool CameraRig::advance(float deltaSeconds)
 {
     step(deltaSeconds);

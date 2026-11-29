@@ -34,6 +34,7 @@ add_library(yqlora_editor STATIC
     src/ColliderEditing.cpp
     src/ComponentSetup.cpp
     src/ComponentSnapshot.cpp
+    src/CameraPreview.cpp
     src/CodeEditor.cpp
     src/EditorCamera.cpp
     src/JointEditing.cpp

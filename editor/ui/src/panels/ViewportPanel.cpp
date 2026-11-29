@@ -179,9 +179,9 @@ void ViewportPanel::draw(EditorContext& context)
 
     // Превью и его кнопка лежат поверх сцены: клики по ним до сцены не доходят.
     const bool overToggle = drawToggles(context, origin, size);
-    const Camera3D* previewed = previewedCamera(context);
+    const std::optional<CameraPreview> shown = previewed(context);
     const Rect preview = previewRect(origin, size);
-    const bool overPreview = previewed && preview.hovered();
+    const bool overPreview = shown && preview.hovered();
     const bool sceneHovered = hovered && !overToggle && !overPreview;
 
     m_camera.update(context.host.input(), context.deltaSeconds, sceneHovered && !m_mouseOverGizmo);
@@ -205,8 +205,8 @@ void ViewportPanel::draw(EditorContext& context)
     }
 
     renderScene(context, aspect, gizmoContext);
-    if (previewed) {
-        drawCameraPreview(context, *previewed, preview);
+    if (shown) {
+        drawCameraPreview(context, *shown, preview);
     }
     ImGui::End();
 }
@@ -244,13 +244,13 @@ bool ViewportPanel::Rect::hovered() const
     return ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(min, ImVec2(min.x + size.x, min.y + size.y));
 }
 
-const Camera3D* ViewportPanel::previewedCamera(EditorContext& context)
+std::optional<CameraPreview> ViewportPanel::previewed(EditorContext& context)
 {
     if (!context.settings.cameraPreview) {
-        return nullptr;
+        return std::nullopt;
     }
 
-    return dynamic_cast<const Camera3D*>(context.session.selectedNode());
+    return cameraPreviewOf(context.session.selectedNode());
 }
 
 ViewportPanel::Rect ViewportPanel::previewRect(const ImVec2& origin, const ImVec2& size)
@@ -315,7 +315,7 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
     return overPreview || overSky || overLighting || overCascades || overColliders || overDebug;
 }
 
-void ViewportPanel::drawCameraPreview(EditorContext& context, const Camera3D& camera, const Rect& rect)
+void ViewportPanel::drawCameraPreview(EditorContext& context, const CameraPreview& preview, const Rect& rect)
 {
     const EditorHost& host = context.host;
     if (!m_preview.resize(host.renderer(), rect.size)) {
@@ -328,13 +328,16 @@ void ViewportPanel::drawCameraPreview(EditorContext& context, const Camera3D& ca
     list.AddText(
         ImVec2(rect.min.x + kPreviewBorder, rect.min.y - ImGui::GetTextLineHeightWithSpacing()),
         ImGui::GetColorU32(ImGuiCol_Text),
-        camera.name().c_str()
+        context.session.selectedNode()->name().c_str()
     );
 
     // Только эта камера, как её увидит игра: без гизмо и без остальных камер.
     const float aspect = rect.size.x / rect.size.y;
     FrameData frame = extractFrame(context.session.scene(), aspect, previewLighting(context));
-    frame.views = {cameraView(camera, aspect)};
+    const Camera3D& camera = *preview.camera;
+    frame.views = {
+        preview.pose ? cameraView(camera, aspect, preview.pose->pose, preview.pose->fov) : cameraView(camera, aspect)
+    };
     m_preview.render(host.renderer(), frame);
 }
 

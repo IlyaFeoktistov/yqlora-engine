@@ -114,29 +114,54 @@ void ThirdPersonCamera::step(float deltaSeconds)
     m_pivot = snap ? pivot : glm::mix(m_pivot, pivot, math::halfLifeStep(positionSmoothing(), deltaSeconds));
 
     const Quat view = viewRotation();
+    const Orbit orbit = orbitFrom(m_pivot, view, *target);
+    // К стене - сразу, чтобы камера не заглянула в неё; от стены - плавно.
+    if (snap || orbit.clear < m_current) {
+        m_current = orbit.clear;
+    } else {
+        m_current += (orbit.clear - m_current) * math::halfLifeStep(m_collisionRecovery, deltaSeconds);
+    }
+    m_pose = Pose{m_pivot + orbit.direction * m_current, view};
+}
+
+ThirdPersonCamera::Orbit ThirdPersonCamera::orbitFrom(const Vec3& pivot, const Quat& view, const Node3D& target) const
+{
     const Vec3 toCamera = view * kBehind * m_distance + view * kRight * m_shoulderOffset;
     const float length = glm::length(toCamera);
-    const Vec3 direction = length > 0.0f ? toCamera / length : view * kBehind;
-    float allowed = length;
+    Orbit orbit{length > 0.0f ? toCamera / length : view * kBehind, length};
     Scene* scene = owner()->scene();
     if (PhysicsWorld* physics = scene ? scene->system<PhysicsWorld>() : nullptr; physics && length > 0.0f) {
-        const QueryFilter filter{.mask = m_collisionMask, .ignore = NodeRef{target->id()}};
-        if (const auto hit = physics->sphereCast(m_pivot, m_collisionRadius, direction, length, filter)) {
-            allowed = hit->distance;
+        const QueryFilter filter{.mask = m_collisionMask, .ignore = NodeRef{target.id()}};
+        if (const auto hit = physics->sphereCast(pivot, m_collisionRadius, orbit.direction, length, filter)) {
+            orbit.clear = hit->distance;
         }
     }
-    // К стене - сразу, чтобы камера не заглянула в неё; от стены - плавно.
-    if (snap || allowed < m_current) {
-        m_current = allowed;
-    } else {
-        m_current += (allowed - m_current) * math::halfLifeStep(m_collisionRecovery, deltaSeconds);
-    }
-    m_pose = Pose{m_pivot + direction * m_current, view};
+
+    return orbit;
 }
 
 std::optional<Pose> ThirdPersonCamera::wantedPose() const
 {
     return m_pose;
+}
+
+std::optional<Pose> ThirdPersonCamera::poseAtRest() const
+{
+    const Node3D* target = targetNode();
+    const Node3D* node = ownNode();
+    if (!target || !node) {
+        return std::nullopt;
+    }
+    // За спиной цели, с наклоном узла рига в пределах орбиты.
+    const float nodePitch = pitchDegreesOf(poseOf(node->worldMatrix()).rotation * math::kWorldForward);
+    const Quat view = lookRotationOf(
+        yawDegreesOf(target->worldForward()),
+        std::clamp(nodePitch, minPitch(), maxPitch())
+    );
+    const Vec3 pivot = target->worldPosition() + m_pivotOffset;
+    const Orbit orbit = orbitFrom(pivot, view, *target);
+
+    return Pose{pivot + orbit.direction * orbit.clear, view};
 }
 
 void ThirdPersonCamera::onEnterScene()
