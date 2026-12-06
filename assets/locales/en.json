@@ -474,7 +474,9 @@
             "customStep": "Own step, m",
             "rotateStep": "Rotate step, degrees",
             "scaleStep": "Scale step",
-            "snapKeys": "Ctrl - to the grid, V - vertex to vertex, Ctrl+Shift - onto a surface"
+            "snapKeys": "Ctrl - to the grid, V - vertex to vertex, Ctrl+Shift - onto a surface",
+            "blockoutBlock": "Blockout block: press on a surface and drag for the base, release, move for the height, click to finish. Esc cancels",
+            "blockoutWall": "Blockout wall: clicks put points, Enter or a double click finishes, a click on the first point closes. Esc cancels"
         },
         "files": {
             "newResource": "Create resource",

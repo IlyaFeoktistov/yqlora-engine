@@ -78,6 +78,10 @@ inline constexpr const char* kInteractor = "\uE1D7";        // hand
 inline constexpr const char* kInteractable = "\uE120";      // mouse-pointer-click
 inline constexpr const char* kBlockoutShape = "\uE581";     // brick-wall
 
+// Инструменты окна сцены: рисование блока и стены блокаута.
+inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box
+inline constexpr const char* kBlockoutWallTool = "\uE38B";  // spline
+
 // Файлы и действия.
 inline constexpr const char* kFolder = "\uE0D7";          // folder
 inline constexpr const char* kFolderOpen = "\uE247";      // folder-open

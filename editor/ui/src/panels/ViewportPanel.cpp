@@ -2,6 +2,8 @@
 #include "yqlora/editor/ui/widgets/DragDrop.hpp"
 
 #include "yqlora/editor/ui/gizmos/AxisGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/BlockoutGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/BlockoutToolGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/CameraGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/ColliderGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/GridGizmo.hpp"
@@ -128,6 +130,10 @@ ViewportPanel::ViewportPanel()
     // же порядок проходов вида: сетка мышь не берёт и стоит перед выбором,
     // чтобы контур выделения рисовался поверх неё.
     m_gizmos.add(std::make_unique<PointPickGizmo>());
+    // Включённый инструмент рисования забирает щелчки по сцене, ручки
+    // фигуры - раньше манипулятора, как ручки коллайдеров.
+    m_gizmos.add(std::make_unique<BlockoutToolGizmo>());
+    m_gizmos.add(std::make_unique<BlockoutGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());
     m_gizmos.add(std::make_unique<MotionGizmo>());
     m_gizmos.add(std::make_unique<InteractionGizmo>());

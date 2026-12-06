@@ -202,8 +202,12 @@ bool SceneEditing::dropMaterial(const Ray& ray, ResourceRef material)
     const auto hit = raycastSurfaces(m_session.scene(), ray);
     Node* node = hit ? m_session.findNode(hit->node) : nullptr;
     auto* renderer = node ? node->getComponent<MeshRenderer>() : nullptr;
+    if (!renderer) {
+        return false;
+    }
+    m_session.setBlockoutMaterial(material.id);
 
-    return renderer && setMaterialSlot(*renderer, hit->submesh, material);
+    return setMaterialSlot(*renderer, hit->submesh, material);
 }
 
 bool SceneEditing::setParent(Node& node, Node& parent, KeepWorld keepWorld)
@@ -232,6 +236,38 @@ bool SceneEditing::commitComponentEdit(Component& component, const ComponentSnap
         commands.push_back(std::make_unique<SetPropertyCommand>(target, *edit.property, std::move(edit.value)));
     }
     // Отдельный шаг истории, не слитый с соседней правкой.
+    m_session.finishEdit();
+    const bool done = execute(std::make_unique<CompositeCommand>(std::move(commands)));
+    m_session.finishEdit();
+
+    return done;
+}
+
+bool SceneEditing::commitComponentEdit(
+    Component& component,
+    const ComponentSnapshot& before,
+    Node3D& node,
+    const TransformValues& nodeBefore
+)
+{
+    Node* owner = component.owner();
+    const auto index = owner ? componentIndex(*owner, component) : std::nullopt;
+    std::vector<PropertyEdit> edits = before.changes(component);
+    const TransformValues nodeAfter = node.transform().values();
+    before.restore(component);
+    node.transform().setValues(nodeBefore);
+    if (!index || (edits.empty() && nodeAfter == nodeBefore)) {
+        return false;
+    }
+
+    const PropertyTarget target{.node = owner->id(), .component = index};
+    std::vector<std::unique_ptr<Command>> commands;
+    for (PropertyEdit& edit : edits) {
+        commands.push_back(std::make_unique<SetPropertyCommand>(target, *edit.property, std::move(edit.value)));
+    }
+    if (nodeAfter != nodeBefore) {
+        commands.push_back(std::make_unique<SetTransformCommand>(node.id(), nodeAfter));
+    }
     m_session.finishEdit();
     const bool done = execute(std::make_unique<CompositeCommand>(std::move(commands)));
     m_session.finishEdit();

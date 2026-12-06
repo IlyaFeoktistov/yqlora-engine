@@ -31,6 +31,7 @@ add_library(yqlora_editor STATIC
     ${YQLORA_EDITOR_SHADERS_HEADER}
     src/BodyChainBuilder.cpp
     src/BlockoutCreation.cpp
+    src/BlockoutEditing.cpp
     src/ChainBuilder.cpp
     src/ColliderEditing.cpp
     src/ComponentSetup.cpp
@@ -117,6 +118,8 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/ColliderGizmo.cpp
     ui/src/gizmos/JointGizmo.cpp
     ui/src/gizmos/LightGizmo.cpp
+    ui/src/gizmos/BlockoutGizmo.cpp
+    ui/src/gizmos/BlockoutToolGizmo.cpp
     ui/src/gizmos/InteractionGizmo.cpp
     ui/src/gizmos/MotionGizmo.cpp
     ui/src/gizmos/PointPickGizmo.cpp

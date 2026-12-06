@@ -16,6 +16,7 @@
 #include "yqlora/math/Ray.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/reflection/Property.hpp"
+#include "yqlora/resource/BuiltinResources.hpp"
 #include "yqlora/scene/Transform3D.hpp"
 
 #include <filesystem>
@@ -282,6 +283,18 @@ public:
         m_viewRay = ray;
     }
 
+    // Материал новых фигур блокаута: последний материал, брошенный в окне
+    // сцены на объект; сначала Blockout Grey.
+    ResourceId blockoutMaterial() const
+    {
+        return m_blockoutMaterial;
+    }
+
+    void setBlockoutMaterial(ResourceId material)
+    {
+        m_blockoutMaterial = material;
+    }
+
 private:
     // Правка сцены и настроек идёт через общую историю.
     friend class SceneEditing;
@@ -318,6 +331,7 @@ private:
     SettingsEditing m_settingsEditing{*this};
     // До первого кадра окна сцены - взгляд вперёд с высоты человека.
     Ray m_viewRay{Vec3(0.0f, 2.0f, 5.0f), math::kWorldForward};
+    ResourceId m_blockoutMaterial = builtin::kBlockoutGreyMaterial;
 };
 
 // Уточнение заголовка окна: проект и открытая сцена, "*" у несохранённой.

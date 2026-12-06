@@ -120,27 +120,37 @@ at least `kMinBlockoutSize`):
 - **"Create > Blockout > ..."** (the scene tree menu) puts a shape of 1 m
   (a wall 4 x 3 x 0.2 m) where the scene view looks
   (`EditorSession::viewRay`, by the rules of dropping a resource), with
-  its `MeshCollider` and the `Blockout Grey` material, one undo step
+  its `MeshCollider` and the session's blockout material, one undo step
   (`createBlockoutShape`).
 - **Drawing a block** (the Blockout tool on the viewport toolbar): press
   on a surface and drag for the footprint (a rectangle on the plane of
   that surface, on the grid), release, move the mouse for the height,
   click to finish; Escape cancels. The new `Box` lies on the surface, with
-  the tool's material.
+  the tool's material. The "Block" and "Wall" buttons are a second row
+  under the manipulator toolbar (`BlockoutToolGizmo`); with nothing being
+  drawn Escape turns the tool off. On the ground plane the sides of the
+  base run along world X and Z, on a slope along its horizontal; a block
+  pulled down goes into the surface (`blockDraft`, `createBlock`).
 - **Drawing a wall**: in the tool's Wall mode, clicks put the points of a
   line on the ground; Enter or a double click finishes, a click on the
   first point closes it. One `Wall` shape with the tool's `height` and
-  `thickness`, one undo step.
+  `thickness`, one undo step; the node is at the first point
+  (`createWall`).
 - **Face handles** on a selected `Box`, `Ramp`, `Wedge` or `Stairs`:
   dragging a face moves it alone (the opposite face stays), on the grid.
   With Shift a drag **extrudes**: a new `Box` grows out of that face as
   long as the drag, with the same material, next to the old one: corridors
   and rooms built by pulling. The points of a `Wall` are dragged with
-  their own handles.
+  their own handles on the node's ground. Alt moves both faces. A shape
+  does not offset itself from its node, so moving a face while the
+  opposite one stays moves the node too: size and transform are one undo
+  step (`applyBlockoutHandleShape`, `commitComponentEdit` with the
+  transform, `BlockoutGizmo`, `extrudeBlockout`).
 - **Material by drop**: a material dropped from Files onto any mesh in the
   view sets the slot under the cursor (an editor feature for every
-  `MeshRenderer`); the Blockout tool takes the last dropped material for
-  its next blocks.
+  `MeshRenderer`); the Blockout tool and the "Create" menu take the last
+  dropped material for the next shapes (`EditorSession::blockoutMaterial`,
+  `Blockout Grey` at first).
 
 ## From code
 
@@ -203,7 +213,7 @@ game: its components on the nodes of the blocks or next to them.
   and a character walks up stairs whose step is below its `stepHeight`; a
   saved and loaded scene gives the same mesh.
 
-### BL.4 Tools in the scene view
+### BL.4 Tools in the scene view [done]
 
 - The Blockout tool (a block and a wall), `ShapeHandles` from PH.9 on
   shapes, extrusion with Shift, handles of wall points, material by drop.

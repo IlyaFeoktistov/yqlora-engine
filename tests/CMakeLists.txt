@@ -8,6 +8,7 @@ add_executable(yqlora_tests
     test_component.cpp
     test_node.cpp
     test_blockout.cpp
+    test_blockout_editing.cpp
     test_camera.cpp
     test_lights.cpp
     test_shadows.cpp

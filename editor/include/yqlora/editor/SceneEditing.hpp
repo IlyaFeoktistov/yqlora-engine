@@ -83,6 +83,16 @@ public:
     // снимку, изменения делают команды. false, если ничего не изменилось.
     bool commitComponentEdit(Component& component, const ComponentSnapshot& before);
 
+    // То же, вместе с трансформом узла, который правка сдвинула (ручка грани
+    // фигуры блокаута двигает узел, чтобы противоположная грань стояла):
+    // всё одним шагом. nodeBefore - значения трансформа на миг снимка.
+    bool commitComponentEdit(
+        Component& component,
+        const ComponentSnapshot& before,
+        Node3D& node,
+        const TransformValues& nodeBefore
+    );
+
     // Подгоняет коллайдер под меши его узла одним шагом истории (см.
     // fitCollider в ColliderEditing.hpp). false, если подгонять не подо что.
     bool fitCollider(Collider& collider);
