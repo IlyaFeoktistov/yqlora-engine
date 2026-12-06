@@ -95,7 +95,38 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   have their own resolution. The inspector of a `Terrain` shows and edits
   them as the resource's fields, through `ResourceEditing`.
 - **Holes** are a bit map: a hole is not drawn and has no collision (caves,
-  tunnel entrances, made with meshes).
+  tunnel entrances, made with meshes). See [holes and caves](#holes-and-caves).
+
+## Holes and caves
+
+The terrain is a height field: one height over every point, so it cannot
+overhang itself. A cave is a hole in the terrain plus the cave itself made
+of meshes (a model or [blockout](blockout.md) shapes) under it; the hole
+tools are there to make that join clean and reversible.
+
+- **A hole keeps the ground under it.** The hole map is separate from the
+  heights, so cutting does not change them: filling the hole brings back
+  exactly the ground that was there, and sculpting under a hole is kept
+  for when it is filled.
+- **Drawing**: the edge of a hole follows the hole map read with bilinear
+  filtering and cut per pixel (`discard` at 0.5), so it is a smooth line,
+  not a staircase of cells; collision is per cell of the height field,
+  which is as fine as the terrain's resolution.
+- **Tools** (the Terrain panel): **Cut** and **Fill** brushes with the
+  same size, falloff and stamp as the others (a stamp gives a cave mouth
+  of any shape); **Cut by mesh**: the selected nodes with meshes (a cave
+  entrance prefab, blockout shapes) cut the terrain where they pass
+  through its surface, with an optional margin, one undo step; **Fill
+  all** under the selected nodes undoes that. A hole cut by mesh is plain
+  hole map: moving the mesh later does not move the hole (cut again).
+- **Seams**: the terrain skirt of a hole edge is not drawn, so the mesh of
+  the cave mouth is what hides the edge; the material of the cave mouth
+  may use the terrain layers (`<yqlora/terrain.glsl>`) to blend with the
+  ground around it.
+- **From code**: `setHoles(region, values)` and `holeAt` (a game that
+  digs), applied to drawing and collision in the same frame.
+- Overhangs and caves made of the terrain itself need a volume (voxel)
+  terrain; that is not this plan.
 
 ## Brushes in the scene view
 
@@ -108,8 +139,13 @@ through `ResourceEditing`, as edited materials are.
   stamp texture (a mask: rocks, craters).
 - **Sculpt**: raise and lower, smooth, flatten (to the height under the
   start of the stroke or a set one), set height, terrace, noise (from
-  [noise](noise.md)).
-- **Paint**: a layer (weights stay normalized), holes.
+  [noise](noise.md)), erosion: thermal (loose ground slides down until
+  the slope is stable) and hydraulic (water carries ground down along the
+  slopes and leaves it in valleys), so painted mountains get ridges,
+  gullies and screes.
+- **Paint**: a layer (weights stay normalized).
+- **Holes**: cut, fill, cut by mesh, fill all (see
+  [holes and caves](#holes-and-caves)).
 - **Details**: paint and erase density of a detail kind.
 - **Instances**: paint and erase instances of the selected prefabs with
   density, random rotation and scale ranges, alignment to the normal,
@@ -173,18 +209,23 @@ crater under an explosion and digging are the game, built on
 - Tests: a ball dropped on the terrain stops at `heightAt` within
   tolerance; a ball falls through a hole; a ray gives the height and the
   layer under it; `setHeights` from code moves a body resting there in
-  the next step; a ball rolls differently on a layer with ice.
+  the next step; a ball rolls differently on a layer with ice; a filled
+  hole gives back the heights that were under it.
 
 ### TR.4 Brushes
 
-- The Terrain panel, sculpt and paint brushes, stamps, placement rules,
-  edges of neighbouring terrains, import and export, "Create > Terrain".
+- The Terrain panel, sculpt (with erosion) and paint brushes, hole tools,
+  stamps, placement rules, edges of neighbouring terrains, import and
+  export, "Create > Terrain".
 - Tests (logic without the interface): raising by a brush of strength 1
   for one second raises the centre by its rate and leaves the outside of
   `size` untouched; smoothing lowers the variance; flatten levels to the
   height under the start; a stroke is one undo step that restores the
   tiles; a stroke over an edge keeps the edge heights of both terrains
-  equal; painting keeps weights normalized.
+  equal; painting keeps weights normalized; cut by mesh makes holes only
+  where the mesh passes through the surface, and fill all undoes it;
+  thermal erosion leaves no slope steeper than its angle of repose;
+  hydraulic erosion moves ground downhill without changing its total.
 
 ### FO.1 Details
 
