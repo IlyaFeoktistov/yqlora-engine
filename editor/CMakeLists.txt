@@ -32,6 +32,7 @@ add_library(yqlora_editor STATIC
     src/BodyChainBuilder.cpp
     src/BlockoutCreation.cpp
     src/BlockoutEditing.cpp
+    src/ModelExport.cpp
     src/ChainBuilder.cpp
     src/ColliderEditing.cpp
     src/ComponentSetup.cpp

@@ -10,8 +10,10 @@
 #include "yqlora/editor/BlockoutCreation.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
+#include "yqlora/editor/ModelExport.hpp"
 #include "yqlora/editor/PrefabEditing.hpp"
 #include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/editor/ProjectSetup.hpp"
 #include "yqlora/editor/SceneCommands.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/i18n/Translate.hpp"
@@ -116,6 +118,7 @@ void SceneTreePanel::draw(EditorContext& context)
         m_bodyChain.draw(session);
         drawKeepWorldDialog(context);
         drawSaveAsPrefabDialog(context);
+        drawSaveAsModelDialog(context);
     }
     ImGui::End();
 
@@ -227,6 +230,13 @@ void SceneTreePanel::drawNode(const Node& node, Selection& selection, const Edit
             m_deleteRequested = true;
         }
         drawPrefabItems(node);
+        if (ImGui::MenuItem(tr("editor.tree.saveAsModel").c_str())) {
+            // Выбранные узлы, а если щёлкнули не по выбранному - он один.
+            const auto nodes = selection.nodes();
+            m_exporting = selection.isSelected(node.id()) ? std::vector<NodeId>(nodes.begin(), nodes.end())
+                                                          : std::vector<NodeId>{node.id()};
+            m_saveAsModel.open(node.name());
+        }
         ImGui::EndPopup();
     }
     if (selected && m_reveal) {
@@ -306,6 +316,26 @@ void SceneTreePanel::drawSaveAsPrefabDialog(EditorContext& context)
         return node && session.prefabEditing().saveAsPrefab(*node, session.scenePath().parent_path(), name);
     };
     m_saveAsPrefab.draw(text, valid, save, context.theme.colors());
+}
+
+void SceneTreePanel::drawSaveAsModelDialog(EditorContext& context)
+{
+    EditorSession& session = context.session;
+    const NameDialog::Text text{
+        .title = tr("editor.tree.saveAsModelTitle") + "###SaveAsModel",
+        .label = tr("editor.files.name"),
+        .confirm = tr("editor.files.create"),
+        .invalid = tr("editor.files.error.name"),
+        .failed = tr("editor.files.error.exists"),
+    };
+    const auto valid = [](std::string_view name) {
+        return isValidFileName(name);
+    };
+    // Модель ложится рядом с открытой сценой, как префаб.
+    const auto save = [&](const std::string& name) {
+        return saveAsModel(session, m_exporting, session.scenePath().parent_path(), name).has_value();
+    };
+    m_saveAsModel.draw(text, valid, save, context.theme.colors());
 }
 
 void SceneTreePanel::handleMove(EditorContext& context)

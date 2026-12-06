@@ -14,6 +14,7 @@ void registerBlockoutTypes(TypeRegistry& registry)
     const std::vector<std::string> sized{"Box", "Ramp", "Wedge", "Stairs", "Arch", "Doorway"};
     registry.registerComponent<BlockoutShape>()
         .category(std::string(categories::kBlockout))
+        .guide(std::string(guides::kBlockout))
         .requiresNode<Node3D>()
         .requiresComponent<MeshRenderer>()
         .property("kind", &BlockoutShape::kind, &BlockoutShape::setKind)

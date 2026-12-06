@@ -27,6 +27,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Physics: bodies, colliders, triggers, queries, a character controller, joints, body chains ([physics](docs/guide/physics.md))
 - [x] Cameras: third and first person, flight, following, shots with transitions, cursor capture ([cameras](docs/guide/cameras.md))
 - [x] Ready gameplay components: walking, moving along a path, health and respawning, interaction, input contexts ([ready gameplay components](docs/guide/gameplay.md))
+- [x] Blockout: shapes drawn and pulled in the scene view, grid materials, saving as a model ([blockout](docs/guide/blockout.md))
 - [ ] Audio
 - [ ] Game UI
 - [ ] Running a game without the editor

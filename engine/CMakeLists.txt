@@ -126,6 +126,7 @@ add_library(yqlora SHARED
     src/import/GltfMaterials.cpp
     src/import/GltfMeshes.cpp
     src/import/GltfNodes.cpp
+    src/import/GltfWriter.cpp
     src/import/MaterialLoader.cpp
     src/import/PhysicsMaterialLoader.cpp
     src/import/ModelPrefab.cpp

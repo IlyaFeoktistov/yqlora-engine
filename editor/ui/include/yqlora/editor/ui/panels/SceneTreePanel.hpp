@@ -4,6 +4,7 @@
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <optional>
+#include <vector>
 
 #include "yqlora/editor/ui/core/EditorPanel.hpp"
 #include "yqlora/editor/ui/dialogs/BodyChainDialog.hpp"
@@ -42,6 +43,7 @@ private:
     void drawPrefabItems(const Node& node);
     void handlePrefabAction(EditorContext& context);
     void drawSaveAsPrefabDialog(EditorContext& context);
+    void drawSaveAsModelDialog(EditorContext& context);
     // Перенос, отпущенный в этом кадре: сразу по запомненному выбору или
     // через окно с вопросом.
     void handleMove(EditorContext& context);
@@ -97,6 +99,9 @@ private:
     // Ветка, которую сохраняют префабом через окно с именем.
     NodeId m_savingNode = 0;
     NameDialog m_saveAsPrefab;
+    // Выбранные узлы, которые сохраняют моделью glTF через окно с именем.
+    std::vector<NodeId> m_exporting;
+    NameDialog m_saveAsModel;
 };
 
 } // namespace yqlora::editor

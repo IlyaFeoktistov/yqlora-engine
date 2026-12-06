@@ -25,6 +25,7 @@ add_executable(yqlora_tests
     test_reflection.cpp
     test_cameras.cpp
     test_player_controller.cpp
+    test_model_export.cpp
     test_movers.cpp
     test_type_catalog.cpp
     test_serializer.cpp

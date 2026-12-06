@@ -419,7 +419,9 @@
                 "yes": "Сохранить",
                 "no": "Оставить локальные значения"
             },
-            "createBlockout": "Блокаут"
+            "createBlockout": "Блокаут",
+            "saveAsModel": "Сохранить как модель...",
+            "saveAsModelTitle": "Сохранить как модель (glTF)"
         },
         "chain": {
             "title": "Цепь",

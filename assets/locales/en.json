@@ -419,7 +419,9 @@
                 "yes": "Keep",
                 "no": "Keep local values"
             },
-            "createBlockout": "Blockout"
+            "createBlockout": "Blockout",
+            "saveAsModel": "Save as model...",
+            "saveAsModelTitle": "Save as model (glTF)"
         },
         "chain": {
             "title": "Chain",

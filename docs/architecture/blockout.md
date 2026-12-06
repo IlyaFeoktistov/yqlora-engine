@@ -8,7 +8,7 @@ materials that show sizes in metres, with collisions at once. A blockout
 is an ordinary part of a scene: it is played, saved, put into prefabs and
 later replaced by models piece by piece.
 
-## Decisions [planned, after GM.4]
+## Decisions [done]
 
 - **A shape is a component with parameters, not a mesh file.**
   `BlockoutShape` (on `Node3D`, `requiresComponent` `MeshRenderer`) keeps
@@ -162,13 +162,19 @@ the editor draws. Meshes made by code are open to games:
 `addRuntimeMesh(services, data)`, `updateRuntimeMesh`,
 `removeRuntimeMesh`, `MeshRenderer::setRuntimeMesh`.
 
-## Saving as a model
+## Saving as a model [done]
 
-"Save as model" for selected shapes writes one `.gltf` with its `.bin`
-(the writer of cgltf, already in the build), the grid materials as glTF
-materials with their colours, a node per shape. An artist takes it into a
-modeling program as the base of the real level; the file comes back as an
-ordinary model.
+"Save as model..." (the node menu of the scene tree) for the selected
+nodes writes one `.gltf` with its `.bin` next to the scene: a glTF node
+for every `MeshRenderer` among the selected nodes and their descendants
+(a shape's mesh from code) at its world placement; materials as glTF
+materials with the base colour converted from sRGB to linear and the name
+of the built-in material or the file. The file shows up in the project at
+once. An artist takes it into a modeling program as the base of the real
+level; the file comes back as an ordinary model. It is written by our own
+`writeGltf` on the engine's JSON (nlohmann), not by `cgltf_write`: that
+one needs the whole `cgltf_data` graph in C structs, while the JSON and
+the buffer are simpler to build and easier to check (`saveAsModel`).
 
 ## Where the engine ends and the game begins
 
@@ -224,7 +230,7 @@ game: its components on the nodes of the blocks or next to them.
   the face with the drag's length; a dropped material lands in the slot of
   the submesh under the cursor.
 
-### BL.5 Saving as a model and documents
+### BL.5 Saving as a model and documents [done]
 
 - "Save as model", a "Blockout" guide, this file - [done].
 - Tests: a written `.gltf` loads back with a mesh per shape of the same
