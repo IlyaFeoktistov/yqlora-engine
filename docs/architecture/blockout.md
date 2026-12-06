@@ -93,12 +93,35 @@ at least `kMinBlockoutSize`):
   is put on; `Center`).
 - A new kind is a new enum value and a function that builds its mesh;
   nothing else changes.
+- **How the mesh is built** (`buildBlockoutMesh`): every kind is a flat
+  profile of triangles without T-junctions, extruded along a third axis;
+  the caps are the profile itself, the sides are its boundary edges. So
+  the body is always closed (every edge in two triangles), with outward
+  normals and flat faces, and its UVs are in metres on the plane of each
+  face (u horizontal, v up the face), so the cells of one plane line up
+  across neighbouring faces. Profiles: a box is a rectangle; a ramp and
+  stairs are in the (z, y) plane, the stairs as columns broken at the
+  height of the previous step; with `closedSides` off there are no side
+  caps. A wedge and a cylinder lie on the ground; an arch is pillars up to
+  the spring line and rays from the arch centre to the wall edges (with
+  rays through the wall corners), its top and pillars `thickness` thick; a
+  doorway is a 3 x 3 grid around the opening without the middle cell,
+  `openingOffset` is (the middle of the opening along X, the height of its
+  bottom), 0 being a door down to the floor. A wall is `(x, z)` points on
+  the node's ground (`std::vector<Vec2>`), with a point left and right of
+  each where the offset sides meet; the ends of an open wall are exactly
+  at its first and last points.
+- The mesh is set on entering the scene and after every property change,
+  as the same mesh from code (a new revision), and leaves with the scene.
+  The "Blockout" shelf, a brick wall icon.
 
 ## Tools in the scene view
 
-- **"Create > Blockout > ..."** puts a shape of 1 m (a wall 4 x 3 x 0.2 m)
-  in front of the camera with its `MeshCollider`, as any created object,
-  one undo step.
+- **"Create > Blockout > ..."** (the scene tree menu) puts a shape of 1 m
+  (a wall 4 x 3 x 0.2 m) where the scene view looks
+  (`EditorSession::viewRay`, by the rules of dropping a resource), with
+  its `MeshCollider` and the `Blockout Grey` material, one undo step
+  (`createBlockoutShape`).
 - **Drawing a block** (the Blockout tool on the viewport toolbar): press
   on a surface and drag for the footprint (a rectangle on the plane of
   that surface, on the grid), release, move the mouse for the height,
@@ -123,7 +146,7 @@ at least `kMinBlockoutSize`):
 
 All properties of `BlockoutShape` are read and set from code; a change
 rebuilds the mesh, and the collider follows it in the same step.
-`bounds()` gives the local bounds of the shape. A game builds a level
+`boundsMin()` and `boundsMax()` give the local bounds of the shape. A game builds a level
 from code (a generated maze, rooms of a roguelike) with the same shapes
 the editor draws. Meshes made by code are open to games:
 `addRuntimeMesh(services, data)`, `updateRuntimeMesh`,
@@ -170,7 +193,7 @@ game: its components on the nodes of the blocks or next to them.
   touching boxes continue each other's lines; a moved node keeps its grid
   with `Uv` and changes it with `World`.
 
-### BL.3 Shapes
+### BL.3 Shapes [done]
 
 - `BlockoutShape` with all kinds and pivots; "Create > Blockout".
 - Tests: every kind builds a closed mesh with outward normals, UVs in

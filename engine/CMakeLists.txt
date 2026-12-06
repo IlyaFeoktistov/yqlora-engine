@@ -66,6 +66,9 @@ add_custom_command(
 
 add_library(yqlora SHARED
     ${YQLORA_ENGINE_SHADERS_HEADER}
+    src/blockout/BlockoutMeshes.cpp
+    src/blockout/BlockoutShape.cpp
+    src/blockout/BlockoutTypes.cpp
     src/camera/CameraDirector.cpp
     src/camera/CameraPose.cpp
     src/camera/CameraRig.cpp

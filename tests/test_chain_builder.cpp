@@ -2,18 +2,23 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/blockout/BlockoutShape.hpp>
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/BlockoutCreation.hpp>
 #include <yqlora/editor/BodyChainBuilder.hpp>
 #include <yqlora/editor/ChainBuilder.hpp>
 #include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/EditorSettings.hpp>
 #include <yqlora/editor/SceneEditing.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/CapsuleCollider.hpp>
 #include <yqlora/physics/Joint.hpp>
+#include <yqlora/physics/MeshCollider.hpp>
 #include <yqlora/physics/PhysicsChain.hpp>
 #include <yqlora/physics/RigidBody.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
+#include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
@@ -145,4 +150,33 @@ TEST_CASE_FIXTURE(Fixture, "Create body chain: a PhysicsChain with a capsule mes
     const NodeId snakeId = snake->id();
     REQUIRE(session.undo());
     CHECK(session.scene().find(snakeId) == nullptr);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Create blockout: a shape where the scene view looks, with its collider, one undo step")
+{
+    // Взгляд вниз с высоты: фигура встаёт на землю под ним.
+    session.setViewRay({Vec3(3.0f, 5.0f, -2.0f), Vec3(0.0f, -1.0f, 0.0f)});
+    Node* node = createBlockoutShape(session, BlockoutKind::Wall, SnapSettings{});
+    REQUIRE(node);
+    CHECK(node->name() == "Wall");
+    CHECK(session.selectedNode() == node);
+    session.scene().updateTransforms();
+    CHECK(glm::length(static_cast<Node3D&>(*node).worldPosition() - Vec3(3.0f, 0.0f, -2.0f)) < 1e-4f);
+    const auto* shape = node->getComponent<BlockoutShape>();
+    REQUIRE(shape);
+    CHECK(shape->kind() == BlockoutKind::Wall);
+    // Стена 4 x 3 x 0.2 м.
+    CHECK(shape->boundsMax().x - shape->boundsMin().x == doctest::Approx(4.0f));
+    CHECK(shape->boundsMax().z - shape->boundsMin().z == doctest::Approx(0.2f));
+    CHECK(shape->boundsMax().y == doctest::Approx(3.0f));
+    CHECK(shape->thickness() == doctest::Approx(0.2f));
+    const auto* collider = node->getComponent<MeshCollider>();
+    REQUIRE(collider);
+    CHECK(collider->source() == MeshSource::Renderer);
+    CHECK(node->getComponent<MeshRenderer>()->material(0).id == builtin::kBlockoutGreyMaterial);
+    CHECK(shape->mesh().id != 0);
+
+    const NodeId id = node->id();
+    REQUIRE(session.undo());
+    CHECK(session.scene().find(id) == nullptr);
 }

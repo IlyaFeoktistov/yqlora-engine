@@ -30,6 +30,7 @@ add_custom_command(
 add_library(yqlora_editor STATIC
     ${YQLORA_EDITOR_SHADERS_HEADER}
     src/BodyChainBuilder.cpp
+    src/BlockoutCreation.cpp
     src/ChainBuilder.cpp
     src/ColliderEditing.cpp
     src/ComponentSetup.cpp

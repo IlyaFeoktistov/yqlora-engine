@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/blockout/BlockoutShape.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <optional>
@@ -68,6 +69,8 @@ private:
         NodeId parent = 0;
     };
     std::optional<Drop> m_drop;
+    // Вид фигуры блокаута, выбранный в меню "Создать": создаётся после окна.
+    std::optional<BlockoutKind> m_blockout;
     // Узел, отпущенный над другим узлом: перенос к нему. Alt при отпускании
     // один раз делает наоборот запомненному выбору.
     struct Move {

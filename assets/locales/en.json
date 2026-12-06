@@ -267,6 +267,10 @@
         "Interactor": {
             "name": "Interactor",
             "description": "The player picks one item and interacts with it by the Interact action: by looking at it (first person) or the nearest in front (third person)."
+        },
+        "BlockoutShape": {
+            "name": "Blockout shape",
+            "description": "A level shape before there is art: a box, a ramp, stairs, a wall with a door. The mesh is built from the size and stays clean when it changes; UVs are in metres, so the grid of the blockout materials is a metre on any face."
         }
     },
     "editor": {
@@ -414,7 +418,8 @@
                 "hint": "Alt on release does the opposite once; Edit > Moving a node in the tree changes the choice.",
                 "yes": "Keep",
                 "no": "Keep local values"
-            }
+            },
+            "createBlockout": "Blockout"
         },
         "chain": {
             "title": "Chain",
@@ -966,7 +971,14 @@
         "coneAngle": "Cone angle",
         "interactAction": "Interact action",
         "onFocusChanged": "On focus changed",
-        "source": "Source"
+        "source": "Source",
+        "pivot": "Pivot",
+        "steps": "Steps",
+        "closedSides": "Closed sides",
+        "thickness": "Thickness",
+        "openingSize": "Opening size",
+        "openingOffset": "Opening offset",
+        "closed": "Closed"
     },
     "enum": {
         "Point": "Point",
@@ -1028,7 +1040,17 @@
         "Look": "Look",
         "Nearby": "Nearby",
         "Mesh": "Mesh",
-        "Renderer": "Renderer"
+        "Renderer": "Renderer",
+        "Box": "Box",
+        "Ramp": "Ramp",
+        "Wedge": "Wedge",
+        "Stairs": "Stairs",
+        "Cylinder": "Cylinder",
+        "Arch": "Arch",
+        "Doorway": "Doorway",
+        "Wall": "Wall",
+        "Bottom": "Bottom",
+        "Center": "Centre"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1570,6 +1592,21 @@
             "layers": "Layers of the colliders the item is searched among; in Look they also block it.",
             "interactAction": "The input action that interacts.",
             "onFocusChanged": "Methods called when the picked item changes, with its node (empty - nothing picked)."
+        },
+        "BlockoutShape": {
+            "kind": "What the shape is: a box, a ramp, a wedge, stairs, a cylinder, an arch, a wall with an opening or a wall along points.",
+            "pivot": "Bottom: the shape stands on what it is placed on. Centre: the node is in the middle of its height.",
+            "size": "Width (X), height (Y) and depth (Z), m. A ramp and stairs rise along +Z.",
+            "steps": "How many steps; the height of one is the height divided by them: a character climbs steps lower than its stepHeight.",
+            "closedSides": "The stairs are closed at the sides; off - only the steps are there.",
+            "radius": "Radius of the cylinder, m.",
+            "height": "Height of the cylinder or the wall, m.",
+            "segments": "How many faces go round the cylinder or along the arch: more - rounder.",
+            "thickness": "Thickness of the wall, or of the arch top and its pillars, m.",
+            "openingSize": "Width and height of the opening, m.",
+            "openingOffset": "X - where the middle of the opening is across the wall; Y - height of its bottom: 0 is a door, more is a window.",
+            "points": "Points of the wall on the ground of the node, (x, z) in metres; the corners are mitred, so a room is one shape without gaps.",
+            "closed": "The last point joins the first: a closed room."
         }
     },
     "category": {
@@ -1580,7 +1617,8 @@
         "Joints": "Joints",
         "Scripts": "Scripts",
         "Cameras": "Cameras",
-        "Gameplay": "Gameplay"
+        "Gameplay": "Gameplay",
+        "Blockout": "Blockout"
     },
     "shaderField": {
         "standard": {

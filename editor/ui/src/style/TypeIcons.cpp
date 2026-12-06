@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/blockout/BlockoutShape.hpp"
 #include "yqlora/camera/CameraDirector.hpp"
 #include "yqlora/camera/FirstPersonCamera.hpp"
 #include "yqlora/camera/FlyCamera.hpp"
@@ -99,6 +100,7 @@ const IconRow kIcons[] = {
     {Checkpoint::staticTypeName(), icons::kCheckpoint},
     {Interactor::staticTypeName(), icons::kInteractor},
     {Interactable::staticTypeName(), icons::kInteractable},
+    {BlockoutShape::staticTypeName(), icons::kBlockoutShape},
     {CameraDirector::staticTypeName(), icons::kCameraDirector},
 };
 

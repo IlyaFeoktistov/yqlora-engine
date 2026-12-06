@@ -7,6 +7,7 @@
 #include "yqlora/editor/ui/widgets/DragDrop.hpp"
 #include "yqlora/editor/ui/widgets/PingFlash.hpp"
 
+#include "yqlora/editor/BlockoutCreation.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/PrefabEditing.hpp"
@@ -14,6 +15,7 @@
 #include "yqlora/editor/SceneCommands.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/i18n/Translate.hpp"
+#include "yqlora/reflection/Property.hpp"
 #include "yqlora/scene/NodeTree.hpp"
 #include "yqlora/scene/Prefab.hpp"
 #include "yqlora/scene/PrefabInstance.hpp"
@@ -93,6 +95,14 @@ void SceneTreePanel::draw(EditorContext& context)
                 if (ImGui::MenuItem(tr("editor.tree.createBodyChain").c_str())) {
                     m_bodyChain.open();
                 }
+                if (ImGui::BeginMenu(tr("editor.tree.createBlockout").c_str())) {
+                    for (const std::string_view kind : EnumNames<BlockoutKind>::names) {
+                        if (ImGui::MenuItem(trOr(enumValueLabelKey(kind), kind).c_str())) {
+                            m_blockout = enumFromName<BlockoutKind>(kind);
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
                 ImGui::EndMenu();
             }
             ImGui::EndPopup();
@@ -114,6 +124,10 @@ void SceneTreePanel::draw(EditorContext& context)
     if (m_drop) {
         session.editing().addResource(m_drop->resource, session.findNode(m_drop->parent));
         m_drop.reset();
+    }
+    // После окна: создание меняет дерево, которое панель только что обходила.
+    if (const auto kind = std::exchange(m_blockout, std::nullopt)) {
+        createBlockoutShape(session, *kind, context.settings.snap);
     }
     if (m_deleteRequested) {
         // Копия: удаление меняет сам выбор.

@@ -27,7 +27,7 @@ documents keep only how the engine works.
 | [Terrain and vegetation](terrain.md) | height map terrain with LOD, layers, holes, brushes; grass and placed trees and rocks (after the MVP) |
 | [Game interface](ui.md) | controls, layout, text, themes, focus and input, menus and run-time settings (step 8) |
 | [Audio](audio.md) | clips, sources and the listener, buses and effects, voices (step 7) |
-| [Documentation and the release](documentation.md) | API reference, the site, the editor guide, the tutorial, release 0.0.2 (step 10) |
+| [Documentation and the release](documentation.md) | API reference, the site, the editor guide, the tutorial, release 0.1.0 (step 10) |
 | [Building](build.md) | the player, cooking and the import cache, the package, scene changes, saves (step 9) |
 | [Physics](physics.md) | rigid bodies, colliders, contacts and triggers, queries, the character controller, joints (step 6) |
 | [Cameras](cameras.md) | camera rigs: flight, first and third person, following, transitions between shots (after step 6) |
@@ -78,7 +78,7 @@ The rest of the MVP, in this order; each stage has its plan with phases
 9. **Audio** (step 7): [audio](audio.md).
 10. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-11. **Documents and version 0.0.2** (step 10): [documentation and the release](documentation.md).
+11. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP: protecting a game, before the first game is sold
 ([building](build.md#protecting-a-game-planned-after-the-mvp)); animation;

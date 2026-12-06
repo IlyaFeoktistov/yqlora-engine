@@ -76,6 +76,7 @@ inline constexpr const char* kRespawner = "\uE148";         // rotate-ccw
 inline constexpr const char* kCheckpoint = "\uE0D1";        // flag
 inline constexpr const char* kInteractor = "\uE1D7";        // hand
 inline constexpr const char* kInteractable = "\uE120";      // mouse-pointer-click
+inline constexpr const char* kBlockoutShape = "\uE581";     // brick-wall
 
 // Файлы и действия.
 inline constexpr const char* kFolder = "\uE0D7";          // folder

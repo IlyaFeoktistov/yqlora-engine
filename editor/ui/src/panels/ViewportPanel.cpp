@@ -168,6 +168,7 @@ void ViewportPanel::draw(EditorContext& context)
     }
 
     const ImVec2 origin = ImGui::GetCursorScreenPos();
+    session.setViewRay(m_camera.screenRay({size.x * 0.5f, size.y * 0.5f}, {size.x, size.y}));
     m_view.image(size);
     const bool hovered = ImGui::IsItemHovered();
     if (const auto dropped = acceptResourceDrop()) {

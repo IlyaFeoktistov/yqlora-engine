@@ -13,6 +13,7 @@
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/editor/Selection.hpp"
 #include "yqlora/editor/SettingsEditing.hpp"
+#include "yqlora/math/Ray.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/scene/Transform3D.hpp"
@@ -269,6 +270,18 @@ public:
     Node* findNode(NodeId id);
     Node* selectedNode();
 
+    // Куда смотрит камера окна сцены (середина картинки): туда ставится
+    // объект, созданный из меню. Окно сцены сообщает это каждый кадр.
+    const Ray& viewRay() const
+    {
+        return m_viewRay;
+    }
+
+    void setViewRay(const Ray& ray)
+    {
+        m_viewRay = ray;
+    }
+
 private:
     // Правка сцены и настроек идёт через общую историю.
     friend class SceneEditing;
@@ -303,6 +316,8 @@ private:
     ResourceEditing m_resourceEditing{*this};
     Pings m_pings;
     SettingsEditing m_settingsEditing{*this};
+    // До первого кадра окна сцены - взгляд вперёд с высоты человека.
+    Ray m_viewRay{Vec3(0.0f, 2.0f, 5.0f), math::kWorldForward};
 };
 
 // Уточнение заголовка окна: проект и открытая сцена, "*" у несохранённой.
