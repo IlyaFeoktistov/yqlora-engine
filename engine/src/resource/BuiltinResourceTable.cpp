@@ -3,12 +3,40 @@
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/BuiltinMeshes.hpp"
+#include "yqlora/render/BuiltinTextures.hpp"
 #include "yqlora/shader/BuiltinShaders.hpp"
 
 #include <algorithm>
 #include <vector>
 
 namespace yqlora {
+
+namespace {
+
+// Поля шейдера Blockout, которые задают встроенные материалы.
+constexpr char kBaseColorField[] = "baseColor";
+constexpr char kLineColorField[] = "lineColor";
+
+// Материал блокаута: цвет клеток и линий в sRGB.
+struct BlockoutColors {
+    ResourceId id;
+    std::string_view name;
+    Vec3 base;
+    Vec3 lines;
+};
+
+constexpr BlockoutColors kBlockoutMaterials[] = {
+    {builtin::kBlockoutGreyMaterial, "Blockout Grey", {0.55f, 0.55f, 0.55f}, {0.35f, 0.35f, 0.35f}},
+    {builtin::kBlockoutDarkMaterial, "Blockout Dark", {0.22f, 0.22f, 0.23f}, {0.4f, 0.4f, 0.42f}},
+    {builtin::kBlockoutFloorMaterial, "Blockout Floor", {0.62f, 0.62f, 0.57f}, {0.4f, 0.4f, 0.36f}},
+    {builtin::kBlockoutWallMaterial, "Blockout Wall", {0.5f, 0.53f, 0.58f}, {0.33f, 0.35f, 0.4f}},
+    {builtin::kBlockoutOrangeMaterial, "Blockout Orange", {0.95f, 0.55f, 0.15f}, {0.6f, 0.32f, 0.05f}},
+    {builtin::kBlockoutGreenMaterial, "Blockout Green", {0.35f, 0.7f, 0.35f}, {0.18f, 0.42f, 0.18f}},
+    {builtin::kBlockoutBlueMaterial, "Blockout Blue", {0.3f, 0.5f, 0.85f}, {0.15f, 0.28f, 0.55f}},
+    {builtin::kBlockoutRedMaterial, "Blockout Red", {0.85f, 0.25f, 0.22f}, {0.5f, 0.1f, 0.08f}},
+};
+
+} // namespace
 
 std::span<const BuiltinResourceEntry> builtinResourceTable()
 {
@@ -53,6 +81,23 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
              "Gradient Sky",
              material(builtin::kGradientSkyShader)}
         );
+
+        for (const BlockoutColors& colors : kBlockoutMaterials) {
+            entries.push_back(
+                {colors.id, MaterialData::kResourceKind, colors.name, [colors] {
+                     MaterialData grid{.shader = builtin::kBlockoutShader};
+                     grid.values[kBaseColorField] = {colors.base.r, colors.base.g, colors.base.b, 1.0f};
+                     grid.values[kLineColorField] = {colors.lines.r, colors.lines.g, colors.lines.b, 1.0f};
+
+                     return std::shared_ptr<const void>(std::make_shared<const MaterialData>(grid));
+                 }}
+            );
+        }
+        for (const BuiltinTexture& texture : builtinTextures()) {
+            entries.push_back({texture.id, TextureData::kResourceKind, texture.name, [make = texture.make] {
+                                   return std::shared_ptr<const void>(std::make_shared<const TextureData>(make()));
+                               }});
+        }
 
         entries.push_back({builtin::kDefaultPhysicsMaterial, PhysicsMaterialData::kResourceKind, "Default", [] {
                                return std::shared_ptr<const void>(std::make_shared<const PhysicsMaterialData>());

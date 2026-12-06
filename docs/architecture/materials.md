@@ -132,6 +132,9 @@ void main()
   - `color`: only `vec3` and `vec4`; a colour picker, the value is sRGB and
     is converted to linear for the shader (alpha stays as is);
   - `range(min, max)`: only `float`, `int`, `uint`; a slider, `min < max`;
+  - `options("label", ...)`: only `int` and `uint`, at least two strings;
+    the value is the option's number, the inspector shows a list of the
+    labels (a translation key or the text itself);
   - `default(...)`: as many numbers as the type has components; textures
     take `white`, `black` or `normal`;
   - `label("text")`, `tooltip("text")`, `hidden`: any field or texture;

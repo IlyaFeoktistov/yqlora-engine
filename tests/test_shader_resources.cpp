@@ -195,6 +195,7 @@ TEST_CASE("ResourceCache: every visible field of a built-in shader has a label a
              builtin::kPhysicalSkyShader,
              builtin::kPanoramicSkyShader,
              builtin::kGradientSkyShader,
+             builtin::kBlockoutShader,
          }) {
         const ShaderData* shader = cache.find<ShaderData>(id);
         REQUIRE(shader);
@@ -209,6 +210,37 @@ TEST_CASE("ResourceCache: every visible field of a built-in shader has a label a
             }
         }
     }
+}
+
+TEST_CASE("Shader data: options turn an integer field into a list of labelled choices")
+{
+    // Поля block, которых шейдер не читает, в отражении остаются: блок целиком.
+    const ShaderDataResult result = build(shaderWith(
+        "    vec4 baseColor;\n"
+        "    float roughness;\n"
+        "    int projection; //@ options(\"World\", \"shaderField.blockout.uv\") default(1)\n"
+    ));
+    REQUIRE(result.data);
+    const MaterialField* projection = result.data->findField("projection");
+    REQUIRE(projection);
+    CHECK(projection->options == std::vector<std::string>{"World", "shaderField.blockout.uv"});
+    CHECK(projection->defaultValue == std::vector<float>{1.0f});
+
+    CHECK(hasError(
+        build(shaderWith("    vec4 baseColor;\n    float roughness; //@ options(\"A\", \"B\")\n")),
+        5,
+        "only for"
+    ));
+    CHECK(hasError(
+        build(shaderWith("    vec4 baseColor;\n    float roughness;\n    int mode; //@ options(\"A\")\n")),
+        6,
+        "at least two"
+    ));
+    CHECK(hasError(
+        build(shaderWith("    vec4 baseColor;\n    float roughness;\n    int mode; //@ options(A, B)\n")),
+        6,
+        "strings in quotes"
+    ));
 }
 
 TEST_CASE("Shader data: unknown, misused and repeated annotations are rejected with their line")

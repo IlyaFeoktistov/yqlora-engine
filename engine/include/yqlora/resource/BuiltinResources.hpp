@@ -23,6 +23,8 @@ inline constexpr ResourceId kErrorShader = 0x102;
 inline constexpr ResourceId kPhysicalSkyShader = 0x103;
 inline constexpr ResourceId kPanoramicSkyShader = 0x104;
 inline constexpr ResourceId kGradientSkyShader = 0x105;
+// Сетка блокаута по метрам поверх освещённого цвета.
+inline constexpr ResourceId kBlockoutShader = 0x106;
 
 // Материал пустого слота: шейдер Standard, белый.
 inline constexpr ResourceId kDefaultMaterial = 0x201;
@@ -33,10 +35,27 @@ inline constexpr ResourceId kDefaultSkyMaterial = 0x203;
 // Небо из трёх цветов по высоте (шейдер Gradient); через него сцену освещают
 // источники окружающего света Gradient и Color.
 inline constexpr ResourceId kGradientSkyMaterial = 0x204;
+// Материалы блокаута (шейдер Blockout) с цветами со смыслом: нейтральный,
+// тёмный, пол (можно ходить), стена (препятствие), оранжевый
+// (интерактивное), зелёный, синий, красный (опасность).
+inline constexpr ResourceId kBlockoutGreyMaterial = 0x205;
+inline constexpr ResourceId kBlockoutDarkMaterial = 0x206;
+inline constexpr ResourceId kBlockoutFloorMaterial = 0x207;
+inline constexpr ResourceId kBlockoutWallMaterial = 0x208;
+inline constexpr ResourceId kBlockoutOrangeMaterial = 0x209;
+inline constexpr ResourceId kBlockoutGreenMaterial = 0x20A;
+inline constexpr ResourceId kBlockoutBlueMaterial = 0x20B;
+inline constexpr ResourceId kBlockoutRedMaterial = 0x20C;
 
 // Физический материал по умолчанию раздела Physics настроек проекта:
 // значения PhysicsMaterialData{}.
 inline constexpr ResourceId kDefaultPhysicsMaterial = 0x301;
+
+// Текстуры-сетки для своих материалов и моделей: одна клетка на текстуру,
+// тонкие линии через четверть, метка в середине. При UV в метрах клетка -
+// 1 м. Светлая и тёмная.
+inline constexpr ResourceId kGrid1mTexture = 0x381;
+inline constexpr ResourceId kGrid1mDarkTexture = 0x382;
 
 inline constexpr ResourceId kFirstProjectId = 1024;
 

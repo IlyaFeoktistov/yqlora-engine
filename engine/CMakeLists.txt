@@ -32,6 +32,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/panoramic_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/gradient_sky.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blockout.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/march.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/transmittance.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/multiple_scattering.frag
@@ -229,6 +230,7 @@ add_library(yqlora SHARED
     src/material/MaterialFile.cpp
     src/material/MaterialOverrides.cpp
     src/material/SharedMaterial.cpp
+    src/render/BuiltinTextures.cpp
     src/render/MeshRenderer.cpp
     src/render/RuntimeMeshes.cpp
     src/render/MeshData.cpp

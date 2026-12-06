@@ -49,6 +49,9 @@ struct MaterialField {
     bool color = false;
     std::optional<float> min{};
     std::optional<float> max{};
+    // Целое поле - номер варианта: подписи вариантов (ключ перевода или сам
+    // текст) по порядку, в инспекторе - список. Пусто - обычное число.
+    std::vector<std::string> options{};
     // По числу компонент типа; без default - нули.
     std::vector<float> defaultValue{};
     std::string label{};

@@ -1,0 +1,84 @@
+#version 450
+
+// Материалы-сетки блокаута: клетки по метрам поверх освещённого цвета,
+// чтобы на уровне без графики были видны размеры. Линии считаются
+// производными экрана: чёткие на любом расстоянии и не мерцают вдали.
+#include <yqlora/standard.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 baseColor;   //@ color default(0.55, 0.55, 0.55, 1) label("shaderField.blockout.baseColor") tooltip("help.shader.blockout.baseColor")
+    vec4 lineColor;   //@ color default(0.35, 0.35, 0.35, 1) label("shaderField.blockout.lineColor") tooltip("help.shader.blockout.lineColor")
+    // Сторона клетки в метрах.
+    float cellSize;   //@ range(0.05, 10) default(1) label("shaderField.blockout.cellSize") tooltip("help.shader.blockout.cellSize")
+    // Толщина линии клетки, доля клетки.
+    float lineWidth;  //@ range(0, 0.25) default(0.02) label("shaderField.blockout.lineWidth") tooltip("help.shader.blockout.lineWidth")
+    // Тонкие линии внутри клетки: на сколько частей она делится; 1 - нет.
+    int subdivisions; //@ range(1, 10) default(4) label("shaderField.blockout.subdivisions") tooltip("help.shader.blockout.subdivisions")
+    // World: по мировому положению, клетки соседних блоков совпадают. Uv:
+    // по UV меша (у мешей блокаута - в метрах), сетка едет вместе с блоком.
+    int projection;   //@ options("shaderField.blockout.world", "shaderField.blockout.uv") default(0) label("shaderField.blockout.projection") tooltip("help.shader.blockout.projection")
+    float roughness;  //@ range(0, 1) default(0.8) label("shaderField.blockout.roughness") tooltip("help.shader.blockout.roughness")
+} material;
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    standardVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+
+const int BLOCKOUT_WORLD = 0;
+// Тонкие линии слабее и вдвое тоньше линий клетки.
+const float BLOCKOUT_SUBDIVISION_STRENGTH = 0.45;
+const float BLOCKOUT_SUBDIVISION_WIDTH = 0.5;
+
+// Покрытие линиями сетки с шагом 1 в координатах uv, ширина width (доля
+// шага). Линия не тоньше пикселя, а тонкая бледнеет вместо мерцания;
+// когда клетки мельче пикселя, остаётся их среднее покрытие.
+float gridLines(vec2 uv, float width)
+{
+    vec2 derivative = max(fwidth(uv), vec2(1e-6));
+    vec2 halfWidth = vec2(width * 0.5);
+    vec2 drawHalf = max(halfWidth, derivative * 0.5);
+    vec2 distanceToLine = abs(fract(uv - 0.5) - 0.5);
+    vec2 smoothing = derivative * 0.75;
+    vec2 lines = 1.0 - smoothstep(drawHalf - smoothing, drawHalf + smoothing, distanceToLine);
+    lines *= clamp(halfWidth / drawHalf, 0.0, 1.0);
+    lines = mix(lines, vec2(width), clamp(derivative * 2.0 - 1.0, 0.0, 1.0));
+
+    return 1.0 - (1.0 - lines.x) * (1.0 - lines.y);
+}
+
+// Координаты сетки в метрах: по мировому положению на плоскости, к которой
+// грань ближе всего, или по UV меша.
+vec2 gridCoordinates(vec3 normal)
+{
+    if (material.projection != BLOCKOUT_WORLD) {
+        return vUv0;
+    }
+    vec3 axis = abs(normal);
+    if (axis.y >= axis.x && axis.y >= axis.z) {
+        return vWorldPosition.xz;
+    }
+
+    return axis.x >= axis.z ? vWorldPosition.zy : vWorldPosition.xy;
+}
+
+void main()
+{
+    Surface surface = defaultSurface();
+    vec2 cells = gridCoordinates(normalize(vNormal)) / max(material.cellSize, 0.0001);
+    float lines = gridLines(cells, material.lineWidth);
+    if (material.subdivisions > 1) {
+        float count = float(material.subdivisions);
+        float fine = gridLines(cells * count, material.lineWidth * count * BLOCKOUT_SUBDIVISION_WIDTH);
+        lines = max(lines, fine * BLOCKOUT_SUBDIVISION_STRENGTH);
+    }
+    surface.baseColor = mix(material.baseColor.rgb, material.lineColor.rgb, lines * material.lineColor.a);
+    surface.alpha = material.baseColor.a;
+    surface.roughness = material.roughness;
+    fragColor = shade(surface);
+}
+#endif

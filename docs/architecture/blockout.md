@@ -58,6 +58,11 @@ later replaced by models piece by piece.
   danger). Built-in textures `Grid 1m` and `Grid 1m Dark` (one cell per
   texture, thin lines every quarter, a mark in the middle; with UVs in
   metres a cell is 1 m) are there for one's own materials and models.
+  "Triplanar" here takes the plane the face is closest to (no blending),
+  so lines stay sharp on boxes; `projection` is an `int` with the
+  material annotation `options`, the inspector shows it as a list. A thin
+  line fades instead of getting thinner than a pixel, and cells smaller
+  than a pixel turn into their average coverage.
 - **Editing goes through the tools of PH.9.** Face handles that change the
   size of a box collider (PH.9) are one widget, `ShapeHandles`; blockout uses
   the same widget, so dragging a face, snapping and undo behave alike.
@@ -154,7 +159,7 @@ game: its components on the nodes of the blocks or next to them.
   `Renderer` collides with the run-time mesh and follows its update in the
   next step; a removed mesh leaves the renderer drawing nothing.
 
-### BL.2 Grid materials
+### BL.2 Grid materials [done]
 
 - The `Blockout` shader with `World` and `Uv` projections and
   anti-aliased lines; the built-in materials and grid textures; parameters

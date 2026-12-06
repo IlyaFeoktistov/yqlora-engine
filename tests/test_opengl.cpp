@@ -12,6 +12,7 @@
 #include <yqlora/material/MaterialOverrides.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
+#include <yqlora/render/BuiltinTextures.hpp>
 #include <yqlora/render/EngineUniforms.hpp>
 #include <yqlora/render/FrameExtract.hpp>
 #include <yqlora/render/FrameFormats.hpp>
@@ -35,6 +36,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <deque>
 #include <map>
 #include <memory>
 #include <optional>
@@ -1487,4 +1489,206 @@ TEST_CASE("OpenGL: a material with alphaCutoff casts the shadow of its cut-out, 
     pixels = scene.render(*gl->renderer);
     CHECK(scene.at(pixels, 1.0f, 0.0f) < lit * 0.1f);
     CHECK(scene.at(pixels, -1.4f, 0.0f) < lit * 0.1f);
+}
+
+namespace {
+
+// Толщина линий кадров сетки, м: на кромке плиты видна только её
+// внутренняя половина, середина видимого сдвинута на четверть толщины.
+constexpr float kGridLineWidth = 0.1f;
+
+// ID мешей кадров сетки: разные на весь прогон, ведь рендерер помнит
+// копию меша по ID дольше одного кадра.
+ResourceId nextMeshId()
+{
+    static ResourceId next = builtin::kFirstProjectId;
+
+    return next++;
+}
+
+// Ширина картинки сетки: при 10 м на кадр клетка - 32 пикселя.
+constexpr int kGridImage = 320;
+// Пиксель линии светлее этого (белые линии на чёрных клетках).
+constexpr int kLineBrightness = 100;
+
+// Плита width x 1 м в плоскости XY, с левым нижним углом в начале своих
+// осей, нормаль +Z; UV - положение в метрах, как у мешей блокаута.
+MeshData metreQuad(float width)
+{
+    MeshData quad;
+    const Vec3 normal(0.0f, 0.0f, 1.0f);
+    for (const Vec2 corner : {Vec2(0.0f, 0.0f), Vec2(width, 0.0f), Vec2(width, 1.0f), Vec2(0.0f, 1.0f)}) {
+        quad.vertices.push_back({.position = Vec3(corner, 0.0f), .normal = normal, .uv0 = corner});
+    }
+    quad.indices = {0, 1, 2, 0, 2, 3};
+    finishSingleMaterial(quad);
+
+    return quad;
+}
+
+// Кадр с плитами материала Blockout Grey: белые линии в 1 м на чёрном,
+// без тонких линий; камера ортографическая и видит по X отрезок от left
+// до left + span метров.
+struct GridFrame {
+    ResourceCache cache;
+    FrameData frame;
+    std::deque<MeshData> meshes;
+    std::size_t material = 0;
+    std::size_t overrides = 0;
+    float left = 0.0f;
+    float span = 1.0f;
+
+    GridFrame(float viewLeft, float viewSpan, int projection)
+        : left(viewLeft)
+        , span(viewSpan)
+    {
+        const float middle = left + span * 0.5f;
+        const Vec3 eye(middle, 0.5f, 5.0f);
+        frame.views.push_back({
+            .camera = {
+                .view = glm::lookAt(eye, Vec3(middle, 0.5f, 0.0f), Vec3(0.0f, 1.0f, 0.0f)),
+                .projection = glm::orthoRH_ZO(-span * 0.5f, span * 0.5f, -span * 0.5f, span * 0.5f, 0.1f, 10.0f),
+                .position = eye,
+            },
+        });
+        frame.lights = {kFrontLight};
+        FrameMaterials materials(cache, frame);
+        material = materials.surface(builtin::kBlockoutGreyMaterial);
+        FrameOverrides grid{.textures = frame.materials[material].textures};
+        grid.values.setColor("baseColor", Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+        grid.values.setColor("lineColor", Vec4(1.0f));
+        grid.values.setFloat("lineWidth", kGridLineWidth);
+        grid.values.setFloat("subdivisions", 1.0f);
+        grid.values.setFloat("projection", static_cast<float>(projection));
+        frame.overrides.push_back(grid);
+        overrides = frame.overrides.size() - 1;
+    }
+
+    void addQuad(float width, const Vec3& corner)
+    {
+        const MeshData& quad = meshes.emplace_back(metreQuad(width));
+        const Mat4 world = glm::translate(Mat4(1.0f), corner);
+        frame.drawItems.push_back({
+            .mesh = &quad,
+            .meshId = nextMeshId(),
+            .indexCount = static_cast<std::uint32_t>(quad.indices.size()),
+            .world = world,
+            .bounds = transformBounds(quad.bounds, world),
+            .material = material,
+            .overrides = overrides,
+        });
+    }
+
+    // Середины линий на средней строке, в метрах мира по X.
+    std::vector<float> lines(Renderer& renderer)
+    {
+        auto target = renderer.createRenderTarget(kGridImage, kGridImage);
+        renderer.render(frame, *target);
+        const auto pixels = renderer.device().readPixels(target->color());
+        std::vector<float> centers;
+        int runStart = -1;
+        for (int x = 0; x <= kGridImage; ++x) {
+            const bool line = x < kGridImage && pixelAt(pixels, x, kGridImage / 2, kGridImage)[0] > kLineBrightness;
+            if (line && runStart < 0) {
+                runStart = x;
+            } else if (!line && runStart >= 0) {
+                const float pixel = (static_cast<float>(runStart + x) * 0.5f);
+                centers.push_back(left + pixel / kGridImage * span);
+                runStart = -1;
+            }
+        }
+
+        return centers;
+    }
+
+    // Пиксель мира по X: так близко середина линии к своему месту.
+    float pixelMetres() const
+    {
+        return span / kGridImage;
+    }
+};
+
+constexpr int kWorldProjection = 0;
+constexpr int kUvProjection = 1;
+
+// Каждая линия - на целом числе метров от origin, и их count; pixel -
+// размер пикселя в метрах.
+void checkLinesAt(const std::vector<float>& lines, float origin, std::size_t count, float pixel)
+{
+    CHECK(lines.size() == count);
+    const float tolerance = kGridLineWidth * 0.25f + pixel;
+    for (const float line : lines) {
+        const float offset = line - origin;
+        CHECK(std::abs(offset - std::round(offset)) <= tolerance);
+    }
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: blockout materials are built in and draw with their own shader")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    ResourceCache cache;
+    for (const ResourceId id :
+         {builtin::kBlockoutGreyMaterial,
+          builtin::kBlockoutDarkMaterial,
+          builtin::kBlockoutFloorMaterial,
+          builtin::kBlockoutWallMaterial,
+          builtin::kBlockoutOrangeMaterial,
+          builtin::kBlockoutGreenMaterial,
+          builtin::kBlockoutBlueMaterial,
+          builtin::kBlockoutRedMaterial}) {
+        FrameData frame;
+        FrameMaterials materials(cache, frame);
+        const std::size_t slot = materials.surface(id);
+        CHECK(frame.materials[slot].id == id);
+        CHECK(frame.materials[slot].shaderId == builtin::kBlockoutShader);
+        const Pixel center = cubeCenter(*gl->renderer, frame, slot);
+        // Ни пурпурного шейдера ошибки, ни черноты.
+        CHECK(int(center[0]) + int(center[1]) + int(center[2]) > 30);
+        CHECK_FALSE((int(center[0]) > 200 && int(center[2]) > 200 && int(center[1]) < 60));
+    }
+    CHECK(cache.find<TextureData>(builtin::kGrid1mTexture)->width == kGridTextureSize);
+    CHECK(cache.find<TextureData>(builtin::kGrid1mDarkTexture) != nullptr);
+}
+
+TEST_CASE("OpenGL: blockout Uv lines are 1 m apart on blocks of any size")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    for (const float width : {1.0f, 3.5f, 10.0f}) {
+        CAPTURE(width);
+        // Кадр чуть шире плиты: видны обе её кромки.
+        GridFrame grid(-0.25f, width + 0.5f, kUvProjection);
+        grid.addQuad(width, Vec3(0.0f));
+        const auto lines = grid.lines(*gl->renderer);
+        checkLinesAt(lines, 0.0f, static_cast<std::size_t>(std::floor(width)) + 1, grid.pixelMetres());
+    }
+}
+
+TEST_CASE("OpenGL: blockout World lines continue across touching blocks, Uv ones follow each block")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Две плиты по 1.5 м вплотную: в мире линии на 0, 1, 2, 3 м.
+    GridFrame world(-0.25f, 3.5f, kWorldProjection);
+    world.addQuad(1.5f, Vec3(0.0f));
+    world.addQuad(1.5f, Vec3(1.5f, 0.0f, 0.0f));
+    checkLinesAt(world.lines(*gl->renderer), 0.0f, 4, world.pixelMetres());
+
+    // Сдвинутая на 0.25 м плита: с Uv сетка едет с ней, с World остаётся на месте.
+    GridFrame uv(-0.25f, 3.5f, kUvProjection);
+    uv.addQuad(3.0f, Vec3(0.25f, 0.0f, 0.0f));
+    checkLinesAt(uv.lines(*gl->renderer), 0.25f, 4, uv.pixelMetres());
+    GridFrame fixed(-0.25f, 3.5f, kWorldProjection);
+    fixed.addQuad(3.0f, Vec3(0.25f, 0.0f, 0.0f));
+    // Видны линии мира на 1, 2, 3 м; кромки плиты на 0.25 и 3.25 - не линии.
+    checkLinesAt(fixed.lines(*gl->renderer), 0.0f, 3, fixed.pixelMetres());
 }

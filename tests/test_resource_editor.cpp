@@ -30,6 +30,7 @@
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/BuiltinMeshes.hpp>
+#include <yqlora/render/BuiltinTextures.hpp>
 #include <yqlora/render/FrameData.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
@@ -512,13 +513,15 @@ TEST_CASE_FIXTURE(Fixture, "resourceChoices: built-in resources first, then nest
     CHECK(door.group == "models/house.glb");
     CHECK(door.id == mesh("mesh:Door"));
 
-    // Сцены - файлы верхнего уровня, без групп; текстура в проекте одна, в модели.
+    // Сцены - файлы верхнего уровня, без групп; текстура в проекте одна, в
+    // модели, после встроенных сеток.
     const auto scenes = resourceChoices(SceneSerializer::kResourceKind, {}, &resources, session.resources());
     REQUIRE(scenes.size() == 1);
     CHECK(scenes[0].group.empty());
     const auto textures = resourceChoices(TextureData::kResourceKind, {}, &resources, session.resources());
-    REQUIRE(textures.size() == 1);
-    CHECK(textures[0].id == mesh("texture:Grain"));
+    REQUIRE(textures.size() == builtinTextures().size() + 1);
+    CHECK(textures[0].label == "Grid 1m");
+    CHECK(textures.back().id == mesh("texture:Grain"));
     // Встроенные ресурсы любого вида - из одной таблицы.
     const auto shaders = resourceChoices(ShaderData::kResourceKind, {}, nullptr, session.resources());
     REQUIRE(shaders.size() == builtinShaders().size());

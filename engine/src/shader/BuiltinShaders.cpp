@@ -17,6 +17,7 @@ std::span<const BuiltinShader> builtinShaders()
         {builtin::kPhysicalSkyShader, "Physical", "physical_sky.yshader"},
         {builtin::kPanoramicSkyShader, "Panoramic", "panoramic_sky.yshader"},
         {builtin::kGradientSkyShader, "Gradient", "gradient_sky.yshader"},
+        {builtin::kBlockoutShader, "Blockout", "blockout.yshader"},
     };
 
     return shaders;

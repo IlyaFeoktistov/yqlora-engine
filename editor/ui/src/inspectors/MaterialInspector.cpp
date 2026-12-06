@@ -61,6 +61,29 @@ bool fieldWidget(const MaterialField& field, std::vector<float>& value)
         return ImGui::ColorEdit3(label.c_str(), value.data());
     }
     const bool integer = field.type == rhi::ValueType::Int || field.type == rhi::ValueType::UInt;
+    if (integer && count == 1 && !field.options.empty()) {
+        const int current = static_cast<int>(value[0]);
+        const bool known = current >= 0 && current < static_cast<int>(field.options.size());
+        const std::string preview = known ? trOr(field.options[current], field.options[current])
+                                          : std::to_string(current);
+        bool changed = false;
+        if (ImGui::BeginCombo(label.c_str(), preview.c_str())) {
+            for (std::size_t i = 0; i < field.options.size(); ++i) {
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::Selectable(
+                        trOr(field.options[i], field.options[i]).c_str(),
+                        static_cast<int>(i) == current
+                    )) {
+                    value[0] = static_cast<float>(i);
+                    changed = true;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+
+        return changed;
+    }
     if (integer && count == 1) {
         int number = static_cast<int>(value[0]);
         const bool changed = field.min && field.max ? ImGui::SliderInt(

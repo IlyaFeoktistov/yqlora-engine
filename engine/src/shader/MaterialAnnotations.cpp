@@ -14,6 +14,7 @@ constexpr std::string_view kDefault = "default";
 constexpr std::string_view kLabel = "label";
 constexpr std::string_view kTooltip = "tooltip";
 constexpr std::string_view kHidden = "hidden";
+constexpr std::string_view kOptions = "options";
 
 bool isNumberType(rhi::ValueType type)
 {
@@ -151,6 +152,31 @@ void applyRange(const Checker& check, MaterialField& field)
     field.max = (*values)[1];
 }
 
+// Значение - номер варианта: в инспекторе список подписей вместо числа.
+void applyOptions(const Annotation& annotation, const Checker& check, MaterialField& field)
+{
+    const bool integer = field.type == rhi::ValueType::Int || field.type == rhi::ValueType::UInt;
+    if (!check.type(integer, "int and uint")) {
+        return;
+    }
+    std::vector<std::string> options;
+    for (const AnnotationArgument& argument : annotation.arguments) {
+        const std::string* text = std::get_if<std::string>(&argument);
+        if (!text) {
+            check.fail("takes strings in quotes");
+
+            return;
+        }
+        options.push_back(*text);
+    }
+    if (options.size() < 2) {
+        check.fail("takes at least two options");
+
+        return;
+    }
+    field.options = std::move(options);
+}
+
 void applyDefault(const Checker& check, MaterialField& field)
 {
     const std::size_t count = rhi::componentCount(field.type);
@@ -200,6 +226,8 @@ void applyAnnotations(
             applyRange(check, field);
         } else if (annotation.word == kDefault) {
             applyDefault(check, field);
+        } else if (annotation.word == kOptions) {
+            applyOptions(annotation, check, field);
         } else if (!applyCommon(annotation, check, {field.label, field.tooltip, field.hidden})) {
             check.fail("unknown annotation");
         }
