@@ -8,6 +8,8 @@
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Event.hpp"
 
+#include <string_view>
+
 namespace yqlora {
 
 // Самый малый размер фигуры коллайдера, м: меньше физика считает
@@ -81,6 +83,13 @@ public:
     // меш у коллайдеров по мешу (их меш - setMesh), ничего не меняет.
     virtual void setShape(const ColliderShape& /*shape*/)
     {
+    }
+
+    // Почему у коллайдера сейчас нет фигуры (для лога, один раз); пусто -
+    // всё в порядке или пустая фигура задана нарочно.
+    virtual std::string_view shapeProblem() const
+    {
+        return {};
     }
 
 protected:

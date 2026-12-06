@@ -371,7 +371,8 @@
                 "fitTooltip": "Size and centre from the meshes of this node and its children (without child bodies); the rotation is reset. A mesh collider takes the mesh of the node",
                 "nothingToFit": "No meshes on this node or its children to fit to"
             },
-            "element": "Element {}"
+            "element": "Element {}",
+            "lockedBy": "Set by {} while the scene runs"
         },
         "viewport": {
             "cameraPreview": "Preview of the selected camera",
@@ -964,7 +965,8 @@
         "onHoldProgress": "On hold progress",
         "coneAngle": "Cone angle",
         "interactAction": "Interact action",
-        "onFocusChanged": "On focus changed"
+        "onFocusChanged": "On focus changed",
+        "source": "Source"
     },
     "enum": {
         "Point": "Point",
@@ -1024,7 +1026,9 @@
         "Hidden": "Hidden",
         "Locked": "Locked",
         "Look": "Look",
-        "Nearby": "Nearby"
+        "Nearby": "Nearby",
+        "Mesh": "Mesh",
+        "Renderer": "Renderer"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1210,10 +1214,12 @@
             "height": "The full height of the capsule along Y with both rounded ends, in metres."
         },
         "ConvexCollider": {
-            "mesh": "The mesh whose convex hull (the shape wrapped around it) is the collider. Works on moving bodies."
+            "mesh": "The mesh whose convex hull (the shape wrapped around it) is the collider. Works on moving bodies.",
+            "source": "Mesh: the mesh from the mesh field. Renderer: the mesh the MeshRenderer of the node draws, a mesh from code included (a blockout shape): the collision always matches the picture."
         },
         "MeshCollider": {
-            "mesh": "The mesh whose triangles are the collider: exact, but only for static and kinematic bodies (floors, walls, terrain)."
+            "mesh": "The mesh whose triangles are the collider: exact, but only for static and kinematic bodies (floors, walls, terrain).",
+            "source": "Mesh: the mesh from the mesh field. Renderer: the mesh the MeshRenderer of the node draws, a mesh from code included (a blockout shape): the collision always matches the picture."
         },
         "CylinderCollider": {
             "radius": "The radius of the cylinder in metres.",

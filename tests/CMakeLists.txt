@@ -47,6 +47,7 @@ add_executable(yqlora_tests
     test_reparent.cpp
     test_snapping.cpp
     test_methods.cpp
+    test_runtime_meshes.cpp
     test_runtime_types.cpp
     test_project_files.cpp
     test_project_settings.cpp

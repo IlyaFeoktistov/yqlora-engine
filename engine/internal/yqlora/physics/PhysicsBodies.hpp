@@ -153,6 +153,14 @@ private:
         Pose offset;
     };
 
+    // Меш, из которого коллайдер приготовил форму: другой меш (рендерер
+    // сменил меш из кода) или новая ревизия - тело перестраивается.
+    struct MeshUse {
+        ComponentRef<Collider> collider;
+        ResourceId mesh = 0;
+        std::uint64_t revision = 0;
+    };
+
     struct Body {
         // Невалидный - у хозяина только триггеры.
         JPH::BodyID id;
@@ -173,7 +181,7 @@ private:
         // Масштаб осей узла тела: он в размерах фигур.
         Vec3 scale{1.0f};
         // Меши коллайдеров и ревизии, из которых готовились их формы.
-        std::vector<std::pair<ResourceId, std::uint64_t>> meshRevisions;
+        std::vector<MeshUse> meshRevisions;
         // Коллайдеры формы по номерам частей (PlacedShape::part).
         std::vector<BodyPart> parts{};
         // Номер коллайдера, если форма не составная.
@@ -218,7 +226,7 @@ private:
         std::vector<PlacedShape> shapes;
         std::vector<BodyPart> parts;
         std::vector<PendingSensor> triggers;
-        std::vector<std::pair<ResourceId, std::uint64_t>> meshes;
+        std::vector<MeshUse> meshes;
     };
 
     void rebuild(NodeId owner);

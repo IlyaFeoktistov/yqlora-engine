@@ -27,6 +27,13 @@ Status marks: see [README](README.md).
   no file; a project ID never collides with them. They are one table,
   `builtinResourceTable()`: ID, kind, name and how to make the data; the
   cache makes them from it and the editor lists and names them from it.
+- **Runtime resources** (meshes from code, see
+  [blockout](blockout.md#bl1-meshes-made-by-code-done)) get counted IDs in
+  the top 2^32 values (`kFirstRuntimeId`, `isRuntimeResource`). They live
+  only in `ResourceCache` (`addRuntime`, `updateRuntime`,
+  `removeRuntime`), never reach `ResourceDatabase` or files, survive a
+  change of project, and every change is a new revision. New project IDs
+  are picked below this range.
 - In a property the reference is a `ResourceRef`; 0 means "none".
 
 ## Keeping IDs right [done]

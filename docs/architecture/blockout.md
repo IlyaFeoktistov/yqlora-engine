@@ -17,8 +17,11 @@ later replaced by models piece by piece.
   right texture scale, not a stretched mesh. Free modeling of vertices and
   edges is not part of the engine: real models come from a modeling
   program.
-- **Meshes made by code.** `ResourceCache` takes meshes made at run time
-  (`addRuntimeMesh(MeshData)`, `updateRuntimeMesh`, `removeRuntimeMesh`):
+- **Meshes made by code.** `ResourceCache` takes resources made at run
+  time (`addRuntime`, `updateRuntime`, `removeRuntime`); for meshes the
+  game calls the free functions `addRuntimeMesh(services, MeshData)`,
+  `updateRuntimeMesh`, `removeRuntimeMesh` (`render/RuntimeMeshes.hpp`,
+  `MeshData` is a public header), since the cache itself is internal:
   they get IDs counted up in the top 2^32 values of the ID space
   (`kFirstRuntimeId`), are never in `ResourceDatabase` and never written
   to a file, and each change raises the revision, so the GPU copies and
@@ -118,7 +121,7 @@ rebuilds the mesh, and the collider follows it in the same step.
 `bounds()` gives the local bounds of the shape. A game builds a level
 from code (a generated maze, rooms of a roguelike) with the same shapes
 the editor draws. Meshes made by code are open to games:
-`resources().addRuntimeMesh(data)`, `updateRuntimeMesh`,
+`addRuntimeMesh(services, data)`, `updateRuntimeMesh`,
 `removeRuntimeMesh`, `MeshRenderer::setRuntimeMesh`.
 
 ## Saving as a model
@@ -139,7 +142,7 @@ game: its components on the nodes of the blocks or next to them.
 
 ## Phases (a commit per phase)
 
-### BL.1 Meshes made by code
+### BL.1 Meshes made by code [done]
 
 - Run-time meshes in `ResourceCache` with their ID range, new project
   IDs below it, `MeshRenderer::setRuntimeMesh`, `source` of `MeshCollider` and

@@ -230,6 +230,7 @@ add_library(yqlora SHARED
     src/material/MaterialOverrides.cpp
     src/material/SharedMaterial.cpp
     src/render/MeshRenderer.cpp
+    src/render/RuntimeMeshes.cpp
     src/render/MeshData.cpp
     src/render/MeshTangents.cpp
     src/render/PrimitiveMeshes.cpp
@@ -239,6 +240,7 @@ add_library(yqlora SHARED
     src/physics/CapsuleCollider.cpp
     src/physics/CharacterController.cpp
     src/physics/CharacterControllerControl.cpp
+    src/physics/ColliderMeshSource.cpp
     src/physics/ColliderShape.cpp
     src/physics/ConvexCollider.cpp
     src/physics/MeshCollider.cpp

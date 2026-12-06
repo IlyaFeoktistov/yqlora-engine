@@ -121,6 +121,26 @@ public:
         return replaceData(id, T::kResourceKind, std::make_shared<const T>(std::move(data)));
     }
 
+    // Ресурс времени работы (меш из кода): ID из диапазона kFirstRuntimeId,
+    // не попадает в проект и в файлы, живёт до removeRuntime или до конца
+    // кэша, смена проекта его не трогает. Каждое изменение - новая ревизия,
+    // поэтому копии на GPU и фигуры физики перестраиваются сами.
+    template <typename T>
+    ResourceId addRuntime(T data)
+    {
+        return addRuntimeData(T::kResourceKind, std::make_shared<const T>(std::move(data)));
+    }
+
+    // false, если такого ресурса времени работы нет или он другого вида.
+    template <typename T>
+    bool updateRuntime(ResourceId id, T data)
+    {
+        return isRuntimeResource(id) && replace(id, std::move(data));
+    }
+
+    // false, если такого нет. Ссылки на удалённый ничего не находят.
+    bool removeRuntime(ResourceId id);
+
     // Вид ресурса файла по его загрузчику, файл не читается. Пусто, если
     // загрузчика для таких файлов нет.
     std::string_view kindOf(const std::filesystem::path& file) const;
@@ -187,6 +207,7 @@ private:
     Found getData(ResourceId id, std::string_view kind);
     std::shared_ptr<const void> shareData(ResourceId id, std::string_view kind);
     bool replaceData(ResourceId id, std::string_view kind, std::shared_ptr<const void> data);
+    ResourceId addRuntimeData(std::string_view kind, std::shared_ptr<const void> data);
     // Запись ресурса id: встроенный делается, файл читается. nullptr - ресурса нет.
     const Entry* lookup(ResourceId id);
     // Встроенный ресурс id в записи; false, если такого нет.
@@ -207,6 +228,7 @@ private:
     std::map<ResourceId, Entry> m_entries;
     std::map<std::filesystem::path, FileEntry> m_files;
     std::uint64_t m_lastRevision = 0;
+    ResourceId m_nextRuntime = kFirstRuntimeId;
 };
 
 } // namespace yqlora

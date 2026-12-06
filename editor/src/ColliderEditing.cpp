@@ -44,8 +44,18 @@ void include(Bounds& bounds, const Vec3& point, bool& empty)
     bounds.max = glm::max(bounds.max, point);
 }
 
-// Меш, который рисует рендерер узла; 0 - рендерера или меша нет.
+// Меш, который рисует рендерер узла, в том числе меш из кода: по нему
+// считаются границы. 0 - рендерера или меша нет.
 ResourceRef rendererMesh(const Node& node)
+{
+    const auto* renderer = node.getComponent<MeshRenderer>();
+
+    return renderer ? renderer->drawnMesh() : ResourceRef{};
+}
+
+// Меш из свойства рендерера: только его можно записать в свойство
+// коллайдера, меша из кода в другом запуске не будет.
+ResourceRef savedRendererMesh(const Node& node)
 {
     const auto* renderer = node.getComponent<MeshRenderer>();
 
@@ -56,7 +66,7 @@ ResourceRef rendererMesh(const Node& node)
 template <typename MeshShapeCollider>
 bool fitMesh(MeshShapeCollider& collider, const Node3D& node)
 {
-    const ResourceRef mesh = rendererMesh(node);
+    const ResourceRef mesh = savedRendererMesh(node);
     if (mesh.id == 0) {
         return false;
     }
@@ -178,7 +188,7 @@ bool fitCollider(Collider& collider, const Node3D& node, ResourceCache& resource
 bool canFitCollider(const Collider& collider, const Node3D& node, ResourceCache& resources)
 {
     if (std::holds_alternative<MeshShape>(collider.shape())) {
-        return rendererMesh(node).id != 0;
+        return savedRendererMesh(node).id != 0;
     }
 
     return colliderHandleShape(collider) && branchMeshBounds(node, resources);

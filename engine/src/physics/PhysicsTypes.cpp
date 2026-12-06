@@ -83,11 +83,15 @@ void registerPhysicsTypes(TypeRegistry& registry)
         .property("height", &CapsuleCollider::height, &CapsuleCollider::setHeight)
         .min(kMinColliderSize);
     registry.registerComponent<ConvexCollider>()
+        .property("source", &ConvexCollider::source, &ConvexCollider::setSource)
         .property("mesh", &ConvexCollider::mesh, &ConvexCollider::setMesh)
-        .resource(MeshData::kResourceKind);
+        .resource(MeshData::kResourceKind)
+        .shownWhen("source", {"Mesh"});
     registry.registerComponent<MeshCollider>()
+        .property("source", &MeshCollider::source, &MeshCollider::setSource)
         .property("mesh", &MeshCollider::mesh, &MeshCollider::setMesh)
-        .resource(MeshData::kResourceKind);
+        .resource(MeshData::kResourceKind)
+        .shownWhen("source", {"Mesh"});
     registry.registerComponent<CylinderCollider>()
         .property("radius", &CylinderCollider::radius, &CylinderCollider::setRadius)
         .min(kMinColliderSize)

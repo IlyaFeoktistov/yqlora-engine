@@ -18,10 +18,21 @@ public:
 
     void setMesh(ResourceRef mesh);
 
+    // Mesh - меш из свойства mesh, Renderer - меш, который рисует
+    // MeshRenderer узла (без рендерера фигуры нет).
+    MeshSource source() const
+    {
+        return m_source;
+    }
+
+    void setSource(MeshSource source);
+
     ColliderShape shape() const override;
+    std::string_view shapeProblem() const override;
 
 private:
     ResourceRef m_mesh;
+    MeshSource m_source = MeshSource::Mesh;
 };
 
 } // namespace yqlora

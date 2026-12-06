@@ -185,7 +185,7 @@ void forEachMesh(const Scene& scene, Visit&& visit)
             continue;
         }
         const auto* node = dynamic_cast<const Node3D*>(renderer->owner());
-        if (const MeshData* mesh = resources.find<MeshData>(renderer->mesh().id); node && mesh) {
+        if (const MeshData* mesh = resources.find<MeshData>(renderer->drawnMesh().id); node && mesh) {
             visit(*node, *mesh);
         }
     }

@@ -17,7 +17,7 @@ void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& 
             continue;
         }
         const auto* node = dynamic_cast<const Node3D*>(renderer->owner());
-        const ResourceId meshId = renderer->mesh().id;
+        const ResourceId meshId = renderer->drawnMesh().id;
         const LoadedData<MeshData> mesh = resources.get<MeshData>(meshId);
         if (!node || !mesh) {
             continue;

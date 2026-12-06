@@ -109,7 +109,12 @@ is wired as its documentation and samples recommend; nothing here is new.
   `CapsuleCollider`, `CylinderCollider`, `ConvexCollider` (a hull of a
   mesh), `MeshCollider` (the triangles of a mesh; static and kinematic
   bodies only, as Jolt requires). Each has `center` (and rotation where
-  it matters), its size, `isTrigger` and `material`.
+  it matters), its size, `isTrigger` and `material`. Mesh colliders take
+  their mesh by `source`: `Mesh` - their own `mesh` property, `Renderer` -
+  the mesh the `MeshRenderer` of their node draws, a mesh from code
+  included, so the collision matches the picture; without a renderer there
+  is no shape, and the log says so once (`Collider::shapeProblem`). The
+  body is rebuilt when a collider's mesh or its revision changes.
 - **A body is made of the colliders of its node and its descendants**, up to
   the next node with its own `RigidBody`: several colliders form one
   compound shape. A collider with no `RigidBody` above it makes a static

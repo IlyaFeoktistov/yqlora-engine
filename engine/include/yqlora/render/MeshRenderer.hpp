@@ -29,6 +29,29 @@ public:
         m_mesh = mesh;
     }
 
+    // Меш из кода (addRuntimeMesh), который рисуется вместо mesh, пока
+    // задан; owner - кто его задал (имя типа компонента), инспектор
+    // показывает поле mesh только для чтения с этим именем. Как и замены
+    // материалов, это состояние времени работы: в файл не пишется. Пустая
+    // ссылка - снова рисуется mesh.
+    void setRuntimeMesh(ResourceRef mesh, std::string owner);
+
+    ResourceRef runtimeMesh() const
+    {
+        return m_runtimeMesh;
+    }
+
+    const std::string& runtimeMeshOwner() const
+    {
+        return m_runtimeMeshOwner;
+    }
+
+    // Что рисуется: меш из кода, если задан, иначе mesh.
+    ResourceRef drawnMesh() const
+    {
+        return m_runtimeMesh.id != 0 ? m_runtimeMesh : m_mesh;
+    }
+
     // Материалы по подмешам меша: слот i - подмеш i. Пустой слот или слот за
     // концом списка рисуется материалом по умолчанию (builtin::kDefaultMaterial).
     const std::vector<ResourceRef>& materials() const
@@ -65,9 +88,14 @@ public:
 
 private:
     ResourceRef m_mesh;
+    ResourceRef m_runtimeMesh;
+    std::string m_runtimeMeshOwner;
     std::vector<ResourceRef> m_materials;
     std::vector<MaterialOverrides> m_overrides;
 };
+
+// Имя свойства mesh в реестре: его подменяет меш из кода.
+inline constexpr char kMeshProperty[] = "mesh";
 
 // Имя свойства materials в реестре: по нему редактор ставит слот командой с отменой.
 inline constexpr char kMaterialsProperty[] = "materials";

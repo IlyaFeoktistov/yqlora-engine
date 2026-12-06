@@ -50,6 +50,11 @@ bool propertyShown(
     const Property& property
 );
 
+// Кто во время работы подменяет значение свойства у этого компонента (имя
+// типа компонента): поле показывается только для чтения. Пусто - никто.
+// Сейчас это меш рендерера, заданный кодом (MeshRenderer::setRuntimeMesh).
+std::string propertyLockedBy(const Component& component, const Property& property);
+
 // Значение текстом для буфера обмена: тот же JSON, что в файлах, поэтому
 // его можно вставить и в другое свойство того же вида, и из другой программы.
 std::string valueToText(const Property& property, const PropertyValue& value);

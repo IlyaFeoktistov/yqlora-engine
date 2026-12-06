@@ -2,8 +2,10 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
+#include <cstdint>
 #include <variant>
 
 namespace yqlora {
@@ -30,6 +32,14 @@ struct CylinderShape {
     float halfHeight = 1.0f;
 };
 
+// Откуда коллайдер-меш (MeshCollider, ConvexCollider) берёт меш: своё
+// свойство mesh или то, что рисует MeshRenderer его узла, включая меш из
+// кода (фигура блокаута) - тогда столкновение всегда совпадает с картинкой.
+enum class MeshSource : std::uint8_t {
+    Mesh,
+    Renderer,
+};
+
 // Треугольники меша (convex false) или их выпуклая оболочка (true).
 struct MeshShape {
     ResourceId mesh = 0;
@@ -47,3 +57,5 @@ using ColliderShape = std::variant<BoxShape, SphereShape, CapsuleShape, Cylinder
 YQLORA_API ColliderShape scaledShape(const ColliderShape& shape, const Vec3& scale, bool& uniformLost);
 
 } // namespace yqlora
+
+YQLORA_ENUM_NAMES(yqlora::MeshSource, "Mesh", "Renderer")

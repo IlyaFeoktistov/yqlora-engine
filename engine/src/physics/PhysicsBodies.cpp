@@ -259,8 +259,12 @@ void PhysicsBodies::flush()
         }
         const bool moved = !body.childRevisions.empty() && childRevisionsOf(*node) != body.childRevisions;
         const bool scaled = !sameScale(axisScaleOf(node->worldMatrix()), body.scale);
-        const bool reloaded = std::ranges::any_of(body.meshRevisions, [&](const auto& mesh) {
-            return MeshShapeCache::revisionOf(m_resources, mesh.first) != mesh.second;
+        const bool reloaded = std::ranges::any_of(body.meshRevisions, [&](const MeshUse& use) {
+            const Collider* collider = m_scene.find(use.collider);
+            const ColliderShape shape = collider ? collider->shape() : ColliderShape{};
+            const auto* mesh = std::get_if<MeshShape>(&shape);
+
+            return !mesh || mesh->mesh != use.mesh || MeshShapeCache::revisionOf(m_resources, use.mesh) != use.revision;
         });
         if (moved || scaled || reloaded) {
             m_dirtyOwners.insert(owner);
@@ -404,6 +408,10 @@ PhysicsBodies::CollectedShapes PhysicsBodies::collectShapes(
                            * glm::translate(Mat4(1.0f), collider.center()) * glm::mat4_cast(collider.rotation());
         const Pose place = poseOf(local);
         const Vec3 scale = axisScaleOf(local);
+        if (const std::string_view problem = collider.shapeProblem();
+            !problem.empty() && m_warnings.first(collider.id())) {
+            log::warn("Physics: {} on '{}' {}", collider.typeName(), colliderNode.name(), problem);
+        }
         ColliderShape shape = collider.shape();
         PlacedShape placed{
             .shape = {},
@@ -425,7 +433,11 @@ PhysicsBodies::CollectedShapes PhysicsBodies::collectShapes(
                 }
                 mesh->convex = true;
             }
-            collected.meshes.emplace_back(mesh->mesh, MeshShapeCache::revisionOf(m_resources, mesh->mesh));
+            collected.meshes.push_back({
+                .collider = {{colliderNode.id()}, collider.id()},
+                .mesh = mesh->mesh,
+                .revision = MeshShapeCache::revisionOf(m_resources, mesh->mesh),
+            });
             placed.scale = scale;
         } else {
             bool uniformLost = false;

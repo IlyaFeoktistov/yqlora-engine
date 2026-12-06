@@ -3,6 +3,7 @@
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/reflection/PropertyJson.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Node.hpp"
 
@@ -53,6 +54,16 @@ bool propertyShown(
 )
 {
     return shownOn(registry, type, component, property);
+}
+
+std::string propertyLockedBy(const Component& component, const Property& property)
+{
+    const auto* renderer = dynamic_cast<const MeshRenderer*>(&component);
+    if (renderer && property.name() == kMeshProperty && renderer->runtimeMesh().id != 0) {
+        return renderer->runtimeMeshOwner();
+    }
+
+    return {};
 }
 
 bool propertyShown(

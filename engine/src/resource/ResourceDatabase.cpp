@@ -273,7 +273,7 @@ ResourceId ResourceDatabase::newId() const
     // 64 случайных бита: совпадение ID в разных проектах практически исключено.
     thread_local std::mt19937_64 engine{std::random_device{}()};
     ResourceId id = 0;
-    while (id < builtin::kFirstProjectId || known(id)) {
+    while (id < builtin::kFirstProjectId || isRuntimeResource(id) || known(id)) {
         id = engine();
     }
 

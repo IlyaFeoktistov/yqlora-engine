@@ -38,7 +38,7 @@ void ResourceCache::setProject(Project* project)
     m_project = project;
     m_files.clear();
     std::erase_if(m_entries, [](const auto& entry) {
-        return !builtin::isBuiltin(entry.first);
+        return !builtin::isBuiltin(entry.first) && !isRuntimeResource(entry.first);
     });
 }
 
@@ -170,6 +170,27 @@ bool ResourceCache::replaceData(ResourceId id, std::string_view kind, std::share
         return false;
     }
     setEntry(id, {it->second.kind, std::move(data), {ResourceState::Ready, 0, {}}});
+
+    return true;
+}
+
+ResourceId ResourceCache::addRuntimeData(std::string_view kind, std::shared_ptr<const void> data)
+{
+    const ResourceId id = m_nextRuntime++;
+    setEntry(id, {kind, std::move(data), {ResourceState::Ready, 0, {}}});
+
+    return id;
+}
+
+bool ResourceCache::removeRuntime(ResourceId id)
+{
+    const auto it = m_entries.find(id);
+    if (!isRuntimeResource(id) || it == m_entries.end() || !it->second.data) {
+        return false;
+    }
+    // Запись остаётся без данных и с новой ревизией: кто держал копию, видит,
+    // что ресурса больше нет, а лог не пишет про "нет в проекте".
+    setEntry(id, {{}, nullptr, {ResourceState::Missing, 0, "The runtime resource was removed"}});
 
     return true;
 }

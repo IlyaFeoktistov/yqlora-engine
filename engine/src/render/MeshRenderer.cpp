@@ -8,6 +8,12 @@
 
 namespace yqlora {
 
+void MeshRenderer::setRuntimeMesh(ResourceRef mesh, std::string owner)
+{
+    m_runtimeMesh = mesh;
+    m_runtimeMeshOwner = mesh.id != 0 ? std::move(owner) : std::string();
+}
+
 MaterialOverrides& MeshRenderer::overrides(std::size_t slot)
 {
     if (slot >= m_overrides.size()) {
@@ -20,7 +26,7 @@ MaterialOverrides& MeshRenderer::overrides(std::size_t slot)
 std::vector<std::string> MeshRenderer::slotNames() const
 {
     const Scene* scene = owner() ? owner()->scene() : nullptr;
-    const MeshData* mesh = scene ? scene->services().resources().find<MeshData>(m_mesh.id) : nullptr;
+    const MeshData* mesh = scene ? scene->services().resources().find<MeshData>(drawnMesh().id) : nullptr;
     std::vector<std::string> names;
     if (mesh) {
         for (const SubMesh& submesh : mesh->submeshes) {

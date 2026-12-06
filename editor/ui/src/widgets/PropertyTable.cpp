@@ -85,6 +85,15 @@ bool drawTable(
         PropertyResult result;
         if constexpr (std::is_same_v<Object, SettingsSection>) {
             result = drawProperty(*property, object, widgets);
+        } else if constexpr (std::is_same_v<Object, Component>) {
+            const std::string lockedBy = propertyLockedBy(object, *property);
+            ImGui::BeginDisabled(!lockedBy.empty());
+            result = drawProperty(*property, object, widgets, overrides);
+            ImGui::EndDisabled();
+            if (!lockedBy.empty()) {
+                ImGui::SetItemTooltip("%s", trFormat("editor.inspector.lockedBy", lockedBy).c_str());
+                result.changed = false;
+            }
         } else {
             result = drawProperty(*property, object, widgets, overrides);
         }
