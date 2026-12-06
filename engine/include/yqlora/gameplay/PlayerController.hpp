@@ -308,6 +308,13 @@ public:
         return m_velocity;
     }
 
+    // Подменяет скорость: возрождение гасит её, отбрасывание и батут
+    // задают свою. Дальше её меняют разгон, торможение и гравитация.
+    void setVelocity(const Vec3& velocity)
+    {
+        m_velocity = velocity;
+    }
+
     bool isSprinting() const;
 
     bool isCrouching() const

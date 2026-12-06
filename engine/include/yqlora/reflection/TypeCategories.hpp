@@ -25,6 +25,7 @@ namespace yqlora::guides {
 
 inline constexpr std::string_view kCameras = "cameras";
 inline constexpr std::string_view kFirstScript = "first-script";
+inline constexpr std::string_view kGameplay = "gameplay";
 inline constexpr std::string_view kImportModel = "import-model";
 inline constexpr std::string_view kPhysics = "physics";
 inline constexpr std::string_view kPrefabs = "prefabs";

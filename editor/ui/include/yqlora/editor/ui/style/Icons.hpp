@@ -69,6 +69,13 @@ inline constexpr const char* kRotator = "\uE149";           // rotate-cw
 inline constexpr const char* kOscillator = "\uE55B";        // audio-waveform
 inline constexpr const char* kCameraDirector = "\uE0D0";    // film
 inline constexpr const char* kInputContext = "\uE0DF";      // gamepad-2
+inline constexpr const char* kHealth = "\uE0F2";            // heart
+inline constexpr const char* kDamageZone = "\uE0D2";        // flame
+inline constexpr const char* kKillZone = "\uE221";          // skull
+inline constexpr const char* kRespawner = "\uE148";         // rotate-ccw
+inline constexpr const char* kCheckpoint = "\uE0D1";        // flag
+inline constexpr const char* kInteractor = "\uE1D7";        // hand
+inline constexpr const char* kInteractable = "\uE120";      // mouse-pointer-click
 
 // Файлы и действия.
 inline constexpr const char* kFolder = "\uE0D7";          // folder

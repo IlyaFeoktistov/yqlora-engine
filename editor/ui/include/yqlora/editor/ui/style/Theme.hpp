@@ -23,6 +23,8 @@ struct EditorColors {
     Vec4 jointGizmo{0.48f, 0.72f, 0.96f, 1.0f};
     // Путь и размах движущихся узлов выделения.
     Vec4 motionGizmo{0.85f, 0.55f, 0.95f, 1.0f};
+    // Луч или конус поиска предметов у Interactor выделения.
+    Vec4 interactionGizmo{0.98f, 0.8f, 0.35f, 1.0f};
     // Фон окна сцены, когда смотрим через камеру редактора.
     Vec4 viewportBackground{0.08f, 0.09f, 0.12f, 1.0f};
     // Рамка окна сцены и кнопка Play, пока идёт игра.

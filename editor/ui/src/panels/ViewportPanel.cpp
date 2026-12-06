@@ -5,6 +5,7 @@
 #include "yqlora/editor/ui/gizmos/CameraGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/ColliderGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/GridGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/InteractionGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/JointGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/LightGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/ManipulatorGizmo.hpp"
@@ -129,6 +130,7 @@ ViewportPanel::ViewportPanel()
     m_gizmos.add(std::make_unique<PointPickGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());
     m_gizmos.add(std::make_unique<MotionGizmo>());
+    m_gizmos.add(std::make_unique<InteractionGizmo>());
     m_gizmos.add(std::make_unique<ColliderGizmo>());
     m_gizmos.add(std::make_unique<ManipulatorGizmo>());
     m_gizmos.add(std::make_unique<AxisGizmo>());

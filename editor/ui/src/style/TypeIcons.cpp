@@ -8,9 +8,16 @@
 #include "yqlora/camera/FollowCamera.hpp"
 #include "yqlora/camera/StaticCamera.hpp"
 #include "yqlora/camera/ThirdPersonCamera.hpp"
+#include "yqlora/gameplay/Checkpoint.hpp"
+#include "yqlora/gameplay/DamageZone.hpp"
+#include "yqlora/gameplay/Health.hpp"
+#include "yqlora/gameplay/Interactable.hpp"
+#include "yqlora/gameplay/Interactor.hpp"
+#include "yqlora/gameplay/KillZone.hpp"
 #include "yqlora/gameplay/Oscillator.hpp"
 #include "yqlora/gameplay/PathMover.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
+#include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
 #include "yqlora/input/InputContext.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
@@ -85,6 +92,13 @@ const IconRow kIcons[] = {
     {Rotator::staticTypeName(), icons::kRotator},
     {Oscillator::staticTypeName(), icons::kOscillator},
     {InputContext::staticTypeName(), icons::kInputContext},
+    {Health::staticTypeName(), icons::kHealth},
+    {DamageZone::staticTypeName(), icons::kDamageZone},
+    {KillZone::staticTypeName(), icons::kKillZone},
+    {Respawner::staticTypeName(), icons::kRespawner},
+    {Checkpoint::staticTypeName(), icons::kCheckpoint},
+    {Interactor::staticTypeName(), icons::kInteractor},
+    {Interactable::staticTypeName(), icons::kInteractable},
     {CameraDirector::staticTypeName(), icons::kCameraDirector},
 };
 

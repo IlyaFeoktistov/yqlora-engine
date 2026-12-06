@@ -26,6 +26,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Scene access from code, references in the inspector, events, timers, opening code in your editor ([first script](docs/guide/first-script.md))
 - [x] Physics: bodies, colliders, triggers, queries, a character controller, joints, body chains ([physics](docs/guide/physics.md))
 - [x] Cameras: third and first person, flight, following, shots with transitions, cursor capture ([cameras](docs/guide/cameras.md))
+- [x] Ready gameplay components: walking, moving along a path, health and respawning, interaction, input contexts ([ready gameplay components](docs/guide/gameplay.md))
 - [ ] Audio
 - [ ] Game UI
 - [ ] Running a game without the editor

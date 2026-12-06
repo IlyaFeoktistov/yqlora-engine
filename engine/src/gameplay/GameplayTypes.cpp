@@ -1,8 +1,15 @@
 #include "yqlora/gameplay/GameplayTypes.hpp"
 
+#include "yqlora/gameplay/Checkpoint.hpp"
+#include "yqlora/gameplay/DamageZone.hpp"
+#include "yqlora/gameplay/Health.hpp"
+#include "yqlora/gameplay/Interactable.hpp"
+#include "yqlora/gameplay/Interactor.hpp"
+#include "yqlora/gameplay/KillZone.hpp"
 #include "yqlora/gameplay/Oscillator.hpp"
 #include "yqlora/gameplay/PathMover.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
+#include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
 #include "yqlora/physics/CharacterController.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
@@ -15,6 +22,7 @@ void registerGameplayTypes(TypeRegistry& registry)
 {
     registry.registerComponent<PlayerController>()
         .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
         .requiresNode<Node3D>()
         .requiresComponent<CharacterController>()
         .property("inputEnabled", &PlayerController::inputEnabled, &PlayerController::setInputEnabled)
@@ -87,6 +95,7 @@ void registerGameplayTypes(TypeRegistry& registry)
         .method("setSprinting", &PlayerController::setSprinting, {{"sprinting"}})
         .method("setCrouching", &PlayerController::setCrouching, {{"crouching"}})
         .method("velocity", &PlayerController::velocity)
+        .method("setVelocity", &PlayerController::setVelocity, {{"velocity"}})
         .method("isSprinting", &PlayerController::isSprinting)
         .method("isCrouching", &PlayerController::isCrouching)
         .event("onJumped", &PlayerController::onJumped)
@@ -95,6 +104,7 @@ void registerGameplayTypes(TypeRegistry& registry)
 
     registry.registerComponent<PathMover>()
         .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
         .requiresNode<Node3D>()
         .property("points", &PathMover::points, &PathMover::setPoints)
         .property("mode", &PathMover::mode, &PathMover::setMode)
@@ -121,6 +131,7 @@ void registerGameplayTypes(TypeRegistry& registry)
 
     registry.registerComponent<Rotator>()
         .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
         .requiresNode<Node3D>()
         .property("axis", &Rotator::axis, &Rotator::setAxis)
         .property("space", &Rotator::space, &Rotator::setSpace)
@@ -128,6 +139,7 @@ void registerGameplayTypes(TypeRegistry& registry)
 
     registry.registerComponent<Oscillator>()
         .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
         .requiresNode<Node3D>()
         .property("positionAmplitude", &Oscillator::positionAmplitude, &Oscillator::setPositionAmplitude)
         .property("rotationAmplitude", &Oscillator::rotationAmplitude, &Oscillator::setRotationAmplitude)
@@ -135,6 +147,101 @@ void registerGameplayTypes(TypeRegistry& registry)
         .min(0.0f)
         .property("phase", &Oscillator::phase, &Oscillator::setPhase)
         .range(0.0f, 1.0f);
+
+    registry.registerComponent<Health>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .property("maxHealth", &Health::maxHealth, &Health::setMaxHealth)
+        .min(0.0f)
+        .property("health", &Health::health, &Health::setHealth)
+        .min(0.0f)
+        .property("invulnerableTime", &Health::invulnerableTime, &Health::setInvulnerableTime)
+        .min(0.0f)
+        .property("regenPerSecond", &Health::regenPerSecond, &Health::setRegenPerSecond)
+        .min(0.0f)
+        .property("regenDelay", &Health::regenDelay, &Health::setRegenDelay)
+        .min(0.0f)
+        .property("destroyOnDeath", &Health::destroyOnDeath, &Health::setDestroyOnDeath)
+        .method("damage", &Health::damage, {{"amount"}, {"source"}})
+        .method("heal", &Health::heal, {{"amount"}})
+        .method("kill", &Health::kill)
+        .method("revive", &Health::revive)
+        .method("isDead", &Health::isDead)
+        .event("onDamaged", &Health::onDamaged, {"amount", "source"})
+        .event("onHealed", &Health::onHealed, {"amount"})
+        .event("onDied", &Health::onDied)
+        .event("onRevived", &Health::onRevived);
+
+    registry.registerComponent<DamageZone>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .property("damageOnEnter", &DamageZone::damageOnEnter, &DamageZone::setDamageOnEnter)
+        .min(0.0f)
+        .property("damagePerSecond", &DamageZone::damagePerSecond, &DamageZone::setDamagePerSecond)
+        .min(0.0f)
+        .property("layers", &DamageZone::layers, &DamageZone::setLayers, PropertyHint::Layers);
+
+    registry.registerComponent<KillZone>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay));
+
+    registry.registerComponent<Respawner>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .requiresNode<Node3D>()
+        .property("spawnPoint", &Respawner::spawnPoint, &Respawner::setSpawnPoint)
+        .property("delay", &Respawner::delay, &Respawner::setDelay)
+        .min(0.0f)
+        .method("respawn", &Respawner::respawn)
+        .method("setCheckpoint", &Respawner::setCheckpoint, {{"node"}})
+        .method("checkpoint", &Respawner::checkpoint)
+        .method("isWaiting", &Respawner::isWaiting)
+        .event("onRespawned", &Respawner::onRespawned);
+
+    registry.registerComponent<Checkpoint>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .property("once", &Checkpoint::once, &Checkpoint::setOnce)
+        .method("isReached", &Checkpoint::isReached)
+        .event("onReached", &Checkpoint::onReached, {"node"});
+
+    registry.registerComponent<Interactable>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .property("prompt", &Interactable::prompt, &Interactable::setPrompt)
+        .property("holdTime", &Interactable::holdTime, &Interactable::setHoldTime)
+        .min(0.0f)
+        .method("interact", &Interactable::interact, {{"interactor"}})
+        .method("isFocused", &Interactable::isFocused)
+        .method("holdProgress", &Interactable::holdProgress)
+        .event("onInteract", &Interactable::onInteract, {"interactor"})
+        .event("onFocused", &Interactable::onFocused)
+        .event("onUnfocused", &Interactable::onUnfocused)
+        .event("onHoldProgress", &Interactable::onHoldProgress, {"progress"});
+
+    registry.registerComponent<Interactor>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .requiresNode<Node3D>()
+        .property("inputEnabled", &Interactor::inputEnabled, &Interactor::setInputEnabled)
+        .property("mode", &Interactor::mode, &Interactor::setMode)
+        .property("distance", &Interactor::distance, &Interactor::setDistance)
+        .min(0.0f)
+        .property("coneAngle", &Interactor::coneAngle, &Interactor::setConeAngle, PropertyHint::Angle)
+        .range(0.0f, 180.0f)
+        .shownWhen("mode", {"Nearby"})
+        .property("camera", &Interactor::camera, &Interactor::setCamera)
+        .shownWhen("mode", {"Look"})
+        .property("layers", &Interactor::layers, &Interactor::setLayers, PropertyHint::Layers)
+        .property(
+            "interactAction",
+            &Interactor::interactAction,
+            &Interactor::setInteractAction,
+            PropertyHint::InputActionName
+        )
+        .method("current", &Interactor::current)
+        .method("interact", &Interactor::interact)
+        .event("onFocusChanged", &Interactor::onFocusChanged, {"item"});
 }
 
 } // namespace yqlora

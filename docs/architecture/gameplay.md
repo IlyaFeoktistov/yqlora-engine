@@ -11,7 +11,7 @@ own on the same primitives.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after cameras]
+## Decisions [done]
 
 - **Engine components, not template scripts.** Scripts today are C++ of
   the game module, they need a compiler and a build, while ready things
@@ -81,7 +81,8 @@ Status marks: see [README](README.md).
   example `FirstPersonCamera` through `yawNode`).
 - **From code**: `setMoveInput(x, y)`, `setSprinting`, `setCrouching` -
   with `inputEnabled` off; `jump()` - always, with the same `jumpBuffer`
-  grace; `velocity()`, `isSprinting()`, `isCrouching()`; events `onJumped`,
+  grace; `velocity()` and `setVelocity()` (respawning zeroes the speed,
+  knockback and jump pads set their own), `isSprinting()`, `isCrouching()`; events `onJumped`,
   `onLanded` with the fall speed (the game computes fall damage from it)
   and `onCrouchChanged`.
 - **Walking by mouse click** is the same component, the `clickToMove`
@@ -120,29 +121,44 @@ Status marks: see [README](README.md).
 - **Gizmos** of the selected node: the path as a line through numbered
   points, the sway as a segment (theme colour `motionGizmo`).
 
-## Health, damage and respawning
+## Health, damage and respawning [done]
 
 - **`Health`**: `maxHealth`, `health`, `invulnerableTime` (after a hit),
   regeneration (`regenPerSecond` after `regenDelay` without damage).
   `damage(amount, source)`, `heal(amount)`, `kill()`, `revive()`,
   `isDead()`; events `onDamaged(amount, source)`, `onHealed`, `onDied`,
   `onRevived`. `destroyOnDeath` (off) destroys the node after `onDied`.
+  Defaults: 100 health, 0.5 s of invulnerability, no regeneration (3 s
+  delay once it is on). `damage` returns whether the damage got through;
+  `setHealth` sets the starting health without events.
 - **`DamageZone`** (on a trigger collider): damage to those with a
   `Health` - `damageOnEnter` and `damagePerSecond`, a layer mask. Spikes,
-  lava, fire.
+  lava, fire. The damage per second piles up with time and is delivered as
+  soon as `Health` accepts it, so over the time inside the zone takes
+  `damagePerSecond` a second at any frame rate and any invulnerability; a
+  dead one piles nothing up.
+- **Zones and triggers**: `DamageZone`, `KillZone` and `Checkpoint` listen
+  to every trigger collider of their node through `TriggerWatch` (open
+  API, a game zone of its own uses it too); a node that entered through
+  several triggers enters once. A collider is not a required component
+  (it is abstract, there is nothing to add by itself): a zone on a node
+  without a trigger writes a warning to the log.
 - **`KillZone`** (on a trigger): `kill()` on whoever enters; one without a
   `Health` but with a `Respawner` respawns at once. The pit under a level.
-- **`Respawner`** on the player: after `onDied` (or on `respawn()`) and
-  `delay` seconds it moves the node (`teleport` of the body or character)
-  to the last respawn point, zeroes the velocity, calls `revive()`; event
-  `onRespawned`. The first point is `spawnPoint` (a node reference), empty
+- **`Respawner`** on the player: after death (it sees `Health` become dead,
+  so the order the components were added in does not matter) or on
+  `respawn()`, and `delay` seconds (1 by default), it moves the node
+  (`teleport` of a body, the node of a character) to the last respawn
+  point, zeroes the velocity (of the body, and `PlayerController::setVelocity`),
+  calls `revive()`; event `onRespawned`; `setCheckpoint`, `checkpoint()`,
+  `isWaiting()` from code. The first point is `spawnPoint` (a node reference), empty
   means where the node stood at game start.
 - **`Checkpoint`** (on a trigger): a node with a `Respawner` entering it
-  makes this node its respawn point; `once` fires only once; event
-  `onReached`. Points are not kept between runs: saving the game is the
+  makes this node (its position and rotation) its respawn point; `once`
+  fires only once; event `onReached(node)`, `isReached()`. Points are not kept between runs: saving the game is the
   game's business (see [build](build.md)).
 
-## Interaction (`Interactor`, `Interactable`)
+## Interaction (`Interactor`, `Interactable`) [done]
 
 - **`Interactable`** on an item with a collider: `prompt` (hint text, a
   translation key such as "Open"), `enabled`, `holdTime` (0 is a press,
@@ -152,7 +168,22 @@ Status marks: see [README](README.md).
   from the camera to the screen centre, first person) or `Nearby` (the
   nearest in a cone in front of the node, third person), `distance`, a
   layer mask, the `Interact` action. From code: `current()`,
-  `interact()`; event `onFocusChanged`.
+  `interact()`; event `onFocusChanged`. Defaults: `Nearby`, 2.5 m, a cone
+  of 60 degrees each way.
+- **Picking**: an item is an enabled `Interactable` on the node of the
+  collider found or above it (a door whose collider is a child). Both
+  modes see triggers (a large interaction zone around a small item) and
+  never the player's own bodies. `Look` takes the first hit of the ray, so
+  a wall blocks; `Nearby` takes the item nearest to the node by the
+  position of its node among the colliders within `distance`, whose
+  direction is inside the cone, walls do not block.
+- **Input**: an item with `holdTime` 0 works on the press of the action;
+  otherwise the hold piles up, `onHoldProgress` reports its share, a
+  release or a change of the picked item resets it, and after it worked
+  it does not work again until released. `interact()` from code works at
+  once, without a hold and with the input off. `Interactable::setFocused`
+  and `setHoldProgress` are open: an interactor of the game's own drives
+  the same item.
 - **The on-screen hint** is a ready player UI element `InteractionPrompt`
   ("[E] Open" with the key of the current action binding and a hold
   circle): it takes an `Interactor` by reference, empty means the first in
@@ -161,8 +192,9 @@ Status marks: see [README](README.md).
 ## Editor
 
 - `PathMover` draws the path as a line through the points with point
-  numbers; `Oscillator` its range; `Interactor` its search ray or cone;
-  zones are visible as their colliders.
+  numbers; `Oscillator` its range; `Interactor` its search ray or cone
+  (`InteractionGizmo`, the theme colour `interactionGizmo`); zones are
+  visible as their colliders.
 - In Play the inspector shows the current health of a `Health` and the
   path segment of a `PathMover`.
 
@@ -204,7 +236,7 @@ everything it does is done with the same API from a script.
   `Oscillator` is back at the start after a period and combines with
   `Rotator`.
 
-### GM.3 Health, damage and respawning
+### GM.3 Health, damage and respawning [done]
 
 - `Health`, `DamageZone`, `KillZone`, `Respawner`, `Checkpoint`.
 - Tests: damage within `invulnerableTime` does not pass; regeneration
@@ -214,7 +246,7 @@ everything it does is done with the same API from a script.
   to the last reached `Checkpoint` and kills the velocity; `once` fires
   once.
 
-### GM.4 Interaction and the guide
+### GM.4 Interaction and the guide [done]
 
 - `Interactor`, `Interactable`, their gizmos; the "Ready-made gameplay
   components" guide (a character, a door, a lift, lava, checkpoints

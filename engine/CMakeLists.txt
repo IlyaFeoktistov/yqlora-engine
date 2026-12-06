@@ -76,11 +76,19 @@ add_library(yqlora SHARED
     src/camera/LookCamera.cpp
     src/camera/StaticCamera.cpp
     src/camera/ThirdPersonCamera.cpp
+    src/gameplay/Checkpoint.cpp
+    src/gameplay/DamageZone.cpp
     src/gameplay/GameplayTypes.cpp
+    src/gameplay/Health.cpp
+    src/gameplay/Interactable.cpp
+    src/gameplay/Interactor.cpp
+    src/gameplay/KillZone.cpp
     src/gameplay/Oscillator.cpp
     src/gameplay/PathMover.cpp
     src/gameplay/PlayerController.cpp
+    src/gameplay/Respawner.cpp
     src/gameplay/Rotator.cpp
+    src/gameplay/TriggerWatch.cpp
     src/core/Application.cpp
     src/core/AppPaths.cpp
     src/core/EngineServices.cpp

@@ -239,6 +239,34 @@
         "InputContext": {
             "name": "Input context",
             "description": "A game state with its own input needs: the player, a pause menu, a dialogue, a vehicle. The top context sets the cursor; only actions of the groups the contexts let through work. Defaults to the player: the cursor is locked, walking and looking work."
+        },
+        "Health": {
+            "name": "Health",
+            "description": "Health of a player, an enemy or a crate: damage, healing, death and coming back. Who deals damage is decided by the game: weapons, damage zones, falls."
+        },
+        "DamageZone": {
+            "name": "Damage zone",
+            "description": "Damages those with Health in the triggers of its node: spikes, lava, fire. Once on entering and per second while inside."
+        },
+        "KillZone": {
+            "name": "Kill zone",
+            "description": "Kills whoever enters the triggers of its node: a pit under the level. Without Health but with a Respawner - respawns at once."
+        },
+        "Respawner": {
+            "name": "Respawner",
+            "description": "After death returns the node to the last checkpoint, stops it and brings it back to life."
+        },
+        "Checkpoint": {
+            "name": "Checkpoint",
+            "description": "A node with a Respawner that enters the triggers of this node will respawn here."
+        },
+        "Interactable": {
+            "name": "Interactable",
+            "description": "An item the player interacts with: a door, a lever, a chest. A press or a hold; events for the interaction, the focus and the hold progress. Needs a collider on its node or below."
+        },
+        "Interactor": {
+            "name": "Interactor",
+            "description": "The player picks one item and interacts with it by the Interact action: by looking at it (first person) or the nearest in front (third person)."
         }
     },
     "editor": {
@@ -909,7 +937,34 @@
         "cursor": "Cursor",
         "cursorHoldAction": "Hold for cursor",
         "blockLower": "Block lower",
-        "group": "Group"
+        "group": "Group",
+        "maxHealth": "Max health",
+        "health": "Health",
+        "invulnerableTime": "Invulnerable time",
+        "regenPerSecond": "Regen per second",
+        "regenDelay": "Regen delay",
+        "destroyOnDeath": "Destroy on death",
+        "onDamaged": "On damaged",
+        "onHealed": "On healed",
+        "onDied": "On died",
+        "onRevived": "On revived",
+        "damageOnEnter": "Damage on enter",
+        "damagePerSecond": "Damage per second",
+        "layers": "Layers",
+        "spawnPoint": "Spawn point",
+        "delay": "Delay",
+        "onRespawned": "On respawned",
+        "once": "Once",
+        "onReached": "On reached",
+        "prompt": "Prompt",
+        "holdTime": "Hold time",
+        "onInteract": "On interact",
+        "onFocused": "On focused",
+        "onUnfocused": "On unfocused",
+        "onHoldProgress": "On hold progress",
+        "coneAngle": "Cone angle",
+        "interactAction": "Interact action",
+        "onFocusChanged": "On focus changed"
     },
     "enum": {
         "Point": "Point",
@@ -967,7 +1022,9 @@
         "Duration": "Duration",
         "Visible": "Visible",
         "Hidden": "Hidden",
-        "Locked": "Locked"
+        "Locked": "Locked",
+        "Look": "Look",
+        "Nearby": "Nearby"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1454,6 +1511,50 @@
             "cursorHoldAction": "If set, the context asks for its cursor only while this action is held, otherwise the cursor is visible: the camera turns while the right button is held. Empty - always.",
             "groups": "Action groups (Project Settings > Input) this context lets through. Actions without a group always work.",
             "blockLower": "Contexts below this one add nothing: an open menu stops the player."
+        },
+        "Health": {
+            "maxHealth": "The most health there can be.",
+            "health": "Health at game start, from 0 to the maximum.",
+            "invulnerableTime": "How many seconds after damage new damage does not get through; 0 - always gets through.",
+            "regenPerSecond": "How much health comes back per second; 0 - does not come back.",
+            "regenDelay": "After how many seconds without damage health starts coming back.",
+            "destroyOnDeath": "The node is destroyed after death: an enemy, a crate.",
+            "onDamaged": "Methods called on damage, with the amount taken and who dealt it.",
+            "onHealed": "Methods called on healing, with the amount added.",
+            "onDied": "Methods called when health reaches 0.",
+            "onRevived": "Methods called when the dead comes back to life."
+        },
+        "DamageZone": {
+            "damageOnEnter": "Damage once on entering.",
+            "damagePerSecond": "Damage per second while inside: over the time inside the same at any frame rate.",
+            "layers": "Layers of the nodes the zone damages."
+        },
+        "Respawner": {
+            "spawnPoint": "The node to respawn at before the first checkpoint; empty - where the node stood at game start.",
+            "delay": "How many seconds after death to respawn.",
+            "onRespawned": "Methods called after respawning."
+        },
+        "Checkpoint": {
+            "once": "Works only the first time.",
+            "onReached": "Methods called when a node with a Respawner reaches the point, with that node."
+        },
+        "Interactable": {
+            "prompt": "Hint text for the player: a translation key or the text itself, for example \"Open\".",
+            "holdTime": "0 - works on a press; otherwise the action is held this many seconds (a chest, a lever).",
+            "onInteract": "Methods called on interaction, with the node of whoever interacted.",
+            "onFocused": "Methods called when the player picks the item (highlighting).",
+            "onUnfocused": "Methods called when the player no longer picks the item.",
+            "onHoldProgress": "Methods called while the action is held, with the share of holdTime from 0 to 1."
+        },
+        "Interactor": {
+            "inputEnabled": "Listen to the action. Off - the item is picked, but only code interacts (interact).",
+            "mode": "Look: a ray from the camera to the screen centre (first person). Nearby: the nearest item in a cone in front of the node (third person).",
+            "distance": "How far the item may be, m: the ray length or the search radius.",
+            "coneAngle": "Half the angle of the search cone around the direction the node faces, degrees.",
+            "camera": "The camera of the ray. Empty - the main camera of the scene.",
+            "layers": "Layers of the colliders the item is searched among; in Look they also block it.",
+            "interactAction": "The input action that interacts.",
+            "onFocusChanged": "Methods called when the picked item changes, with its node (empty - nothing picked)."
         }
     },
     "category": {

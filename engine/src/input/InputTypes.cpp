@@ -13,6 +13,7 @@ void registerInputTypes(TypeRegistry& registry)
 
     registry.registerComponent<InputContext>()
         .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
         .property("priority", &InputContext::priority, &InputContext::setPriority)
         .property("cursor", &InputContext::cursor, &InputContext::setCursor)
         .property(
