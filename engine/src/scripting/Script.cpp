@@ -39,7 +39,7 @@ const Input& Script::input() const
     return scene().services().input();
 }
 
-Cursor& Script::cursor() const
+const Cursor& Script::cursor() const
 {
     return scene().services().cursor();
 }

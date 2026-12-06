@@ -130,10 +130,11 @@ looks is decided by the rigs of this document.
 ## Cursor capture [done]
 
 Looking with the mouse needs a cursor that does not stop at the window's
-edge: a script's `cursor().setMode(...)` (the scene's `Cursor` service)
-with the modes `Visible`, `Hidden` and `Locked` (hidden and still, only its
-movement comes through). This is part of [input](input.md#cursor-done),
-not of a rig: the game controls the cursor (a pause menu gives it back).
+edge: the `Locked` mode (hidden and still, only its movement comes
+through) of an [input context](input.md#input-contexts-done) on the
+player, while the scene's `Cursor` service shows the result
+(`cursor().mode()`). This is part of input, not of a rig: the game
+controls the cursor (a pause menu with its own context gives it back).
 In the editor's game view the capture is released when the view loses
 focus or Escape is pressed, and comes back with a click on the game
 image.

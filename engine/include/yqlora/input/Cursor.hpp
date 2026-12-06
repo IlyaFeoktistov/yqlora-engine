@@ -16,9 +16,10 @@ enum class CursorMode : std::uint8_t {
     Locked,
 };
 
-// Каким игра хочет видеть курсор. Это просьба: окно игры выполняет её, пока
-// оно в фокусе, а окно игры в редакторе отпускает курсор по Escape и при
-// потере фокуса, чтобы из игры можно было выйти в редактор.
+// Каким игра хочет видеть курсор: итог стека контекстов ввода
+// (InputContext), только для чтения. Окно игры выполняет его, пока оно в
+// фокусе, а окно игры в редакторе отпускает курсор по Escape и при потере
+// фокуса, чтобы из игры можно было выйти в редактор.
 class YQLORA_API Cursor {
 public:
     CursorMode mode() const
@@ -26,12 +27,9 @@ public:
         return m_mode;
     }
 
-    void setMode(CursorMode mode)
-    {
-        m_mode = mode;
-    }
-
 private:
+    friend class InputContexts;
+
     CursorMode m_mode = CursorMode::Visible;
 };
 

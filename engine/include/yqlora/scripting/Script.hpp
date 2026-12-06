@@ -67,7 +67,7 @@ protected:
     // Ввод кадра с действиями из настроек проекта.
     const Input& input() const;
     // Каким игра хочет видеть курсор: Locked для обзора мышью.
-    Cursor& cursor() const;
+    const Cursor& cursor() const;
     // Время игры: delta, шкала, фиксированный шаг.
     const GameTime& time() const;
     // Первый узел сцены с таким именем; nullptr, если нет.

@@ -16,8 +16,8 @@ void registerEngineTypes(TypeRegistry& registry)
 {
     // Первыми: корень разделов настроек нужен разделам подсистем.
     registerProjectTypes(registry);
-    registerInputTypes(registry);
     registerSceneTypes(registry);
+    registerInputTypes(registry);
     registerDebugTypes(registry);
     registerRenderTypes(registry);
     registerPhysicsTypes(registry);

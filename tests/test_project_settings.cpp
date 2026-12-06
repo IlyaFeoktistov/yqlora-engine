@@ -376,6 +376,25 @@ TEST_CASE_FIXTURE(Fixture, "InputSettings: actions with nested bindings are save
     CHECK(bindings.fields()[0].hint() == PropertyHint::InputControlName);
 }
 
+TEST_CASE_FIXTURE(Fixture, "InputSettings: an action read without a group is in Gameplay, an empty group stays empty")
+{
+    Project project = open();
+    std::ofstream(directory / "settings" / "input.json") << R"({"version": 1, "values": {"actions": [
+        {"name": "Jump", "kind": "Button", "bindings": []},
+        {"name": "Pause", "kind": "Button", "bindings": [], "group": ""},
+        {"name": "LookX", "kind": "Axis", "bindings": [], "group": "Camera"}
+    ]}})";
+
+    const Project reopened = open();
+    const auto& actions = reopened.settings().get<InputSettings>().actions;
+    REQUIRE(actions.size() == 3);
+    CHECK(actions[0].group == kGameplayInputGroup);
+    CHECK(actions[1].group.empty());
+    CHECK(actions[2].group == kCameraInputGroup);
+    const auto properties = registry.properties(*registry.find<InputSettings>());
+    CHECK(properties.front()->fields()[3].hint() == PropertyHint::InputActionGroup);
+}
+
 TEST_CASE_FIXTURE(
     Fixture,
     "EditorSession: the scene is unsaved while it differs from its file, edited through history or not"

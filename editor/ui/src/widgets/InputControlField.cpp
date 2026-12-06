@@ -15,7 +15,7 @@ namespace {
 
 constexpr const char* kWaitingForControl = "##waitingForControl";
 
-// Первый орган, заданный в этом кадре нажатием (см. wasControlActivated);
+// Первый элемент, заданный в этом кадре нажатием (см. wasControlActivated);
 
 // Escape не считается: им отменяют ожидание.
 
@@ -30,7 +30,7 @@ std::optional<InputControl> activatedControl(const Input& input)
     return std::nullopt;
 }
 
-// Привязка действия: кнопка с именем органа управления и список всех органов.
+// Привязка действия: кнопка с именем элемента управления и список всех элементов.
 
 // Нажали кнопку - она ждёт следующего нажатия клавиши, кнопки мыши или
 

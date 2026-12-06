@@ -70,13 +70,95 @@ Status marks: see [README](README.md).
   (`services().cursor()`, a script's `cursor()`): `Visible`, `Hidden`
   (hidden over the window, but moving) and `Locked` (hidden and still, only
   the mouse movement comes through, no wrapping at the edge is needed).
-  `Input` is read only, so the cursor request lives apart.
+  It is not set by hand: it is the result of the stack of
+  [input contexts](#input-contexts-done), read only.
 - It is a request: a game without the editor applies it to its window every
   frame, and the system itself releases the cursor while the window is not
   focused. The Play copy of a scene has its own cursor; the editor's game
   view gives it to the game while focused and releases it on Escape (the
   game sees Escape too and may open its pause menu on it), and a click on
   the game image takes it back.
+
+## Input contexts [done]
+
+A game switches between states that want the mouse and the keys
+differently: in play the mouse turns the camera and the cursor is captured,
+in a pause menu the cursor is visible and the character stands still, in a
+strategy view the camera turns only while a button is held. One stack of
+contexts decides both the cursor and which actions work, so a menu that
+opens and closes needs no code about either.
+
+- **An action has a group**: `InputAction::group`, a name. An action
+  without a group (an empty name) is never muted. The groups are not listed
+  anywhere else: the list offered in the inspector
+  (`PropertyHint::InputActionGroup`) is made from the groups of the
+  project's actions, and a new group is typed into an action's field by its
+  own name. An action read from a file without `group` takes
+  `Gameplay`. The default actions get:
+
+  | Group | Actions |
+  |---|---|
+  | `Gameplay` | MoveX, MoveY, Jump, Sprint, Crouch, Fire, Aim, Interact |
+  | `Camera` | LookX, LookY, Zoom |
+  | none | Pause (opens and closes the pause menu, so it works in both) |
+
+  The UI actions of [the game interface](ui.md) (UI.4) get the group `UI`.
+- **`InputContext`** is a component; while it is enabled and its node is
+  in the scene, it is in the stack. Its properties:
+  - `priority` (an integer): a higher context is above; among equal ones
+    the one enabled later is above;
+  - `cursor`: `Visible`, `Hidden` or `Locked`;
+  - `cursorHoldAction`: an action name; when set, the context asks for
+    `cursor` only while this action is down and for `Visible` otherwise
+    (the camera turns while the right button is held). The action is read
+    before muting: the context needs it itself;
+  - `groups`: the groups this context lets work;
+  - `blockLower`: contexts below this one add nothing.
+
+  A new component is a player context: `Locked`, the groups `Gameplay` and
+  `Camera`, priority 0, so putting it on the player is enough.
+- **The stack** (`InputContexts`) lives in the scene's services next to
+  `Cursor`; the Play copy has its own. A context joins it in `onEnable` and
+  leaves in `onDisable`; a context whose node was destroyed without being
+  disabled is skipped by the component's lifetime mark.
+- **The result** is computed in the input stage of the frame, from the
+  stack as the previous frame left it:
+  - the cursor is the one of the top context;
+  - the working groups are the union of `groups` from the top context down
+    to the first one with `blockLower`, that one included;
+  - no contexts at all: every action works and the cursor is `Visible`,
+    so a scene without contexts behaves as before.
+- **A muted action** is not down and gives 0. A button muted while held is
+  released once in that frame, so a component that reacts to the release
+  (sprint stops) sees it. A button that comes back while still held stays
+  not down until it is released and pressed again: the `Jump` that closed
+  a menu does not make the character jump. An axis comes back at once.
+- **`Cursor`** stops being a request set by hand: it is the result of the
+  stack, read only (`cursor().mode()`). The window applies it as now, and
+  the editor's game view still releases it on Escape and on losing focus
+  and takes it back on a click; that is the editor above the game, not a
+  context.
+- **Rigs and ready components do not change**: a muted `LookX` gives 0, so
+  a camera does not turn under an open menu; whether the right stick is
+  muted together with the mouse the game decides by the groups of its
+  actions.
+
+### API
+
+- `InputContext`: `priority`, `cursor`, `cursorHoldAction`, `groups`,
+  `blockLower`, each with a getter and a setter, the same as in the
+  inspector; it is switched as any component (`setEnabled`).
+- `input().isActionMuted(name)`, `input().isGroupActive(group)`: what the
+  stack lets work in this frame.
+- `cursor().mode()`: the cursor the stack asks for.
+
+## Where the engine ends and the game begins
+
+The engine gives actions, their groups, the stack of contexts with the
+cursor, and muting with the rules of releasing and pressing again. The game
+decides which groups exist and which actions are in them, which contexts
+its states have and when they are switched (a menu, a cutscene, a dialogue,
+a vehicle).
 
 ## Default actions [done]
 
@@ -110,3 +192,27 @@ back (`defaultInputActions`).
 - Sticks give -1..1 with up and right positive (like `W` and `D`), triggers
   0..1. A dead zone (0.2 for sticks, 0.1 for triggers) gives exactly 0 at
   rest; past it the value grows from 0 without a jump.
+
+## Phases (a commit per phase)
+
+### IC.1 Input contexts (before GM.3) [done]
+
+- `InputAction::group` with the inspector list from the project's groups,
+  the groups of the default actions, `InputContext`, the stack and muting
+  in the input stage, `Cursor` as the result of the stack, the API above;
+  the input and cameras guides and the scene of the ready components get a
+  context on the player.
+- Tests: no contexts - every action works and the cursor is `Visible`; a
+  context with `Locked` captures the cursor and the mouse movement comes
+  through; a higher context with `blockLower`, `Visible` and `UI` makes
+  the cursor visible, `MoveX` 0 and `Jump` not down, while `Pause` without
+  a group works; disabling it brings back `Locked` and the actions; a
+  `Jump` held through closing is not down until pressed again, and `MoveX`
+  held through it comes back at once; a button muted while held is
+  released once; with `cursorHoldAction` the cursor is `Visible`, `Locked`
+  while the action is down and `Visible` after; of two equal priorities
+  the one enabled later is above; a context whose node leaves the scene
+  gives up its part; an action read without `group` is in `Gameplay`; the
+  editor's game view releases the cursor on Escape over a context and a
+  click takes it back; a context switched from code acts as one switched
+  in the inspector.

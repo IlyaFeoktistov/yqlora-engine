@@ -68,6 +68,7 @@ inline constexpr const char* kPathMover = "\uE53E";         // route
 inline constexpr const char* kRotator = "\uE149";           // rotate-cw
 inline constexpr const char* kOscillator = "\uE55B";        // audio-waveform
 inline constexpr const char* kCameraDirector = "\uE0D0";    // film
+inline constexpr const char* kInputContext = "\uE0DF";      // gamepad-2
 
 // Файлы и действия.
 inline constexpr const char* kFolder = "\uE0D7";          // folder

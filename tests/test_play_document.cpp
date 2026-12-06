@@ -7,6 +7,7 @@
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/editor/SceneDocument.hpp>
 #include <yqlora/input/Cursor.hpp>
+#include <yqlora/input/InputContext.hpp>
 #include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
@@ -69,31 +70,36 @@ TEST_CASE_FIXTURE(Fixture, "PlayMode: the game runs in a copy that is thrown awa
 
 TEST_CASE_FIXTURE(Fixture, "PlayMode: the game window gives the cursor back on Escape and on losing focus")
 {
-    scene.createRoot<Node3D>("Root");
+    // Контекст игрока просит захваченный курсор.
+    scene.createRoot<Node3D>("Root").addComponent<InputContext>();
     PlayMode play{serializer};
     CHECK(play.windowCursor() == CursorMode::Visible);
     REQUIRE(play.start(scene));
-    // У копии свой курсор: просьба игры не трогает курсор редактируемой сцены.
-    Cursor& cursor = play.scene()->services().cursor();
+    // У копии свой курсор: стек копии не трогает курсор редактируемой сцены.
+    const Cursor& cursor = play.scene()->services().cursor();
     CHECK(&cursor != &scene.services().cursor());
-    cursor.setMode(CursorMode::Locked);
+    Input appInput;
+    InputFeeder feeder(appInput);
+    // Контекст встаёт в стек в первом кадре, курсор - его итог со второго.
+    play.update(0.0f, appInput);
+    play.update(0.0f, appInput);
+    CHECK(cursor.mode() == CursorMode::Locked);
     CHECK(play.windowCursor() == CursorMode::Visible);
 
     play.setInputFocused(true);
     CHECK(play.windowCursor() == CursorMode::Locked);
 
-    Input appInput;
-    InputFeeder feeder(appInput);
     feeder.keyDown(Key::Escape);
     play.update(0.0f, appInput);
     CHECK(play.windowCursor() == CursorMode::Visible);
-    // Игра просит то же, редактор просто не отдаёт ей курсор.
+    // Стек просит то же, редактор просто не отдаёт игре курсор.
     CHECK(cursor.mode() == CursorMode::Locked);
     play.recaptureCursor();
     CHECK(play.windowCursor() == CursorMode::Locked);
 
     play.setInputFocused(false);
     CHECK(play.windowCursor() == CursorMode::Visible);
+    feeder.beginFrame();
     play.update(0.0f, appInput);
     play.setInputFocused(true);
     CHECK(play.windowCursor() == CursorMode::Locked);

@@ -5,6 +5,7 @@
 #include "yqlora/reflection/TypeRegistry.hpp"
 
 #include <imgui.h>
+#include <imgui_stdlib.h>
 
 #include <algorithm>
 #include <string>
@@ -62,6 +63,25 @@ bool inputActionCombo(std::string& value, std::span<const InputAction> actions)
         pick({}, none);
         for (const InputAction& action : actions) {
             pick(action.name, action.name);
+        }
+        ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
+bool inputActionGroupField(std::string& value, std::span<const InputAction> actions)
+{
+    const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+    ImGui::SetNextItemWidth(-(ImGui::GetFrameHeight() + spacing));
+    bool changed = ImGui::InputTextWithHint("##value", tr("editor.inspector.none").c_str(), &value);
+    ImGui::SameLine(0.0f, spacing);
+    if (ImGui::BeginCombo("##groups", nullptr, ImGuiComboFlags_NoPreview | ImGuiComboFlags_PopupAlignLeft)) {
+        for (const std::string& group : inputActionGroups(actions)) {
+            if (ImGui::Selectable(group.c_str(), group == value)) {
+                value = group;
+                changed = true;
+            }
         }
         ImGui::EndCombo();
     }

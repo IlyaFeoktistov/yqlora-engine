@@ -26,4 +26,9 @@ bool componentTypeCombo(std::string& value, const TypeRegistry& registry);
 // настроек, а поле сохранило.
 bool inputActionCombo(std::string& value, std::span<const InputAction> actions);
 
+// Группа действий ввода (PropertyHint::InputActionGroup): своё имя в поле
+// или одна из групп действий проекта из списка рядом. Новая группа
+// появляется в списке, как только её получило хоть одно действие.
+bool inputActionGroupField(std::string& value, std::span<const InputAction> actions);
+
 } // namespace yqlora::editor

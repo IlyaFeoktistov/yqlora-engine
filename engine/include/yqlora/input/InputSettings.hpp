@@ -6,7 +6,9 @@
 #include "yqlora/reflection/Record.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace yqlora {
@@ -20,13 +22,18 @@ enum class InputActionKind : std::uint8_t {
     Axis,
 };
 
-// Привязка действия к органу управления по имени (см. InputControl). У оси
-// значение органа умножается на scale: две клавиши с 1 и -1 - ось, у мыши
+// Привязка действия к элементу управления по имени (см. InputControl). У оси
+// значение элемента умножается на scale: две клавиши с 1 и -1 - ось, у мыши
 // scale - чувствительность.
 struct InputBinding {
     std::string control;
     float scale = 1.0f;
 };
+
+// Группы стандартных действий (defaultInputActions). Своих групп игра
+// заводит сколько угодно: группа - просто имя у действия.
+inline constexpr std::string_view kGameplayInputGroup = "Gameplay";
+inline constexpr std::string_view kCameraInputGroup = "Camera";
 
 // Действие: скрипты спрашивают его по имени, а не клавишу, поэтому
 // переназначение клавиш не трогает код игры.
@@ -34,6 +41,10 @@ struct InputAction {
     std::string name;
     InputActionKind kind = InputActionKind::Button;
     std::vector<InputBinding> bindings;
+    // Контексты ввода (InputContext) пускают или глушат действия группами.
+    // Пусто - действие не глушится никогда. Действие из файла без группы
+    // получает Gameplay.
+    std::string group = std::string(kGameplayInputGroup);
 };
 
 // Раздел Input настроек проекта: действия ввода и их привязки. Новый
@@ -53,6 +64,10 @@ public:
 // и к клавиатуре с мышью, и к геймпаду.
 YQLORA_API std::vector<InputAction> defaultInputActions();
 
+// Группы действий без повторов и пустых, по алфавиту: из них выбирают в
+// инспекторе (PropertyHint::InputActionGroup).
+YQLORA_API std::vector<std::string> inputActionGroups(std::span<const InputAction> actions);
+
 // Раздел Input открытого проекта, а без проекта - стандартный набор действий.
 YQLORA_API const InputSettings& inputSettingsOf(const EngineServices& services);
 
@@ -69,5 +84,6 @@ YQLORA_RECORD(
     yqlora::InputAction,
     field("name", &yqlora::InputAction::name),
     field("kind", &yqlora::InputAction::kind),
-    field("bindings", &yqlora::InputAction::bindings)
+    field("bindings", &yqlora::InputAction::bindings),
+    field("group", &yqlora::InputAction::group, PropertyHint::InputActionGroup)
 )

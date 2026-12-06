@@ -123,6 +123,18 @@ float Input::actionDelta(std::string_view action) const
     return state ? state->delta : 0.0f;
 }
 
+bool Input::isActionMuted(std::string_view action) const
+{
+    const ActionState* state = findAction(action);
+
+    return state && state->muted;
+}
+
+bool Input::isGroupActive(std::string_view group) const
+{
+    return m_allGroupsActive || group.empty() || m_activeGroups.contains(group);
+}
+
 float actionChange(const Input& input, std::string_view action, float perUnit, float perSecond, float deltaSeconds)
 {
     return input.actionDelta(action) * perUnit + input.actionRate(action) * perSecond * deltaSeconds;

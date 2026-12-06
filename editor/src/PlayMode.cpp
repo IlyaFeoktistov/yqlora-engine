@@ -2,6 +2,8 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/input/InputContexts.hpp"
+#include "yqlora/input/InputSettings.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
 
@@ -73,6 +75,10 @@ CursorMode PlayMode::windowCursor() const
 void PlayMode::update(float deltaSeconds, const Input& input)
 {
     m_input = m_inputFocused ? input : Input{};
+    // Ввод копируется каждый кадр, поэтому стек копии глушит его заново.
+    if (playing()) {
+        m_services->inputContexts().apply(m_input, m_services->cursor(), inputSettingsOf(*m_services));
+    }
     // Escape в игре отпускает курсор и редактору: игра видит Escape тоже и
     // может открыть по нему своё меню паузы.
     if (windowCursor() != CursorMode::Visible && m_input.wasKeyPressed(Key::Escape)) {

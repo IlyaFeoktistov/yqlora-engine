@@ -17,7 +17,7 @@ class Input;
 // (kKeyNames, kMouseButtonNames, kMouseAxisNames, kGamepadButtonNames, kGamepadAxisNames).
 using InputControl = std::variant<Key, MouseButton, MouseAxis, GamepadButton, GamepadAxis>;
 
-// Все органы управления по порядку: клавиши, кнопки и оси мыши, кнопки и оси
+// Все элементы управления по порядку: клавиши, кнопки и оси мыши, кнопки и оси
 // геймпада. Для списка выбора и для задания привязки нажатием.
 YQLORA_API std::vector<InputControl> allInputControls();
 
@@ -33,7 +33,7 @@ YQLORA_API float controlValue(const Input& input, const InputControl& control);
 // Ось мыши - сдвиг за кадр, а не положение: её значение не ограничено.
 YQLORA_API bool isUnbounded(const InputControl& control);
 
-// Задан ли орган в этом кадре: нажатие клавиши или кнопки, отклонение оси
+// Задан ли элемент в этом кадре: нажатие клавиши или кнопки, отклонение оси
 // геймпада дальше половины. Сдвиг мыши не считается: мышь двигают, чтобы
 // дотянуться до кнопки. Так редактор задаёт привязку нажатием.
 YQLORA_API bool wasControlActivated(const Input& input, const InputControl& control);

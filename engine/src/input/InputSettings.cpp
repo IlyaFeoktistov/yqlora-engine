@@ -3,6 +3,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/project/Project.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace yqlora {
@@ -13,14 +14,24 @@ namespace {
 // мышь поворачивала бы обзор во много раз быстрее стика.
 constexpr float kMouseLookScale = 0.1f;
 
-InputAction button(std::string name, std::vector<InputBinding> bindings)
+InputAction button(std::string name, std::vector<InputBinding> bindings, std::string_view group = kGameplayInputGroup)
 {
-    return {.name = std::move(name), .kind = InputActionKind::Button, .bindings = std::move(bindings)};
+    return {
+        .name = std::move(name),
+        .kind = InputActionKind::Button,
+        .bindings = std::move(bindings),
+        .group = std::string(group),
+    };
 }
 
-InputAction axis(std::string name, std::vector<InputBinding> bindings)
+InputAction axis(std::string name, std::vector<InputBinding> bindings, std::string_view group = kGameplayInputGroup)
 {
-    return {.name = std::move(name), .kind = InputActionKind::Axis, .bindings = std::move(bindings)};
+    return {
+        .name = std::move(name),
+        .kind = InputActionKind::Axis,
+        .bindings = std::move(bindings),
+        .group = std::string(group),
+    };
 }
 
 } // namespace
@@ -30,17 +41,34 @@ std::vector<InputAction> defaultInputActions()
     return {
         axis("MoveX", {{"D", 1.0f}, {"A", -1.0f}, {"Right", 1.0f}, {"Left", -1.0f}, {"GamepadLeftStickX", 1.0f}}),
         axis("MoveY", {{"W", 1.0f}, {"S", -1.0f}, {"Up", 1.0f}, {"Down", -1.0f}, {"GamepadLeftStickY", 1.0f}}),
-        axis("LookX", {{"MouseX", kMouseLookScale}, {"GamepadRightStickX", 1.0f}}),
-        axis("LookY", {{"MouseY", kMouseLookScale}, {"GamepadRightStickY", 1.0f}}),
-        axis("Zoom", {{"MouseWheel", 1.0f}, {"GamepadDpadUp", 1.0f}, {"GamepadDpadDown", -1.0f}}),
+        axis("LookX", {{"MouseX", kMouseLookScale}, {"GamepadRightStickX", 1.0f}}, kCameraInputGroup),
+        axis("LookY", {{"MouseY", kMouseLookScale}, {"GamepadRightStickY", 1.0f}}, kCameraInputGroup),
+        axis("Zoom", {{"MouseWheel", 1.0f}, {"GamepadDpadUp", 1.0f}, {"GamepadDpadDown", -1.0f}}, kCameraInputGroup),
         button("Jump", {{"Space"}, {"GamepadSouth"}}),
         button("Sprint", {{"LeftShift"}, {"GamepadLeftStick"}}),
         button("Crouch", {{"LeftCtrl"}, {"C"}, {"GamepadEast"}}),
         button("Fire", {{"MouseLeft"}, {"GamepadRightTrigger"}}),
         button("Aim", {{"MouseRight"}, {"GamepadLeftTrigger"}}),
         button("Interact", {{"E"}, {"GamepadWest"}}),
-        button("Pause", {{"Escape"}, {"GamepadStart"}}),
+        // Без группы: открывает меню паузы и закрывает его, поэтому работает
+        // под любым контекстом.
+        button("Pause", {{"Escape"}, {"GamepadStart"}}, {}),
     };
+}
+
+std::vector<std::string> inputActionGroups(std::span<const InputAction> actions)
+{
+    std::vector<std::string> groups;
+    for (const InputAction& action : actions) {
+        if (!action.group.empty()) {
+            groups.push_back(action.group);
+        }
+    }
+    std::ranges::sort(groups);
+    const auto [first, last] = std::ranges::unique(groups);
+    groups.erase(first, last);
+
+    return groups;
 }
 
 InputSettings::InputSettings()

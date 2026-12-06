@@ -125,6 +125,8 @@ add_library(yqlora SHARED
     src/import/TextureImport.cpp
     src/input/Input.cpp
     src/input/InputControl.cpp
+    src/input/InputContext.cpp
+    src/input/InputContexts.cpp
     src/input/InputSettings.cpp
     src/input/InputTypes.cpp
     src/math/Euler.cpp

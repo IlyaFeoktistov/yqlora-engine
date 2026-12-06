@@ -54,7 +54,7 @@ struct PropertyEditorContext {
     const TypeRegistry& registry;
     // Ввод приложения: привязка действия задаётся нажатием (PropertyHint::InputControlName).
     const Input& input;
-    // Действия ввода проекта (PropertyHint::InputActionName).
+    // Действия ввода проекта (PropertyHint::InputActionName, InputActionGroup).
     std::span<const InputAction> inputActions;
     // Ресурсы проекта для ссылок на ресурсы. nullptr, если проекта нет.
     const ResourceDatabase* resources = nullptr;

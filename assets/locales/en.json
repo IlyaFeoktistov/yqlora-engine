@@ -235,6 +235,10 @@
         "Oscillator": {
             "name": "Oscillator",
             "description": "Sways the node along a sine around its position at game start: a coin above the ground, a buoy, a pendulum."
+        },
+        "InputContext": {
+            "name": "Input context",
+            "description": "A game state with its own input needs: the player, a pause menu, a dialogue, a vehicle. The top context sets the cursor; only actions of the groups the contexts let through work. Defaults to the player: the cursor is locked, walking and looking work."
         }
     },
     "editor": {
@@ -901,7 +905,11 @@
         "positionAmplitude": "Position amplitude",
         "rotationAmplitude": "Rotation amplitude",
         "period": "Period",
-        "phase": "Phase"
+        "phase": "Phase",
+        "cursor": "Cursor",
+        "cursorHoldAction": "Hold for cursor",
+        "blockLower": "Block lower",
+        "group": "Group"
     },
     "enum": {
         "Point": "Point",
@@ -956,7 +964,10 @@
         "PingPong": "Back and forth",
         "Loop": "Loop",
         "Speed": "Speed",
-        "Duration": "Duration"
+        "Duration": "Duration",
+        "Visible": "Visible",
+        "Hidden": "Hidden",
+        "Locked": "Locked"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -979,7 +990,8 @@
         "InputAction": {
             "name": "The name scripts use to ask for this action, for example Jump.",
             "kind": "Button: pressed, held or released. Axis: a value from -1 to 1, the sum of the bindings times their scale (movement, look); the mouse can go beyond 1.",
-            "bindings": "Keys, mouse buttons and gamepad controls that trigger the action; any of them works."
+            "bindings": "Keys, mouse buttons and gamepad controls that trigger the action; any of them works.",
+            "group": "Contexts (Input context) let actions through or mute them by group. Empty - the action is never muted (Pause, which opens and closes the menu)."
         },
         "InputBinding": {
             "control": "The key or button: click the field and press it.",
@@ -1435,6 +1447,13 @@
             "rotationAmplitude": "How far the node tilts to one side, degrees around X, Y, Z. A pendulum tilts around one axis.",
             "period": "How many seconds one full sway takes.",
             "phase": "Shift of the sway start, a share of the period: identical items with different phases sway out of step."
+        },
+        "InputContext": {
+            "priority": "The context with the higher priority is on top; of equal ones, the one enabled later.",
+            "cursor": "The cursor while this context is on top. Locked: hidden and in place, only mouse movement comes (looking with the mouse). Hidden: hidden but moves. Visible: the usual one (menus).",
+            "cursorHoldAction": "If set, the context asks for its cursor only while this action is held, otherwise the cursor is visible: the camera turns while the right button is held. Empty - always.",
+            "groups": "Action groups (Project Settings > Input) this context lets through. Actions without a group always work.",
+            "blockLower": "Contexts below this one add nothing: an open menu stops the player."
         }
     },
     "category": {

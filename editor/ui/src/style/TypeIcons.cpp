@@ -12,6 +12,7 @@
 #include "yqlora/gameplay/PathMover.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
+#include "yqlora/input/InputContext.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
 #include "yqlora/physics/CharacterController.hpp"
@@ -83,6 +84,7 @@ const IconRow kIcons[] = {
     {PathMover::staticTypeName(), icons::kPathMover},
     {Rotator::staticTypeName(), icons::kRotator},
     {Oscillator::staticTypeName(), icons::kOscillator},
+    {InputContext::staticTypeName(), icons::kInputContext},
     {CameraDirector::staticTypeName(), icons::kCameraDirector},
 };
 

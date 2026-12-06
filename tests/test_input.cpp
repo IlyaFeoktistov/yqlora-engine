@@ -268,7 +268,7 @@ TEST_CASE("InputSettings: a new project starts with the default actions for keyb
 {
     const InputSettings settings;
     CHECK(settings.actions.size() == defaultInputActions().size());
-    // Все привязки стандартного набора - настоящие органы управления.
+    // Все привязки стандартного набора - настоящие элементы управления.
     for (const InputAction& action : settings.actions) {
         CAPTURE(action.name);
         CHECK_FALSE(action.bindings.empty());

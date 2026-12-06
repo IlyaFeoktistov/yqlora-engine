@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -15,7 +16,8 @@ namespace yqlora {
 
 // Состояние клавиатуры и мыши на текущий кадр и действия ввода из настроек
 // проекта (раздел Input). Только для чтения: заполняет его платформа, пока
-// обрабатывает события окна.
+// обрабатывает события окна, а глушит действия стек контекстов ввода
+// (InputContext).
 class YQLORA_API Input {
 public:
     // Клавиша зажата сейчас.
@@ -48,21 +50,28 @@ public:
     float gamepadAxis(GamepadAxis axis) const;
 
     // Действия по имени (см. InputSettings). Неизвестное действие не нажато
-    // и даёт 0.
+    // и даёт 0, заглушённое (isActionMuted) - тоже.
     bool isActionDown(std::string_view action) const;
     bool wasActionPressed(std::string_view action) const;
     bool wasActionReleased(std::string_view action) const;
     // Ось: от -1 до 1. Кнопка: 1, пока зажата, иначе 0.
     float actionValue(std::string_view action) const;
-    // Части оси по видам органов. Отклонение (клавиши, стики, курки, от -1
+    // Части оси по видам элементов управления. Отклонение (клавиши, стики, курки, от -1
     // до 1) держится, пока его держат, поэтому его умножают на время кадра;
     // сдвиг (мышь) уже за кадр. Обзор, который сложил бы их в одно число,
     // поворачивался бы стиком быстрее при большей частоте кадров.
     float actionRate(std::string_view action) const;
     float actionDelta(std::string_view action) const;
 
+    // Стек контекстов ввода не пускает группу действия в этом кадре.
+    bool isActionMuted(std::string_view action) const;
+    // Стек пускает группу в этом кадре. Без контекстов пущены все группы;
+    // пустая группа пущена всегда.
+    bool isGroupActive(std::string_view group) const;
+
 private:
     friend class InputFeeder;
+    friend class InputContexts;
 
     static constexpr std::size_t kKeyCount = static_cast<std::size_t>(Key::Count);
     static constexpr std::size_t kButtonCount = static_cast<std::size_t>(MouseButton::Count);
@@ -91,11 +100,15 @@ private:
         float value = 0.0f;
         float rate = 0.0f;
         float delta = 0.0f;
+        bool muted = false;
     };
 
     const ActionState* findAction(std::string_view action) const;
 
     std::map<std::string, ActionState, std::less<>> m_actions;
+    // Группы, которые пускает стек контекстов; без контекстов - все.
+    bool m_allGroupsActive = true;
+    std::set<std::string, std::less<>> m_activeGroups;
 };
 
 // Насколько ось действия сдвигает величину за кадр: сдвиг мыши - perUnit

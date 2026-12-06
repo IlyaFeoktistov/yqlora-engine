@@ -11,6 +11,7 @@
 #include "yqlora/core/LogSettings.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/i18n/Language.hpp"
+#include "yqlora/input/InputContexts.hpp"
 #include "yqlora/input/InputSettings.hpp"
 #include "yqlora/platform/FileDialogs.hpp"
 #include "yqlora/platform/Gamepads.hpp"
@@ -192,7 +193,9 @@ public:
         m_input.beginFrame();
         m_app.m_dialogs->deliver();
         m_app.m_window->pollEvents(m_events, m_input, *m_app.m_gamepads);
-        m_input.updateActions(inputSettingsOf(m_app.m_services));
+        const InputSettings& settings = inputSettingsOf(m_app.m_services);
+        m_input.updateActions(settings);
+        m_app.m_services.inputContexts().apply(m_app.m_input, m_app.m_services.cursor(), settings);
 
         return m_app.m_running;
     }

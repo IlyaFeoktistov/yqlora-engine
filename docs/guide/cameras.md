@@ -16,7 +16,10 @@ components with one behaviour each. How it works inside is in the
 2. Select the scene's camera and add a `ThirdPersonCamera` to it (the
    "Cameras" shelf).
 3. Drag the player node into the `target` field.
-4. Press Play and click the game view: the mouse moves the camera around
+4. Add an `InputContext` to the player (the "Gameplay" shelf): it locks
+   the cursor, so the mouse turns the camera without stopping at the
+   window's edge.
+5. Press Play and click the game view: the mouse moves the camera around
    the player, the wheel zooms, a wall between the player and the camera
    moves the camera in toward the player.
 
@@ -39,6 +42,8 @@ there.
    camera tilts.
 3. The tilt limits are `minPitch` and `maxPitch`; mouse sensitivity is
    `sensitivity`, stick speed is `lookSpeed`, `invertY` inverts.
+4. Add an `InputContext` to the player: the cursor is hidden and still,
+   the mouse only turns.
 
 For the player to walk with keys without code of your own, add a
 `PlayerController` to it with `facing` - `None`: forward is where the
@@ -58,12 +63,6 @@ public:
     yqlora::ComponentRef<yqlora::FirstPersonCamera> view;
 
     YQLORA_FIELDS(field("speed", &Walker::speed).range(0.0f, 20.0f), field("view", &Walker::view))
-
-    void onStart() override
-    {
-        // The cursor is hidden and still, the mouse only turns.
-        cursor().setMode(yqlora::CursorMode::Locked);
-    }
 
     void onUpdate(float delta) override
     {
@@ -109,10 +108,25 @@ ends a transition at once.
 
 ## 5. The cursor
 
-A script's `cursor().setMode(...)`: `Locked` - the cursor is hidden and
-still, only the mouse movement comes through (looking with the mouse);
-`Hidden` - hidden, but moving; `Visible` - the usual one (menus). In the
-editor the game view gives the cursor to the game while it is focused:
+The cursor is set by input contexts (`InputContext`), not by code. The
+`cursor` of the top context: `Locked` - the cursor is hidden and still,
+only the mouse movement comes through (looking with the mouse); `Hidden` -
+hidden, but moving; `Visible` - the usual one (menus).
+
+- On the player: an `InputContext` as it is added - `Locked`, the groups
+  `Gameplay` and `Camera` (Project Settings > Input gives every action a
+  group).
+- A pause menu: its own `InputContext` with `priority` 1, `cursor`
+  `Visible`, its own group (for example `UI`) and `blockLower` on, kept
+  disabled. Enable it when the menu opens: the cursor shows, the player and
+  the camera stop; disable it - everything comes back. A `Jump` held
+  through closing the menu does not jump until pressed again.
+- A camera that turns only while the right button is held: `cursorHoldAction`
+  - `Aim`.
+- `cursor().mode()` tells what the stack asks for, `input().isActionMuted(name)`
+  - whether an action is muted now.
+
+In the editor the game view gives the cursor to the game while it is focused:
 Escape gives the cursor back to the editor, a click on the game image
 gives it to the game again.
 

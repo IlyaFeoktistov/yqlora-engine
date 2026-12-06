@@ -45,7 +45,7 @@ documents keep only how the engine works.
 | [Project and file formats](project.md) | the project folder, JSON files, format versions, upgrading a project |
 | [Resources](resources.md) | resource IDs, `.meta` files, built-in resources, meshes and textures from files, the resource cache |
 | [Localization](localization.md) | language files, keys, `tr()`, translation rules |
-| [Input](input.md) | raw input, input actions and bindings, gamepads |
+| [Input](input.md) | raw input, input actions and bindings, contexts with the cursor, gamepads |
 
 How the code is written (layout, design rules, style, commits) is in
 [CONTRIBUTING](../../CONTRIBUTING.md).
@@ -69,7 +69,8 @@ The rest of the MVP, in this order; each stage has its plan with phases
 4. **Cameras** (after step 6) **[done]**: [cameras](cameras.md), the guide [cameras](../guide/cameras.md); shake (CAM.5) comes after noise.
 5. **Ready-made gameplay components** **[next]**
    (after cameras): [ready-made
-   gameplay components](gameplay.md), GM.1 (walking with keys) and GM.2 (moving along a path) **[done]**, GM.3 - GM.4; GM.5 (the on-screen
+   gameplay components](gameplay.md), GM.1 (walking with keys), GM.2 (moving along a path) and
+   [input contexts](input.md#input-contexts-done) (IC.1) **[done]**, GM.3 - GM.4; GM.5 (the on-screen
    hint) is in step 8, GM.6 ("Make it mine") comes after Luau.
 6. **Blockout**: [blockout](blockout.md).
 7. **The game interface** (step 8): [game interface](ui.md).

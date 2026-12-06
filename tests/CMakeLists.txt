@@ -29,6 +29,7 @@ add_executable(yqlora_tests
     test_materials.cpp
     test_mesh.cpp
     test_input.cpp
+    test_input_contexts.cpp
     test_window.cpp
     test_editor.cpp
     test_project.cpp

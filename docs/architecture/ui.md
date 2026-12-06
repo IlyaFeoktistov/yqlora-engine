@@ -47,7 +47,7 @@ is shaped and drawn from distance fields; nothing here is new.
   first; a control that handles a click or a key marks it used, and the
   game input actions do not see it (`Input::consumedByUi`). Keyboard and
   gamepad move the focus (`UiUp`, `UiDown`, `UiLeft`, `UiRight`,
-  `UiAccept`, `UiCancel` join the default actions); the neighbour in a
+  `UiAccept`, `UiCancel` join the default actions in the group `UI`); the neighbour in a
   direction is found by geometry unless set by hand. Text input goes
   through SDL text input, so IME and layouts work.
 - **Themes**: a `Theme` resource (`.ytheme`) holds fonts, sizes, colours
@@ -80,7 +80,10 @@ needs is in the engine, what each game wants is in its prefabs.
   is a prefab of controls). `push` shows a screen over the others and moves
   the focus into it, `pop` (also on `UiCancel`) closes it and gives the
   focus back to where it was; a screen marked `modal` takes all input below
-  it. Opening and closing are events, so a game animates them.
+  it. A screen marked `needsCursor` holds an
+  [input context](input.md#input-contexts-done) while it is
+  open (`Visible`, the group `UI`, `blockLower`), so opening a menu shows
+  the cursor and stops the character without code. Opening and closing are events, so a game animates them.
 - **Pause**: a screen marked `pausesGame` sets the time scale to 0 while it
   is open and restores it when the last such screen closes; interfaces run
   on real time (`unscaled` timers, `unscaledDelta`), so a pause menu

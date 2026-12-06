@@ -8,6 +8,7 @@ namespace yqlora {
 
 class Cursor;
 class Input;
+class InputContexts;
 class PhysicsRuntime;
 class PrefabBases;
 class Project;
@@ -20,7 +21,8 @@ class TypeRegistry;
 class YQLORA_API EngineServices {
 public:
     EngineServices(const Input& input, const TypeRegistry& registry);
-    // Те же реестр, проект и кэш ресурсов, но свой ввод и свой курсор: так
+    // Те же реестр, проект и кэш ресурсов, но свой ввод, свой курсор и свой
+    // стек контекстов ввода: так
     // живёт копия сцены для Play. Кэш общий, файлы не читаются второй раз.
     EngineServices(const Input& input, const EngineServices& shared);
     ~EngineServices();
@@ -39,10 +41,18 @@ public:
         return m_input;
     }
 
-    // Какой курсор просит игра; выполняет просьбу владелец окна.
+    // Какой курсор просит игра (итог стека контекстов ввода); выполняет
+    // просьбу владелец окна.
     Cursor& cursor() const
     {
         return *m_cursor;
+    }
+
+    // Стек контекстов ввода сцен этих служб: его итог - курсор и заглушённые
+    // действия ввода.
+    InputContexts& inputContexts() const
+    {
+        return *m_inputContexts;
     }
 
     const TypeRegistry& registry() const
@@ -83,6 +93,7 @@ private:
     const TypeRegistry& m_registry;
     Project* m_project = nullptr;
     std::shared_ptr<Cursor> m_cursor;
+    std::shared_ptr<InputContexts> m_inputContexts;
     std::shared_ptr<ResourceCache> m_resources;
     std::shared_ptr<PrefabBases> m_prefabBases;
     std::shared_ptr<PhysicsRuntime> m_physics;
