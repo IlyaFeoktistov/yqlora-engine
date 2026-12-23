@@ -24,6 +24,7 @@ constexpr Vec4 kTrack{0.3f, 0.32f, 0.36f, 1.0f};
 constexpr Vec4 kOutline{0.4f, 0.42f, 0.47f, 1.0f};
 constexpr Vec4 kKnob{0.92f, 0.93f, 0.95f, 1.0f};
 constexpr Vec4 kScrollBar{1.0f, 1.0f, 1.0f, 0.25f};
+constexpr Vec4 kPromptBackground{0.0f, 0.0f, 0.0f, 0.55f};
 constexpr float kDefaultThemeFontSize = 24.0f;
 constexpr float kButtonRadius = 6.0f;
 constexpr float kFieldRadius = 4.0f;
@@ -159,6 +160,12 @@ UiTheme makeDefaultTheme()
         .padding = kDialogPadding,
     });
     theme.styles["Dialog.title"] = states({.textColor = kText});
+
+    theme.styles["InteractionPrompt"] = states(
+        {.color = kPromptBackground, .cornerRadius = kButtonRadius, .textColor = kText, .padding = kButtonPadding}
+    );
+    // Круг удержания: заполненные точки - цвет, пустые - цвет рамки.
+    theme.styles["InteractionPrompt.hold"] = states({.color = kAccent, .borderColor = kOutline});
 
     theme.styles["Scroll.bar"] = states({.color = kScrollBar, .cornerRadius = kRound});
 

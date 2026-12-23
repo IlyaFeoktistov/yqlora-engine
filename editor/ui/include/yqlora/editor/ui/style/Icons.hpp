@@ -98,6 +98,7 @@ inline constexpr const char* kUiScreens = "\uE529";         // layers-3
 inline constexpr const char* kDropdown = "\uE3CF";          // chevron-down-square
 inline constexpr const char* kTabs = "\uE435";              // panel-top
 inline constexpr const char* kDialog = "\uE117";            // message-square
+inline constexpr const char* kInteractionPrompt = "\uE284"; // keyboard
 
 // Инструменты окна сцены: рисование блока и стены блокаута.
 inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box

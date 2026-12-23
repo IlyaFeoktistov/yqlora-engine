@@ -316,7 +316,7 @@ resolution is an editor setting (`gameResolution`: the window size or
 - Tests (logic without the interface): an anchor preset keeps the visible
   rectangle; a resize by handle is one undo step.
 
-### UI.9 Documents
+### UI.9 Documents [done]
 
 This file, scene (control nodes), rendering (`UiPass`), input (UI actions,
 consumed input, rebinding), resources (fonts, themes), the guide "Game

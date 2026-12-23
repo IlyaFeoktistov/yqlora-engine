@@ -370,6 +370,10 @@
         "Dialog": {
             "name": "Dialog",
             "description": "Modal window with a title, a text and a row of buttons."
+        },
+        "InteractionPrompt": {
+            "name": "Interaction prompt",
+            "description": "\"[E] Open\" for the item the Interactor chose, with a hold circle; hidden without an item."
         }
     },
     "editor": {
@@ -1173,7 +1177,8 @@
         "current": "Current",
         "onTabChanged": "On tab changed",
         "title": "Title",
-        "buttons": "Buttons"
+        "buttons": "Buttons",
+        "interactor": "Interactor"
     },
     "enum": {
         "Point": "Point",
@@ -1961,6 +1966,9 @@
             "text": "Text under the title; colour and size tags work.",
             "buttons": "Texts of the buttons, from left to right.",
             "onClosed": "Methods called when the dialog closes, with the number of the button; -1 - cancelled."
+        },
+        "InteractionPrompt": {
+            "interactor": "Whose chosen item is prompted; empty - the first Interactor of the scene."
         }
     },
     "category": {

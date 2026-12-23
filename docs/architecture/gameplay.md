@@ -187,7 +187,8 @@ Status marks: see [README](README.md).
 - **The on-screen hint** is a ready player UI element `InteractionPrompt`
   ("[E] Open" with the key of the current action binding and a hold
   circle): it takes an `Interactor` by reference, empty means the first in
-  the scene. It comes with the player UI ([step 8](ui.md)).
+  the scene; with a gamepad connected it shows the gamepad button
+  ([player interface](ui.md)) **[done]**.
 
 ## Editor
 
@@ -257,7 +258,7 @@ everything it does is done with the same API from a script.
   a disabled `Interactable` is not picked; `onFocused` and `onUnfocused`
   once per change.
 
-### GM.5 On-screen hint (step 8, after UI.5)
+### GM.5 On-screen hint (step 8, after UI.5) [done]
 
 - `InteractionPrompt` in the player UI.
 - Tests: the hint shows the key of the current binding, the new one after

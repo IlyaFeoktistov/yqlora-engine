@@ -51,6 +51,7 @@
 #include "yqlora/ui/Dropdown.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
+#include "yqlora/ui/InteractionPrompt.hpp"
 #include "yqlora/ui/Label.hpp"
 #include "yqlora/ui/LineEdit.hpp"
 #include "yqlora/ui/Margin.hpp"
@@ -143,6 +144,7 @@ const IconRow kIcons[] = {
     {Dropdown::staticTypeName(), icons::kDropdown},
     {Tabs::staticTypeName(), icons::kTabs},
     {Dialog::staticTypeName(), icons::kDialog},
+    {InteractionPrompt::staticTypeName(), icons::kInteractionPrompt},
 };
 
 const char* tableIcon(std::string_view type)

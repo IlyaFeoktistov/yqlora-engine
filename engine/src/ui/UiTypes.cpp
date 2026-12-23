@@ -1,5 +1,6 @@
 #include "yqlora/ui/UiTypes.hpp"
 
+#include "yqlora/gameplay/Interactor.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -14,6 +15,7 @@
 #include "yqlora/ui/Dropdown.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
+#include "yqlora/ui/InteractionPrompt.hpp"
 #include "yqlora/ui/Label.hpp"
 #include "yqlora/ui/LineEdit.hpp"
 #include "yqlora/ui/Margin.hpp"
@@ -78,6 +80,7 @@ void registerUiTypes(TypeRegistry& registry)
         .method("setAnchorPreset", &Control::setAnchorPreset, {{"preset"}});
 
     registry.registerNode<UiCanvas>()
+        .guide(std::string(guides::kUi))
         .property("order", &UiCanvas::order, &UiCanvas::setOrder)
         .property("theme", &UiCanvas::theme, &UiCanvas::setTheme)
         .resource(ThemeData::kResourceKind)
@@ -144,6 +147,7 @@ void registerUiTypes(TypeRegistry& registry)
         .event("onClosed", &UiScreen::onClosed);
     registry.registerComponent<UiScreens>()
         .category(std::string(categories::kInterface))
+        .guide(std::string(guides::kUi))
         .requiresNode<UiCanvas>()
         .method("push", static_cast<Node* (UiScreens::*)(const Ref<Prefab>&)>(&UiScreens::push), {{"screen"}})
         .method("pop", &UiScreens::pop)
@@ -179,6 +183,10 @@ void registerUiTypes(TypeRegistry& registry)
         .min(0.0f)
         .event("onTextChanged", &LineEdit::onTextChanged, {"text"})
         .event("onSubmitted", &LineEdit::onSubmitted, {"text"});
+    registry.registerNode<InteractionPrompt>()
+        .property("interactor", &InteractionPrompt::interactor, &InteractionPrompt::setInteractor)
+        .method("shownText", &InteractionPrompt::shownText)
+        .method("holdProgress", &InteractionPrompt::holdProgress);
     registry.registerNode<Dropdown>()
         .property("items", &Dropdown::items, &Dropdown::setItems)
         .property("selected", &Dropdown::selected, &Dropdown::setSelected)

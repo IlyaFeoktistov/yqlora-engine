@@ -210,6 +210,7 @@ add_library(yqlora SHARED
     src/ui/Dropdown.cpp
     src/ui/Grid.cpp
     src/ui/Image.cpp
+    src/ui/InteractionPrompt.cpp
     src/ui/Label.cpp
     src/ui/LineEdit.cpp
     src/ui/Margin.cpp

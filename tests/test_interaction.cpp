@@ -12,7 +12,10 @@
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/Transform3D.hpp>
+#include <yqlora/ui/InteractionPrompt.hpp>
+#include <yqlora/ui/UiCanvas.hpp>
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -221,4 +224,39 @@ TEST_CASE_FIXTURE(Fixture, "Interactor: a disabled item is not picked, focus eve
     run(0.2f);
     CHECK(focused == 2);
     CHECK(changes == 3);
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "InteractionPrompt: the key of the current binding, the new one after rebinding, hidden without an item"
+)
+{
+    auto& canvas = scene.root()->addChild<UiCanvas>("Hud");
+    auto& prompt = canvas.addChild<InteractionPrompt>();
+    CHECK(prompt.shownText().empty());
+
+    Interactable& chest = item("Chest", {0.0f, 0.5f, -1.5f});
+    chest.setPrompt("Open");
+    chest.setHoldTime(1.0f);
+    frame();
+    REQUIRE(current().id != 0);
+    // Без проекта действия - стандартные: Interact на E.
+    CHECK(prompt.shownText() == "[E] Open");
+
+    InputSettings rebound;
+    rebound.actions = defaultInputActions();
+    auto interact = std::ranges::find(rebound.actions, "Interact", &InputAction::name);
+    interact->bindings = {{"F"}, {"GamepadNorth"}};
+    CHECK(interactionPromptText(rebound, "Interact", "Open", false) == "[F] Open");
+    CHECK(interactionPromptText(rebound, "Interact", "Open", true) == "[GamepadNorth] Open");
+    CHECK(interactionPromptText(rebound, "Missing", "Open", false) == "Open");
+
+    // Круг удержания идёт по holdTime: половина секунды из секунды.
+    run(0.5f, holdE);
+    CHECK(prompt.holdProgress() == doctest::Approx(0.5f).epsilon(0.05));
+
+    chest.owner()->setActive(false);
+    frame(releaseE);
+    CHECK(prompt.shownText().empty());
+    CHECK(prompt.holdProgress() == 0.0f);
 }

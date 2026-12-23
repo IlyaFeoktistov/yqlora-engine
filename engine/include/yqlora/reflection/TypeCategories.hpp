@@ -33,5 +33,6 @@ inline constexpr std::string_view kImportModel = "import-model";
 inline constexpr std::string_view kPhysics = "physics";
 inline constexpr std::string_view kPrefabs = "prefabs";
 inline constexpr std::string_view kShaderMaterialSky = "shader-material-sky";
+inline constexpr std::string_view kUi = "ui";
 
 } // namespace yqlora::guides
