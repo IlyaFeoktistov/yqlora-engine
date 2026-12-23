@@ -54,6 +54,13 @@ void SceneSystems::lateUpdate(float deltaSeconds)
     }
 }
 
+void SceneSystems::endFrame()
+{
+    for (const auto& system : m_systems) {
+        system->endFrame();
+    }
+}
+
 void SceneSystems::updateTransforms()
 {
     for (const auto& system : m_systems) {

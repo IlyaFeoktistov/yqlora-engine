@@ -8,7 +8,7 @@
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/runtime/GameRuntime.hpp"
-#include "yqlora/scene/SceneSerializer.hpp"
+#include "yqlora/scene/SceneRequests.hpp"
 #include "yqlora/scripting/GameModule.hpp"
 
 #include <cctype>
@@ -147,9 +147,8 @@ void Player::onStart()
         return;
     }
     const ResourceId startup = m_project->settings().get<GeneralSettings>().startupScene.id;
-    const auto file = m_project->resources().path(startup);
-    const SceneSerializer serializer(registry());
-    if (!file || !serializer.load(game()->scene(), m_project->directory() / *file)) {
+    SceneRequests* scenes = game()->scene().system<SceneRequests>();
+    if (!scenes || !scenes->start(Ref<SceneFile>{startup})) {
         log::error("Player: project '{}' has no startup scene that loads (General > Startup scene)", m_project->name());
         quit(kPlayerNoStartupScene);
     }

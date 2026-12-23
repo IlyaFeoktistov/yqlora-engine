@@ -42,6 +42,7 @@ public:
     void afterFixedUpdate(float step);
     void update(float deltaSeconds);
     void lateUpdate(float deltaSeconds);
+    void endFrame();
     void updateTransforms();
     void branchChanged(Node& node);
     void drawDebug(DebugLines& lines, const DebugChannels& channels);

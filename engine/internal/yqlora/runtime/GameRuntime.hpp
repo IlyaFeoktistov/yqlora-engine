@@ -10,8 +10,8 @@ class EngineServices;
 class InputFeeder;
 class InputSettings;
 
-// Запущенная игра: её сцена и её доля кадра (см. frame.md). Позже здесь же
-// смена сцен по запросу скрипта.
+// Запущенная игра: её дерево и её доля кадра (см. frame.md). Уровни в дереве
+// меняет SceneRequests.
 class YQLORA_API GameRuntime {
 public:
     explicit GameRuntime(const EngineServices& services);

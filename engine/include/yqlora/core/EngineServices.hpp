@@ -14,6 +14,7 @@ class InputContexts;
 class PhysicsRuntime;
 class PrefabBases;
 class Project;
+class SaveData;
 class ResourceCache;
 class TypeRegistry;
 
@@ -104,6 +105,13 @@ public:
         return *m_physics;
     }
 
+    // Сохранения игры; папку задаёт владелец (см. SaveData). Общие с копией
+    // Play: она пишет туда же, куда редактор.
+    SaveData& saveData() const
+    {
+        return *m_saveData;
+    }
+
 private:
     const Input& m_input;
     const TypeRegistry& m_registry;
@@ -116,6 +124,7 @@ private:
     // После кэша ресурсов: шрифты читают его и уходят раньше него.
     std::shared_ptr<FontCache> m_fonts;
     std::shared_ptr<PhysicsRuntime> m_physics;
+    std::shared_ptr<SaveData> m_saveData;
 };
 
 } // namespace yqlora

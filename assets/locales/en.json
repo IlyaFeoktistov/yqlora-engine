@@ -47,6 +47,9 @@
         "TimerSystem": {
             "description": "Timers of the scene: calls after a delay and repeated ones, on game time or real time."
         },
+        "SceneRequests": {
+            "description": "Changes the scene of the game between frames; global nodes stay through every change."
+        },
         "TransformSystem3D": {
             "description": "Keeps world matrices of 3D nodes up to date in one pass over the changed ones."
         },
@@ -821,6 +824,7 @@
         "company": "Company",
         "startupScene": "Startup scene",
         "icon": "Icon",
+        "globalNodes": "Global nodes",
         "active": "Active",
         "enabled": "Enabled",
         "duration": "Duration, s",
@@ -1308,7 +1312,8 @@
             "gameVersion": "The version of the game for players, set by you (for example 1.0.2). It is not the version of the project format.",
             "company": "Who makes the game: you or your studio.",
             "startupScene": "The scene that opens with the project and that the built game starts with.",
-            "icon": "A texture of the project shown as the icon of the game window."
+            "icon": "A texture of the project shown as the icon of the game window.",
+            "globalNodes": "Prefabs placed once when the game starts and kept through every change of scene: a game manager, music, a pause menu."
         },
         "InputSettings": {
             "actions": "Actions of the game (Move, Jump, Fire) and the keys, buttons and sticks bound to them. Scripts ask for an action by its name, so rebinding keys does not touch the code."

@@ -117,6 +117,7 @@ add_library(yqlora SHARED
     src/core/AppPaths.cpp
     src/core/EngineServices.cpp
     src/core/Display.cpp
+    src/core/SaveData.cpp
     src/core/DisplayFile.cpp
     src/core/EngineTypes.cpp
     src/core/FileFormat.cpp
@@ -188,6 +189,7 @@ add_library(yqlora SHARED
     src/scene/Scene.cpp
     src/scene/SceneSystem.cpp
     src/scene/SceneSystems.cpp
+    src/scene/SceneRequests.cpp
     src/scene/TransformSystem3D.cpp
     src/scene/TreeChangeQueue.cpp
     src/scene/SceneSerializer.cpp
@@ -235,6 +237,7 @@ add_library(yqlora SHARED
     src/ui/UiSystem.cpp
     src/ui/UiTextures.cpp
     src/ui/UiTypes.cpp
+    src/project/GeneralSettings.cpp
     src/project/Project.cpp
     src/project/ProjectSettings.cpp
     src/project/ProjectTypes.cpp

@@ -17,6 +17,8 @@ class Display;
 class Input;
 class DebugDraw;
 class PhysicsWorld;
+class SaveData;
+class SceneRequests;
 class Scene;
 class Transform3D;
 
@@ -71,6 +73,10 @@ protected:
     const Cursor& cursor() const;
     // Экран игры: разрешение, режим окна, vsync (меню настроек).
     Display& display() const;
+    // Смена сцен: scenes().load(level) - после этого кадра; текущий уровень.
+    SceneRequests& scenes() const;
+    // Сохранения игры по слотам.
+    SaveData& saveData() const;
     // Время игры: delta, шкала, фиксированный шаг.
     const GameTime& time() const;
     // Первый узел сцены с таким именем; nullptr, если нет.

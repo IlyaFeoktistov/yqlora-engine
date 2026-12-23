@@ -64,9 +64,13 @@ platform; nothing here is new.
   thread, the cache publishes their results on the main thread.
 - **Global nodes**: prefabs listed in the project settings (General) are
   instantiated once at the start of a game and live across scene changes,
-  for a game manager, music and a pause menu.
+  for a game manager, music and a pause menu. They are in the same tree as
+  the level, under a root from the engine, so a game has one world: one
+  time, one player interface, one physics and one input stack (see
+  [frame](frame.md#scenes-of-a-game-done)).
 - **Saving game data**: `saveData().write(slot, value)` and `read(slot)`
-  with a record or JSON, written atomically into the user data folder of
+  with a record, or `writeText` and `readText` with a format of the game,
+  written atomically into the user data folder of
   the platform (`%APPDATA%`, `~/.local/share`); the editor and Play use a
   folder in the project cache, so tests of a game never touch the saves of
   a released one.
@@ -130,9 +134,19 @@ what a save holds and when it is written, what its settings menu offers.
   the built player runs a created project for three frames and exits with
   0, with each error code for its case.
 
-### B.2 Scenes, global nodes, saves
+### B.2 Scenes, global nodes, saves [done]
 
-- `SceneRequests` with `load`, global nodes, `saveData()`.
+- `SceneRequests`, a scene system: `load`, `reload`, `current`, and `start`
+  for the owner of the game (the player, the Play copy), which builds the
+  tree: the root `Game`, the global nodes, the level. The change of level is
+  made in the new step `SceneSystem::endFrame`, after deferred tree changes.
+- General > Global nodes: a list of prefabs.
+- `SaveData` in the engine services (`Script::saveData()`): a record by its
+  field names (a new field of a record reads an old save with its default)
+  or a text; slot names of latin letters, digits, `_` and `-`, so a slot
+  never leaves its folder; a file `<slot>.save` per slot, written through a
+  temporary file. The folder is `saves` in the user data folder of a game
+  and `.build/saves` of the project in the editor and Play.
 - Tests: a scene switch requested in `onUpdate` happens after the frame,
   every component of the old scene gets `onStop`; a global node survives
   two switches; a save written and read back; an interrupted write leaves

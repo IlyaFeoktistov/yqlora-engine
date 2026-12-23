@@ -222,6 +222,7 @@ void Scene::advance(float realDelta)
 
     // Сначала дерево: уничтоженные уходят и из очереди включённых.
     m_treeChanges.apply(*this);
+    m_systems.endFrame();
     m_lifecycle.activateJoined();
 }
 

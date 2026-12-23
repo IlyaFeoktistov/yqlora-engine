@@ -11,6 +11,7 @@
 #include "yqlora/core/JsonFile.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/LogSettings.hpp"
+#include "yqlora/core/SaveData.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/i18n/Language.hpp"
 #include "yqlora/input/InputContexts.hpp"
@@ -99,6 +100,7 @@ int Application::run()
             m_ui = std::make_unique<UiLayer>(*m_renderer, userData / kUiLayoutFile);
         } else {
             m_game = std::make_unique<GameRuntime>(m_services);
+            m_services.saveData().setFolder(userData / kSavesFolderName);
             loadDisplayChoice();
         }
         updateTitle();

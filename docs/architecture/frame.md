@@ -14,7 +14,7 @@ sees.
 
 ```
 Owner (game / editor / test)
- `- EngineServices     shared by the process: input, project, type registry, scene requests
+ `- EngineServices     shared by the process: input, project, type registry, saves
      `- Scene          owned by every scene
          |- GameTime        game time, time scale, fixed step
          |- systems         render, physics, audio... (pluggable)
@@ -32,7 +32,7 @@ public:
     Cursor& cursor() const;              // how the game wants the cursor, see input
     const Project* project() const;      // settings and resources; nullptr when there is none
     const TypeRegistry& registry() const;
-    SceneRequests& scenes();             // "load a level": done between frames  [planned, step 9]
+    SaveData& saveData() const;          // saves of the game by slot, see building
 };
 ```
 
@@ -113,10 +113,40 @@ scene.advance(realDelta):
     components.onLateUpdate
     systems.lateUpdate
     apply deferred tree changes                   destroy, change of parent
+    systems.endFrame                              out of the frame: a change of level
 ```
 
 The game (`Application`) calls `advance` every frame, the editor's `PlayMode`
 calls it for the Play copy when not paused, tests call it directly.
+
+### Scenes of a game [done]
+
+A game has one tree for its whole run. Its root is made by the engine
+(`Game`); its children are the global nodes (prefabs listed in General,
+placed once when the game starts) and, last, the branch of the current
+level, loaded from a scene file.
+
+```
+Game                 root from the engine
+|- GameManager       global node
+|- PauseMenu         global node
+`- Level1            the current level (scenes().current())
+```
+
+- `SceneRequests` is a scene system: `scenes().load(scene)` from a script
+  asks for another level, `reload()` for the same one again. The change is
+  made in `systems.endFrame`, after the frame that asked for it: the whole
+  frame runs with the old level, then every component of the old branch
+  gets `onStop`, and the new branch becomes the last child of the root; its
+  components start on the next frame. A scene that does not load leaves the
+  current level and writes the reason to the log.
+- Time, the player interface, physics and the input stack belong to the
+  tree, so a global pause menu pauses the level and takes its input. The
+  time scale is not reset by a change of level: a menu that loads another
+  scene closes its screens itself.
+- The player starts the tree with the startup scene, the Play copy in the
+  editor with a copy of the edited scene, both through
+  `SceneRequests::start`.
 
 ## Frame pipeline
 
@@ -171,8 +201,8 @@ game's `Application`, a test) says what each stage does.
 
 - It creates the window, the renderer and, for tools, the interface layer,
   and runs `FrameLoop`.
-- The scene of a game is held by `GameRuntime`, which later also switches
-  scenes **[planned, step 9]**. The editor has no scene of the application:
+- The tree of a game is held by `GameRuntime`; its levels are switched by
+  `SceneRequests` (see Scenes of a game). The editor has no scene of the application:
   its scenes are the document and the Play copy.
 - The frame stages differ by mode: a game extracts and renders its scene, a
   tool draws its interface. No `if (ui)` inside the stages and no hooks for

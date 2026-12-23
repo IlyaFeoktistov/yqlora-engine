@@ -5,35 +5,46 @@
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/input/InputSettings.hpp"
 #include "yqlora/platform/InputFeeder.hpp"
+#include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/scene/PrefabExpansion.hpp"
 #include "yqlora/scene/Scene.hpp"
-#include "yqlora/scene/SceneSerializer.hpp"
+#include "yqlora/scene/SceneBranches.hpp"
+#include "yqlora/scene/SceneRequests.hpp"
 #include "yqlora/ui/UiInputSystem.hpp"
+
+#include <cassert>
 
 namespace yqlora::editor {
 
-PlayMode::PlayMode(const SceneSerializer& serializer)
-    : m_serializer(serializer)
-{
-}
+PlayMode::PlayMode() = default;
 
 PlayMode::~PlayMode() = default;
 
-bool PlayMode::start(const Scene& source)
+bool PlayMode::start(const Scene& source, ResourceId file)
 {
     if (playing()) {
         return false;
     }
     m_input = Input{};
     m_services = std::make_unique<EngineServices>(m_input, source.services());
-    // Копия через формат файла: в ней те же ID узлов, и выделение остаётся на месте.
     auto copy = std::make_unique<Scene>(*m_services);
     copy->setPlaying(true);
-    if (!m_serializer.fromJson(*copy, m_serializer.toJson(source))) {
-        log::error("Cannot copy the scene for Play");
-        m_services.reset();
+    // Копия через формат файла: в ней те же ID узлов, и выделение остаётся на месте.
+    std::unique_ptr<Node> level;
+    if (const Node* root = source.root()) {
+        const TypeRegistry& registry = m_services->registry();
+        const PrefabSources sources = PrefabSources::of(*m_services);
+        level = SceneBranches::read(registry, SceneBranches::write(registry, *root), BranchIds::FromFile, &sources);
+        if (!level) {
+            log::error("Cannot copy the scene for Play");
+            m_services.reset();
 
-        return false;
+            return false;
+        }
     }
+    SceneRequests* scenes = copy->system<SceneRequests>();
+    assert(scenes && "PlayMode: SceneRequests is registered with the engine types");
+    scenes->start(std::move(level), Ref<SceneFile>{file});
     m_scene = std::move(copy);
     m_paused = false;
     m_cursorReleased = false;

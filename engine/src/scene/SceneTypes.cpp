@@ -7,6 +7,7 @@
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/PrefabPool.hpp"
 #include "yqlora/scene/SceneFileKeys.hpp"
+#include "yqlora/scene/SceneRequests.hpp"
 #include "yqlora/scene/TimeSettings.hpp"
 #include "yqlora/scene/Timer.hpp"
 #include "yqlora/scene/TimerSystem.hpp"
@@ -55,6 +56,7 @@ void registerSceneTypes(TypeRegistry& registry)
     registry.registerSystem<SceneSystem>();
     registry.registerSystem<TransformSystem3D>();
     registry.registerSystem<TimerSystem>();
+    registry.registerSystem<SceneRequests>();
     registry.registerComponent<Timer>()
         .category(std::string(categories::kLogic))
         .property("duration", &Timer::duration)

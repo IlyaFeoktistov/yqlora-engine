@@ -1,7 +1,9 @@
+#include "EngineRegistry.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
 
+#include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/EngineTypes.hpp>
 #include <yqlora/editor/PlayMode.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
@@ -15,6 +17,7 @@
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneRequests.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
 
 #include <filesystem>
@@ -26,14 +29,11 @@ using namespace yqlora::editor;
 namespace {
 
 struct Fixture {
-    Fixture()
-    {
-        registerEngineTypes(registry);
-    }
-
-    TypeRegistry registry;
+    test::EngineRegistry registry;
     SceneSerializer serializer{registry};
-    Scene scene{EngineServices::none()};
+    Input input;
+    EngineServices services{input, registry};
+    Scene scene{services};
 };
 
 } // namespace
@@ -41,19 +41,23 @@ struct Fixture {
 TEST_CASE_FIXTURE(Fixture, "PlayMode: the game runs in a copy that is thrown away on stop")
 {
     scene.createRoot<Node3D>("Root");
-    PlayMode play{serializer};
+    PlayMode play;
     CHECK_FALSE(play.playing());
 
-    REQUIRE(play.start(scene));
-    CHECK_FALSE(play.start(scene));
+    REQUIRE(play.start(scene, 0));
+    CHECK_FALSE(play.start(scene, 0));
     REQUIRE(play.scene());
     CHECK(play.scene() != &scene);
-    CHECK(play.scene()->root()->id() == scene.root()->id());
+    // Уровень - ветка под корнем игры, с теми же ID.
+    CHECK(play.scene()->root()->name() == kGameRootName);
+    Node* level = play.scene()->system<SceneRequests>()->current();
+    REQUIRE(level);
+    CHECK(level->id() == scene.root()->id());
     // Свой ввод, но те же загруженные ресурсы.
     CHECK(&play.scene()->services().input() != &scene.services().input());
     CHECK(&play.scene()->services().resources() == &scene.services().resources());
 
-    play.scene()->root()->setName("Changed");
+    level->setName("Changed");
     CHECK(scene.root()->name() == "Root");
 
     play.setPaused(true);
@@ -72,9 +76,9 @@ TEST_CASE_FIXTURE(Fixture, "PlayMode: the game window gives the cursor back on E
 {
     // Контекст игрока просит захваченный курсор.
     scene.createRoot<Node3D>("Root").addComponent<InputContext>();
-    PlayMode play{serializer};
+    PlayMode play;
     CHECK(play.windowCursor() == CursorMode::Visible);
-    REQUIRE(play.start(scene));
+    REQUIRE(play.start(scene, 0));
     // У копии свой курсор: стек копии не трогает курсор редактируемой сцены.
     const Cursor& cursor = play.scene()->services().cursor();
     CHECK(&cursor != &scene.services().cursor());

@@ -5,6 +5,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/core/SaveData.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/ComponentRules.hpp"
@@ -36,7 +37,6 @@ EditorSession::EditorSession(EngineServices& services, const SceneSerializer& se
     , m_serializer(serializer)
     , m_gameModule(gameModule)
     , m_document(services, serializer)
-    , m_play(serializer)
 {
     // Редактор импортирует: вложенные ресурсы получают ID, .meta пишется.
     services.resources().setMetaPolicy(MetaPolicy::Import);
@@ -52,6 +52,7 @@ bool EditorSession::open(Project project, const std::filesystem::path& gameLibra
     close();
     m_project = std::move(project);
     m_services.setProject(&*m_project);
+    m_services.saveData().setFolder(m_project->directory() / Project::buildDirectoryName() / kSavesFolderName);
     m_library.emplace(m_gameModule, m_project->directory());
     if (!gameLibrary.empty()) {
         m_library->load(gameLibrary);
@@ -81,6 +82,7 @@ void EditorSession::close()
     unloadGameModule();
     m_library.reset();
     m_services.setProject(nullptr);
+    m_services.saveData().setFolder({});
     m_project.reset();
     m_selection.clear();
 }
@@ -247,7 +249,7 @@ bool EditorSession::execute(std::unique_ptr<Command> command)
 void EditorSession::play()
 {
     m_history.finishEdit();
-    if (m_play.start(m_document.scene())) {
+    if (m_play.start(m_document.scene(), m_document.id())) {
         m_selectionBeforePlay = m_selection;
     }
 }

@@ -18,7 +18,8 @@ void registerProjectTypes(TypeRegistry& registry)
         .property(kStartupSceneProperty, &GeneralSettings::startupScene)
         .resource(SceneSerializer::kResourceKind)
         .property("icon", &GeneralSettings::icon)
-        .resource(TextureData::kResourceKind);
+        .resource(TextureData::kResourceKind)
+        .property("globalNodes", &GeneralSettings::globalNodes);
 }
 
 } // namespace yqlora

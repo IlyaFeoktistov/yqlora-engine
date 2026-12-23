@@ -2,6 +2,7 @@
 
 #include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
+#include "yqlora/resource/ResourceId.hpp"
 
 #include <memory>
 #include <optional>
@@ -10,27 +11,29 @@ namespace yqlora {
 
 class EngineServices;
 class Scene;
-class SceneSerializer;
 
 } // namespace yqlora
 
 namespace yqlora::editor {
 
-// Игра в редакторе: копия редактируемой сцены, которая живёт от Play до Stop.
+// Игра в редакторе: дерево игры с копией редактируемой сцены, которое живёт
+// от Play до Stop.
 // Сама редактируемая сцена во время игры не меняется. У копии свой ввод: она
 // видит нажатия, только пока окно игры в фокусе, так что клавиши, набранные
 // в инспекторе, не двигают игрока.
 class PlayMode {
 public:
-    explicit PlayMode(const SceneSerializer& serializer);
+    PlayMode();
     ~PlayMode();
 
     PlayMode(const PlayMode&) = delete;
     PlayMode& operator=(const PlayMode&) = delete;
 
-    // Копирует source и запускает игру в копии. false, если игра уже идёт
-    // или копию сделать не удалось.
-    bool start(const Scene& source);
+    // Запускает игру: дерево игры с глобальными узлами и копией source
+    // уровнем (SceneRequests::start). file - файл source, из него уровень
+    // грузится заново по reload; 0 - сцена ещё не сохранена. false, если игра
+    // уже идёт или копию сделать не удалось.
+    bool start(const Scene& source, ResourceId file);
 
     // Останавливает игру и выбрасывает копию.
     void stop();
@@ -95,7 +98,6 @@ public:
     }
 
 private:
-    const SceneSerializer& m_serializer;
     // Что видит игра: ввод приложения или, без фокуса, ничего не нажато.
     Input m_input;
     // Службы копии: как у редактируемой сцены, но со своим вводом. Живут

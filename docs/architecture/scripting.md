@@ -137,7 +137,7 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   right above `class Name` in the header next to that file (or in the file
   itself); see [editor](editor.md#adding-components-and-nodes-done).
 - **The script API** (`node()`, `transform()`, `input()`, `cursor()`,
-  `display()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
+  `display()`, `scenes()`, `saveData()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
   context the component already has through its scene; `Script` owns no
   subsystem.
 
@@ -265,8 +265,8 @@ bindings without extra work.
   `sphere` and other shapes over the world by channel, see
   [rendering](rendering.md#debug-drawing-done). For now from C++; Luau
   gets it with the methods of scene systems in the registry.
-- **Saving game data** (step 9): `SaveData`, a record or a JSON object
-  written atomically into the folder of user data of the platform, by slot
+- **Saving game data** **[done]** (step 9): `saveData()`, a record or a
+  text written atomically into the folder of user data of the platform, by slot
   name; the editor and Play use a folder of their own inside the project
   cache so tests of a game never touch saves of a released one.
 - **Audio and the game interface**: steps 7 and 8.

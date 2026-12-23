@@ -1,11 +1,13 @@
 #include "yqlora/scripting/Script.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/core/SaveData.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/NodeTree.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/scene/SceneRequests.hpp"
 
 #include <cassert>
 
@@ -47,6 +49,19 @@ const Cursor& Script::cursor() const
 Display& Script::display() const
 {
     return scene().services().display();
+}
+
+SceneRequests& Script::scenes() const
+{
+    SceneRequests* requests = scene().system<SceneRequests>();
+    assert(requests && "scenes: SceneRequests is registered with the engine types");
+
+    return *requests;
+}
+
+SaveData& Script::saveData() const
+{
+    return scene().services().saveData();
 }
 
 const GameTime& Script::time() const
