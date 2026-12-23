@@ -7,9 +7,31 @@
 
 namespace yqlora {
 
-// Настройки импорта картинки в .meta: как её читать и как резать на девять частей.
+// Что в картинке: от этого зависит, как она сжимается и строит мипы.
+enum class TextureUsage {
+    // Цвет (sRGB) или данные (Linear) по четыре канала: BC7.
+    Color,
+    // Карта нормалей в касательном пространстве: два канала XY (BC5), Z
+    // восстанавливает шейдер (normalFromMap); мипы - усреднённые нормали.
+    NormalMap,
+    // Один канал - красный (маска, высота): BC4.
+    Mask,
+};
+
+} // namespace yqlora
+
+YQLORA_ENUM_NAMES(yqlora::TextureUsage, "Color", "NormalMap", "Mask")
+
+namespace yqlora {
+
+// Настройки импорта картинки в .meta: как её читать, готовить для игры и
+// резать на девять частей.
 struct TextureImport {
     TextureSampling sampling{};
+    TextureUsage usage = TextureUsage::Color;
+    // Сжимать блоками (в 4-8 раз меньше видеопамяти). Без сжатия - пиксели
+    // как есть: пиксельная графика, где важен каждый пиксель.
+    bool compress = true;
     SliceBorders slice{};
 
     bool operator==(const TextureImport&) const = default;

@@ -90,6 +90,17 @@ void writeJpg(const fs::path& file)
     save(file, bytes);
 }
 
+// Без сжатия: проверяется чтение файла, а не подготовка.
+const Json kUncompressed{{"compress", false}};
+
+// Пиксели первого мипа (полный размер).
+std::vector<std::uint8_t> firstLevel(const TextureData& data)
+{
+    const auto level = textureLevel(data, 0);
+
+    return {level.begin(), level.end()};
+}
+
 const TextureData& texture(const LoadResult& result)
 {
     REQUIRE(result.error.empty());
@@ -105,11 +116,11 @@ TEST_CASE("ImageLoader: PNG keeps alpha and rows go from the top")
 {
     const fs::path file = test::freshDirectory("texture_png") / "four.png";
     writePng(file);
-    const LoadResult result = ImageLoader{}.load({file});
+    const LoadResult result = ImageLoader{}.load({file, {}, kUncompressed});
     const TextureData& data = texture(result);
     CHECK(data.width == 2);
     CHECK(data.height == 2);
-    CHECK(std::ranges::equal(data.pixels, kPixels));
+    CHECK(std::ranges::equal(firstLevel(data), kPixels));
     CHECK(data.sampling == TextureSampling{});
 }
 
@@ -117,13 +128,14 @@ TEST_CASE("ImageLoader: JPG becomes RGBA, opaque")
 {
     const fs::path file = test::freshDirectory("texture_jpg") / "gray.JPG";
     writeJpg(file);
-    const LoadResult result = ImageLoader{}.load({file});
+    const LoadResult result = ImageLoader{}.load({file, {}, kUncompressed});
     const TextureData& data = texture(result);
     CHECK(data.width == 4);
-    REQUIRE(data.pixels.size() == 4 * 4 * kRgba);
-    CHECK(data.pixels[3] == 255);
-    CHECK(data.pixels[0] > 190);
-    CHECK(data.pixels[0] < 210);
+    const std::vector<std::uint8_t> pixels = firstLevel(data);
+    REQUIRE(pixels.size() == 4 * 4 * kRgba);
+    CHECK(pixels[3] == 255);
+    CHECK(pixels[0] > 190);
+    CHECK(pixels[0] < 210);
 }
 
 TEST_CASE("ImageLoader: HDR keeps values above 1 as half floats, always linear")
@@ -142,10 +154,11 @@ TEST_CASE("ImageLoader: HDR keeps values above 1 as half floats, always linear")
     const TextureData& data = texture(result);
     CHECK(data.format == PixelFormat::Rgba16Float);
     CHECK(data.sampling.colorSpace == ColorSpace::Linear);
-    REQUIRE(data.pixels.size() == 2 * kRgba * sizeof(std::uint16_t));
+    const std::vector<std::uint8_t> pixels = firstLevel(data);
+    REQUIRE(pixels.size() == 2 * kRgba * sizeof(std::uint16_t));
     const auto channel = [&](std::size_t index) {
         std::uint16_t half = 0;
-        std::memcpy(&half, data.pixels.data() + index * sizeof(half), sizeof(half));
+        std::memcpy(&half, pixels.data() + index * sizeof(half), sizeof(half));
 
         return math::fromHalf(half);
     };

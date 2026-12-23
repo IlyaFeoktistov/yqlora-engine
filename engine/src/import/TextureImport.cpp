@@ -14,6 +14,8 @@ constexpr const char* kColorSpaceKey = "colorSpace";
 constexpr const char* kFilterKey = "filter";
 constexpr const char* kWrapKey = "wrap";
 constexpr const char* kMipmapsKey = "mipmaps";
+constexpr const char* kUsageKey = "usage";
+constexpr const char* kCompressKey = "compress";
 // Границы разреза массивом [левая, верхняя, правая, нижняя].
 constexpr const char* kSliceKey = "slice";
 constexpr std::size_t kSliceSides = 4;
@@ -69,6 +71,10 @@ TextureImport textureImportFromJson(const nlohmann::json& import)
     if (const auto mipmaps = import.find(kMipmapsKey); mipmaps != import.end() && mipmaps->is_boolean()) {
         sampling.mipmaps = mipmaps->get<bool>();
     }
+    readEnum(import, kUsageKey, result.usage);
+    if (const auto compress = import.find(kCompressKey); compress != import.end() && compress->is_boolean()) {
+        result.compress = compress->get<bool>();
+    }
     result.slice = sliceFromJson(import);
 
     return result;
@@ -90,6 +96,13 @@ nlohmann::json toJson(const TextureImport& import)
     }
     if (sampling.mipmaps != defaults.mipmaps) {
         json[kMipmapsKey] = sampling.mipmaps;
+    }
+    const TextureImport defaultImport;
+    if (import.usage != defaultImport.usage) {
+        json[kUsageKey] = enumName(import.usage);
+    }
+    if (import.compress != defaultImport.compress) {
+        json[kCompressKey] = import.compress;
     }
     if (!import.slice.empty()) {
         const SliceBorders& slice = import.slice;

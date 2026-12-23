@@ -1,6 +1,7 @@
 #include "yqlora/import/ImageLoader.hpp"
 
 #include "yqlora/import/TextureImport.hpp"
+#include "yqlora/import/TexturePrepare.hpp"
 #include "yqlora/math/Half.hpp"
 #include "yqlora/platform/Files.hpp"
 
@@ -114,6 +115,7 @@ LoadResult ImageLoader::load(const LoadRequest& request) const
         return loadError(std::move(error));
     }
     texture->slice = import.slice;
+    prepareTexture(*texture, import.usage, import.compress);
     LoadResult result;
     result.resources.push_back(makeLoadedResource(std::string(), std::move(*texture)));
 

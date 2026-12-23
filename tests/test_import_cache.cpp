@@ -1,6 +1,7 @@
 #include "EngineRegistry.hpp"
 #include "GltfBuilder.hpp"
 #include "TestFiles.hpp"
+#include "TexturePixels.hpp"
 
 #include <doctest/doctest.h>
 
@@ -125,7 +126,7 @@ TEST_CASE_FIXTURE(Fixture, "Import cache: a second load of a model reads the cac
     CHECK(resources.find<MaterialData>(material)->textures.at("baseColorMap") == texture);
     const TextureData* albedo = resources.find<TextureData>(texture);
     REQUIRE(albedo);
-    CHECK(albedo->pixels == std::vector<std::uint8_t>{200, 100, 50, 255});
+    CHECK(nearPixels(firstPixels(*albedo), {200, 100, 50, 255}, kBc7Tolerance));
     services->setProject(nullptr);
 }
 

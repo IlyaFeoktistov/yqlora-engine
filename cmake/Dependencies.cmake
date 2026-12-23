@@ -76,6 +76,16 @@ FetchContent_Declare(mikktspace
     SOURCE_SUBDIR do-not-build
 )
 
+# bc7enc_rdo: сжатие текстур в BC7 (bc7enc), BC4 и BC5 (rgbcx) и их
+# распаковка (bc7decomp, rgbcx) там, где видеокарта форматов не умеет. MIT
+# или public domain. Тегов нет, закреплён коммит; три файла собираются
+# отдельной библиотекой ниже, без ISPC-кодировщика и RDO.
+FetchContent_Declare(bc7enc
+    GIT_REPOSITORY https://github.com/richgel999/bc7enc_rdo.git
+    GIT_TAG b9438627eef73a1157e84201b6fa6eb2ffd6d9f0
+    SOURCE_SUBDIR do-not-build
+)
+
 # xxHash: быстрый хеш содержимого файлов - ключи кэша импорта. Только
 # заголовок (XXH_INLINE_ALL), его собирает движок.
 FetchContent_Declare(xxhash
@@ -212,7 +222,7 @@ FetchContent_Declare(msdfgen
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace xxhash glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -228,6 +238,13 @@ target_include_directories(xxhash_headers SYSTEM INTERFACE ${xxhash_SOURCE_DIR})
 add_library(mikktspace STATIC ${mikktspace_SOURCE_DIR}/mikktspace.c)
 target_include_directories(mikktspace SYSTEM PUBLIC ${mikktspace_SOURCE_DIR})
 set_target_properties(mikktspace PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(bc7enc STATIC
+    ${bc7enc_SOURCE_DIR}/bc7enc.cpp
+    ${bc7enc_SOURCE_DIR}/bc7decomp.cpp
+    ${bc7enc_SOURCE_DIR}/rgbcx.cpp
+)
+target_include_directories(bc7enc SYSTEM PUBLIC ${bc7enc_SOURCE_DIR})
+set_target_properties(bc7enc PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_target_properties(freetype PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(harfbuzz STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc)
 target_include_directories(harfbuzz SYSTEM PUBLIC ${harfbuzz_SOURCE_DIR}/src)

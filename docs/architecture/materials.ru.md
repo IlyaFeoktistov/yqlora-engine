@@ -853,7 +853,9 @@ and Atmosphere Rendering Technique", 2020): однократное рассея�
 - **Карты `Standard`** (см. "Решения"): `baseColorMap`, `ormMap`,
   `normalMap`, `heightMap`, `emissionMap`, множители `emission`,
   `occlusionStrength`, `normalScale`, `heightScale`; `normalFromMap` и
-  parallax occlusion mapping `parallaxUv` в `standard.glsl`.
+  parallax occlusion mapping `parallaxUv` в `standard.glsl`. Карта нормалей
+  читается только через `normalFromMap`: она берёт X и Y и восстанавливает
+  Z, потому что подготовленная карта нормалей хранит два канала (BC5).
 - **Слоты**: `MeshRenderer::materials` - список ссылок на материалы
   (атрибут `resource(material)`); цвета больше нет.
 - **Замены для скриптов**: `MeshRenderer::overrides(slot)` с

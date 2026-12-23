@@ -859,7 +859,9 @@ that shadow maps do not give.
 - **Maps of `Standard`** (see "Decisions"): `baseColorMap`, `ormMap`,
   `normalMap`, `heightMap`, `emissionMap`, the factors `emission`,
   `occlusionStrength`, `normalScale`, `heightScale`; `normalFromMap` and
-  parallax occlusion mapping `parallaxUv` in `standard.glsl`.
+  parallax occlusion mapping `parallaxUv` in `standard.glsl`. A normal map
+  is read only through `normalFromMap`: it takes X and Y and rebuilds Z,
+  because a prepared normal map keeps two channels (BC5).
 - **Slots**: `MeshRenderer::materials`, a list of material references (the
   `resource(material)` attribute); the colour is gone.
 - **Overrides for scripts**: `MeshRenderer::overrides(slot)` with

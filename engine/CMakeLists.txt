@@ -160,6 +160,7 @@ add_library(yqlora SHARED
     src/import/ShaderLoader.cpp
     src/import/StbImage.cpp
     src/import/TextureImport.cpp
+    src/import/TexturePrepare.cpp
     src/input/Input.cpp
     src/input/InputControl.cpp
     src/input/InputContext.cpp
@@ -394,7 +395,7 @@ target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BIN
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
-        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json cgltf_headers stb_headers xxhash_headers mikktspace
+        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json cgltf_headers stb_headers xxhash_headers mikktspace bc7enc
         glslang glslang-default-resource-limits spirv-cross-core Jolt freetype harfbuzz msdfgen
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")

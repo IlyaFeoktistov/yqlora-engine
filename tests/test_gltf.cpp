@@ -1,6 +1,7 @@
 #include "EngineRegistry.hpp"
 #include "GltfBuilder.hpp"
 #include "TestFiles.hpp"
+#include "TexturePixels.hpp"
 
 #include <doctest/doctest.h>
 
@@ -392,7 +393,8 @@ TEST_CASE("GltfLoader: a GLB with an embedded image and a material gives a neste
     CHECK(data<ModelData>(result.resources[0]).materials == std::vector<std::string>{"material:Leaf"});
     const auto& albedo = data<TextureData>(byKey(result, "texture:Albedo"));
     CHECK(albedo.width == 1);
-    CHECK(albedo.pixels == std::vector<std::uint8_t>{255, 0, 0, 255});
+    CHECK(albedo.format == PixelFormat::Bc7);
+    CHECK(test::nearPixels(test::firstPixels(albedo), {255, 0, 0, 255}, test::kBc7Tolerance));
     CHECK(albedo.sampling.colorSpace == ColorSpace::Srgb);
     CHECK(albedo.sampling.filter == TextureFilter::Nearest);
     CHECK(albedo.sampling.wrap == TextureWrap::Clamp);
@@ -450,7 +452,7 @@ TEST_CASE("GltfLoader: separate occlusion and metallic-roughness images are pack
     CHECK(packed.width == 2);
     CHECK(packed.height == 1);
     CHECK(packed.sampling.colorSpace == ColorSpace::Linear);
-    CHECK(packed.pixels == std::vector<std::uint8_t>{10, 128, 64, 255, 20, 128, 64, 255});
+    CHECK(test::nearPixels(test::firstPixels(packed), {10, 128, 64, 255, 20, 128, 64, 255}, test::kBc7Tolerance));
     const auto ids = resolveLinks(result);
     const auto& material = data<MaterialData>(byKey(result, "material:Stone"));
     CHECK(material.textures.at("ormMap") == ids.at("texture:Stone ORM"));
@@ -556,7 +558,13 @@ TEST_CASE("GltfLoader: an image file next to the model is a dependency, a missin
     CHECK(std::ranges::find(result.dependencies, directory / "albedo.tga") != result.dependencies.end());
     CHECK(std::ranges::find(result.dependencies, directory / "missing.png") != result.dependencies.end());
     // Имя текстуры без имени картинки - имя её файла.
-    CHECK(data<TextureData>(byKey(result, "texture:albedo")).pixels == std::vector<std::uint8_t>{0, 255, 0, 255});
+    CHECK(
+        test::nearPixels(
+            test::firstPixels(data<TextureData>(byKey(result, "texture:albedo"))),
+            {0, 255, 0, 255},
+            test::kBc7Tolerance
+        )
+    );
     CHECK_FALSE(has(result, "texture:missing"));
     resolveLinks(result);
     const auto& material = data<MaterialData>(byKey(result, "material:Painted"));

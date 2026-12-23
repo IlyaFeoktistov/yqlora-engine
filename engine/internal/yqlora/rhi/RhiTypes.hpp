@@ -15,7 +15,28 @@ enum class Format {
     R8,
     Depth24Stencil8,
     Depth32Float, // глубина без трафарета, которую читает шейдер: карты теней
+    // Сжатые блоками 4 x 4 текстуры из файлов (DeviceLimits говорит, умеет ли
+    // их устройство): цвет и данные RGBA, карты нормалей RG, один канал R.
+    Bc7,
+    Bc7Srgb,
+    Bc5,
+    Bc4,
 };
+
+// Формат сжат блоками 4 x 4: только для чтения в шейдере, мипы готовые.
+constexpr bool isBlockFormat(Format format)
+{
+    return format == Format::Bc7 || format == Format::Bc7Srgb || format == Format::Bc5 || format == Format::Bc4;
+}
+
+// Чтение в шейдере переводит цвет из sRGB в линейный.
+constexpr bool isSrgbFormat(Format format)
+{
+    return format == Format::Rgba8Srgb || format == Format::Bc7Srgb;
+}
+
+// Сторона блока сжатых форматов в пикселях.
+inline constexpr int kBlockSize = 4;
 
 // Формат глубины (вложение глубины прохода), а не цвета.
 constexpr bool isDepthFormat(Format format)
@@ -86,6 +107,10 @@ enum class Topology {
 struct DeviceLimits {
     // Смещение uniform-буфера в setUniformBuffer кратно этому числу.
     std::size_t uniformOffsetAlignment = 256;
+    // Устройство читает Format::Bc7 и Bc7Srgb (BPTC).
+    bool bc7 = false;
+    // Устройство читает Format::Bc5 и Bc4 (RGTC).
+    bool bc4bc5 = false;
 };
 
 // Ближайшее сверху кратное alignment (степень двойки не требуется).

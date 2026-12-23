@@ -117,7 +117,7 @@ void UiPass::addTo(RenderGraph& graph, const FrameData& frame, RenderGraph::Text
             commands.bindPipeline(*m_pipeline);
             commands.setVertexBuffer(*vertices.buffer, vertices.offset);
             for (const UiBatchData& batch : ui.batches) {
-                const bool srgb = batch.texture.data && gpuTextureFormat(*batch.texture.data) == rhi::Format::Rgba8Srgb;
+                const bool srgb = batch.texture.data && rhi::isSrgbFormat(gpuTextureFormat(*batch.texture.data));
                 const UniformSlice uniforms = m_context.uniforms.push(
                     UiUniforms{
                         .screenSize = ui.screenSize,

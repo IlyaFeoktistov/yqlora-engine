@@ -156,13 +156,19 @@ own `ResourceId`, so a `ResourceRef` stays a single 64-bit number.
 
 ### Textures
 
-- `TextureData`: RGBA, width, height, `PixelFormat`: `Rgba8`, or
-  `Rgba16Float` for HDR pictures (half floats, always linear, may exceed
-  1: sky panoramas). `displayPixels` gives RGBA8 in sRGB for previews and
-  the window icon. Import settings: color space (sRGB
-  for color, Linear for data: normal, roughness, metallic), filter, wrap,
-  mipmaps (`TextureSampling`) and the nine-slice borders for the player
-  interface (`SliceBorders`), together `TextureImport`. The settings are a record, so new ones are added without changing
+- `TextureData`: width, height, `PixelFormat`: `Rgba8`, `Rgba16Float` for
+  HDR pictures (half floats, always linear, may exceed 1: sky panoramas),
+  or the block formats `Bc7`, `Bc5`, `Bc4`; `mipLevels` levels one after
+  another in `pixels`. A picture is prepared on import
+  (`prepareTexture`): mips on the CPU (colour in linear light and weighted
+  by alpha, normals averaged and normalized) and compression by its usage,
+  see [building](build.md#b3b-textures-done). `displayPixels` gives RGBA8
+  in sRGB of the first level for previews and the window icon. Import
+  settings: usage (colour or data, normal map, mask), compression, color
+  space (sRGB for color, Linear for data: roughness, metallic; normal maps
+  and masks are always Linear), filter, wrap, mipmaps (`TextureSampling`)
+  and the nine-slice borders for the player interface (`SliceBorders`),
+  together `TextureImport`. The settings are a record, so new ones are added without changing
   the loader.
 - Fonts (`.ttf`, `.otf`): `FontData` is the file as is and the list of
   fallback fonts from the import settings (see [player interface](ui.md)).

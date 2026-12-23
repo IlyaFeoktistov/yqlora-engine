@@ -67,6 +67,10 @@ GlDevice::GlDevice(Window& window)
     GLint alignment = 0;
     glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &alignment);
     m_limits.uniformOffsetAlignment = static_cast<std::size_t>(alignment);
+    // RGTC (BC4, BC5) - ядро OpenGL 3.0; BPTC (BC7) - расширение до 4.2,
+    // которое есть почти у всех драйверов настольных видеокарт.
+    m_limits.bc4bc5 = true;
+    m_limits.bc7 = GLAD_GL_ARB_texture_compression_bptc != 0;
 
     const int width = window.widthInPixels();
     const int height = window.heightInPixels();

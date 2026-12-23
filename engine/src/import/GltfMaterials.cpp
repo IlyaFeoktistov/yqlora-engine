@@ -5,6 +5,7 @@
 #include "yqlora/import/GltfImages.hpp"
 #include "yqlora/import/ImageLoader.hpp"
 #include "yqlora/import/OrmPacking.hpp"
+#include "yqlora/import/TexturePrepare.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -45,7 +46,26 @@ constexpr const char* kOrmSuffix = " ORM";
 constexpr const char* kOrmName = "ORM";
 
 using ImageIndex = std::size_t;
-using TextureUse = std::pair<ImageIndex, ColorSpace>;
+
+// Чем картинка служит материалу: от этого её цветовое пространство и сжатие.
+enum class ImageRole {
+    Color,
+    // Данные по каналам: metallicRoughness, ORM.
+    Data,
+    Normal,
+};
+
+using TextureUse = std::pair<ImageIndex, ImageRole>;
+
+ColorSpace colorSpaceOf(ImageRole role)
+{
+    return role == ImageRole::Color ? ColorSpace::Srgb : ColorSpace::Linear;
+}
+
+TextureUsage usageOf(ImageRole role)
+{
+    return role == ImageRole::Normal ? TextureUsage::NormalMap : TextureUsage::Color;
+}
 
 // Картинка вида текстуры; nullopt - вида нет или его картинка в формате,
 // которого движок не читает (KTX2, WebP).
@@ -130,13 +150,13 @@ public:
     }
 
 private:
-    void use(const cgltf_texture_view& view, ColorSpace colorSpace)
+    void use(const cgltf_texture_view& view, ImageRole role)
     {
         if (view.texture && !view.texture->image) {
             log::warn("glTF '{}': a texture has no image in a supported format (PNG, JPEG), skipped", m_fileName);
         }
         if (const auto image = imageOf(m_data, view)) {
-            m_uses.try_emplace({*image, colorSpace}, samplingOf(view, colorSpace));
+            m_uses.try_emplace({*image, role}, samplingOf(view, colorSpaceOf(role)));
         }
     }
 
@@ -144,12 +164,12 @@ private:
     {
         for (cgltf_size m = 0; m < m_data.materials_count; ++m) {
             const cgltf_material& material = m_data.materials[m];
-            use(material.pbr_metallic_roughness.base_color_texture, ColorSpace::Srgb);
-            use(material.emissive_texture, ColorSpace::Srgb);
-            use(material.normal_texture, ColorSpace::Linear);
+            use(material.pbr_metallic_roughness.base_color_texture, ImageRole::Color);
+            use(material.emissive_texture, ImageRole::Color);
+            use(material.normal_texture, ImageRole::Normal);
             const OrmSource orm = ormSourceOf(m_data, material);
             if (orm.direct()) {
-                use(material.pbr_metallic_roughness.metallic_roughness_texture, ColorSpace::Linear);
+                use(material.pbr_metallic_roughness.metallic_roughness_texture, ImageRole::Data);
             }
         }
     }
@@ -176,13 +196,13 @@ private:
     void addTextures()
     {
         for (const auto& [use, sampling] : m_uses) {
-            const auto [index, colorSpace] = use;
+            const auto [index, role] = use;
             const TextureData* image = decoded(index);
             if (!image) {
                 continue;
             }
             std::string name = gltfImageName(m_data.images[index]);
-            const bool twin = colorSpace == ColorSpace::Linear && m_uses.contains({index, ColorSpace::Srgb});
+            const bool twin = role != ImageRole::Color && m_uses.contains({index, ImageRole::Color});
             if (twin) {
                 name += kLinearSuffix;
             }
@@ -192,6 +212,7 @@ private:
             if (texture.format != PixelFormat::Rgba8) {
                 texture.sampling.colorSpace = ColorSpace::Linear;
             }
+            prepareTexture(texture, usageOf(role), true);
             std::string key = m_keys.next(TextureData::kResourceKind, name, index);
             m_textureKeys.emplace(use, key);
             m_result.resources.push_back(makeLoadedResource(std::move(key), std::move(texture)));
@@ -229,16 +250,17 @@ private:
                                                                      : std::string(kOrmName);
             std::string key = m_keys.next(TextureData::kResourceKind, name, m);
             m_ormKeys[m] = key;
+            prepareTexture(*packed, TextureUsage::Color, true);
             m_result.resources.push_back(makeLoadedResource(std::move(key), std::move(*packed)));
         }
     }
 
-    // Ключ текстуры вида view в цветовом пространстве colorSpace; nullopt -
+    // Ключ текстуры вида view для роли role; nullopt -
     // текстуры нет (вида нет, картинка не прочиталась).
-    std::optional<std::string> textureKey(const cgltf_texture_view& view, ColorSpace colorSpace) const
+    std::optional<std::string> textureKey(const cgltf_texture_view& view, ImageRole role) const
     {
         const auto image = imageOf(m_data, view);
-        const auto found = image ? m_textureKeys.find({*image, colorSpace}) : m_textureKeys.end();
+        const auto found = image ? m_textureKeys.find({*image, role}) : m_textureKeys.end();
 
         return found != m_textureKeys.end() ? std::optional(found->second) : std::nullopt;
     }
@@ -270,11 +292,11 @@ private:
              pbr.base_color_factor[3]});
         set(kMetallicField, {pbr.metallic_factor});
         set(kRoughnessField, {pbr.roughness_factor});
-        link(kBaseColorMap, textureKey(pbr.base_color_texture, ColorSpace::Srgb));
+        link(kBaseColorMap, textureKey(pbr.base_color_texture, ImageRole::Color));
 
         const OrmSource orm = ormSourceOf(m_data, source);
         if (orm.direct()) {
-            link(kOrmMap, textureKey(pbr.metallic_roughness_texture, ColorSpace::Linear));
+            link(kOrmMap, textureKey(pbr.metallic_roughness_texture, ImageRole::Data));
         } else if (m_ormKeys[index]) {
             link(kOrmMap, m_ormKeys[index]);
         }
@@ -288,7 +310,7 @@ private:
 
         if (source.normal_texture.texture) {
             set(kNormalScaleField, {source.normal_texture.scale});
-            link(kNormalMap, textureKey(source.normal_texture, ColorSpace::Linear));
+            link(kNormalMap, textureKey(source.normal_texture, ImageRole::Normal));
         }
 
         const Vec3 emissive(source.emissive_factor[0], source.emissive_factor[1], source.emissive_factor[2]);
@@ -300,7 +322,7 @@ private:
                 {math::linearToSrgb(color.r), math::linearToSrgb(color.g), math::linearToSrgb(color.b)});
             set(kEmissionIntensityField, {largest * strength});
             set(kEmissionExposureWeightField, {kScreenEmission});
-            link(kEmissionMap, textureKey(source.emissive_texture, ColorSpace::Srgb));
+            link(kEmissionMap, textureKey(source.emissive_texture, ImageRole::Color));
         }
 
         switch (source.alpha_mode) {

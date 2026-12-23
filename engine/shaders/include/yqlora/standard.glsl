@@ -84,10 +84,14 @@ mat3 tangentFrame()
 }
 
 // Нормаль в мире из значения карты нормалей (касательное пространство,
-// +Y вверх, как в glTF); scale усиливает наклон, 0 - нормаль меша.
+// +Y вверх, как в glTF); scale усиливает наклон, 0 - нормаль меша. Берутся
+// только X и Y, Z восстанавливается: подготовленная карта нормалей хранит
+// два канала (BC5), и синий в ней 0. Карты нормалей читаются только так.
 vec3 normalFromMap(vec3 sampled, float scale)
 {
-    vec3 normal = sampled * 2.0 - 1.0;
+    vec3 normal;
+    normal.xy = sampled.xy * 2.0 - 1.0;
+    normal.z = sqrt(max(1.0 - dot(normal.xy, normal.xy), 0.0));
     normal.xy *= scale;
 
     return normalize(tangentFrame() * normal);

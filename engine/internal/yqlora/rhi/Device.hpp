@@ -26,7 +26,8 @@ public:
     virtual const DeviceLimits& limits() const = 0;
 
     virtual std::unique_ptr<Buffer> createBuffer(const BufferDesc& desc, std::span<const std::byte> data = {}) = 0;
-    // pixels - строки сверху вниз, плотно, без выравнивания строк.
+    // pixels - строки сверху вниз, плотно, без выравнивания строк; у сжатых
+    // форматов - ряды блоков сверху вниз. Мипы - см. TextureDesc::mipsInPixels.
     virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, std::span<const std::byte> pixels = {}) = 0;
     virtual std::unique_ptr<Sampler> createSampler(const SamplerDesc& desc) = 0;
     // Бросает std::runtime_error, если шейдер не собрался.

@@ -41,8 +41,8 @@ private:
     std::map<SamplerKey, std::unique_ptr<rhi::Sampler>> m_samplers;
 };
 
-// Формат текстуры в видеопамяти: HDR как есть, 8-битная - по цветовому
-// пространству из настроек импорта.
+// Формат текстуры в видеопамяти: HDR и сжатые как есть, 8-битная и BC7 - по
+// цветовому пространству из настроек импорта.
 YQLORA_API rhi::Format gpuTextureFormat(const TextureData& texture);
 
 } // namespace yqlora

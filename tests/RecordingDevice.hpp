@@ -129,6 +129,12 @@ public:
         return m_limits;
     }
 
+    // Что устройство умеет; по умолчанию - никаких сжатых форматов.
+    void setLimits(const rhi::DeviceLimits& limits)
+    {
+        m_limits = limits;
+    }
+
     std::unique_ptr<rhi::Buffer> createBuffer(const rhi::BufferDesc& desc, std::span<const std::byte> data) override;
     std::unique_ptr<rhi::Texture> createTexture(
         const rhi::TextureDesc& desc,

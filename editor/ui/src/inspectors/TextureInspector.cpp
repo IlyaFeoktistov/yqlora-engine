@@ -37,6 +37,14 @@ void drawPreview(EditorContext& context, ResourceId id, const LoadedData<Texture
     );
 }
 
+// Подсказка key у последнего элемента при наведении.
+void tooltip(const char* key)
+{
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("%s", tr(key).c_str());
+    }
+}
+
 // Границы разреза на девять частей: левая, верхняя, правая, нижняя.
 void drawSliceBorders(SliceBorders& slice)
 {
@@ -49,9 +57,7 @@ void drawSliceBorders(SliceBorders& slice)
             .bottom = std::max(sides[3], 0),
         };
     }
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", tr("editor.resource.sliceHelp").c_str());
-    }
+    tooltip("editor.resource.sliceHelp");
 }
 
 } // namespace
@@ -75,10 +81,17 @@ void TextureInspector::draw(EditorContext& context, ResourceId id)
     ImGui::SeparatorText(tr("editor.resource.import").c_str());
     ImGui::BeginDisabled(!inspection->editable);
     TextureSampling& sampling = m_import->sampling;
+    enumCombo(tr("editor.resource.usage").c_str(), m_import->usage);
+    tooltip("editor.resource.usageHelp");
+    // Карта нормалей и маска - всегда данные, не цвет.
+    ImGui::BeginDisabled(m_import->usage != TextureUsage::Color);
     enumCombo(tr("editor.resource.colorSpace").c_str(), sampling.colorSpace);
+    ImGui::EndDisabled();
     enumCombo(tr("editor.resource.filter").c_str(), sampling.filter);
     enumCombo(tr("editor.resource.wrap").c_str(), sampling.wrap);
     ImGui::Checkbox(tr("editor.resource.mipmaps").c_str(), &sampling.mipmaps);
+    ImGui::Checkbox(tr("editor.resource.compress").c_str(), &m_import->compress);
+    tooltip("editor.resource.compressHelp");
     drawSliceBorders(m_import->slice);
     ImGui::EndDisabled();
     if (!inspection->editable) {

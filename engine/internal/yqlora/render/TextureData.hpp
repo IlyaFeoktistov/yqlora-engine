@@ -3,7 +3,9 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/resource/ResourceKinds.hpp"
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -63,6 +65,12 @@ enum class PixelFormat {
     // Половинные float по каналу, линейные: HDR-картинки (.hdr), яркость
     // может быть больше 1.
     Rgba16Float,
+    // Сжатые блоками 4 x 4 (подготовка текстур, TextureUsage): цвет или
+    // данные RGBA (BC7), карта нормалей XY (BC5), один канал (BC4).
+    // Шейдер читает BC5 как (x, y, 0, 1), BC4 как (r, 0, 0, 1).
+    Bc7,
+    Bc5,
+    Bc4,
 };
 
 // Картинка на стороне CPU: RGBA, строки сверху вниз. Так же, как uv0 в
@@ -73,14 +81,32 @@ struct TextureData {
     int width = 0;
     int height = 0;
     PixelFormat format = PixelFormat::Rgba8;
-    // Плотно, без выравнивания строк, в формате format.
+    // Сколько мипов в pixels: 1 - только полный размер (мипы, если они
+    // нужны, строит видеокарта), иначе полная цепочка до 1 x 1.
+    int mipLevels = 1;
+    // Плотно, без выравнивания строк, в формате format; мипы подряд, от
+    // полного размера.
     std::vector<std::uint8_t> pixels{};
     TextureSampling sampling{};
     SliceBorders slice{};
 };
 
-// Пиксели для показа человеку (превью, иконка окна): RGBA8 в sRGB. HDR
-// обрезается до 1 и кодируется в sRGB; 8-битные отдаются как есть.
+// Формат сжат блоками 4 x 4.
+YQLORA_API bool isCompressed(PixelFormat format);
+
+// Размер мипа width x height формата format в байтах.
+YQLORA_API std::size_t textureLevelBytes(PixelFormat format, int width, int height);
+
+// Пиксели мипа level (0 - полный размер); пусто, если такого нет.
+YQLORA_API std::span<const std::uint8_t> textureLevel(const TextureData& texture, int level);
+
+// Сжатая текстура, распакованная в RGBA8 со всеми мипами, - для устройства,
+// которое формат не читает. Каналы как у чтения сжатой в шейдере: BC5 -
+// (x, y, 0, 1), BC4 - (r, 0, 0, 1). Несжатая отдаётся как есть.
+YQLORA_API TextureData decompressed(const TextureData& texture);
+
+// Пиксели первого мипа для показа человеку (превью, иконка окна): RGBA8 в
+// sRGB. HDR обрезается до 1 и кодируется в sRGB; один канал (BC4) - серым.
 YQLORA_API std::vector<std::uint8_t> displayPixels(const TextureData& texture);
 
 } // namespace yqlora

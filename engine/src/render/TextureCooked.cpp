@@ -5,13 +5,15 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kTextureVersion = 1;
+// 2: мипы и сжатые форматы.
+constexpr std::uint32_t kTextureVersion = 2;
 
 void writeTexture(const TextureData& texture, ByteWriter& out)
 {
     out.write(static_cast<std::int32_t>(texture.width));
     out.write(static_cast<std::int32_t>(texture.height));
     out.write(texture.format);
+    out.write(static_cast<std::int32_t>(texture.mipLevels));
     out.writeArray(std::span<const std::uint8_t>(texture.pixels));
     // По полю: у структуры есть байты выравнивания, а файл должен зависеть
     // только от данных.
@@ -27,6 +29,7 @@ void readTexture(ByteReader& in, TextureData& texture)
     texture.width = in.read<std::int32_t>();
     texture.height = in.read<std::int32_t>();
     texture.format = in.read<PixelFormat>();
+    texture.mipLevels = in.read<std::int32_t>();
     texture.pixels = in.readArray<std::uint8_t>();
     texture.sampling.colorSpace = in.read<ColorSpace>();
     texture.sampling.filter = in.read<TextureFilter>();

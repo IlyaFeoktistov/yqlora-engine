@@ -186,15 +186,25 @@ it reads is cooked.
   file too; the binary scene equals the JSON one; a reader stops at the
   end and at a wrong length.
 
-#### B.3b Textures
+#### B.3b Textures [done]
 
-- Mips on the CPU (colour filtered in linear light), "Usage" in the import
-  settings (colour, data, normal map, single channel; glTF sets it),
-  BC7 for colour and data, BC5 for normal maps, BC4 for single channels
-  (bc7enc and rgbcx), compressed formats and given mips in the RHI, and
-  RGBA8 decoded at load where the device lacks the formats.
-  `normalFromMap` takes `.rg` and rebuilds Z, so shaders read normal maps
-  only through it.
+- `prepareTexture` on import: mips on the CPU (colour in linear light and
+  weighted by alpha, normals averaged and normalized), then BC7 for colour
+  and data, BC5 for normal maps, BC4 for masks (bc7enc and rgbcx of
+  bc7enc_rdo), the rows of blocks on every core. HDR keeps half floats
+  with mips: the engine has no BC6H encoder, and BC7 would clip its
+  brightness.
+- Import settings: "Usage" (`Color`, `NormalMap`, `Mask`; glTF sets it by
+  the role of the image) and "Compress" (off for pixel art); a setting
+  missing from `.meta` is the old behaviour, so no project upgrade.
+- RHI: `Format::Bc7`, `Bc7Srgb`, `Bc5`, `Bc4`, `TextureDesc::mipsInPixels`,
+  `DeviceLimits::bc7` and `bc4bc5`; OpenGL uploads every level
+  (`glCompressedTexImage2D` for blocks), BPTC through the extension
+  `GL_ARB_texture_compression_bptc` (glad generated with it). A device
+  without a format gets the texture decoded to RGBA8 with all its mips
+  (`decompressed`).
+- `normalFromMap` takes X and Y and rebuilds Z, so shaders read normal
+  maps only through it.
 - Tests: a compressed texture keeps its colour within the format error; a
   normal map keeps its directions; the mip chain is complete and the last
   level is 1x1; a device without BPTC gets RGBA8.

@@ -25,6 +25,11 @@ GlFormat glFormat(rhi::Format format)
     case rhi::Format::R8: return {GL_R8, GL_RED, GL_UNSIGNED_BYTE};
     case rhi::Format::Depth24Stencil8: return {GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8};
     case rhi::Format::Depth32Float: return {GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT};
+    // У сжатых формат и тип пикселей не нужны: данные идут блоками.
+    case rhi::Format::Bc7: return {GL_COMPRESSED_RGBA_BPTC_UNORM_ARB, GL_NONE, GL_NONE};
+    case rhi::Format::Bc7Srgb: return {GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM_ARB, GL_NONE, GL_NONE};
+    case rhi::Format::Bc5: return {GL_COMPRESSED_RG_RGTC2, GL_NONE, GL_NONE};
+    case rhi::Format::Bc4: return {GL_COMPRESSED_RED_RGTC1, GL_NONE, GL_NONE};
     case rhi::Format::None: break;
     }
     throw std::logic_error("Texture without a format");
@@ -71,20 +76,49 @@ GlTexture::GlTexture(GlDevice& device, const rhi::TextureDesc& desc, std::span<c
     // это и есть uv0 = (0, 0) в левом верхнем углу, переворачивать не нужно.
     // У кубической - каждая грань, пикселей нет: её рисуют.
     const int faces = desc.cube ? rhi::kCubeFaces : 1;
+    // Готовые мипы - все уровни из пикселей, иначе только первый.
+    const int levels = desc.mipsInPixels ? rhi::mipLevelCount(desc) : 1;
+    std::size_t offset = 0;
     for (int face = 0; face < faces; ++face) {
-        glTexImage2D(
-            desc.cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face) : GL_TEXTURE_2D,
-            0,
-            format.internalFormat,
-            desc.width,
-            desc.height,
-            0,
-            format.format,
-            format.type,
-            pixels.empty() || desc.cube ? nullptr : pixels.data()
-        );
+        const GLenum faceTarget = desc.cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face)
+                                            : GL_TEXTURE_2D;
+        for (int level = 0; level < levels; ++level) {
+            const int width = rhi::mipSize(desc.width, level);
+            const int height = rhi::mipSize(desc.height, level);
+            const std::size_t size = rhi::levelByteSize(desc.format, width, height);
+            const bool hasPixels = !desc.cube && offset + size <= pixels.size();
+            const void* data = hasPixels ? pixels.data() + offset : nullptr;
+            if (rhi::isBlockFormat(desc.format)) {
+                if (!hasPixels) {
+                    throw std::logic_error("A compressed texture needs all its pixels");
+                }
+                glCompressedTexImage2D(
+                    faceTarget,
+                    level,
+                    static_cast<GLenum>(format.internalFormat),
+                    width,
+                    height,
+                    0,
+                    static_cast<GLsizei>(size),
+                    data
+                );
+            } else {
+                glTexImage2D(
+                    faceTarget,
+                    level,
+                    format.internalFormat,
+                    width,
+                    height,
+                    0,
+                    format.format,
+                    format.type,
+                    data
+                );
+            }
+            offset += size;
+        }
     }
-    if (desc.mipmaps) {
+    if (desc.mipmaps && !desc.mipsInPixels) {
         glGenerateMipmap(bindTarget);
     }
     // Сэмплер с мипмапами читает мипы, только если они есть (контракт

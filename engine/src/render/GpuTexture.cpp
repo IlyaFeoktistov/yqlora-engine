@@ -4,6 +4,7 @@
 #include "yqlora/render/TextureSampler.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace yqlora {
@@ -24,11 +25,29 @@ constexpr std::array<std::array<std::uint8_t, 4>, std::size(EnumNames<DefaultTex
 
 rhi::Format gpuTextureFormat(const TextureData& texture)
 {
-    if (texture.format == PixelFormat::Rgba16Float) {
-        return rhi::Format::Rgba16Float;
+    const bool srgb = texture.sampling.colorSpace == ColorSpace::Srgb;
+    switch (texture.format) {
+    case PixelFormat::Rgba16Float: return rhi::Format::Rgba16Float;
+    case PixelFormat::Bc7: return srgb ? rhi::Format::Bc7Srgb : rhi::Format::Bc7;
+    case PixelFormat::Bc5: return rhi::Format::Bc5;
+    case PixelFormat::Bc4: return rhi::Format::Bc4;
+    case PixelFormat::Rgba8: break;
     }
 
-    return texture.sampling.colorSpace == ColorSpace::Srgb ? rhi::Format::Rgba8Srgb : rhi::Format::Rgba8;
+    return srgb ? rhi::Format::Rgba8Srgb : rhi::Format::Rgba8;
+}
+
+bool deviceReads(const rhi::DeviceLimits& limits, PixelFormat format)
+{
+    switch (format) {
+    case PixelFormat::Bc7: return limits.bc7;
+    case PixelFormat::Bc5:
+    case PixelFormat::Bc4: return limits.bc4bc5;
+    case PixelFormat::Rgba8:
+    case PixelFormat::Rgba16Float: return true;
+    }
+
+    return false;
 }
 
 GpuTextureCache::GpuTextureCache(rhi::Device& device)
@@ -48,14 +67,21 @@ const rhi::Texture& GpuTextureCache::texture(const FrameTexture& texture)
     if (!texture.data) {
         return *m_defaults[static_cast<std::size_t>(texture.fallback)];
     }
-    const TextureData& data = *texture.data;
-
     return m_textures.get(texture.id, texture.revision, [&] {
+        // Формат, которого устройство не читает, распаковывается здесь, один
+        // раз на ревизию: игра идёт, только памяти больше.
+        std::optional<TextureData> unpacked;
+        if (!deviceReads(m_device.limits(), texture.data->format)) {
+            unpacked = decompressed(*texture.data);
+        }
+        const TextureData& data = unpacked ? *unpacked : *texture.data;
+
         return m_device.createTexture(
             {.width = data.width,
              .height = data.height,
              .format = gpuTextureFormat(data),
-             .mipmaps = data.sampling.mipmaps},
+             .mipmaps = data.sampling.mipmaps,
+             .mipsInPixels = data.mipLevels > 1},
             std::as_bytes(std::span(data.pixels))
         );
     });

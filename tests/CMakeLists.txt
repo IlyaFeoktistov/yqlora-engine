@@ -77,6 +77,7 @@ add_executable(yqlora_tests
     test_log_buffer.cpp
     test_process.cpp
     test_import_cache.cpp
+    test_texture_prepare.cpp
     test_player.cpp
     test_scene_requests.cpp
     test_physics.cpp

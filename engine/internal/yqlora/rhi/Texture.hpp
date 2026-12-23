@@ -2,6 +2,8 @@
 
 #include "yqlora/rhi/RhiTypes.hpp"
 
+#include <cstddef>
+
 namespace yqlora::rhi {
 
 class CommandList;
@@ -23,6 +25,10 @@ struct TextureDesc {
     unsigned usage = kSampled;
     // Полная цепочка мипов (до 1 x 1).
     bool mipmaps = false;
+    // Мипы уже в пикселях: все уровни подряд, от полного размера до 1 x 1.
+    // Иначе в пикселях только первый уровень, а остальные строит устройство
+    // (сжатые форматы так не умеют: у них мипы всегда готовые).
+    bool mipsInPixels = false;
     // Кубическая: kCubeFaces квадратных граней width x width.
     bool cube = false;
 };
@@ -47,6 +53,40 @@ constexpr int mipSize(int size, int level)
     const int scaled = size >> level;
 
     return scaled > 0 ? scaled : 1;
+}
+
+// Байт на пиксель несжатого формата или на блок 4 x 4 сжатого.
+constexpr std::size_t formatUnitBytes(Format format)
+{
+    switch (format) {
+    case Format::Rgba8:
+    case Format::Rgba8Srgb:
+    case Format::Depth24Stencil8:
+    case Format::Depth32Float: return 4;
+    case Format::Rgba16Float: return 8;
+    case Format::R8: return 1;
+    case Format::Bc7:
+    case Format::Bc7Srgb:
+    case Format::Bc5: return 16;
+    case Format::Bc4: return 8;
+    case Format::None: break;
+    }
+
+    return 0;
+}
+
+// Размер одного мипа width x height в байтах, плотно.
+constexpr std::size_t levelByteSize(Format format, int width, int height)
+{
+    if (isBlockFormat(format)) {
+        const auto blocks = [](int size) {
+            return static_cast<std::size_t>((size + kBlockSize - 1) / kBlockSize);
+        };
+
+        return blocks(width) * blocks(height) * formatUnitBytes(format);
+    }
+
+    return static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * formatUnitBytes(format);
 }
 
 // Начальное состояние новой текстуры: цель, если она для рисования, иначе
