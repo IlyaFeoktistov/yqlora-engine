@@ -34,6 +34,8 @@ constexpr float kFocusBorder = 2.0f;
 constexpr float kThinBorder = 1.0f;
 constexpr Vec4 kButtonPadding{16.0f, 8.0f, 16.0f, 8.0f};
 constexpr Vec4 kFieldPadding{8.0f, 6.0f, 8.0f, 6.0f};
+constexpr Vec4 kDialogPadding{24.0f, 20.0f, 24.0f, 20.0f};
+constexpr float kDialogRadius = 10.0f;
 
 const UiStyle kEmpty{};
 
@@ -131,6 +133,32 @@ UiTheme makeDefaultTheme()
     theme.styles["LineEdit"] = states(field, {{UiState::Focused, fieldFocused}, {UiState::Disabled, fieldDisabled}});
     theme.styles["LineEdit.placeholder"] = states({.textColor = kTextDisabled});
     theme.styles["LineEdit.caret"] = states({.color = kAccent});
+
+    theme.styles["Dropdown"] = theme.styles["Button"];
+    theme.styles["Dropdown.list"] = states(
+        {.color = kWell, .cornerRadius = kFieldRadius, .borderWidth = kThinBorder, .borderColor = kOutline}
+    );
+    const UiStyle item{.color = Vec4(0.0f), .textColor = kText, .padding = kFieldPadding};
+    theme.styles["Dropdown.item"] = states(item, {{UiState::Hovered, with(item, kSurfaceHovered)}});
+
+    theme.styles["Tabs.bar"] = states({.color = kWell});
+    const UiStyle tab{.color = Vec4(0.0f), .textColor = kTextDisabled, .padding = kButtonPadding};
+    UiStyle tabCurrent = with(tab, kSurface);
+    tabCurrent.textColor = kText;
+    theme.styles["Tabs.tab"] = states(
+        tab,
+        {{UiState::Hovered, with(tab, kSurfacePressed)}, {UiState::Pressed, tabCurrent}}
+    );
+
+    theme.styles["Dialog"] = states({
+        .color = kSurfacePressed,
+        .cornerRadius = kDialogRadius,
+        .borderWidth = kThinBorder,
+        .borderColor = kOutline,
+        .textColor = kText,
+        .padding = kDialogPadding,
+    });
+    theme.styles["Dialog.title"] = states({.textColor = kText});
 
     theme.styles["Scroll.bar"] = states({.color = kScrollBar, .cornerRadius = kRound});
 

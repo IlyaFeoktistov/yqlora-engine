@@ -7,6 +7,7 @@
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiDrawList.hpp"
+#include "yqlora/ui/UiScreens.hpp"
 #include "yqlora/ui/UiSystem.hpp"
 
 #include <algorithm>
@@ -87,6 +88,17 @@ bool overlapAcross(const Control& a, const Control& b, const Vec2& axis)
     const int across = axis.x != 0.0f ? 1 : 0;
 
     return first.min()[across] < second.max()[across] && second.min()[across] < first.max()[across];
+}
+
+bool isInBranch(const Node& node, const Node& root)
+{
+    for (const Node* at = &node; at; at = at->parent()) {
+        if (at == &root) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void collectFocusable(const Node& node, std::vector<Control*>& found)
@@ -209,9 +221,16 @@ Control* UiInputSystem::neighbour(const Control& from, FocusDirection direction)
         return nullptr;
     }
     std::vector<Control*> candidates;
-    for (const UiCanvas* canvas : ui->canvases()) {
-        if (canvas->activeInHierarchy()) {
-            collectFocusable(*canvas, candidates);
+    if (const Node* modal = modalScreen()) {
+        collectFocusable(*modal, candidates);
+        if (auto* root = dynamic_cast<Control*>(const_cast<Node*>(modal)); root && root->focusable()) {
+            candidates.push_back(root);
+        }
+    } else {
+        for (const UiCanvas* canvas : ui->canvases()) {
+            if (canvas->activeInHierarchy()) {
+                collectFocusable(*canvas, candidates);
+            }
         }
     }
     const Vec2 axis = directionOf(direction);
@@ -241,6 +260,52 @@ Control* UiInputSystem::neighbour(const Control& from, FocusDirection direction)
     }
 
     return best;
+}
+
+void UiInputSystem::openPopup(Control& control)
+{
+    if (resolve(m_popup) != &control) {
+        closePopup();
+    }
+    m_popup = control.id();
+}
+
+void UiInputSystem::closePopup()
+{
+    Control* current = resolve(m_popup);
+    m_popup = 0;
+    if (current) {
+        current->onPopupClosed();
+    }
+}
+
+bool UiInputSystem::handlePopup(InputFeeder& input, const Vec2& pointer)
+{
+    Control* owner = resolve(m_popup);
+    if (!owner) {
+        m_popup = 0;
+
+        return false;
+    }
+    const Vec2 position = screenToControl(*owner, pointer);
+    owner->onPopupPointerMove(position);
+    const Input& state = input.input();
+    for (std::size_t i = 0; i < kButtonCount; ++i) {
+        const auto button = static_cast<MouseButton>(i);
+        if (state.wasMouseButtonPressed(button)) {
+            input.take(button);
+            m_blocked[i] = true;
+            if (!owner->onPopupPointerDown(button, position)) {
+                closePopup();
+            }
+        }
+    }
+    if (state.wheelDelta() != 0.0f) {
+        input.takeWheel();
+    }
+    setHovered(nullptr);
+
+    return true;
 }
 
 bool UiInputSystem::wantsTextInput() const
@@ -279,7 +344,13 @@ void UiInputSystem::handleInput(InputFeeder& input, const InputSettings& setting
         m_focused = 0;
     }
     releaseCapture(input, pointer);
-    if (pointer) {
+    // Фокус ушёл от владельца окна (Tab, скрипт): окно закрывается.
+    if (const Control* owner = popup(); owner && !owner->focused()) {
+        closePopup();
+    }
+    if (pointer && handlePopup(input, *pointer)) {
+        // Всплывающее окно забрало указатель.
+    } else if (pointer) {
         handlePointer(input, *pointer);
     } else {
         setHovered(nullptr);
@@ -324,8 +395,16 @@ void UiInputSystem::releaseCapture(InputFeeder& input, std::optional<Vec2> point
 void UiInputSystem::handlePointer(InputFeeder& input, const Vec2& pointer)
 {
     const UiSystem* ui = scene().system<UiSystem>();
-    const std::vector<Control*> under = ui ? controlsAt(*ui, pointer) : std::vector<Control*>{};
-    const bool blocking = !under.empty() && under.back()->pointerFilter() == PointerFilter::Stop;
+    std::vector<Control*> under = ui ? controlsAt(*ui, pointer) : std::vector<Control*>{};
+    bool blocking = !under.empty() && under.back()->pointerFilter() == PointerFilter::Stop;
+    // Модальный экран забирает весь указатель: что не в нём, не получает ничего.
+    const Node* modal = modalScreen();
+    if (modal) {
+        std::erase_if(under, [&](const Control* control) {
+            return !isInBranch(*control, *modal);
+        });
+        blocking = true;
+    }
     setHovered(under.empty() ? nullptr : under.front());
     if (!under.empty() && !resolve(m_captured)) {
         under.front()->onPointerMove(screenToControl(*under.front(), pointer));
@@ -360,7 +439,8 @@ void UiInputSystem::handlePointer(InputFeeder& input, const Vec2& pointer)
             input.take(button);
         }
         // Щелчок мимо элементов, принимающих фокус, снимает фокус; по ним - ставит.
-        if (button == MouseButton::Left) {
+        // Щелчок мимо модального экрана фокус в нём не трогает.
+        if (button == MouseButton::Left && !(modal && under.empty())) {
             Control* focusTarget = nullptr;
             for (Control* control : under) {
                 if (control->focusable() && !control->disabled()) {
@@ -394,6 +474,8 @@ void UiInputSystem::handleFocusInput(InputFeeder& input, const InputSettings& se
 {
     Control* control = focused();
     if (!control) {
+        closeOnCancel(input, settings);
+
         return;
     }
     const Input& state = input.input();
@@ -434,6 +516,10 @@ void UiInputSystem::handleFocusInput(InputFeeder& input, const InputSettings& se
             return;
         }
         const bool handled = current->onUiAction(binding.uiAction);
+        if (!handled && binding.uiAction == UiAction::Cancel) {
+            closeOnCancel(input, settings);
+            continue;
+        }
         if (!handled && binding.direction) {
             if (Control* next = neighbour(*current, *binding.direction)) {
                 setFocus(next);
@@ -445,6 +531,51 @@ void UiInputSystem::handleFocusInput(InputFeeder& input, const InputSettings& se
             takeAction(input, settings, binding.action);
         }
     }
+}
+
+void UiInputSystem::closeOnCancel(InputFeeder& input, const InputSettings& settings)
+{
+    if (!input.input().wasActionPressed(kUiCancelAction)) {
+        return;
+    }
+    if (UiScreens* screens = topScreens(); screens && screens->pop()) {
+        // Отмена закрыла экран: та же клавиша не откроет его снова (Pause).
+        takeAction(input, settings, kUiCancelAction);
+    }
+}
+
+UiScreens* UiInputSystem::topScreens() const
+{
+    const UiSystem* ui = scene().system<UiSystem>();
+    if (!ui) {
+        return nullptr;
+    }
+    const auto canvases = ui->canvases();
+    for (auto it = canvases.rbegin(); it != canvases.rend(); ++it) {
+        auto* screens = (*it)->activeInHierarchy() ? (*it)->getComponent<UiScreens>() : nullptr;
+        if (screens && screens->size() > 0) {
+            return screens;
+        }
+    }
+
+    return nullptr;
+}
+
+const Node* UiInputSystem::modalScreen() const
+{
+    const UiSystem* ui = scene().system<UiSystem>();
+    if (!ui) {
+        return nullptr;
+    }
+    const auto canvases = ui->canvases();
+    for (auto it = canvases.rbegin(); it != canvases.rend(); ++it) {
+        const auto* screens = (*it)->activeInHierarchy() ? (*it)->getComponent<UiScreens>() : nullptr;
+        if (const Node* modal = screens ? screens->modalTop() : nullptr) {
+            return modal;
+        }
+    }
+
+    return nullptr;
 }
 
 void UiInputSystem::takeAction(InputFeeder& input, const InputSettings& settings, std::string_view action)

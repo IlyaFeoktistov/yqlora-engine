@@ -288,6 +288,13 @@ public:
     {
     }
 
+    // Рисует поверх всего интерфейса, после всех холстов и без обрезки:
+    // раскрытый список. Пока элемент держит всплывающее окно
+    // (UiInputSystem::openPopup), указатель сначала идёт ему.
+    virtual void drawOverlay(UiDrawList& /*list*/) const
+    {
+    }
+
 protected:
     // Сколько места нужно содержимому: детям контейнера, тексту. Дети к
     // этому моменту уже знают свой minimumSize.
@@ -355,6 +362,23 @@ protected:
     }
 
     virtual void onKey(Key /*key*/)
+    {
+    }
+
+    // Указатель, пока элемент держит всплывающее окно: нажатие где угодно
+    // (positions - в единицах элемента). Вернуть false - нажатие мимо окна:
+    // окно закрывается, а нажатие не идёт дальше.
+    virtual bool onPopupPointerDown(MouseButton /*button*/, const Vec2& /*position*/)
+    {
+        return false;
+    }
+
+    virtual void onPopupPointerMove(const Vec2& /*position*/)
+    {
+    }
+
+    // Окно закрыли снаружи (щелчок мимо, элемент потерял фокус).
+    virtual void onPopupClosed()
     {
     }
 

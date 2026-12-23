@@ -47,6 +47,8 @@
 #include "yqlora/ui/Center.hpp"
 #include "yqlora/ui/CheckBox.hpp"
 #include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/Dialog.hpp"
+#include "yqlora/ui/Dropdown.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
 #include "yqlora/ui/Label.hpp"
@@ -56,7 +58,10 @@
 #include "yqlora/ui/ProgressBar.hpp"
 #include "yqlora/ui/Scroll.hpp"
 #include "yqlora/ui/Slider.hpp"
+#include "yqlora/ui/Tabs.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
+#include "yqlora/ui/UiScreen.hpp"
+#include "yqlora/ui/UiScreens.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -133,6 +138,11 @@ const IconRow kIcons[] = {
     {ProgressBar::staticTypeName(), icons::kProgressBar},
     {LineEdit::staticTypeName(), icons::kLineEdit},
     {Scroll::staticTypeName(), icons::kScroll},
+    {UiScreen::staticTypeName(), icons::kUiScreen},
+    {UiScreens::staticTypeName(), icons::kUiScreens},
+    {Dropdown::staticTypeName(), icons::kDropdown},
+    {Tabs::staticTypeName(), icons::kTabs},
+    {Dialog::staticTypeName(), icons::kDialog},
 };
 
 const char* tableIcon(std::string_view type)

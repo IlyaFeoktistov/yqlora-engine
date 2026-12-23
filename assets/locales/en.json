@@ -350,6 +350,26 @@
         "Scroll": {
             "name": "Scroll",
             "description": "Window over content larger than itself, scrolled by the wheel."
+        },
+        "UiScreen": {
+            "name": "Menu screen",
+            "description": "Root of a menu screen opened by UiScreens: modal, cursor, pause while it is open."
+        },
+        "UiScreens": {
+            "name": "Menu screens",
+            "description": "Stack of menu screens of a canvas: opening, closing by UiCancel, the focus going back."
+        },
+        "Dropdown": {
+            "name": "Dropdown",
+            "description": "Choice from a list: a button with the chosen item that opens the list over everything."
+        },
+        "Tabs": {
+            "name": "Tabs",
+            "description": "Pages under a bar of titles, one shown at a time; the titles are the names of the pages."
+        },
+        "Dialog": {
+            "name": "Dialog",
+            "description": "Modal window with a title, a text and a row of buttons."
         }
     },
     "editor": {
@@ -1136,7 +1156,20 @@
         "borderColor": "Border colour",
         "textColor": "Text colour",
         "padding": "Padding",
-        "styles": "Styles"
+        "styles": "Styles",
+        "modal": "Modal",
+        "needsCursor": "Needs cursor",
+        "pausesGame": "Pauses game",
+        "firstFocus": "First focus",
+        "onOpened": "On opened",
+        "onClosed": "On closed",
+        "items": "Items",
+        "selected": "Selected",
+        "onSelected": "On selected",
+        "current": "Current",
+        "onTabChanged": "On tab changed",
+        "title": "Title",
+        "buttons": "Buttons"
     },
     "enum": {
         "Point": "Point",
@@ -1901,6 +1934,29 @@
             "vertical": "The content scrolls up and down.",
             "offset": "How far the content is scrolled.",
             "onScrolled": "Methods called when the content scrolls, with the new offset."
+        },
+        "UiScreen": {
+            "modal": "While open, the screen takes all input: what is beneath gets neither the pointer nor the focus.",
+            "needsCursor": "While open, the cursor is visible and the player and the camera stand: an input context with the group UI that blocks those beneath.",
+            "pausesGame": "While open, game time stands; the interface goes on real time.",
+            "firstFocus": "Control focused when the screen opens; empty - the first focusable one in it.",
+            "onOpened": "Methods called when the screen opens.",
+            "onClosed": "Methods called when the screen closes."
+        },
+        "Dropdown": {
+            "items": "Texts of the items.",
+            "selected": "Number of the chosen item from 0; -1 - none.",
+            "onSelected": "Methods called when the player chooses an item, with its number."
+        },
+        "Tabs": {
+            "current": "Number of the shown page from 0.",
+            "onTabChanged": "Methods called when the player opens another tab, with its number."
+        },
+        "Dialog": {
+            "title": "Title of the window.",
+            "text": "Text under the title; colour and size tags work.",
+            "buttons": "Texts of the buttons, from left to right.",
+            "onClosed": "Methods called when the dialog closes, with the number of the button; -1 - cancelled."
         }
     },
     "category": {
@@ -1912,7 +1968,8 @@
         "Scripts": "Scripts",
         "Cameras": "Cameras",
         "Gameplay": "Gameplay",
-        "Blockout": "Blockout"
+        "Blockout": "Blockout",
+        "Interface": "Interface"
     },
     "shaderField": {
         "standard": {

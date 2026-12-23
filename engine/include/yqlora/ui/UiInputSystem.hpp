@@ -16,6 +16,7 @@ namespace yqlora {
 
 class InputFeeder;
 class InputSettings;
+class UiScreens;
 
 // Ввод интерфейса игрока: указатель, фокус, клавиши и текст. Владелец
 // сцены зовёт handleInput в начале кадра, до шагов сцены: элементы
@@ -52,6 +53,17 @@ public:
     // направления и вдвое дороже - поперёк.
     Control* neighbour(const Control& from, FocusDirection direction) const;
 
+    // control держит всплывающее окно (раскрытый список): нажатия указателя
+    // сначала идут ему (Control::onPopupPointerDown). Одно окно на сцену:
+    // новое закрывает прежнее.
+    void openPopup(Control& control);
+    void closePopup();
+
+    Control* popup() const
+    {
+        return resolve(m_popup);
+    }
+
     // Элемент в фокусе принимает текст: окно должно включить ввод текста.
     bool wantsTextInput() const;
 
@@ -65,13 +77,22 @@ private:
     Control* resolve(NodeId id) const;
     void setHovered(Control* control);
     void handlePointer(InputFeeder& input, const Vec2& pointer);
+    // Указатель всплывающему окну; true - окно было и забрало его.
+    bool handlePopup(InputFeeder& input, const Vec2& pointer);
     void releaseCapture(InputFeeder& input, std::optional<Vec2> pointer);
     void handleFocusInput(InputFeeder& input, const InputSettings& settings);
     void takeAction(InputFeeder& input, const InputSettings& settings, std::string_view action);
+    // UiCancel, который никто не взял, закрывает верхний экран меню.
+    void closeOnCancel(InputFeeder& input, const InputSettings& settings);
+    // Стек экранов верхнего холста, где есть открытые экраны.
+    UiScreens* topScreens() const;
+    // Верхний открытый модальный экран.
+    const Node* modalScreen() const;
 
     static constexpr std::size_t kButtonCount = static_cast<std::size_t>(MouseButton::Count);
 
     NodeId m_hovered = 0;
+    NodeId m_popup = 0;
     NodeId m_focused = 0;
     // Элемент, который забрал нажатую кнопку мыши, и эта кнопка.
     NodeId m_captured = 0;

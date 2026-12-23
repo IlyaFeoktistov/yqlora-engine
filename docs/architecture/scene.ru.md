@@ -52,7 +52,7 @@ Node                     без положения: группа, корень, 
 |   |-- Container        VBox, HBox, Grid, Margin, Center, Scroll [done]
 |   |-- Panel, Image, Label                                [done]
 |   |-- Button, CheckBox, Slider, ProgressBar, LineEdit    [done]
-|   `-- Dropdown, Tabs, Dialog                             [planned, step 8]
+|   `-- Dropdown, Tabs, Dialog                             [done]
 `-- Node2D               встроенный Transform2D            [planned, after MVP]
     `-- Camera2D, ...
 ```

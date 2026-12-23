@@ -1,5 +1,6 @@
 #include "yqlora/ui/UiTypes.hpp"
 
+#include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/text/FontData.hpp"
@@ -9,6 +10,8 @@
 #include "yqlora/ui/CheckBox.hpp"
 #include "yqlora/ui/Container.hpp"
 #include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/Dialog.hpp"
+#include "yqlora/ui/Dropdown.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
 #include "yqlora/ui/Label.hpp"
@@ -19,9 +22,12 @@
 #include "yqlora/ui/RectTransform.hpp"
 #include "yqlora/ui/Scroll.hpp"
 #include "yqlora/ui/Slider.hpp"
+#include "yqlora/ui/Tabs.hpp"
 #include "yqlora/ui/Theme.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiInputSystem.hpp"
+#include "yqlora/ui/UiScreen.hpp"
+#include "yqlora/ui/UiScreens.hpp"
 #include "yqlora/ui/UiSystem.hpp"
 
 namespace yqlora {
@@ -126,6 +132,25 @@ void registerUiTypes(TypeRegistry& registry)
         .method("shownText", &Label::shownText)
         .method("textSize", &Label::textSize);
 
+    registry.registerComponent<UiScreen>()
+        .category(std::string(categories::kInterface))
+        .requiresNode<Control>()
+        .property("modal", &UiScreen::modal, &UiScreen::setModal)
+        .property("needsCursor", &UiScreen::needsCursor, &UiScreen::setNeedsCursor)
+        .property("pausesGame", &UiScreen::pausesGame, &UiScreen::setPausesGame)
+        .property("firstFocus", &UiScreen::firstFocus, &UiScreen::setFirstFocus)
+        .method("open", &UiScreen::open)
+        .event("onOpened", &UiScreen::onOpened)
+        .event("onClosed", &UiScreen::onClosed);
+    registry.registerComponent<UiScreens>()
+        .category(std::string(categories::kInterface))
+        .requiresNode<UiCanvas>()
+        .method("push", static_cast<Node* (UiScreens::*)(const Ref<Prefab>&)>(&UiScreens::push), {{"screen"}})
+        .method("pop", &UiScreens::pop)
+        .method("popAll", &UiScreens::popAll)
+        .method("top", &UiScreens::top)
+        .method("size", &UiScreens::size);
+
     registry.registerNode<Button>()
         .property("text", &Button::text, &Button::setText)
         .property("icon", &Button::icon, &Button::setIcon)
@@ -154,6 +179,25 @@ void registerUiTypes(TypeRegistry& registry)
         .min(0.0f)
         .event("onTextChanged", &LineEdit::onTextChanged, {"text"})
         .event("onSubmitted", &LineEdit::onSubmitted, {"text"});
+    registry.registerNode<Dropdown>()
+        .property("items", &Dropdown::items, &Dropdown::setItems)
+        .property("selected", &Dropdown::selected, &Dropdown::setSelected)
+        .min(-1.0f)
+        .method("selectedItem", &Dropdown::selectedItem)
+        .method("openList", &Dropdown::openList)
+        .method("closeList", &Dropdown::closeList)
+        .event("onSelected", &Dropdown::onSelected, {"index"});
+    registry.registerNode<Tabs>()
+        .property("current", &Tabs::current, &Tabs::setCurrent)
+        .min(0.0f)
+        .event("onTabChanged", &Tabs::onTabChanged, {"index"});
+    registry.registerNode<Dialog>()
+        .property("title", &Dialog::title, &Dialog::setTitle)
+        .property("text", &Dialog::text, &Dialog::setText, PropertyHint::Multiline)
+        .property("buttons", &Dialog::buttons, &Dialog::setButtons)
+        .method("show", &Dialog::show)
+        .method("close", &Dialog::close, {{"index"}})
+        .event("onClosed", &Dialog::onClosed, {"index"});
     registry.registerNode<Scroll>()
         .property("horizontal", &Scroll::horizontal, &Scroll::setHorizontal)
         .property("vertical", &Scroll::vertical, &Scroll::setVertical)

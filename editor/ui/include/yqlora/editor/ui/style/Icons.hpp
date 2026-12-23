@@ -93,6 +93,11 @@ inline constexpr const char* kSlider = "\uE29A";            // sliders-horizonta
 inline constexpr const char* kProgressBar = "\uE1BF";       // gauge
 inline constexpr const char* kLineEdit = "\uE265";          // text-cursor-input
 inline constexpr const char* kScroll = "\uE2ED";            // scroll
+inline constexpr const char* kUiScreen = "\uE426";          // app-window
+inline constexpr const char* kUiScreens = "\uE529";         // layers-3
+inline constexpr const char* kDropdown = "\uE3CF";          // chevron-down-square
+inline constexpr const char* kTabs = "\uE435";              // panel-top
+inline constexpr const char* kDialog = "\uE117";            // message-square
 
 // Инструменты окна сцены: рисование блока и стены блокаута.
 inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box

@@ -206,6 +206,8 @@ add_library(yqlora SHARED
     src/ui/BuiltinSprites.cpp
     src/ui/Center.cpp
     src/ui/Control.cpp
+    src/ui/Dialog.cpp
+    src/ui/Dropdown.cpp
     src/ui/Grid.cpp
     src/ui/Image.cpp
     src/ui/Label.cpp
@@ -217,6 +219,7 @@ add_library(yqlora SHARED
     src/ui/RowLayout.cpp
     src/ui/Scroll.cpp
     src/ui/Slider.cpp
+    src/ui/Tabs.cpp
     src/ui/TextBlock.cpp
     src/ui/Theme.cpp
     src/ui/ThemeFile.cpp
@@ -224,6 +227,7 @@ add_library(yqlora SHARED
     src/ui/UiDrawList.cpp
     src/ui/UiDrawing.cpp
     src/ui/UiInputSystem.cpp
+    src/ui/UiScreens.cpp
     src/ui/UiStyle.cpp
     src/ui/UiSystem.cpp
     src/ui/UiTextures.cpp

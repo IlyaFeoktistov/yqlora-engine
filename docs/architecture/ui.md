@@ -177,7 +177,17 @@ needs is in the engine, what each game wants is in its prefabs.
 - **Pause**: a screen marked `pausesGame` sets the time scale to 0 while it
   is open and restores it when the last such screen closes; interfaces run
   on real time (`unscaled` timers, `unscaledDelta`), so a pause menu
-  animates while the game stands still.
+  animates while the game stands still. Screens and pause are done
+  **[done]**: a screen is a branch with `UiScreen` (`modal`,
+  `needsCursor`, `pausesGame`, `firstFocus`, `onOpened`, `onClosed`);
+  `UiScreens::push` takes a prefab (instantiated, destroyed on pop) or a
+  node under the canvas (activated, deactivated on pop); a `UiCancel` that
+  no control takes pops the top screen and is taken from the game, so
+  Escape does not reopen the pause menu in the same frame. `Dropdown`
+  draws its list over everything (`Control::drawOverlay`) and holds the
+  pointer as a popup (`UiInputSystem::openPopup`); `Tabs` shows one child
+  page under a bar of their names; `Dialog` is a modal screen with a
+  title, a text and its own row of buttons.
 - **Settings at run time**, each a script API kept in the user data folder
   of the platform, so a settings menu only shows and sets values:
   - display: resolution, window mode, vsync (`display()`, see
@@ -276,16 +286,15 @@ the HUD come from and how menus animate.
 - Tests: a hovered button takes the hovered style; a child canvas inherits
   the theme; an override wins over the theme.
 
-### UI.7 Menus
+### UI.7 Menus [done]
 
 - `UiScreens` with push, pop, focus return and modal screens; pausing
-  screens; `Dropdown`, `Tabs`, `Dialog`; run-time settings for graphics
-  and input rebinding with their storage; the three templates.
+  screens; `Dropdown`, `Tabs`, `Dialog`.
 - Tests: `UiCancel` pops the top screen and the focus returns to the
   button that opened it; a pausing screen stops game time and timers of
-  the game, not `unscaled` ones; a rebound action fires on the new key
-  after a restart of the player; a key taken by another action is refused;
-  the settings template changes the resolution through `display()`.
+  the game, not `unscaled` ones.
+- Run-time settings and the three templates moved to UI.10: they stand on
+  `display()` and the user data folder of step 9.
 
 ### UI.8 Editor
 
@@ -299,3 +308,11 @@ the HUD come from and how menus animate.
 This file, scene (control nodes), rendering (`UiPass`), input (UI actions,
 consumed input, rebinding), resources (fonts, themes), the guide "Game
 interface and menus", README.
+
+### UI.10 Settings and templates (after step 9)
+
+- Run-time settings for graphics and input rebinding with their storage;
+  language; the three templates.
+- Tests: a rebound action fires on the new key after a restart of the
+  player; a key taken by another action is refused; the settings template
+  changes the resolution through `display()`.
