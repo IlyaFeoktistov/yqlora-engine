@@ -15,7 +15,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 
 struct PresetAnchors {
     Vec2 min;
@@ -281,6 +281,26 @@ void forEachControlUnder(const Node& node, const std::function<void(Control&)>& 
             forEachControlUnder(*child, visit);
         }
     }
+}
+
+namespace {
+
+void collectBranch(const Node& node, std::vector<Control*>& out)
+{
+    forEachControlUnder(node, [&](Control& control) {
+        out.push_back(&control);
+        collectBranch(control, out);
+    });
+}
+
+} // namespace
+
+std::vector<Control*> controlsInBranch(const Node& node)
+{
+    std::vector<Control*> controls;
+    collectBranch(node, controls);
+
+    return controls;
 }
 
 std::vector<Control*> controlsUnder(const Node& node)

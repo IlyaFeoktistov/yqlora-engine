@@ -48,6 +48,7 @@ add_executable(yqlora_tests
     test_ui_controls.cpp
     test_ui_themes.cpp
     test_ui_screens.cpp
+    test_ui_editing.cpp
     test_history.cpp
     test_resources.cpp
     test_resource_cache.cpp

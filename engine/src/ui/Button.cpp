@@ -10,7 +10,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 // Промежуток между значком и текстом - доля кегля темы.
 constexpr float kIconGap = 0.4f;
 
@@ -61,15 +61,7 @@ const UiStyle& Button::currentStyle() const
 Vec2 Button::textSize() const
 {
     const UiTheme& look = theme();
-    const TextLayout* layout = m_label->layout(
-        *this,
-        {.text = m_text,
-         .font = look.font.id,
-         .size = look.fontSize,
-         .color = Vec4(1.0f),
-         .wrapWidth = 0.0f,
-         .richText = false}
-    );
+    const TextLayout* layout = m_label->layout(*this, themedText(look, m_text, Vec4(1.0f)));
 
     return layout ? layout->size : Vec2(0.0f);
 }
@@ -77,15 +69,7 @@ Vec2 Button::textSize() const
 void Button::drawLabel(UiDrawList& list, const Rect& rect, const Vec4& color, bool centered) const
 {
     const UiTheme& look = theme();
-    const TextLayout* layout = m_label->layout(
-        *this,
-        {.text = m_text,
-         .font = look.font.id,
-         .size = look.fontSize,
-         .color = color,
-         .wrapWidth = 0.0f,
-         .richText = false}
-    );
+    const TextLayout* layout = m_label->layout(*this, themedText(look, m_text, color));
     if (layout) {
         drawText(list, *this, *layout, rect, Vec2(centered ? kHalf : 0.0f, kHalf));
     }

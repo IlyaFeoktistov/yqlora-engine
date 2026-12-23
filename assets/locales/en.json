@@ -615,7 +615,8 @@
             "play": "Play",
             "pause": "Pause",
             "stop": "Stop",
-            "noCamera": "The scene has no camera"
+            "noCamera": "The scene has no camera",
+            "windowResolution": "Window size"
         },
         "settings": {
             "nothing": "Open a project to change its settings",
@@ -747,6 +748,9 @@
             "goesOn": "Goes on: {}",
             "addsWith": "Adds with it: {}",
             "guide": "Open the guide"
+        },
+        "ui": {
+            "anchors": "Anchors"
         }
     },
     "projects": {

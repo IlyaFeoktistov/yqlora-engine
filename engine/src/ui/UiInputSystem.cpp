@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 
 namespace yqlora {
@@ -21,20 +22,6 @@ namespace {
 // Поперечное расстояние до соседа дороже продольного: из двух кнопок
 // стрелка "вниз" ведёт к той, что ровнее под нынешней.
 constexpr float kAcrossWeight = 2.0f;
-
-Mat3 canvasScale(const UiCanvas& canvas)
-{
-    Mat3 scale(1.0f);
-    scale[0][0] = canvas.scaleFactor();
-    scale[1][1] = canvas.scaleFactor();
-
-    return scale;
-}
-
-Vec2 apply(const Mat3& transform, const Vec2& point)
-{
-    return Vec2(transform * Vec3(point, 1.0f));
-}
 
 // Элементы ветки под точкой, сверху вниз: дети нарисованы поверх родителя,
 // поздние - поверх ранних.
@@ -57,7 +44,7 @@ void collectAt(
     }
     const bool visible = !clip || clip->contains(screen);
     if (visible && control.pointerFilter() != PointerFilter::Ignore
-        && control.rect().contains(apply(glm::inverse(transform), screen))) {
+        && control.rect().contains(math::transformPoint(glm::inverse(transform), screen))) {
         found.push_back(const_cast<Control*>(&control));
     }
 }
@@ -103,12 +90,7 @@ bool isInBranch(const Node& node, const Node& root)
 
 void collectFocusable(const Node& node, std::vector<Control*>& found)
 {
-    forEachControlUnder(node, [&](Control& control) {
-        if (control.focusable()) {
-            found.push_back(&control);
-        }
-        collectFocusable(control, found);
-    });
+    std::ranges::copy_if(controlsInBranch(node), std::back_inserter(found), &Control::focusable);
 }
 
 } // namespace
@@ -124,7 +106,7 @@ std::vector<Control*> controlsAt(const UiSystem& system, const Vec2& screen)
         }
         std::vector<Control*> top = controlsUnder(canvas);
         for (auto control = top.rbegin(); control != top.rend(); ++control) {
-            collectAt(**control, canvasScale(canvas), std::nullopt, screen, under);
+            collectAt(**control, canvasTransform(canvas), std::nullopt, screen, under);
         }
     }
     std::vector<Control*> result;
@@ -143,7 +125,7 @@ Mat3 controlToScreen(const Control& control)
     Mat3 transform = control.localTransform();
     for (Node* node = control.parent(); node; node = node->parent()) {
         if (const auto* canvas = dynamic_cast<const UiCanvas*>(node)) {
-            return canvasScale(*canvas) * transform;
+            return canvasTransform(*canvas) * transform;
         }
         if (const auto* parent = dynamic_cast<const Control*>(node)) {
             transform = parent->localTransform() * transform;
@@ -155,7 +137,7 @@ Mat3 controlToScreen(const Control& control)
 
 Vec2 screenToControl(const Control& control, const Vec2& screen)
 {
-    return apply(glm::inverse(controlToScreen(control)), screen);
+    return math::transformPoint(glm::inverse(controlToScreen(control)), screen);
 }
 
 Control* UiInputSystem::resolve(NodeId id) const

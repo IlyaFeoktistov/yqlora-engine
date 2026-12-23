@@ -44,9 +44,7 @@ void drawUi(const UiSystem& system, UiDrawList& list)
         if (!canvas->activeInHierarchy()) {
             continue;
         }
-        Mat3 scale(1.0f);
-        scale[0][0] = canvas->scaleFactor();
-        scale[1][1] = canvas->scaleFactor();
+        const Mat3 scale = canvasTransform(*canvas);
         forEachControlUnder(*canvas, [&](Control& control) {
             drawControl(control, scale, list, overlays);
         });

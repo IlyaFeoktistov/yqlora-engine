@@ -16,7 +16,7 @@ void Center::layoutChildren()
 {
     forEachChildControl([&](Control& child) {
         const Vec2 size = child.minimumSize();
-        arrange(child, {rect().center() - size * 0.5f, size});
+        arrange(child, {rect().center() - size * math::kHalf, size});
     });
 }
 

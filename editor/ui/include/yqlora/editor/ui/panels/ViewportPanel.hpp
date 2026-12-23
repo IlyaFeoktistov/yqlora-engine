@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/core/EditorPanel.hpp"
 #include "yqlora/editor/ui/gizmos/Gizmo.hpp"
+#include "yqlora/editor/ui/panels/UiCanvasView.hpp"
 #include "yqlora/editor/ui/widgets/RenderView.hpp"
 
 #include "yqlora/editor/CameraPreview.hpp"
@@ -49,6 +50,7 @@ public:
     {
         m_view.release();
         m_preview.release();
+        m_uiView.release();
         m_background.reset();
         m_gizmos.onRendererLost();
     }
@@ -89,6 +91,8 @@ private:
     bool m_bringForward = true;
     RenderView m_view;
     RenderView m_preview;
+    // Пока выбран холст или элемент интерфейса игрока, окно показывает его 2D-вид.
+    UiCanvasView m_uiView;
     // Создаётся на рендерере окна при первом кадре, уходит вместе с ним.
     std::unique_ptr<BackgroundPass> m_background;
 };

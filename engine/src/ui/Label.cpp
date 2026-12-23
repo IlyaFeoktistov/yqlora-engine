@@ -11,7 +11,7 @@ namespace {
 
 // Кегль меньше этого текст не рисует, а деление на него не взрывается.
 constexpr float kMinFontSize = 0.5f;
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 
 float alignShare(TextAlign align)
 {

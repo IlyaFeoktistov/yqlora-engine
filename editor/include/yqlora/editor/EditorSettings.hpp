@@ -4,6 +4,7 @@
 #include "yqlora/editor/CodeEditor.hpp"
 #include "yqlora/editor/ScriptToolchain.hpp"
 #include "yqlora/editor/Snapping.hpp"
+#include "yqlora/math/Math.hpp"
 #include "yqlora/scene/Node.hpp"
 
 #include <filesystem>
@@ -39,6 +40,9 @@ public:
     // сцены и окно игры: меню "Гизмо" каждого окна.
     DebugChannels sceneDebugChannels{std::string(kDefaultDebugChannel)};
     DebugChannels gameDebugChannels;
+    // Разрешение окна "Игра" в пикселях: игра и её интерфейс видны такими,
+    // как на экране этого размера, вписанными в окно. Нули - по размеру окна.
+    Vec2 gameResolution{0.0f};
     // Что сохранять, когда узел перетаскивают к другому родителю в дереве;
     // nullopt - спрашивать каждый раз. Меняется в меню "Правка".
     std::optional<KeepWorld> reparentKeepWorld;

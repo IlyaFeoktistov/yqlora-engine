@@ -10,7 +10,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 
 } // namespace
 
@@ -79,15 +79,7 @@ std::vector<Rect> Tabs::tabRects() const
     std::vector<Rect> rects;
     float left = rect().position.x;
     for (std::size_t i = 0; i < all.size(); ++i) {
-        const TextLayout* layout = m_titles[i]->layout(
-            *this,
-            {.text = all[i]->name(),
-             .font = look.font.id,
-             .size = look.fontSize,
-             .color = tab.textColor,
-             .wrapWidth = 0.0f,
-             .richText = false}
-        );
+        const TextLayout* layout = m_titles[i]->layout(*this, themedText(look, all[i]->name(), tab.textColor));
         const float width = (layout ? layout->size.x : 0.0f) + tab.padding.x + tab.padding.z;
         rects.push_back({{left, rect().position.y}, {width, barHeight()}});
         left += width;
@@ -139,15 +131,7 @@ void Tabs::draw(UiDrawList& list) const
         }
         const UiStyle& style = look.style("Tabs.tab", state);
         drawStyle(list, *this, rects[i], style);
-        const TextLayout* layout = m_titles[i]->layout(
-            *this,
-            {.text = pages()[i]->name(),
-             .font = look.font.id,
-             .size = look.fontSize,
-             .color = style.textColor,
-             .wrapWidth = 0.0f,
-             .richText = false}
-        );
+        const TextLayout* layout = m_titles[i]->layout(*this, themedText(look, pages()[i]->name(), style.textColor));
         if (layout) {
             drawText(list, *this, *layout, rects[i], Vec2(kHalf));
         }

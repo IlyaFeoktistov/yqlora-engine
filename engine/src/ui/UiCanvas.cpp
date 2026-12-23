@@ -73,6 +73,15 @@ void UiCanvas::invalidateLayout()
     }
 }
 
+Mat3 canvasTransform(const UiCanvas& canvas)
+{
+    Mat3 transform(1.0f);
+    transform[0][0] = canvas.scaleFactor();
+    transform[1][1] = canvas.scaleFactor();
+
+    return transform;
+}
+
 float canvasScaleFactor(const UiCanvas& canvas, const Vec2& screen)
 {
     if (canvas.scaleMode() == CanvasScale::ConstantPixelSize) {

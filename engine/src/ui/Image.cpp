@@ -22,7 +22,7 @@ void Image::draw(UiDrawList& list) const
     }
     const float scale = std::min(rect().size.x / info->size.x, rect().size.y / info->size.y);
     const Vec2 size = info->size * scale;
-    list.addRect({rect().center() - size * 0.5f, size}, m_color, m_texture.id);
+    list.addRect({rect().center() - size * math::kHalf, size}, m_color, m_texture.id);
 }
 
 } // namespace yqlora

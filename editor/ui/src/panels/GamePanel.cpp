@@ -20,6 +20,8 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <algorithm>
+#include <array>
 #include <string>
 #include <utility>
 
@@ -30,6 +32,43 @@ namespace {
 constexpr const char* kViewportWindow = "###Viewport";
 // Меню "Гизмо": отступ от правого верхнего угла, как у кнопок окна сцены.
 constexpr float kMenuMargin = 8.0f;
+
+// Готовые разрешения окна игры; первое (нули) - по размеру окна.
+constexpr std::array<Vec2, 5> kResolutions{{
+    {0.0f, 0.0f},
+    {1920.0f, 1080.0f},
+    {1280.0f, 720.0f},
+    {2560.0f, 1440.0f},
+    {1080.0f, 1920.0f},
+}};
+using math::kHalf;
+constexpr float kResolutionMenuWidth = 150.0f;
+
+std::string resolutionName(const Vec2& resolution)
+{
+    if (resolution.x <= 0.0f || resolution.y <= 0.0f) {
+        return tr("editor.play.windowResolution");
+    }
+
+    return std::to_string(static_cast<int>(resolution.x)) + " x " + std::to_string(static_cast<int>(resolution.y));
+}
+
+// Выбор разрешения окна игры; меняет настройку редактора.
+void resolutionMenu(EditorContext& context)
+{
+    Vec2& current = context.settings.gameResolution;
+    ImGui::SetNextItemWidth(kResolutionMenuWidth);
+    if (!ImGui::BeginCombo("##resolution", resolutionName(current).c_str())) {
+        return;
+    }
+    for (const Vec2& resolution : kResolutions) {
+        if (ImGui::Selectable(resolutionName(resolution).c_str(), resolution == current)) {
+            current = resolution;
+            context.settings.save();
+        }
+    }
+    ImGui::EndCombo();
+}
 
 // Окно на экране: не свёрнуто и, если это вкладка, выбрано в своей группе.
 bool isShown(const ImGuiWindow& window)
@@ -69,17 +108,32 @@ void GamePanel::draw(EditorContext& context)
     }
     m_wasPlaying = playing;
 
-    const ImVec2 size = ImGui::GetContentRegionAvail();
-    if (!visible || !m_view.resize(context.host.renderer(), size)) {
+    const ImVec2 area = ImGui::GetContentRegionAvail();
+    const ImVec2 areaOrigin = ImGui::GetCursorScreenPos();
+    // С заданным разрешением картинка игры - этого размера, вписанная в окно с полями.
+    const Vec2 resolution = context.settings.gameResolution;
+    const bool fixed = resolution.x > 0.0f && resolution.y > 0.0f;
+    const float fit = fixed ? std::min(area.x / resolution.x, area.y / resolution.y) : 1.0f;
+    const ImVec2 size = fixed ? ImVec2(resolution.x * fit, resolution.y * fit) : area;
+    const ImVec2 origin(areaOrigin.x + (area.x - size.x) * kHalf, areaOrigin.y + (area.y - size.y) * kHalf);
+    if (!visible || size.x < 1.0f || size.y < 1.0f || !m_view.resize(context.host.renderer(), size)) {
         ImGui::End();
 
         return;
     }
     session.setGameInputFocused(playing && ImGui::IsWindowFocused());
 
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const ImVec2 framebufferScale = ImGui::GetIO().DisplayFramebufferScale;
-    session.setGameView(Vec2(origin.x, origin.y), Vec2(size.x, size.y), framebufferScale.x);
+    if (fixed) {
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            areaOrigin,
+            ImVec2(areaOrigin.x + area.x, areaOrigin.y + area.y),
+            toImU32(context.theme.colors().viewportBackground)
+        );
+    }
+    // Указатель интерфейса - в пикселях экрана игры: заданного разрешения или окна.
+    const float pixelScale = fixed ? resolution.x / size.x : ImGui::GetIO().DisplayFramebufferScale.x;
+    session.setGameView(Vec2(origin.x, origin.y), Vec2(size.x, size.y), pixelScale);
+    ImGui::SetCursorScreenPos(origin);
     m_view.image(size);
     if (playing && ImGui::IsItemClicked()) {
         session.recaptureGameCursor();
@@ -94,7 +148,7 @@ void GamePanel::draw(EditorContext& context)
     // редактируемая сцена, которую это окно показывает.
     if (UiSystem* ui = scene.system<UiSystem>()) {
         const ImVec2 pixels = m_view.pixelSize();
-        ui->setScreenSize(Vec2(pixels.x, pixels.y));
+        ui->setScreenSize(fixed ? resolution : Vec2(pixels.x, pixels.y));
     }
     const RenderSystem* render = scene.system<RenderSystem>();
     const bool hasCamera = render && render->mainCamera();
@@ -129,9 +183,11 @@ void GamePanel::draw(EditorContext& context)
     if (playing) {
         drawPlayFrame(origin, size, context.theme.colors());
     }
-    const float menuLeft = origin.x + size.x - kMenuMargin - iconButtonWidth(icons::kDebugGizmos);
-    ImGui::SetCursorScreenPos(ImVec2(menuLeft, origin.y + kMenuMargin));
+    const float menuLeft = areaOrigin.x + area.x - kMenuMargin - iconButtonWidth(icons::kDebugGizmos);
+    ImGui::SetCursorScreenPos(ImVec2(menuLeft, areaOrigin.y + kMenuMargin));
     debugChannelsMenu("debug", scene, context.settings.gameDebugChannels, context.settings);
+    ImGui::SetCursorScreenPos(ImVec2(areaOrigin.x + kMenuMargin, areaOrigin.y + kMenuMargin));
+    resolutionMenu(context);
     ImGui::End();
 }
 

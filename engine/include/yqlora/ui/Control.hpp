@@ -426,6 +426,10 @@ YQLORA_API void forEachControlUnder(const Node& node, const std::function<void(C
 // Те же элементы списком, по порядку дерева.
 YQLORA_API std::vector<Control*> controlsUnder(const Node& node);
 
+// Все элементы ветки под node (без вложенных холстов) в порядке рисования:
+// родитель раньше детей.
+YQLORA_API std::vector<Control*> controlsInBranch(const Node& node);
+
 } // namespace yqlora
 
 YQLORA_ENUM_NAMES(yqlora::PointerFilter, "Stop", "Pass", "Ignore")

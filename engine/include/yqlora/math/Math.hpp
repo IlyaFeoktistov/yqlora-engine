@@ -35,6 +35,16 @@ inline constexpr Vec3 kWorldForward{0.0f, 0.0f, -1.0f};
 // Допуск для сравнения результатов вычислений с плавающей точкой.
 inline constexpr float kEpsilon = 1e-4f;
 
+// Половина: середина отрезка, доля выравнивания по центру.
+inline constexpr float kHalf = 0.5f;
+
+// Точка point после двумерного преобразования transform (столбцы glm,
+// третий - сдвиг).
+inline Vec2 transformPoint(const Mat3& transform, const Vec2& point)
+{
+    return Vec2(transform * Vec3(point, 1.0f));
+}
+
 // Доля пути к цели за deltaSeconds при сглаживании, у которого до половины
 // пути halfLifeSeconds: одна и та же при любой частоте кадров. halfLife 0 и
 // меньше - сразу весь путь.

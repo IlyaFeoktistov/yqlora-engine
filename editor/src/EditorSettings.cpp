@@ -17,6 +17,8 @@ constexpr const char* kViewportShadowCascadesKey = "viewportShadowCascades";
 constexpr const char* kViewportPreviewLightingKey = "viewportPreviewLighting";
 constexpr const char* kSceneDebugChannelsKey = "sceneDebugChannels";
 constexpr const char* kGameDebugChannelsKey = "gameDebugChannels";
+// Разрешение окна игры массивом [ширина, высота].
+constexpr const char* kGameResolutionKey = "gameResolution";
 constexpr const char* kReparentKeepWorldKey = "reparentKeepWorld";
 constexpr const char* kSnapKey = "snap";
 constexpr const char* kSnapGridKey = "grid";
@@ -83,6 +85,10 @@ void EditorSettings::load()
     }
     readChannels(*json, kSceneDebugChannelsKey, sceneDebugChannels);
     readChannels(*json, kGameDebugChannelsKey, gameDebugChannels);
+    if (const auto it = json->find(kGameResolutionKey);
+        it != json->end() && it->is_array() && it->size() == 2 && (*it)[0].is_number() && (*it)[1].is_number()) {
+        gameResolution = glm::max(Vec2((*it)[0].get<float>(), (*it)[1].get<float>()), Vec2(0.0f));
+    }
     if (const auto it = json->find(kReparentKeepWorldKey); it != json->end() && it->is_boolean()) {
         reparentKeepWorld = it->get<bool>() ? KeepWorld::Yes : KeepWorld::No;
     }
@@ -150,6 +156,7 @@ bool EditorSettings::save() const
         {kViewportShadowCascadesKey, viewportShadowCascades},
         {kSceneDebugChannelsKey, sceneDebugChannels},
         {kGameDebugChannelsKey, gameDebugChannels},
+        {kGameResolutionKey, {gameResolution.x, gameResolution.y}},
         {kSnapKey, snapJson},
         {kToolchainKey, overrides},
         {kRecentTypesKey, recentTypes},

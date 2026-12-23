@@ -210,7 +210,7 @@ style through themes and speak every language. The game decides which
 screens exist and when they show, what a button does, where the numbers of
 the HUD come from and how menus animate.
 
-## Editor [planned, step 8]
+## Editor [done]
 
 - The viewport switches to a 2D view of the canvas of the selected control
   (the size of the reference resolution, or the Game window size): the
@@ -221,6 +221,19 @@ the HUD come from and how menus animate.
   an `Image`, a font onto a `Label` sets its font.
 - The Game window shows the interface as the player sees it, at the
   chosen resolution.
+
+How it is done: `UiCanvasView` (editor/ui) draws the interface at the size
+of the screen of the interface (the Game window) fitted into the viewport
+while a canvas or a control on it is selected; the logic is in
+`editor/UiEditing` without ImGui: `rectEditFor` and
+`setAnchorPresetKeepingRect` (anchors of a preset, the rectangle stays),
+`draggedRect` (a handle with snapping to the pixel grid, to the edges and
+the middle of the parent and to the edges of siblings), a drag is one
+undo step through `ComponentSnapshot`; `dropTexture` builds the `Image`
+whole before inserting it, so undo and redo keep its texture. A control
+in a container has no handles: the container places it. The Game window
+resolution is an editor setting (`gameResolution`: the window size or
+1920 x 1080, 1280 x 720, 2560 x 1440, 1080 x 1920).
 
 ## Phases (a commit per phase)
 
@@ -296,7 +309,7 @@ the HUD come from and how menus animate.
 - Run-time settings and the three templates moved to UI.10: they stand on
   `display()` and the user data folder of step 9.
 
-### UI.8 Editor
+### UI.8 Editor [done]
 
 - The 2D view of a canvas, handles, anchor presets, snapping, drops of
   textures and fonts; the Game window resolution.

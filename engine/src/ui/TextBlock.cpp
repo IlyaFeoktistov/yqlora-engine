@@ -5,8 +5,21 @@
 #include "yqlora/text/FontCache.hpp"
 #include "yqlora/text/FontFace.hpp"
 #include "yqlora/ui/UiDrawList.hpp"
+#include "yqlora/ui/UiStyle.hpp"
 
 namespace yqlora {
+
+TextRequest themedText(const UiTheme& theme, std::string text, const Vec4& color)
+{
+    return {
+        .text = std::move(text),
+        .font = theme.font.id,
+        .size = theme.fontSize,
+        .color = color,
+        .wrapWidth = 0.0f,
+        .richText = false,
+    };
+}
 
 const TextLayout* TextBlock::layout(const Node& node, const TextRequest& request)
 {

@@ -10,7 +10,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 // Ручка и дорожка - в долях кегля темы: ползунок одного роста с текстом.
 constexpr float kKnobShare = 0.8f;
 constexpr float kTrackShare = 0.25f;

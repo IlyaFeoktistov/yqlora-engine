@@ -13,11 +13,13 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 // Заголовок крупнее текста.
 constexpr float kTitleScale = 1.25f;
 // Промежутки между частями и кнопками - доли кегля.
 constexpr float kGapShare = 0.6f;
+// Промежутки по высоте: под заголовком и над кнопками.
+constexpr float kVerticalGaps = 2.0f;
 
 } // namespace
 
@@ -119,15 +121,7 @@ Dialog::Parts Dialog::parts() const
     float right = content.max().x;
     result.buttons.resize(m_buttons.size());
     for (std::size_t i = m_buttons.size(); i-- > 0;) {
-        const TextLayout* label = m_buttonBlocks[i]->layout(
-            *this,
-            {.text = m_buttons[i],
-             .font = look.font.id,
-             .size = look.fontSize,
-             .color = Vec4(1.0f),
-             .wrapWidth = 0.0f,
-             .richText = false}
-        );
+        const TextLayout* label = m_buttonBlocks[i]->layout(*this, themedText(look, m_buttons[i], Vec4(1.0f)));
         const float width = (label ? label->size.x : 0.0f) + button.padding.x + button.padding.z;
         result.buttons[i] = {{right - width, content.max().y - buttonHeight}, {width, buttonHeight}};
         right -= width + gap;
@@ -161,7 +155,7 @@ Vec2 Dialog::contentMinimumSize() const
     );
     const float height = layout.title.size.y + (text ? text->size.y : 0.0f)
                          + (layout.buttons.empty() ? 0.0f : layout.buttons.front().size.y)
-                         + look.fontSize * kGapShare * 2.0f;
+                         + look.fontSize * kGapShare * kVerticalGaps;
 
     return {buttons + style.padding.x + style.padding.z, height + style.padding.y + style.padding.w};
 }
@@ -216,15 +210,8 @@ void Dialog::draw(UiDrawList& list) const
         }
         const UiStyle& button = look.style("Button", state);
         drawStyle(list, *this, layout.buttons[i], button);
-        if (const TextLayout* label = m_buttonBlocks[i]->layout(
-                *this,
-                {.text = m_buttons[i],
-                 .font = look.font.id,
-                 .size = look.fontSize,
-                 .color = button.textColor,
-                 .wrapWidth = 0.0f,
-                 .richText = false}
-            )) {
+        if (const TextLayout* label = m_buttonBlocks[i]
+                                          ->layout(*this, themedText(look, m_buttons[i], button.textColor))) {
             drawText(list, *this, *label, layout.buttons[i], Vec2(kHalf));
         }
     }

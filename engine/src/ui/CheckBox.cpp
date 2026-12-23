@@ -9,7 +9,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 // Квадрат флажка - в кегль темы, текст - через промежуток в половину кегля.
 constexpr float kCheckGap = 0.5f;
 

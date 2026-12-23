@@ -16,7 +16,7 @@ namespace {
 
 constexpr int kChannels = 4;
 constexpr float kMaxByte = 255.0f;
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 
 // Фоны: сторона картинки, радиус углов и граница разреза с запасом на
 // сглаженный край.

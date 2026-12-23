@@ -13,7 +13,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 // Стрелка - в кегль темы, через промежуток в половину кегля от текста.
 constexpr float kArrowGap = 0.5f;
 
@@ -95,15 +95,7 @@ Vec2 Dropdown::textSize(const std::string& text) const
 {
     TextBlock block;
     const UiTheme& look = theme();
-    const TextLayout* layout = block.layout(
-        *this,
-        {.text = text,
-         .font = look.font.id,
-         .size = look.fontSize,
-         .color = Vec4(1.0f),
-         .wrapWidth = 0.0f,
-         .richText = false}
-    );
+    const TextLayout* layout = block.layout(*this, themedText(look, text, Vec4(1.0f)));
 
     return layout ? layout->size : Vec2(0.0f);
 }
@@ -157,15 +149,7 @@ void Dropdown::draw(UiDrawList& list) const
     drawStyle(list, *this, rect(), style);
     const Rect content = contentRect(rect(), style);
     const float side = look.fontSize;
-    const TextLayout* layout = m_text->layout(
-        *this,
-        {.text = selectedItem(),
-         .font = look.font.id,
-         .size = look.fontSize,
-         .color = style.textColor,
-         .wrapWidth = 0.0f,
-         .richText = false}
-    );
+    const TextLayout* layout = m_text->layout(*this, themedText(look, selectedItem(), style.textColor));
     if (layout) {
         drawText(list, *this, *layout, {content.position, {content.size.x - side, content.size.y}}, Vec2(0.0f, kHalf));
     }
@@ -191,15 +175,7 @@ void Dropdown::drawOverlay(UiDrawList& list) const
         };
         drawStyle(list, *this, row, style);
         TextBlock block;
-        if (const TextLayout* layout = block.layout(
-                *this,
-                {.text = m_items[i],
-                 .font = look.font.id,
-                 .size = look.fontSize,
-                 .color = style.textColor,
-                 .wrapWidth = 0.0f,
-                 .richText = false}
-            )) {
+        if (const TextLayout* layout = block.layout(*this, themedText(look, m_items[i], style.textColor))) {
             drawText(list, *this, *layout, contentRect(row, style), Vec2(0.0f, kHalf));
         }
     }

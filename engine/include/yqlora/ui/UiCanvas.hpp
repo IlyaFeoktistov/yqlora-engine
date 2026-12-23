@@ -120,6 +120,10 @@ private:
     Vec2 m_size{0.0f};
 };
 
+// Из единиц холста в пиксели экрана после последней раскладки: масштаб
+// scaleFactor.
+YQLORA_API Mat3 canvasTransform(const UiCanvas& canvas);
+
 // Масштаб холста canvas на экране размера screen (пикселей в единице).
 YQLORA_API float canvasScaleFactor(const UiCanvas& canvas, const Vec2& screen);
 

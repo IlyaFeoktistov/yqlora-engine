@@ -10,11 +10,6 @@ namespace {
 
 constexpr std::uint32_t kQuadVertices = 6;
 
-Vec2 apply(const Mat3& transform, const Vec2& point)
-{
-    return Vec2(transform * Vec3(point, 1.0f));
-}
-
 // Отрезок [start, start + length] по одной оси, разрезанный на начало,
 // середину и конец длин first и last (сжатых, если не помещаются).
 std::array<float, 4> sliceAxis(float start, float length, float first, float last)
@@ -81,12 +76,12 @@ void UiDrawList::addBox(const Rect& rect, const Vec4& color, const UiBox& box)
 {
     const std::size_t first = m_vertices.size();
     addQuad(rect, {Vec2(0.0f), Vec2(1.0f)}, color, 0);
-    const Vec2 half = rect.size * 0.5f;
+    const Vec2 half = rect.size * math::kHalf;
     const float radius = std::clamp(box.cornerRadius, 0.0f, std::min(half.x, half.y));
     for (std::size_t i = first; i < m_vertices.size(); ++i) {
         UiVertex& vertex = m_vertices[i];
         // Угол квадрата по его координатам текстуры (0 или 1 по каждой оси).
-        vertex.uv = (vertex.uv - Vec2(0.5f)) * rect.size;
+        vertex.uv = (vertex.uv - Vec2(math::kHalf)) * rect.size;
         vertex.box = Vec4(half, radius, std::max(box.borderWidth, 0.0f));
         vertex.borderColor = box.borderColor;
     }
@@ -111,7 +106,7 @@ void UiDrawList::addQuad(const Rect& rect, const Rect& uv, const Vec4& color, Re
     const auto corner = [&](float fx, float fy) {
         const Vec2 local = rect.position + rect.size * Vec2(fx, fy);
 
-        return UiVertex{apply(m_transform, local), uv.position + uv.size * Vec2(fx, fy), color};
+        return UiVertex{math::transformPoint(m_transform, local), uv.position + uv.size * Vec2(fx, fy), color};
     };
     const UiVertex topLeft = corner(0.0f, 0.0f);
     const UiVertex topRight = corner(1.0f, 0.0f);
@@ -139,11 +134,11 @@ UiDrawBatch& UiDrawList::batchFor(ResourceId texture, bool distanceField)
 
 Rect transformedBounds(const Mat3& transform, const Rect& rect)
 {
-    Vec2 min(apply(transform, rect.position));
+    Vec2 min(math::transformPoint(transform, rect.position));
     Vec2 max(min);
     for (const Vec2& corner :
          {rect.position + Vec2(rect.size.x, 0.0f), rect.max(), rect.position + Vec2(0.0f, rect.size.y)}) {
-        const Vec2 point = apply(transform, corner);
+        const Vec2 point = math::transformPoint(transform, corner);
         min = glm::min(min, point);
         max = glm::max(max, point);
     }

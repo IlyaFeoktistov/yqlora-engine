@@ -14,7 +14,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr float kHalf = 0.5f;
+using math::kHalf;
 // Ширина каретки и пустого поля, в долях кегля темы.
 constexpr float kCaretShare = 0.08f;
 constexpr float kMinWidthShare = 6.0f;
@@ -93,15 +93,7 @@ LineEdit::Layout LineEdit::textLayout() const
 {
     const UiTheme& look = theme();
     const UiStyle& style = look.style("LineEdit", stateOf(*this));
-    const TextLayout* text = m_block->layout(
-        *this,
-        {.text = m_text,
-         .font = look.font.id,
-         .size = look.fontSize,
-         .color = style.textColor,
-         .wrapWidth = 0.0f,
-         .richText = false}
-    );
+    const TextLayout* text = m_block->layout(*this, themedText(look, m_text, style.textColor));
 
     return {text, contentRect(rect(), style)};
 }
@@ -144,15 +136,7 @@ void LineEdit::draw(UiDrawList& list) const
     if (m_text.empty() && !m_placeholder.empty()) {
         TextBlock hint;
         const UiStyle& faded = look.style("LineEdit.placeholder", state);
-        if (const TextLayout* text = hint.layout(
-                *this,
-                {.text = m_placeholder,
-                 .font = look.font.id,
-                 .size = look.fontSize,
-                 .color = faded.textColor,
-                 .wrapWidth = 0.0f,
-                 .richText = false}
-            )) {
+        if (const TextLayout* text = hint.layout(*this, themedText(look, m_placeholder, faded.textColor))) {
             drawText(list, *this, *text, layout.content, Vec2(0.0f, kHalf));
         }
     } else if (layout.text) {

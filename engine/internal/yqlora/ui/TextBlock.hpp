@@ -14,6 +14,7 @@ namespace yqlora {
 
 class Node;
 class UiDrawList;
+struct UiTheme;
 
 // Что раскладывается: текст (с тегами при richText), шрифт, кегль, цвет и
 // ширина переноса (0 - без переноса).
@@ -27,6 +28,9 @@ struct TextRequest {
 
     bool operator==(const TextRequest&) const = default;
 };
+
+// Одна строка text без тегов шрифтом и кеглем темы theme, цветом color.
+YQLORA_API TextRequest themedText(const UiTheme& theme, std::string text, const Vec4& color);
 
 // Текст элемента, разложенный один раз и заново, только когда меняется
 // запрос или шрифты его цепочки (файл шрифта перезагрузили).

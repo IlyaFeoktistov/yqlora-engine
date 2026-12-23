@@ -36,6 +36,8 @@
 #include "yqlora/render/Renderer.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/UiCanvas.hpp"
 
 #include <imgui.h>
 
@@ -120,6 +122,18 @@ bool drawDebugMenu(EditorContext& context, DebugChannels& shown, float& right, f
     return debugChannelsMenu("debug", context.session.scene(), shown, context.settings);
 }
 
+// Холст выбранного узла: сам холст или холст элемента; nullptr - выбран не интерфейс.
+UiCanvas* selectedCanvas(EditorSession& session)
+{
+    Node* node = session.selectedNode();
+    if (auto* canvas = dynamic_cast<UiCanvas*>(node)) {
+        return canvas;
+    }
+    auto* control = dynamic_cast<Control*>(node);
+
+    return control ? control->canvas() : nullptr;
+}
+
 } // namespace
 
 ViewportPanel::ViewportPanel()
@@ -166,6 +180,13 @@ void ViewportPanel::draw(EditorContext& context)
     }
 
     const ImVec2 size = ImGui::GetContentRegionAvail();
+    if (UiCanvas* canvas = selectedCanvas(session); visible && canvas && size.x >= 1.0f && size.y >= 1.0f) {
+        setFlying(false);
+        m_uiView.draw(context, *canvas, ImGui::GetCursorScreenPos(), size);
+        ImGui::End();
+
+        return;
+    }
     if (!visible || !m_view.resize(context.host.renderer(), size)) {
         ImGui::End();
         setFlying(false);
