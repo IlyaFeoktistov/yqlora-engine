@@ -53,6 +53,12 @@ std::vector<InputAction> defaultInputActions()
         // Без группы: открывает меню паузы и закрывает его, поэтому работает
         // под любым контекстом.
         button("Pause", {{"Escape"}, {"GamepadStart"}}, {}),
+        button(std::string(kUiUpAction), {{"Up"}, {"GamepadDpadUp"}}, kUiInputGroup),
+        button(std::string(kUiDownAction), {{"Down"}, {"GamepadDpadDown"}}, kUiInputGroup),
+        button(std::string(kUiLeftAction), {{"Left"}, {"GamepadDpadLeft"}}, kUiInputGroup),
+        button(std::string(kUiRightAction), {{"Right"}, {"GamepadDpadRight"}}, kUiInputGroup),
+        button(std::string(kUiAcceptAction), {{"Enter"}, {"GamepadSouth"}}, kUiInputGroup),
+        button(std::string(kUiCancelAction), {{"Escape"}, {"GamepadEast"}}, kUiInputGroup),
     };
 }
 

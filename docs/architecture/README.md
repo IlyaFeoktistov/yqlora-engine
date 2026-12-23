@@ -94,6 +94,8 @@ terrain needs the instancing of particles and the wind, cloth needs the
 wind and the run-time meshes of blockout, the shader graph needs the time
 of wind and the depth sampling of post-processing.
 
+[Plugins](plugins.md) come last, after everything above.
+
 ## Code layout
 
 Each subsystem is a folder of its own and registers its own types

@@ -36,4 +36,13 @@ struct Rect {
     bool operator==(const Rect&) const = default;
 };
 
+// Общая часть a и b; если они не пересекаются - пустой прямоугольник.
+inline Rect intersection(const Rect& a, const Rect& b)
+{
+    const Vec2 min = glm::max(a.min(), b.min());
+    const Vec2 max = glm::max(glm::min(a.max(), b.max()), min);
+
+    return {min, max - min};
+}
+
 } // namespace yqlora

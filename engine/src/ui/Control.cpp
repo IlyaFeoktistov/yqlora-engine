@@ -2,6 +2,7 @@
 
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
+#include "yqlora/ui/UiInputSystem.hpp"
 #include "yqlora/ui/UiSystem.hpp"
 
 #include <algorithm>
@@ -135,6 +136,17 @@ Mat3 Control::localTransform() const
 
 void Control::draw(UiDrawList& /*list*/) const
 {
+}
+
+bool Control::grabFocus()
+{
+    UiInputSystem* input = scene() ? scene()->system<UiInputSystem>() : nullptr;
+    if (!input || !m_focusable) {
+        return false;
+    }
+    input->setFocus(this);
+
+    return m_focused;
 }
 
 void Control::invalidateLayout()

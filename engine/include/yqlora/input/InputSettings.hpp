@@ -34,6 +34,16 @@ struct InputBinding {
 // заводит сколько угодно: группа - просто имя у действия.
 inline constexpr std::string_view kGameplayInputGroup = "Gameplay";
 inline constexpr std::string_view kCameraInputGroup = "Camera";
+inline constexpr std::string_view kUiInputGroup = "UI";
+
+// Действия интерфейса игрока: фокус к соседу, нажатие элемента в фокусе,
+// отмена (закрыть экран меню).
+inline constexpr std::string_view kUiUpAction = "UiUp";
+inline constexpr std::string_view kUiDownAction = "UiDown";
+inline constexpr std::string_view kUiLeftAction = "UiLeft";
+inline constexpr std::string_view kUiRightAction = "UiRight";
+inline constexpr std::string_view kUiAcceptAction = "UiAccept";
+inline constexpr std::string_view kUiCancelAction = "UiCancel";
 
 // Действие: скрипты спрашивают его по имени, а не клавишу, поэтому
 // переназначение клавиш не трогает код игры.
@@ -60,8 +70,9 @@ public:
 };
 
 // Действия, которые нужны почти любой игре: движение, обзор, прыжок,
-// ускорение, присесть, стрельба, прицел, действие, пауза. Каждое привязано
-// и к клавиатуре с мышью, и к геймпаду.
+// ускорение, присесть, стрельба, прицел, действие, пауза и действия
+// интерфейса игрока (группа UI). Каждое привязано и к клавиатуре с мышью, и
+// к геймпаду.
 YQLORA_API std::vector<InputAction> defaultInputActions();
 
 // Группы действий без повторов и пустых, по алфавиту: из них выбирают в

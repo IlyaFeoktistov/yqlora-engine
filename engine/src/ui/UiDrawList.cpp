@@ -15,14 +15,6 @@ Vec2 apply(const Mat3& transform, const Vec2& point)
     return Vec2(transform * Vec3(point, 1.0f));
 }
 
-Rect intersect(const Rect& a, const Rect& b)
-{
-    const Vec2 min = glm::max(a.min(), b.min());
-    const Vec2 max = glm::max(glm::min(a.max(), b.max()), min);
-
-    return {min, max - min};
-}
-
 // Отрезок [start, start + length] по одной оси, разрезанный на начало,
 // середину и конец длин first и last (сжатых, если не помещаются).
 std::array<float, 4> sliceAxis(float start, float length, float first, float last)
@@ -37,7 +29,7 @@ std::array<float, 4> sliceAxis(float start, float length, float first, float las
 
 void UiDrawList::pushClip(const Rect& rect)
 {
-    m_clips.push_back(m_clips.empty() ? rect : intersect(m_clips.back(), rect));
+    m_clips.push_back(m_clips.empty() ? rect : intersection(m_clips.back(), rect));
 }
 
 void UiDrawList::popClip()

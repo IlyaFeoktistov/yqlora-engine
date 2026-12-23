@@ -1,5 +1,8 @@
 #include "yqlora/input/Input.hpp"
 
+#include <algorithm>
+#include <span>
+
 namespace yqlora {
 
 namespace {
@@ -14,36 +17,60 @@ std::size_t index(MouseButton button)
     return static_cast<std::size_t>(button);
 }
 
+std::size_t index(GamepadButton button)
+{
+    return static_cast<std::size_t>(button);
+}
+
+bool any(std::span<const bool> flags)
+{
+    return std::ranges::any_of(flags, [](bool flag) {
+        return flag;
+    });
+}
+
 } // namespace
 
 bool Input::isKeyDown(Key key) const
 {
-    return m_keysDown[index(key)];
+    return m_keysDown[index(key)] && !m_keysTaken[index(key)];
 }
 
 bool Input::wasKeyPressed(Key key) const
 {
-    return m_keysPressed[index(key)];
+    return m_keysPressed[index(key)] && !m_keysTaken[index(key)];
 }
 
 bool Input::wasKeyReleased(Key key) const
 {
-    return m_keysReleased[index(key)];
+    return m_keysReleased[index(key)] && !m_keysTaken[index(key)];
 }
 
 bool Input::isMouseButtonDown(MouseButton button) const
 {
-    return m_buttonsDown[index(button)];
+    return m_buttonsDown[index(button)] && !m_buttonsTaken[index(button)];
 }
 
 bool Input::wasMouseButtonPressed(MouseButton button) const
 {
-    return m_buttonsPressed[index(button)];
+    return m_buttonsPressed[index(button)] && !m_buttonsTaken[index(button)];
 }
 
 bool Input::wasMouseButtonReleased(MouseButton button) const
 {
-    return m_buttonsReleased[index(button)];
+    return m_buttonsReleased[index(button)] && !m_buttonsTaken[index(button)];
+}
+
+const std::string& Input::text() const
+{
+    static const std::string kNone;
+
+    return m_textTaken ? kNone : m_text;
+}
+
+bool Input::consumedByUi() const
+{
+    return m_wheelTaken || m_textTaken || any(m_keysTaken) || any(m_buttonsTaken) || any(m_gamepadTaken);
 }
 
 Vec2 Input::mousePosition() const
@@ -58,22 +85,22 @@ Vec2 Input::mouseDelta() const
 
 float Input::wheelDelta() const
 {
-    return m_wheelDelta;
+    return m_wheelTaken ? 0.0f : m_wheelDelta;
 }
 
 bool Input::isGamepadButtonDown(GamepadButton button) const
 {
-    return m_gamepadDown[static_cast<std::size_t>(button)];
+    return m_gamepadDown[index(button)] && !m_gamepadTaken[index(button)];
 }
 
 bool Input::wasGamepadButtonPressed(GamepadButton button) const
 {
-    return m_gamepadPressed[static_cast<std::size_t>(button)];
+    return m_gamepadPressed[index(button)] && !m_gamepadTaken[index(button)];
 }
 
 bool Input::wasGamepadButtonReleased(GamepadButton button) const
 {
-    return m_gamepadReleased[static_cast<std::size_t>(button)];
+    return m_gamepadReleased[index(button)] && !m_gamepadTaken[index(button)];
 }
 
 float Input::gamepadAxis(GamepadAxis axis) const

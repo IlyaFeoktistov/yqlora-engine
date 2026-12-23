@@ -157,6 +157,11 @@ void Application::setCursorMode(CursorMode mode)
     m_window->setCursorMode(mode);
 }
 
+void Application::setTextInput(bool enabled)
+{
+    m_window->setTextInput(enabled);
+}
+
 Vec2 Application::windowSize() const
 {
     return m_window->sizeInPoints();
@@ -217,6 +222,21 @@ class Application::GameStages final : public Stages {
 public:
     using Stages::Stages;
 
+    bool input() override
+    {
+        const bool running = Stages::input();
+        // Курсор окна - в точках, экран интерфейса - в пикселях окна.
+        const Vec2 points = m_app.windowSize();
+        const Vec2 pixels(
+            static_cast<float>(m_app.m_window->widthInPixels()),
+            static_cast<float>(m_app.m_window->heightInPixels())
+        );
+        const Vec2 scale = points.x > 0.0f && points.y > 0.0f ? pixels / points : Vec2(1.0f);
+        m_app.m_game->handleUiInput(m_input, inputSettingsOf(m_app.m_services), m_app.m_input.mousePosition() * scale);
+
+        return running;
+    }
+
     void simulate(float deltaSeconds) override
     {
         m_app.m_game->setScreenSize(Vec2(
@@ -226,6 +246,7 @@ public:
         m_app.m_game->simulate(deltaSeconds);
         m_app.onUpdate(deltaSeconds);
         m_app.setCursorMode(m_app.m_services.cursor().mode());
+        m_app.setTextInput(m_app.m_game->wantsTextInput());
     }
 
     void updateTransforms() override

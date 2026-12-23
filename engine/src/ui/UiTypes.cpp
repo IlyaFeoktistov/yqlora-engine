@@ -14,6 +14,7 @@
 #include "yqlora/ui/Panel.hpp"
 #include "yqlora/ui/RectTransform.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
+#include "yqlora/ui/UiInputSystem.hpp"
 #include "yqlora/ui/UiSystem.hpp"
 
 namespace yqlora {
@@ -21,6 +22,7 @@ namespace yqlora {
 void registerUiTypes(TypeRegistry& registry)
 {
     registry.registerSystem<UiSystem>();
+    registry.registerSystem<UiInputSystem>();
 
     registry.registerComponent<RectTransform>()
         .property("anchorMin", &RectTransform::anchorMin, &RectTransform::setAnchorMin)
@@ -40,6 +42,16 @@ void registerUiTypes(TypeRegistry& registry)
 
     registry.registerNode<Control>()
         .property("clipChildren", &Control::clipChildren, &Control::setClipChildren)
+        .property("pointerFilter", &Control::pointerFilter, &Control::setPointerFilter)
+        .property("focusable", &Control::focusable, &Control::setFocusable)
+        .property("focusUp", &Control::focusUp, &Control::setFocusUp)
+        .property("focusDown", &Control::focusDown, &Control::setFocusDown)
+        .property("focusLeft", &Control::focusLeft, &Control::setFocusLeft)
+        .property("focusRight", &Control::focusRight, &Control::setFocusRight)
+        .method("hovered", &Control::hovered)
+        .method("pressed", &Control::pressed)
+        .method("focused", &Control::focused)
+        .method("grabFocus", &Control::grabFocus)
         .method("position", &Control::position)
         .method("size", &Control::size)
         .method("minimumSize", &Control::minimumSize)

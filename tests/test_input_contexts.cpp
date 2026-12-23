@@ -280,7 +280,15 @@ TEST_CASE("InputSettings: standard actions have their groups, Pause none")
     CHECK(groupOf("LookX") == kCameraInputGroup);
     CHECK(groupOf("Zoom") == kCameraInputGroup);
     CHECK(groupOf("Pause").empty());
+    CHECK(groupOf(kUiAcceptAction) == kUiInputGroup);
 
     const auto groups = inputActionGroups(actions);
-    CHECK(groups == std::vector<std::string>{std::string(kCameraInputGroup), std::string(kGameplayInputGroup)});
+    CHECK(
+        groups
+        == std::vector<std::string>{
+            std::string(kCameraInputGroup),
+            std::string(kGameplayInputGroup),
+            std::string(kUiInputGroup),
+        }
+    );
 }

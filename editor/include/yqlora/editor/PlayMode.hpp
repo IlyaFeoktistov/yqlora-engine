@@ -4,6 +4,7 @@
 #include "yqlora/input/Input.hpp"
 
 #include <memory>
+#include <optional>
 
 namespace yqlora {
 
@@ -67,6 +68,18 @@ public:
     // чтобы из игры можно было выйти в редактор.
     CursorMode windowCursor() const;
 
+    // Где окно игры: левый верхний угол и размер в точках окна редактора,
+    // pixelScale - пикселей в точке. Курсор игры считается от этого угла, как
+    // в окне собранной игры, а интерфейс игрока получает его в пикселях.
+    void setView(const Vec2& origin, const Vec2& size, float pixelScale)
+    {
+        m_view = View{origin, size, pixelScale};
+    }
+
+    // Поле ввода интерфейса игры в фокусе, пока окно игры в фокусе: окну
+    // редактора нужен ввод текста.
+    bool wantsTextInput() const;
+
     // input - ввод приложения за этот кадр.
     void update(float deltaSeconds, const Input& input);
 
@@ -92,6 +105,12 @@ private:
     bool m_paused = false;
     bool m_inputFocused = false;
     bool m_cursorReleased = false;
+    struct View {
+        Vec2 origin{0.0f};
+        Vec2 size{0.0f};
+        float pixelScale = 1.0f;
+    };
+    std::optional<View> m_view;
 };
 
 } // namespace yqlora::editor

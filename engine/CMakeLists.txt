@@ -214,6 +214,7 @@ add_library(yqlora SHARED
     src/ui/UiCanvas.cpp
     src/ui/UiDrawList.cpp
     src/ui/UiDrawing.cpp
+    src/ui/UiInputSystem.cpp
     src/ui/UiSystem.cpp
     src/ui/UiTextures.cpp
     src/ui/UiTypes.cpp

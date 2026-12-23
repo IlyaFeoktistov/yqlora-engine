@@ -18,6 +18,7 @@ public:
     explicit Panel(std::string name = "Panel")
         : Control(std::move(name))
     {
+        setPointerFilter(PointerFilter::Stop);
     }
 
     YQLORA_TYPE(Panel, Control)

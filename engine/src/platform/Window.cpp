@@ -159,6 +159,7 @@ void Window::pollEvents(const WindowEvents& events, InputFeeder& input, Gamepads
             input.mouseMoved(position, delta);
             break;
         }
+        case SDL_EVENT_TEXT_INPUT: input.textEntered(event.text.text); break;
         case SDL_EVENT_MOUSE_WHEEL: {
             // В некоторых системах направление прокрутки перевёрнуто, приводим к одному виду.
             const float delta = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y : event.wheel.y;
@@ -167,6 +168,19 @@ void Window::pollEvents(const WindowEvents& events, InputFeeder& input, Gamepads
         }
         default: break;
         }
+    }
+}
+
+void Window::setTextInput(bool enabled)
+{
+    if (enabled == m_textInput) {
+        return;
+    }
+    m_textInput = enabled;
+    if (enabled) {
+        SDL_StartTextInput(m_window);
+    } else {
+        SDL_StopTextInput(m_window);
     }
 }
 

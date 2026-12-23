@@ -30,6 +30,15 @@ public:
     bool wasMouseButtonPressed(MouseButton button) const;
     bool wasMouseButtonReleased(MouseButton button) const;
 
+    // Текст, набранный за кадр (UTF-8): с раскладкой и IME, чего по клавишам
+    // не узнать. Приходит, только пока окно принимает ввод текста.
+    const std::string& text() const;
+
+    // Интерфейс игрока забрал в этом кадре щелчок, колесо, клавиши или
+    // текст: они не видны ни здесь, ни в действиях, чтобы щелчок по кнопке
+    // меню не стрелял в игре.
+    bool consumedByUi() const;
+
     // Положение курсора в окне, в точках, от левого верхнего угла.
     Vec2 mousePosition() const;
     // Насколько сдвинулась мышь за кадр. Работает и при захваченном курсоре.
@@ -87,11 +96,18 @@ private:
     Vec2 m_mousePosition{0.0f};
     Vec2 m_mouseDelta{0.0f};
     float m_wheelDelta = 0.0f;
+    std::string m_text;
     bool m_gamepadConnected = false;
     std::array<bool, kGamepadButtonCount> m_gamepadDown{};
     std::array<bool, kGamepadButtonCount> m_gamepadPressed{};
     std::array<bool, kGamepadButtonCount> m_gamepadReleased{};
     std::array<float, kGamepadAxisCount> m_gamepadAxes{};
+    // Забранное интерфейсом в этом кадре (InputFeeder::take...).
+    std::array<bool, kKeyCount> m_keysTaken{};
+    std::array<bool, kButtonCount> m_buttonsTaken{};
+    std::array<bool, kGamepadButtonCount> m_gamepadTaken{};
+    bool m_wheelTaken = false;
+    bool m_textTaken = false;
 
     struct ActionState {
         bool down = false;

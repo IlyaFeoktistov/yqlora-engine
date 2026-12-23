@@ -323,6 +323,9 @@
         "Label": {
             "name": "Label",
             "description": "Text of the player interface: a font with fallbacks, alignment, wrapping, colour and size tags."
+        },
+        "UiInputSystem": {
+            "description": "Input of the player interface: the pointer, focus, keys and text before the frame of the game."
         }
     },
     "editor": {
@@ -1070,7 +1073,13 @@
         "verticalAlign": "Vertical align",
         "wrap": "Wrap",
         "richText": "Rich text",
-        "translate": "Translate"
+        "translate": "Translate",
+        "pointerFilter": "Pointer",
+        "focusable": "Focusable",
+        "focusUp": "Focus up",
+        "focusDown": "Focus down",
+        "focusLeft": "Focus left",
+        "focusRight": "Focus right"
     },
     "enum": {
         "Point": "Point",
@@ -1167,7 +1176,10 @@
         "Full": "Full",
         "Stretch": "Stretch",
         "KeepAspect": "Keep aspect",
-        "NineSlice": "Nine-slice"
+        "NineSlice": "Nine-slice",
+        "Stop": "Stop",
+        "Pass": "Pass",
+        "Ignore": "Ignore"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1760,7 +1772,13 @@
             "marginMax": "Gap inside from the right (x) and bottom (y) edges, in canvas units."
         },
         "Control": {
-            "clipChildren": "Children are drawn only inside the rectangle of this control: lists, scrolled windows."
+            "clipChildren": "Children are drawn only inside the rectangle of this control: lists, scrolled windows.",
+            "pointerFilter": "Stop: the control takes the pointer, and a click on it does not reach what is beneath, the game too. Pass: it gets the pointer and so do those beneath. Ignore: the pointer goes through.",
+            "focusable": "The control takes the focus by a click and by moving with keys and the gamepad.",
+            "focusUp": "Where the focus goes up; empty - the nearest control above on the screen.",
+            "focusDown": "Where the focus goes down; empty - the nearest control below on the screen.",
+            "focusLeft": "Where the focus goes left; empty - the nearest control to the left on the screen.",
+            "focusRight": "Where the focus goes right; empty - the nearest control to the right on the screen."
         },
         "Panel": {
             "color": "Colour the texture is tinted with; alpha is the opacity.",

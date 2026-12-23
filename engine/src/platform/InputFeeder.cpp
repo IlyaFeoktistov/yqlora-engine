@@ -57,6 +57,12 @@ void InputFeeder::beginFrame()
     m_input.m_wheelDelta = 0.0f;
     m_input.m_gamepadPressed.fill(false);
     m_input.m_gamepadReleased.fill(false);
+    m_input.m_text.clear();
+    m_input.m_keysTaken.fill(false);
+    m_input.m_buttonsTaken.fill(false);
+    m_input.m_gamepadTaken.fill(false);
+    m_input.m_wheelTaken = false;
+    m_input.m_textTaken = false;
 }
 
 void InputFeeder::keyDown(Key key)
@@ -104,6 +110,36 @@ void InputFeeder::mouseMoved(const Vec2& position, const Vec2& delta)
 void InputFeeder::wheelScrolled(float delta)
 {
     m_input.m_wheelDelta += delta;
+}
+
+void InputFeeder::textEntered(std::string_view text)
+{
+    m_input.m_text += text;
+}
+
+void InputFeeder::take(Key key)
+{
+    m_input.m_keysTaken[index(key)] = true;
+}
+
+void InputFeeder::take(MouseButton button)
+{
+    m_input.m_buttonsTaken[index(button)] = true;
+}
+
+void InputFeeder::take(GamepadButton button)
+{
+    m_input.m_gamepadTaken[index(button)] = true;
+}
+
+void InputFeeder::takeWheel()
+{
+    m_input.m_wheelTaken = true;
+}
+
+void InputFeeder::takeText()
+{
+    m_input.m_textTaken = true;
 }
 
 void InputFeeder::gamepadConnected(bool connected)
@@ -159,35 +195,57 @@ void InputFeeder::updateActions(const InputSettings& settings)
 {
     auto previous = std::exchange(m_input.m_actions, {});
     for (const InputAction& action : settings.actions) {
-        Input::ActionState state;
-        float rate = 0.0f;
-        float delta = 0.0f;
-        bool unbounded = false;
-        for (const InputBinding& binding : action.bindings) {
-            const auto control = controlFromName(binding.control);
-            const float value = control ? controlValue(m_input, *control) : 0.0f;
-            if (value != 0.0f) {
-                state.down = true;
-                const bool shift = isUnbounded(*control);
-                (shift ? delta : rate) += value * binding.scale;
-                unbounded = unbounded || shift;
-            }
-        }
-        rate = std::clamp(rate, -1.0f, 1.0f);
-        // Мышь даёт сдвиг, а не отклонение: обзор мышью не упирается в 1.
-        const float sum = rate + delta;
-        const float axis = unbounded ? sum : rate;
-        const bool isAxis = action.kind == InputActionKind::Axis;
-        state.value = isAxis ? axis : (state.down ? 1.0f : 0.0f);
-        state.rate = isAxis ? rate : state.value;
-        state.delta = isAxis ? delta : 0.0f;
         const auto before = previous.find(action.name);
         const bool wasDown = before != previous.end() && before->second.down;
-        state.pressed = state.down && !wasDown;
-        state.released = !state.down && wasDown;
         // При повторе имени действует первое, как и в порядке выполнения.
+        m_input.m_actions.emplace(action.name, actionState(action, wasDown));
+    }
+}
+
+void InputFeeder::refreshActions(const InputSettings& settings)
+{
+    auto current = std::exchange(m_input.m_actions, {});
+    for (const InputAction& action : settings.actions) {
+        const auto now = current.find(action.name);
+        // Было ли зажато в прошлом кадре - по тому, что о нём уже посчитано.
+        const bool wasDown = now != current.end()
+                             && (now->second.released || (now->second.down && !now->second.pressed));
+        Input::ActionState state = actionState(action, wasDown);
+        if (now != current.end()) {
+            state.muted = now->second.muted;
+        }
         m_input.m_actions.emplace(action.name, state);
     }
+}
+
+Input::ActionState InputFeeder::actionState(const InputAction& action, bool wasDown) const
+{
+    Input::ActionState state;
+    float rate = 0.0f;
+    float delta = 0.0f;
+    bool unbounded = false;
+    for (const InputBinding& binding : action.bindings) {
+        const auto control = controlFromName(binding.control);
+        const float value = control ? controlValue(m_input, *control) : 0.0f;
+        if (value != 0.0f) {
+            state.down = true;
+            const bool shift = isUnbounded(*control);
+            (shift ? delta : rate) += value * binding.scale;
+            unbounded = unbounded || shift;
+        }
+    }
+    rate = std::clamp(rate, -1.0f, 1.0f);
+    // Мышь даёт сдвиг, а не отклонение: обзор мышью не упирается в 1.
+    const float sum = rate + delta;
+    const float axis = unbounded ? sum : rate;
+    const bool isAxis = action.kind == InputActionKind::Axis;
+    state.value = isAxis ? axis : (state.down ? 1.0f : 0.0f);
+    state.rate = isAxis ? rate : state.value;
+    state.delta = isAxis ? delta : 0.0f;
+    state.pressed = state.down && !wasDown;
+    state.released = !state.down && wasDown;
+
+    return state;
 }
 
 } // namespace yqlora

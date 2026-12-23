@@ -108,6 +108,9 @@ public:
     // просит её сцена, сама.
     void setCursorMode(CursorMode mode);
 
+    // См. Window::setTextInput.
+    void setTextInput(bool enabled);
+
     // Размер окна в тех же единицах, что положение мыши.
     Vec2 windowSize() const;
 

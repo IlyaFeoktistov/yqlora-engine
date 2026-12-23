@@ -61,6 +61,12 @@ public:
     // до конца работы: обзор работает, но у края экрана поворот останавливается.
     void setMouseWrapping(bool wrapping);
 
+    // Окно принимает ввод текста (раскладка, IME): пока поле ввода
+    // интерфейса игрока в фокусе. Меняет состояние SDL, только когда меняется
+    // само значение, чтобы не спорить с интерфейсом редактора, который
+    // включает ввод текста для своих полей сам.
+    void setTextInput(bool enabled);
+
     bool mouseWrapping() const
     {
         return m_mouseWrapping;
@@ -103,6 +109,7 @@ private:
     Vec2 wrappedMouseDelta(const Vec2& position);
 
     SDL_Window* m_window = nullptr;
+    bool m_textInput = false;
     GraphicsApi m_api = GraphicsApi::OpenGL;
     MouseWrap m_mouseWrap;
     bool m_mouseWrapping = false;

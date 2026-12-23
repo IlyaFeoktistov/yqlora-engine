@@ -101,8 +101,13 @@ opens and closes needs no code about either.
   | `Gameplay` | MoveX, MoveY, Jump, Sprint, Crouch, Fire, Aim, Interact |
   | `Camera` | LookX, LookY, Zoom |
   | none | Pause (opens and closes the pause menu, so it works in both) |
+  | `UI` | UiUp, UiDown, UiLeft, UiRight, UiAccept, UiCancel ([player interface](ui.md)) |
 
-  The UI actions of [the game interface](ui.md) (UI.4) get the group `UI`.
+- **Consumed by the interface** **[done]**: what a control of the player
+  interface took in this frame (a click, the wheel, keys, text) is hidden
+  from `Input` and from the actions (`Input::consumedByUi`), so a click on
+  a menu button does not fire in the game. `Input::text` is the text typed
+  in the frame (layouts, IME) while the window takes text input.
 - **`InputContext`** is a component; while it is enabled and its node is
   in the scene, it is in the stack. Its properties:
   - `priority` (an integer): a higher context is above; among equal ones

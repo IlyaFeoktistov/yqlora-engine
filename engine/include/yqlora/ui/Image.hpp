@@ -25,6 +25,7 @@ public:
     explicit Image(std::string name = "Image")
         : Control(std::move(name))
     {
+        setPointerFilter(PointerFilter::Stop);
     }
 
     YQLORA_TYPE(Image, Control)

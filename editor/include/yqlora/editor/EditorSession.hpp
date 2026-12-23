@@ -261,6 +261,18 @@ public:
         m_play.recaptureCursor();
     }
 
+    // См. PlayMode::setView.
+    void setGameView(const Vec2& origin, const Vec2& size, float pixelScale)
+    {
+        m_play.setView(origin, size, pixelScale);
+    }
+
+    // См. PlayMode::wantsTextInput.
+    bool gameWantsTextInput() const
+    {
+        return m_play.wantsTextInput();
+    }
+
     // См. PlayMode::windowCursor.
     CursorMode gameCursor() const
     {

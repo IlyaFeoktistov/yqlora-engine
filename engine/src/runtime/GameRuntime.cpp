@@ -3,6 +3,7 @@
 #include "yqlora/debug/DebugDraw.hpp"
 #include "yqlora/render/FrameBuilder.hpp"
 #include "yqlora/render/FrameExtract.hpp"
+#include "yqlora/ui/UiInputSystem.hpp"
 #include "yqlora/ui/UiSystem.hpp"
 
 namespace yqlora {
@@ -18,6 +19,20 @@ void GameRuntime::setScreenSize(const Vec2& size)
     if (UiSystem* ui = m_scene.system<UiSystem>()) {
         ui->setScreenSize(size);
     }
+}
+
+void GameRuntime::handleUiInput(InputFeeder& input, const InputSettings& settings, const Vec2& pointer)
+{
+    if (UiInputSystem* ui = m_scene.system<UiInputSystem>()) {
+        ui->handleInput(input, settings, pointer);
+    }
+}
+
+bool GameRuntime::wantsTextInput() const
+{
+    const UiInputSystem* ui = m_scene.system<UiInputSystem>();
+
+    return ui && ui->wantsTextInput();
 }
 
 void GameRuntime::simulate(float deltaSeconds)

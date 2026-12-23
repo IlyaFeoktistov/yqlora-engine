@@ -78,6 +78,8 @@ void GamePanel::draw(EditorContext& context)
     session.setGameInputFocused(playing && ImGui::IsWindowFocused());
 
     const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const ImVec2 framebufferScale = ImGui::GetIO().DisplayFramebufferScale;
+    session.setGameView(Vec2(origin.x, origin.y), Vec2(size.x, size.y), framebufferScale.x);
     m_view.image(size);
     if (playing && ImGui::IsItemClicked()) {
         session.recaptureGameCursor();

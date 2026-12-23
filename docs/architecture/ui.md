@@ -94,7 +94,27 @@ is shaped and drawn from distance fields; nothing here is new.
   gamepad move the focus (`UiUp`, `UiDown`, `UiLeft`, `UiRight`,
   `UiAccept`, `UiCancel` join the default actions in the group `UI`); the neighbour in a
   direction is found by geometry unless set by hand. Text input goes
-  through SDL text input, so IME and layouts work.
+  through SDL text input, so IME and layouts work. **[done]**:
+  - `UiInputSystem` handles input before the steps of the frame: the
+    game calls it after its actions are updated and the contexts of input
+    applied, Play in the editor - with the pointer counted from the corner
+    of the "Game" window (scripts get the mouse from there too, as in the
+    window of a built game).
+  - `PointerFilter`: `Stop` (panels, images) keeps the click from what is
+    beneath and from the game, `Pass` lets it go further, `Ignore` (an
+    empty control, containers, labels) lets it through. A control takes a
+    click by `onPointerDown`; the button stays its until released, and
+    `onPointerUp` says whether it was released over it.
+  - Without focus the keyboard and the gamepad belong to the game. With
+    focus the directions go to the control and, if it does not take them,
+    move the focus: a neighbour set by hand, else the nearest focusable
+    control within 45 degrees or straight across, the distance across
+    weighing twice. A control that wants text gets the whole keyboard
+    (`onKey`, `onText`), and the window turns on text input.
+  - The rotation and scale of controls count in hit testing; a clipped
+    child is not hit outside its parent.
+  - Events of controls for scripts (`onFocusEntered` and others) come in
+    UI.5 together with events of nodes.
 - **Themes**: a `Theme` resource (`.ytheme`) holds fonts, sizes, colours
   and styles (a colour, a nine-slice texture, borders and corner radius)
   per control type and state (normal, hovered, pressed, focused,
@@ -201,16 +221,19 @@ the HUD come from and how menus animate.
   glyph comes from the fallback font; wrapping at a width; the atlas grows
   without breaking existing glyphs; a key changes with the language.
 
-### UI.4 Input and focus
+### UI.4 Input and focus [done]
 
 - Hit testing, hover and press states, consumed input, focus and its
   navigation, the UI default actions, text input.
 - Tests: a click on a button over the game does not reach the `Fire`
   action; the higher canvas gets the click; arrow keys move the focus to
-  the geometric neighbour; text typed into a `LineEdit`.
+  the geometric neighbour; text typed into a `LineEdit` (in UI.4 - into
+  a test control that wants text; `LineEdit` itself is UI.5).
 
 ### UI.5 Controls and events
 
+- Events of nodes (until now only components have them), so a control
+  has its own: `Button.onPressed`, `Control.onFocusEntered` and others.
 - `Button`, `CheckBox`, `Slider`, `ProgressBar`,
   `LineEdit`, `Scroll`; their events.
 - Tests: `onPressed` once per click and on `UiAccept` with focus; a

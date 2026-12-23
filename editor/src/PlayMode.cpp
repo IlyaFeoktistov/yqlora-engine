@@ -4,8 +4,10 @@
 #include "yqlora/core/Log.hpp"
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/input/InputSettings.hpp"
+#include "yqlora/platform/InputFeeder.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
+#include "yqlora/ui/UiInputSystem.hpp"
 
 namespace yqlora::editor {
 
@@ -72,12 +74,39 @@ CursorMode PlayMode::windowCursor() const
     return m_services->cursor().mode();
 }
 
+bool PlayMode::wantsTextInput() const
+{
+    if (!playing() || !m_inputFocused) {
+        return false;
+    }
+    const UiInputSystem* ui = m_scene->system<UiInputSystem>();
+
+    return ui && ui->wantsTextInput();
+}
+
 void PlayMode::update(float deltaSeconds, const Input& input)
 {
     m_input = m_inputFocused ? input : Input{};
     // Ввод копируется каждый кадр, поэтому стек копии глушит его заново.
     if (playing()) {
-        m_services->inputContexts().apply(m_input, m_services->cursor(), inputSettingsOf(*m_services));
+        const InputSettings& settings = inputSettingsOf(*m_services);
+        m_services->inputContexts().apply(m_input, m_services->cursor(), settings);
+        InputFeeder feeder(m_input);
+        std::optional<Vec2> pointer;
+        if (m_view) {
+            const Vec2 local = m_input.mousePosition() - m_view->origin;
+            feeder.setMousePosition(local);
+            const bool inside = local.x >= 0.0f && local.y >= 0.0f && local.x < m_view->size.x
+                                && local.y < m_view->size.y;
+            if (m_inputFocused && inside) {
+                pointer = local * m_view->pixelScale;
+            }
+        }
+        if (running()) {
+            if (UiInputSystem* ui = m_scene->system<UiInputSystem>()) {
+                ui->handleInput(feeder, settings, pointer);
+            }
+        }
     }
     // Escape в игре отпускает курсор и редактору: игра видит Escape тоже и
     // может открыть по нему своё меню паузы.
