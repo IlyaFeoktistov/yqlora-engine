@@ -165,6 +165,8 @@ own `ResourceId`, so a `ResourceRef` stays a single 64-bit number.
   the loader.
 - Fonts (`.ttf`, `.otf`): `FontData` is the file as is and the list of
   fallback fonts from the import settings (see [player interface](ui.md)).
+- Themes of the player interface (`.ytheme`): `ThemeData`, a record (see
+  [player interface](ui.md)).
 - Textures go on meshes only through materials; a texture is also the
   game icon (General section) and a sky panorama.
 

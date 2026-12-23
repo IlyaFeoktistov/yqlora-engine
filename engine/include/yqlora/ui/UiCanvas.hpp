@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
+#include "yqlora/reflection/Property.hpp"
 #include "yqlora/scene/Node.hpp"
 
 #include <cstdint>
@@ -75,6 +76,19 @@ public:
 
     void setPixelScale(float scale);
 
+    // Тема элементов холста; пусто - как у холста выше, а без него - тема
+    // по умолчанию.
+    ResourceRef theme() const
+    {
+        return m_theme;
+    }
+
+    void setTheme(ResourceRef theme)
+    {
+        m_theme = theme;
+        invalidateLayout();
+    }
+
     // Пикселей экрана в единице холста и размер холста в его единицах,
     // после последней раскладки.
     float scaleFactor() const
@@ -101,6 +115,7 @@ private:
     Vec2 m_referenceResolution = kDefaultReferenceResolution;
     CanvasMatch m_match = CanvasMatch::Smaller;
     float m_pixelScale = 1.0f;
+    ResourceRef m_theme{};
     float m_scaleFactor = 1.0f;
     Vec2 m_size{0.0f};
 };

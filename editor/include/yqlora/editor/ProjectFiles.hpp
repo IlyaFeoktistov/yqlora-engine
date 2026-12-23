@@ -15,6 +15,8 @@
 
 namespace yqlora {
 
+struct ThemeData;
+
 class Project;
 class SceneSerializer;
 struct MaterialData;
@@ -186,6 +188,15 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const PhysicsMaterialData& data
+    );
+
+    // Тема интерфейса игрока name.ytheme в папке folder со значениями data
+    // (новая - пустая: всё как у темы по умолчанию). nullopt, если имя не
+    // годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createTheme(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const ThemeData& data
     );
 
     // Переименовывает файл или папку в той же папке. Возвращает новый путь;

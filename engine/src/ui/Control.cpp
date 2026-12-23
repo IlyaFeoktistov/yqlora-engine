@@ -141,9 +141,22 @@ void Control::draw(UiDrawList& /*list*/) const
 
 const UiTheme& Control::theme() const
 {
-    // TODO: тема ближайшего холста или предка и переопределения элемента
-    // (UI.6, ресурс Theme); пока у всех элементов тема по умолчанию.
-    return defaultUiTheme();
+    // Темы от элемента к корню, затем наоборот: ближняя ложится последней.
+    std::vector<ResourceId> chain;
+    for (const Node* node = this; node; node = node->parent()) {
+        if (const auto* control = dynamic_cast<const Control*>(node); control && control->m_theme.id != 0) {
+            chain.push_back(control->m_theme.id);
+        } else if (const auto* canvas = dynamic_cast<const UiCanvas*>(node); canvas && canvas->theme().id != 0) {
+            chain.push_back(canvas->theme().id);
+        }
+    }
+    UiSystem* system = uiSystem();
+    if (chain.empty() || !system) {
+        return defaultUiTheme();
+    }
+    std::ranges::reverse(chain);
+
+    return system->theme(chain);
 }
 
 void Control::setDisabled(bool disabled)

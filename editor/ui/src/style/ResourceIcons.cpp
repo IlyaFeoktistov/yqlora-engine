@@ -12,6 +12,7 @@
 #include "yqlora/scene/SceneSerializer.hpp"
 #include "yqlora/shader/ShaderData.hpp"
 #include "yqlora/text/FontData.hpp"
+#include "yqlora/ui/Theme.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -33,6 +34,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {MaterialData::kResourceKind, icons::kMaterialFile},
     {PhysicsMaterialData::kResourceKind, icons::kPhysicsMaterial},
     {FontData::kResourceKind, icons::kFontFile},
+    {ThemeData::kResourceKind, icons::kThemeFile},
 };
 
 } // namespace

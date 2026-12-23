@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/scene/Event.hpp"
 #include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/UiStyle.hpp"
 
 #include <memory>
 #include <string>
@@ -29,6 +30,19 @@ public:
     }
 
     void setText(std::string text);
+
+    // Значок слева от текста (или посередине без текста), размером в кегль
+    // темы, окрашенный цветом текста стиля; пусто - без значка.
+    Ref<TextureAsset> icon() const
+    {
+        return m_icon;
+    }
+
+    void setIcon(Ref<TextureAsset> icon)
+    {
+        m_icon = icon;
+        invalidateLayout();
+    }
 
     bool toggleMode() const
     {
@@ -77,6 +91,7 @@ protected:
 
 private:
     std::string m_text;
+    Ref<TextureAsset> m_icon{};
     bool m_toggleMode = false;
     bool m_toggled = false;
     std::unique_ptr<TextBlock> m_label;

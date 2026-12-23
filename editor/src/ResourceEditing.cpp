@@ -1,5 +1,7 @@
 #include "yqlora/editor/ResourceEditing.hpp"
 
+#include "yqlora/ui/ThemeFile.hpp"
+
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/editor/EditorSession.hpp"
@@ -32,6 +34,7 @@ bool writeAs(ResourceCache& cache, ResourceId id, const std::filesystem::path& f
 const ResourceWriter kWriters[] = {
     {MaterialData::kResourceKind, writeAs<MaterialData, writeMaterialFile>},
     {PhysicsMaterialData::kResourceKind, writeAs<PhysicsMaterialData, writePhysicsMaterialFile>},
+    {ThemeData::kResourceKind, writeAs<ThemeData, writeThemeFile>},
 };
 
 const ResourceWriter* writerOf(std::string_view kind)

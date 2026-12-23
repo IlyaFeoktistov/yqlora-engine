@@ -588,7 +588,8 @@
             },
             "createVariant": "Create variant...",
             "variantSuffix": "Variant",
-            "createMaterial": "Create material"
+            "createMaterial": "Create material",
+            "newTheme": "Theme"
         },
         "play": {
             "play": "Play",
@@ -692,7 +693,8 @@
             "prefab": "Prefab",
             "material": "Material",
             "physicsMaterial": "Physics material",
-            "font": "Font"
+            "font": "Font",
+            "theme": "Theme"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1124,7 +1126,17 @@
         "onSubmitted": "On submitted",
         "horizontal": "Horizontal",
         "vertical": "Vertical",
-        "onScrolled": "On scrolled"
+        "onScrolled": "On scrolled",
+        "theme": "Theme",
+        "part": "Part",
+        "state": "State",
+        "style": "Style",
+        "cornerRadius": "Corner radius",
+        "borderWidth": "Border width",
+        "borderColor": "Border colour",
+        "textColor": "Text colour",
+        "padding": "Padding",
+        "styles": "Styles"
     },
     "enum": {
         "Point": "Point",
@@ -1224,7 +1236,12 @@
         "NineSlice": "Nine-slice",
         "Stop": "Stop",
         "Pass": "Pass",
-        "Ignore": "Ignore"
+        "Ignore": "Ignore",
+        "Normal": "Normal",
+        "Hovered": "Hovered",
+        "Pressed": "Pressed",
+        "Focused": "Focused",
+        "Disabled": "Disabled"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1802,7 +1819,8 @@
             "scaleMode": "Reference resolution: the interface takes the same share of any screen. Constant pixel size: one canvas unit is the same number of pixels on any screen.",
             "referenceResolution": "The screen size the interface is made for.",
             "match": "By which side of the screen the scale is taken. Smaller side: the whole reference rectangle fits on the screen.",
-            "pixelScale": "Screen pixels in one canvas unit."
+            "pixelScale": "Screen pixels in one canvas unit.",
+            "theme": "Theme of the controls of the canvas; empty - as the canvas above, or the default theme."
         },
         "BoxContainer": {
             "separation": "Gap between neighbours, in canvas units.",
@@ -1828,7 +1846,8 @@
             "onFocusExited": "Methods called when the focus leaves the control.",
             "onPointerEntered": "Methods called when the pointer comes over the control.",
             "onPointerExited": "Methods called when the pointer leaves the control.",
-            "disabled": "The control is seen dimmed and gets neither the pointer nor the focus nor actions."
+            "disabled": "The control is seen dimmed and gets neither the pointer nor the focus nor actions.",
+            "theme": "Theme of this control and everything under it; empty - as above it."
         },
         "Panel": {
             "color": "Colour the texture is tinted with; alpha is the opacity.",
@@ -1855,7 +1874,8 @@
             "toggleMode": "The button stays pressed until it fires again.",
             "toggled": "Whether the toggle is on; set from code without events.",
             "onPressed": "Methods called when the button fires.",
-            "onToggled": "Methods called when the toggle switches, with its new state."
+            "onToggled": "Methods called when the toggle switches, with its new state.",
+            "icon": "Picture before the text (or in the middle without text), the size of the theme font, tinted by the text colour."
         },
         "Slider": {
             "value": "Current value, within the limits and by the step.",

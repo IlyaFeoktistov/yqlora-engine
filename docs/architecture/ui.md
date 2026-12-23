@@ -126,7 +126,16 @@ is shaped and drawn from distance fields; nothing here is new.
   drawn by a distance field in the UI shader (`UiDrawList::addBox`, sharp at
   any scale), or a nine-slice texture instead, plus a text colour and
   padding; parts of controls have their own names (`Slider.knob`,
-  `LineEdit.caret`). The resource, inheritance and overrides are UI.6.
+  `LineEdit.caret`). The resource, inheritance and overrides are done too
+  **[done]**: a theme (`ThemeData`, `.ytheme`, loader and writer, created
+  in Files and edited in its inspector) is a font, a size and a list of
+  styles by part and state; `UiCanvas::theme` and `Control::themeOverride`
+  put a theme on a branch, and `Control::theme` lays the default theme,
+  then the themes from the farthest ancestor to the control itself, so
+  what a theme does not set comes from above. Resolved themes are cached in
+  `UiSystem` by the chain and the revisions of its themes; a changed
+  resource lays the interface out again. `Panel` and `Label` keep their own
+  colour, texture and font as properties.
 - **Events** (see [events](events.md)): `Button.onPressed`,
   `CheckBox.onToggled`, `Slider.onValueChanged`, `LineEdit.onSubmitted`,
   `Control.onFocusEntered` and others, from code and wired in the
@@ -259,7 +268,7 @@ the HUD come from and how menus animate.
   slider dragged and moved by keys reports its value; scrolling clips and
   reports its offset.
 
-### UI.6 Themes
+### UI.6 Themes [done]
 
 - The `Theme` resource and loader, inheritance from the nearest canvas or
   ancestor (`Control::theme`) and overrides of a control; the icon of a

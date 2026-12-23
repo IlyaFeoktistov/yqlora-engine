@@ -7,6 +7,7 @@
 #include "yqlora/editor/ui/inspectors/PhysicsMaterialInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ShaderInspector.hpp"
 #include "yqlora/editor/ui/inspectors/TextureInspector.hpp"
+#include "yqlora/editor/ui/inspectors/ThemeInspector.hpp"
 #include "yqlora/editor/ui/style/ResourceIcons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
 
@@ -18,6 +19,7 @@
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/shader/ShaderData.hpp"
 #include "yqlora/text/FontData.hpp"
+#include "yqlora/ui/Theme.hpp"
 
 #include <imgui.h>
 
@@ -33,6 +35,7 @@ ResourceInspector::ResourceInspector()
     m_inspectors.emplace(ShaderData::kResourceKind, std::make_unique<ShaderInspector>());
     m_inspectors.emplace(PhysicsMaterialData::kResourceKind, std::make_unique<PhysicsMaterialInspector>());
     m_inspectors.emplace(FontData::kResourceKind, std::make_unique<FontInspector>());
+    m_inspectors.emplace(ThemeData::kResourceKind, std::make_unique<ThemeInspector>());
 }
 
 ResourceInspector::~ResourceInspector() = default;

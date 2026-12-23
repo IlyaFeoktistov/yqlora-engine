@@ -255,8 +255,21 @@ public:
         return m_focused;
     }
 
-    // Тема, которой элемент рисуется.
+    // Тема, которой элемент рисуется: тема по умолчанию, поверх неё темы
+    // холста и предков, ближняя - последней, и своя тема элемента.
     const UiTheme& theme() const;
+
+    // Своя тема элемента и всего под ним; пусто - как у предков.
+    ResourceRef themeOverride() const
+    {
+        return m_theme;
+    }
+
+    void setThemeOverride(ResourceRef theme)
+    {
+        m_theme = theme;
+        invalidateLayout();
+    }
 
     // Фокус пришёл к элементу или ушёл от него; указатель вошёл в элемент
     // или вышел из него. Из кода и постоянными подписчиками в инспекторе.
@@ -368,6 +381,7 @@ private:
     PointerFilter m_pointerFilter = PointerFilter::Ignore;
     bool m_focusable = false;
     bool m_disabled = false;
+    ResourceRef m_theme{};
     std::array<NodeRef, 4> m_focusNeighbours{};
     bool m_hovered = false;
     bool m_pressed = false;

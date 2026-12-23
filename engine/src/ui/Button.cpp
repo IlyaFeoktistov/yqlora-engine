@@ -4,11 +4,15 @@
 #include "yqlora/ui/UiDrawList.hpp"
 #include "yqlora/ui/UiStyle.hpp"
 
+#include <algorithm>
+
 namespace yqlora {
 
 namespace {
 
 constexpr float kHalf = 0.5f;
+// Промежуток между значком и текстом - доля кегля темы.
+constexpr float kIconGap = 0.4f;
 
 } // namespace
 
@@ -89,16 +93,35 @@ void Button::drawLabel(UiDrawList& list, const Rect& rect, const Vec4& color, bo
 
 Vec2 Button::contentMinimumSize() const
 {
-    const UiStyle& style = theme().style(stylePart(), UiState::Normal);
+    const UiTheme& look = theme();
+    const UiStyle& style = look.style(stylePart(), UiState::Normal);
+    Vec2 content = textSize();
+    if (m_icon.id != 0) {
+        const float gap = content.x > 0.0f ? look.fontSize * kIconGap : 0.0f;
+        content = {content.x + gap + look.fontSize, std::max(content.y, look.fontSize)};
+    }
 
-    return textSize() + Vec2(style.padding.x + style.padding.z, style.padding.y + style.padding.w);
+    return content + Vec2(style.padding.x + style.padding.z, style.padding.y + style.padding.w);
 }
 
 void Button::draw(UiDrawList& list) const
 {
     const UiStyle& style = currentStyle();
     drawStyle(list, *this, rect(), style);
-    drawLabel(list, contentRect(rect(), style), style.textColor, true);
+    const Rect content = contentRect(rect(), style);
+    if (m_icon.id == 0) {
+        drawLabel(list, content, style.textColor, true);
+
+        return;
+    }
+    // Значок и текст вместе - посередине содержимого.
+    const float side = theme().fontSize;
+    const float text = textSize().x;
+    const float gap = text > 0.0f ? side * kIconGap : 0.0f;
+    const float left = content.center().x - (side + gap + text) * kHalf;
+    const Rect icon{{left, content.center().y - side * kHalf}, Vec2(side)};
+    drawStyle(list, *this, icon, {.color = style.textColor, .texture = m_icon});
+    drawLabel(list, {{icon.max().x + gap, content.position.y}, {text, content.size.y}}, style.textColor, false);
 }
 
 bool Button::onPointerDown(MouseButton button, const Vec2& /*position*/)

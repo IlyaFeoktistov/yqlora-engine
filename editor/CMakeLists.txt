@@ -130,6 +130,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/SelectionGizmo.cpp
     ui/src/inspectors/MaterialInspector.cpp
     ui/src/inspectors/PhysicsMaterialInspector.cpp
+    ui/src/inspectors/ThemeInspector.cpp
     ui/src/inspectors/ModelInspector.cpp
     ui/src/inspectors/ResourceKindInspector.cpp
     ui/src/inspectors/ShaderInspector.cpp

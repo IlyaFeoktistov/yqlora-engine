@@ -19,6 +19,7 @@
 #include "yqlora/ui/RectTransform.hpp"
 #include "yqlora/ui/Scroll.hpp"
 #include "yqlora/ui/Slider.hpp"
+#include "yqlora/ui/Theme.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiInputSystem.hpp"
 #include "yqlora/ui/UiSystem.hpp"
@@ -49,6 +50,8 @@ void registerUiTypes(TypeRegistry& registry)
     registry.registerNode<Control>()
         .property("clipChildren", &Control::clipChildren, &Control::setClipChildren)
         .property("disabled", &Control::disabled, &Control::setDisabled)
+        .property("theme", &Control::themeOverride, &Control::setThemeOverride)
+        .resource(ThemeData::kResourceKind)
         .property("pointerFilter", &Control::pointerFilter, &Control::setPointerFilter)
         .property("focusable", &Control::focusable, &Control::setFocusable)
         .property("focusUp", &Control::focusUp, &Control::setFocusUp)
@@ -70,6 +73,8 @@ void registerUiTypes(TypeRegistry& registry)
 
     registry.registerNode<UiCanvas>()
         .property("order", &UiCanvas::order, &UiCanvas::setOrder)
+        .property("theme", &UiCanvas::theme, &UiCanvas::setTheme)
+        .resource(ThemeData::kResourceKind)
         .property("scaleMode", &UiCanvas::scaleMode, &UiCanvas::setScaleMode)
         .property("referenceResolution", &UiCanvas::referenceResolution, &UiCanvas::setReferenceResolution)
         .shownWhen("scaleMode", {std::string(enumName(CanvasScale::ReferenceResolution))})
@@ -123,6 +128,7 @@ void registerUiTypes(TypeRegistry& registry)
 
     registry.registerNode<Button>()
         .property("text", &Button::text, &Button::setText)
+        .property("icon", &Button::icon, &Button::setIcon)
         .property("toggleMode", &Button::toggleMode, &Button::setToggleMode)
         .property("toggled", &Button::toggled, &Button::setToggled)
         .event("onPressed", &Button::onPressed)

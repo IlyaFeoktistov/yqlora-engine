@@ -1,5 +1,7 @@
 #include "yqlora/editor/ProjectFiles.hpp"
 
+#include "yqlora/ui/ThemeFile.hpp"
+
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/JsonFile.hpp"
 #include "yqlora/core/JsonId.hpp"
@@ -116,6 +118,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createPhysicsMaterial(folder, name, PhysicsMaterialData{});
+     }},
+    {ThemeData::kResourceKind,
+     "editor.files.newTheme",
+     "New Theme",
+     kThemeFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createTheme(folder, name, ThemeData{});
      }},
 };
 
@@ -443,6 +453,13 @@ std::optional<fs::path> ProjectFiles::createPhysicsMaterial(
 {
     return createFile(PhysicsMaterialData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writePhysicsMaterialFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createTheme(const fs::path& folder, std::string_view name, const ThemeData& data)
+{
+    return createFile(ThemeData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeThemeFile(file, data);
     });
 }
 

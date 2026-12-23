@@ -218,6 +218,8 @@ add_library(yqlora SHARED
     src/ui/Scroll.cpp
     src/ui/Slider.cpp
     src/ui/TextBlock.cpp
+    src/ui/Theme.cpp
+    src/ui/ThemeFile.cpp
     src/ui/UiCanvas.cpp
     src/ui/UiDrawList.cpp
     src/ui/UiDrawing.cpp

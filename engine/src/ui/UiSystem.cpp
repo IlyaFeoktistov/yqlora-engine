@@ -1,7 +1,11 @@
 #include "yqlora/ui/UiSystem.hpp"
 
+#include "yqlora/core/EngineServices.hpp"
 #include "yqlora/i18n/Translate.hpp"
+#include "yqlora/resource/ResourceCache.hpp"
+#include "yqlora/scene/Scene.hpp"
 #include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/Theme.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 
 #include <algorithm>
@@ -11,13 +15,50 @@ namespace yqlora {
 void UiSystem::lateUpdate(float /*deltaSeconds*/)
 {
     checkTranslations();
+    checkResources();
     layout();
 }
 
 void UiSystem::updateTransforms()
 {
     checkTranslations();
+    checkResources();
     layout();
+}
+
+void UiSystem::checkResources()
+{
+    if (const std::uint64_t revision = scene().services().resources().lastRevision(); revision != m_resourceRevision) {
+        m_resourceRevision = revision;
+        invalidate();
+    }
+}
+
+const UiTheme& UiSystem::theme(std::span<const ResourceId> chain)
+{
+    ResourceCache& resources = scene().services().resources();
+    std::vector<std::pair<ResourceId, std::uint64_t>> key;
+    std::vector<const ThemeData*> themes;
+    for (const ResourceId id : chain) {
+        const LoadedData<ThemeData> data = resources.get<ThemeData>(id);
+        if (data) {
+            key.emplace_back(id, data.revision);
+            themes.push_back(data.data);
+        }
+    }
+    if (key.empty()) {
+        return defaultUiTheme();
+    }
+    const auto found = m_themes.find(key);
+    if (found != m_themes.end()) {
+        return found->second;
+    }
+    UiTheme theme = defaultUiTheme();
+    for (const ThemeData* data : themes) {
+        theme = overlaidTheme(theme, *data);
+    }
+
+    return m_themes.emplace(std::move(key), std::move(theme)).first->second;
 }
 
 void UiSystem::checkTranslations()

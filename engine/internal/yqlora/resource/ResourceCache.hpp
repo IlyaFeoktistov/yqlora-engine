@@ -141,6 +141,13 @@ public:
     // false, если такого нет. Ссылки на удалённый ничего не находят.
     bool removeRuntime(ResourceId id);
 
+    // Растёт с каждым загруженным или изменённым ресурсом: по нему видно,
+    // что с прошлого раза что-то в кэше поменялось.
+    std::uint64_t lastRevision() const
+    {
+        return m_lastRevision;
+    }
+
     // Вид ресурса файла по его загрузчику, файл не читается. Пусто, если
     // загрузчика для таких файлов нет.
     std::string_view kindOf(const std::filesystem::path& file) const;
