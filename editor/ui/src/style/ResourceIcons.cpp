@@ -3,8 +3,8 @@
 #include "yqlora/editor/ui/style/Icons.hpp"
 
 #include "yqlora/editor/ProjectFiles.hpp"
-#include "yqlora/import/ModelData.hpp"
 #include "yqlora/material/MaterialData.hpp"
+#include "yqlora/model/ModelData.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/TextureData.hpp"

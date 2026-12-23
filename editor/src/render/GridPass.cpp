@@ -2,10 +2,10 @@
 
 #include "yqlora/editor/render/EditorShaders.hpp"
 
+#include "yqlora/import/ShaderBuild.hpp"
+#include "yqlora/import/ShaderCompiler.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
-#include "yqlora/shader/ShaderCompiler.hpp"
 
 #include <array>
 #include <cstddef>

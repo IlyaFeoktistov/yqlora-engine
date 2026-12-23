@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/import/EngineShaderCook.hpp>
 #include <yqlora/import/ShaderLoader.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/EnginePrograms.hpp>
@@ -10,7 +11,6 @@
 #include <yqlora/resource/ImportCache.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/shader/BuiltinShaders.hpp>
-#include <yqlora/shader/EngineShaderCook.hpp>
 #include <yqlora/shader/EngineShaderPack.hpp>
 #include <yqlora/shader/EngineShaders.hpp>
 

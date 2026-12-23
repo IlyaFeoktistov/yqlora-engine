@@ -37,6 +37,13 @@ ResourceCache::~ResourceCache() = default;
 
 void ResourceCache::addLoader(std::unique_ptr<ResourceLoader> loader)
 {
+    // Тот же формат уже читается (заглушка игры, CookedOnlyLoader): новый
+    // загрузчик его заменяет.
+    std::erase_if(m_loaders, [&](const std::unique_ptr<ResourceLoader>& known) {
+        return std::ranges::any_of(known->extensions(), [&](std::string_view extension) {
+            return std::ranges::find(loader->extensions(), extension) != loader->extensions().end();
+        });
+    });
     m_loaders.push_back(std::move(loader));
 }
 

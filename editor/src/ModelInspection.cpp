@@ -4,7 +4,7 @@
 #include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/editor/ResourceInspection.hpp"
 #include "yqlora/import/GltfLoader.hpp"
-#include "yqlora/import/ModelData.hpp"
+#include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 

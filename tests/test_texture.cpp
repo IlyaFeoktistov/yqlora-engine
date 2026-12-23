@@ -8,6 +8,7 @@
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/editor/TextureInspection.hpp>
 #include <yqlora/import/ImageLoader.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/import/TextureImport.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
@@ -220,6 +221,7 @@ TEST_CASE("ResourceCache: a picture is a texture, new import settings give a new
     REQUIRE(project);
     Input input;
     EngineServices services{input, registry};
+    addImportLoaders(services.resources());
     services.setProject(&*project);
     ResourceCache& cache = services.resources();
 
@@ -259,6 +261,7 @@ TEST_CASE("Texture inspection: the picture and its import settings, applied with
     writePng(directory / "icon.png");
     Input input;
     EngineServices services{input, registry};
+    addImportLoaders(services.resources());
     GameModule gameModule{registry};
     editor::EditorSession session{services, serializer, gameModule};
     REQUIRE(session.open(*Project::open(directory, registry)));

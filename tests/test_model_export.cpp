@@ -10,9 +10,9 @@
 #include <yqlora/editor/ModelExport.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/import/GltfLoader.hpp>
-#include <yqlora/import/ModelData.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
+#include <yqlora/model/ModelData.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>

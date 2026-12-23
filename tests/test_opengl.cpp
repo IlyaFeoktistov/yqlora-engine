@@ -11,6 +11,7 @@
 #include <yqlora/editor/render/BackgroundPass.hpp>
 #include <yqlora/editor/render/GridPass.hpp>
 #include <yqlora/editor/render/OutlinePass.hpp>
+#include <yqlora/import/ShaderBuild.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialOverrides.hpp>
 #include <yqlora/platform/Platform.hpp>
@@ -34,7 +35,6 @@
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/shader/EngineShaders.hpp>
-#include <yqlora/shader/ShaderBuild.hpp>
 #include <yqlora/ui/BuiltinSprites.hpp>
 #include <yqlora/ui/Label.hpp>
 #include <yqlora/ui/UiCanvas.hpp>

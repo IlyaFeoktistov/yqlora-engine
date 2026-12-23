@@ -2,7 +2,7 @@
 # движок их не компилировал (набор assets/shaders.ycook рядом с программами).
 add_executable(yqlora_shader_cook main.cpp)
 set_target_properties(yqlora_shader_cook PROPERTIES OUTPUT_NAME yqlora-shader-cook)
-target_link_libraries(yqlora_shader_cook PRIVATE yqlora::internal)
+target_link_libraries(yqlora_shader_cook PRIVATE yqlora::import)
 yqlora_set_warnings(yqlora_shader_cook)
 
 # Программа перекомпонуется с каждой новой библиотекой движка, а с ней

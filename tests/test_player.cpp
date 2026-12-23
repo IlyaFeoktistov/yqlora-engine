@@ -3,9 +3,11 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/core/AppPaths.hpp>
 #include <yqlora/core/Display.hpp>
 #include <yqlora/core/DisplayFile.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
+#include <yqlora/platform/Files.hpp>
 #include <yqlora/platform/Process.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/runtime/Player.hpp>
@@ -54,13 +56,21 @@ int runPlayer(std::vector<std::string> arguments)
     return result.exitCode;
 }
 
+// Лог последнего запуска проигрывателя с проектом projectName: он пишется в
+// папку данных пользователя заново при каждом запуске. Консоль не годится:
+// на Windows проигрыватель - оконная программа, его вывод не виден.
+std::string playerLog(std::string_view projectName)
+{
+    return platform::readFile(userDataDirectory(playerDataName(projectName)) / "yqlora.log").value_or("");
+}
+
 } // namespace
 
 TEST_CASE("Player options: project, module, frames and flags; mistakes are reported")
 {
     std::string error;
     const auto options = parse(
-        {"--project", "game", "--module", "lib.so", "--frames", "5", "--hidden", "--debug"},
+        {"--project", "game", "--module", "lib.so", "--frames", "5", "--hidden", "--debug", "--cooked"},
         error
     );
     REQUIRE(options);
@@ -69,6 +79,8 @@ TEST_CASE("Player options: project, module, frames and flags; mistakes are repor
     CHECK(options->frames == 5);
     CHECK(options->hidden);
     CHECK(options->debug);
+    CHECK(options->cooked);
+    CHECK_FALSE(parse({"--project", "game"}, error)->cooked);
 
     CHECK_FALSE(parse({}, error));
     CHECK_FALSE(parse({"--project"}, error));
@@ -153,6 +165,12 @@ TEST_CASE("Player: runs the startup scene of a project with its game module and 
     REQUIRE(project);
     const std::string folder = project->directory().string();
     CHECK(runPlayer({"--project", folder, "--hidden", "--frames", std::string(kFrames)}) == 0);
+    // Библиотека импорта лежит рядом и подгружается; без неё - только
+    // подготовленное, как в собранной игре.
+    CHECK(runPlayer({"--project", folder, "--hidden", "--debug", "--frames", std::string(kFrames)}) == 0);
+    CHECK(playerLog(project->name()).find("the importer is loaded") != std::string::npos);
+    CHECK(runPlayer({"--project", folder, "--hidden", "--debug", "--cooked", "--frames", std::string(kFrames)}) == 0);
+    CHECK(playerLog(project->name()).find("only cooked resources") != std::string::npos);
     CHECK(
         runPlayer(
             {"--project", folder, "--module", YQLORA_TEST_GAME_MODULE, "--hidden", "--frames", std::string(kFrames)}

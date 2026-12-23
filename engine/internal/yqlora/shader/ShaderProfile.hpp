@@ -1,13 +1,9 @@
 #pragma once
 
-#include "yqlora/core/Export.hpp"
 #include "yqlora/rhi/ShaderReflection.hpp"
 
 #include <cstdint>
-#include <span>
-#include <string>
 #include <string_view>
-#include <vector>
 
 namespace yqlora {
 
@@ -36,20 +32,5 @@ inline constexpr std::uint32_t kTangentLocation = 3;
 // Пределы OpenGL 3.3.
 inline constexpr std::size_t kMaxShaderTextures = 16;
 inline constexpr std::uint32_t kMaxUniformBlockSize = 16 * 1024;
-
-// Ошибки отражения по одной на нарушение; пусто - шейдер в профиле. Ресурсы
-// не из профиля (storage-буферы, image, отдельные сэмплеры) отвергает
-// уже reflectShader: в отражении им нет места.
-YQLORA_API std::vector<std::string> checkShaderProfile(const rhi::ShaderReflection& reflection);
-
-// Отражение двух стадий SPIR-V вместе. Ресурс, объявленный в обеих стадиях
-// по-разному, и ресурсы вне профиля - ошибки в errors.
-struct ShaderReflectResult {
-    rhi::ShaderReflection reflection{};
-    std::vector<std::string> errors{};
-};
-
-YQLORA_API ShaderReflectResult
-reflectShader(std::span<const std::uint32_t> vertex, std::span<const std::uint32_t> fragment);
 
 } // namespace yqlora

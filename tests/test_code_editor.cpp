@@ -2,7 +2,7 @@
 
 #include <yqlora/core/Utf8Path.hpp>
 #include <yqlora/editor/CodeEditor.hpp>
-#include <yqlora/shader/ShaderCompiler.hpp>
+#include <yqlora/import/ShaderCompiler.hpp>
 
 #include <filesystem>
 #include <fstream>

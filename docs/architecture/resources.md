@@ -210,8 +210,11 @@ own `ResourceId`, so a `ResourceRef` stays a single 64-bit number.
 3. glTF meshes: the loader, the model description, scale **[done]**.
    `GltfLoader` (`yqlora/import/`) gives `ModelData` for the file (nodes
    with local position, rotation, scale, a mesh index and children; the
-   keys of the meshes) and one `MeshData` per mesh of the file. The engine
-   loaders are added by `addEngineLoaders` when `EngineServices` is made.
+   keys of the meshes) and one `MeshData` per mesh of the file. The loaders
+   of the game library are added by `addEngineLoaders` when
+   `EngineServices` is made; the loaders of sources (glTF, images, shaders)
+   by `addImportLoaders` of the import library, see
+   [building](build.md#b3d-two-libraries-done).
    cgltf reads external buffers through a read function of the engine, so
    paths outside ASCII work on Windows too. External buffer files are
    dependencies of the model (`LoadResult::dependencies`, also when one is

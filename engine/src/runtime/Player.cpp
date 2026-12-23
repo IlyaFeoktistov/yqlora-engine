@@ -5,6 +5,7 @@
 #include "yqlora/core/LogSettings.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/platform/Platform.hpp"
+#include "yqlora/platform/SharedLibrary.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/runtime/GameRuntime.hpp"
@@ -24,6 +25,7 @@ constexpr std::string_view kModuleArgument = "--module";
 constexpr std::string_view kFramesArgument = "--frames";
 constexpr std::string_view kHiddenArgument = "--hidden";
 constexpr std::string_view kDebugArgument = "--debug";
+constexpr std::string_view kCookedArgument = "--cooked";
 // Папка данных, если в имени проекта нет латинских букв и цифр.
 constexpr std::string_view kDefaultDataName = "YqloraPlayer";
 
@@ -48,6 +50,8 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
             options.hidden = true;
         } else if (argument == kDebugArgument) {
             options.debug = true;
+        } else if (argument == kCookedArgument) {
+            options.cooked = true;
         } else if (
             (argument == kProjectArgument || argument == kModuleArgument || argument == kFramesArgument) && !hasValue
         ) {
@@ -114,9 +118,10 @@ std::string playerDataName(std::string_view projectName)
     return name.empty() ? std::string(kDefaultDataName) : name;
 }
 
-Player::Player(PlayerOptions options)
+Player::Player(PlayerOptions options, ImportEntry importer)
     : Application(ApplicationConfig{.name = dataNameOf(options.project), .hiddenWindow = options.hidden})
     , m_options(std::move(options))
+    , m_importer(importer)
     , m_module(registry())
     , m_framesLeft(m_options.frames)
 {
@@ -132,6 +137,13 @@ void Player::onStart()
         quit(kPlayerNoProject);
 
         return;
+    }
+    // Здесь, а не при загрузке библиотеки: лог к этому времени уже пишется в файл.
+    if (m_importer) {
+        m_importer(services().resources());
+        log::info("Player: the importer is loaded, project sources are cooked when needed");
+    } else {
+        log::info("Player: no importer ({}), only cooked resources are read", YQLORA_IMPORT_LIBRARY_FILE);
     }
     services().setProject(&*m_project);
     setTitleDetail(m_project->settings().get<GeneralSettings>().gameName);
@@ -180,7 +192,15 @@ int runPlayer(int argc, char** argv)
         log::setMinimumLevel(log::Level::Info);
         platform::openConsole();
     }
-    Player player(*options);
+    // Библиотека импорта живёт дольше проигрывателя: её загрузчики и данные,
+    // которые они сделали, уходят вместе с ним.
+    std::optional<platform::SharedLibrary> importer;
+    ImportEntry entry = nullptr;
+    if (!options->cooked) {
+        importer.emplace(platform::executableDir() / YQLORA_IMPORT_LIBRARY_FILE);
+        entry = importer->loaded() ? reinterpret_cast<ImportEntry>(importer->function(kImportEntryName)) : nullptr;
+    }
+    Player player(*options, entry);
 
     return player.run();
 }

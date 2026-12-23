@@ -19,12 +19,12 @@
 #include <yqlora/editor/ResourceLabel.hpp>
 #include <yqlora/editor/TextureInspection.hpp>
 #include <yqlora/i18n/Translate.hpp>
-#include <yqlora/import/ModelData.hpp>
-#include <yqlora/import/ModelPrefab.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/material/MaterialFile.hpp>
 #include <yqlora/math/Ray.hpp>
+#include <yqlora/model/ModelData.hpp>
+#include <yqlora/model/ModelPrefab.hpp>
 #include <yqlora/physics/PhysicsMaterialData.hpp>
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
 #include <yqlora/project/GeneralSettings.hpp>

@@ -7,6 +7,7 @@
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/import/ImportLoaders.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/ComponentRules.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -38,7 +39,9 @@ EditorSession::EditorSession(EngineServices& services, const SceneSerializer& se
     , m_gameModule(gameModule)
     , m_document(services, serializer)
 {
-    // Редактор импортирует: вложенные ресурсы получают ID, .meta пишется.
+    // Редактор импортирует: разбирает исходники проекта, вложенные ресурсы
+    // получают ID, .meta пишется.
+    addImportLoaders(services.resources());
     services.resources().setMetaPolicy(MetaPolicy::Import);
 }
 

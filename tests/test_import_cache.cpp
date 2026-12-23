@@ -7,9 +7,10 @@
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/JsonFile.hpp>
-#include <yqlora/import/ModelData.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
+#include <yqlora/model/ModelData.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/TextureData.hpp>
@@ -33,11 +34,11 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Треугольник с материалом Paint и его текстурой Albedo внутри GLB.
-void writeModel(const fs::path& file)
+// Треугольник с материалом Paint и его текстурой Albedo цвета red внутри GLB.
+void writeModel(const fs::path& file, std::uint8_t red = 200)
 {
     GltfBuilder gltf;
-    const int albedo = gltf.texture(tga(1, 1, {{200, 100, 50, 255}}), "Albedo");
+    const int albedo = gltf.texture(tga(1, 1, {{red, 100, 50, 255}}), "Albedo");
     gltf.json["materials"] = {
         {{"name", "Paint"}, {"pbrMetallicRoughness", {{"baseColorTexture", {{"index", albedo}}}}}}
     };
@@ -62,6 +63,7 @@ struct Fixture {
     std::unique_ptr<EngineServices> start()
     {
         auto services = std::make_unique<EngineServices>(input, registry);
+        addImportLoaders(services->resources());
         services->resources().setMetaPolicy(MetaPolicy::Import);
         services->setProject(&*project);
 
@@ -163,6 +165,7 @@ TEST_CASE_FIXTURE(Fixture, "Import cache: the binary scene equals the JSON one a
 {
     {
         EngineServices services{input, registry};
+        addImportLoaders(services.resources());
         Scene scene{services};
         auto& root = scene.createRoot<Node3D>("Level");
         root.transform().setPosition({1.0f, 2.0f, 3.0f});
@@ -210,4 +213,38 @@ TEST_CASE("ByteStream: reading past the end or a wrong length fails without read
     ByteReader truncated(lie);
     CHECK(truncated.readArray<std::uint32_t>().empty());
     CHECK(truncated.failed());
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Import cache: a project cooked with the importer is read without it, an uncooked file says why"
+)
+{
+    writeModel(directory / "box.glb");
+    const ResourceId model = project->resources().add("box.glb");
+    {
+        auto services = start();
+        REQUIRE(services->resources().find<ModelData>(model));
+        services->setProject(nullptr);
+    }
+
+    // Службы игры без библиотеки импорта: модели, картинки и шейдеры -
+    // только подготовленные.
+    EngineServices game{input, registry};
+    game.setProject(&*project);
+    ResourceCache& resources = game.resources();
+    REQUIRE(resources.find<ModelData>(model));
+    CHECK(resources.importCache().hits() == 1);
+    CHECK(resources.importCache().cooked() == 0);
+    const ResourceId mesh = project->resources().subresources(model).at("mesh:Tri");
+    CHECK(resources.find<MeshData>(mesh));
+
+    // Другое содержимое: ключ кэша - байты файла, а не его путь.
+    writeModel(directory / "fresh.glb", 10);
+    const ResourceId fresh = project->resources().add("fresh.glb");
+    CHECK_FALSE(resources.find<ModelData>(fresh));
+    REQUIRE(resources.status(fresh));
+    CHECK(resources.status(fresh)->state == ResourceState::Error);
+    CHECK(resources.status(fresh)->message.find("yqlora_import") != std::string::npos);
+    game.setProject(nullptr);
 }

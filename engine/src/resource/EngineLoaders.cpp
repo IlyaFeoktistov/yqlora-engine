@@ -1,0 +1,30 @@
+#include "yqlora/resource/EngineLoaders.hpp"
+
+#include "yqlora/material/MaterialLoader.hpp"
+#include "yqlora/physics/PhysicsMaterialLoader.hpp"
+#include "yqlora/resource/ResourceCache.hpp"
+#include "yqlora/resource/SourceFormats.hpp"
+#include "yqlora/scene/Prefab.hpp"
+#include "yqlora/scene/SceneFileLoader.hpp"
+#include "yqlora/scene/SceneSerializer.hpp"
+#include "yqlora/text/FontLoader.hpp"
+#include "yqlora/ui/ThemeFile.hpp"
+
+#include <memory>
+
+namespace yqlora {
+
+void addEngineLoaders(ResourceCache& cache)
+{
+    cache.addLoader(std::make_unique<MaterialLoader>());
+    cache.addLoader(std::make_unique<PhysicsMaterialLoader>());
+    cache.addLoader(std::make_unique<FontLoader>());
+    cache.addLoader(std::make_unique<ThemeLoader>());
+    cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
+    cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
+    for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {
+        cache.addLoader(std::make_unique<CookedOnlyLoader>(*format));
+    }
+}
+
+} // namespace yqlora

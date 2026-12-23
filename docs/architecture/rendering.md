@@ -320,14 +320,16 @@ profile below are checked on every target API when its backend arrives.
   resources into `assets/shaders.ycook`, a pass takes its program by name
   (`engineProgram`, checked against its C++ blocks), see
   [building](build.md#b3c-shaders-done).
-- **Where it lives** **[done]**: `engine/internal/yqlora/shader` -
-  `ShaderCompiler` (glslang, includes, defines, cache), `reflectShader` and
-  `checkShaderProfile`, `UniformLayout` with `checkUniformLayout` (the C++
+- **Where it lives** **[done]**: the compile side is in the import library
+  (`import/internal/yqlora/import`): `ShaderCompiler` (glslang, includes,
+  defines, cache), `reflectShader` and `checkShaderProfile`, `buildShader`
+  (the whole path, errors of every step together); the game library
+  (`engine/internal/yqlora/shader`) keeps the profile constants, the cooked
+  shaders and `UniformLayout` with `checkUniformLayout` (the C++
   side of a block: `YQLORA_UNIFORM_MEMBER` gives the name, offset and
   size of a field, `YQLORA_UNIFORM_STRUCT_MEMBER` also the layout of a
   struct field or of the element of an array of structs, whose fields are
-  checked the same way), `buildShader` (the whole path, errors of every step
-  together). The OpenGL backend has `GlslTranslator`: SPIR-V to GLSL 330,
+  checked the same way). The OpenGL backend has `GlslTranslator`: SPIR-V to GLSL 330,
   resources and varyings renamed so that GLSL 330 finds them by name.
 
 ### Prepare and the render graph

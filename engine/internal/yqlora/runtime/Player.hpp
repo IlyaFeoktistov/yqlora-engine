@@ -3,6 +3,7 @@
 #include "yqlora/core/Application.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/Project.hpp"
+#include "yqlora/resource/ImportLibrary.hpp"
 #include "yqlora/scripting/GameModule.hpp"
 
 #include <filesystem>
@@ -33,6 +34,9 @@ struct PlayerOptions {
     bool hidden = false;
     // Полный лог в консоль (--debug).
     bool debug = false;
+    // Только подготовленное (--cooked): библиотека импорта не подгружается,
+    // как у собранной игры, поэтому видно, что в кэше импорта чего-то нет.
+    bool cooked = false;
 };
 
 // Аргументы командной строки без имени программы; nullopt и причина в
@@ -57,7 +61,10 @@ YQLORA_API std::string playerDataName(std::string_view projectName);
 // закроют (или frames кадров).
 class YQLORA_API Player final : public Application {
 public:
-    explicit Player(PlayerOptions options);
+    // importer - вход библиотеки импорта, если она подгружена: разбирать
+    // исходники проекта, которых нет в кэше импорта; nullptr - только
+    // подготовленное.
+    Player(PlayerOptions options, ImportEntry importer);
     ~Player() override;
 
 protected:
@@ -67,6 +74,7 @@ protected:
 
 private:
     PlayerOptions m_options;
+    ImportEntry m_importer = nullptr;
     std::optional<Project> m_project;
     GameModule m_module;
     int m_framesLeft = 0;

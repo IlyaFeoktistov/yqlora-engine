@@ -6,7 +6,6 @@
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/JsonFile.hpp>
 #include <yqlora/core/JsonId.hpp>
-#include <yqlora/import/SceneFileLoader.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
@@ -15,6 +14,7 @@
 #include <yqlora/scene/Prefab.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/SceneBranches.hpp>
+#include <yqlora/scene/SceneFileLoader.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
 
 #include <filesystem>

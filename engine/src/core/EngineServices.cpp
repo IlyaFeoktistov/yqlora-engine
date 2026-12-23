@@ -2,12 +2,12 @@
 
 #include "yqlora/core/Display.hpp"
 #include "yqlora/core/SaveData.hpp"
-#include "yqlora/import/EngineLoaders.hpp"
 #include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/physics/PhysicsRuntime.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/resource/EngineLoaders.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/PrefabBases.hpp"
 #include "yqlora/text/FontCache.hpp"

@@ -76,6 +76,8 @@ public:
     ResourceCache(const ResourceCache&) = delete;
     ResourceCache& operator=(const ResourceCache&) = delete;
 
+    // Загрузчик для его расширений; прежний загрузчик тех же расширений
+    // заменяется.
     void addLoader(std::unique_ptr<ResourceLoader> loader);
 
     // Двоичные формы видов ресурсов (кэш импорта, пакет) и ссылки на

@@ -2,7 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/render/ToneMapping.hpp"
-#include "yqlora/shader/ShaderCompiler.hpp"
+#include "yqlora/shader/ShaderDefine.hpp"
 
 #include <span>
 #include <string>

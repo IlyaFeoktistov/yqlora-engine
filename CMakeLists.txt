@@ -54,6 +54,9 @@ if(YQLORA_BACKEND_OPENGL)
     target_compile_definitions(yqlora PRIVATE YQLORA_HAS_OPENGL=1)
 endif()
 
+# Разбор исходников и подготовка - отдельной библиотекой, игре она не нужна.
+add_subdirectory(import)
+
 # Шейдеры движка готовятся программой после сборки библиотеки движка.
 add_subdirectory(apps/shader-cook)
 
@@ -65,6 +68,8 @@ add_subdirectory(apps/player)
 # Без набора шейдеров движка программы не рисуют.
 add_dependencies(yqlora_app yqlora_shader_cook)
 add_dependencies(yqlora_player yqlora_shader_cook)
+# Проигрыватель подгружает библиотеку импорта сам (--project): она лежит рядом.
+add_dependencies(yqlora_player yqlora_import)
 
 if(YQLORA_BUILD_EXAMPLES)
     add_subdirectory(examples)

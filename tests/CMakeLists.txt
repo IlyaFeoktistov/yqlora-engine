@@ -104,7 +104,7 @@ add_executable(yqlora_tests
     test_opengl.cpp
     RecordingDevice.cpp
 )
-target_link_libraries(yqlora_tests PRIVATE yqlora::internal yqlora::editor yqlora::editor_ui doctest::doctest stb_headers)
+target_link_libraries(yqlora_tests PRIVATE yqlora::internal yqlora::import yqlora::editor yqlora::editor_ui doctest::doctest stb_headers)
 target_compile_definitions(yqlora_tests PRIVATE
     YQLORA_LOCALES_DIR="${PROJECT_SOURCE_DIR}/assets/locales"
     YQLORA_SCRIPT_TEMPLATE_DIR="${PROJECT_SOURCE_DIR}/assets/templates/cpp-script"
@@ -137,6 +137,14 @@ if(YQLORA_BACKEND_OPENGL)
 endif()
 
 add_test(NAME yqlora_tests COMMAND yqlora_tests)
+# Библиотека игры без разборщиков исходников (B.3d): проверка по её символам.
+if(CMAKE_NM)
+    add_test(NAME yqlora_game_library_symbols
+        COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIBRARY=$<TARGET_FILE:yqlora>
+            -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/game_library_symbols.txt
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/CheckGameLibrarySymbols.cmake
+    )
+endif()
 
 # Проект со скриптами из шаблона собирается против SDK так же, как в
 # редакторе. Только Ninja: им собирает и редактор.

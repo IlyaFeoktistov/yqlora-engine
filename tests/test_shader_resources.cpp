@@ -5,6 +5,8 @@
 
 #include <yqlora/editor/ProjectFiles.hpp>
 #include <yqlora/i18n/Localization.hpp>
+#include <yqlora/import/ShaderAnnotations.hpp>
+#include <yqlora/import/ShaderDataBuild.hpp>
 #include <yqlora/import/ShaderLoader.hpp>
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/project/Project.hpp>
@@ -13,8 +15,6 @@
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/resource/ResourceMeta.hpp>
-#include <yqlora/shader/ShaderAnnotations.hpp>
-#include <yqlora/shader/ShaderDataBuild.hpp>
 #include <yqlora/shader/ShaderProfile.hpp>
 
 #include <algorithm>

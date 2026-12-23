@@ -128,6 +128,7 @@ engine/include/yqlora/physics/     RigidBody, colliders, joints, PhysicsChain, P
 engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector, CameraSystem
 engine/include/yqlora/audio/       AudioSource, AudioListener, AudioWorld              [step 7]
 engine/include/yqlora/ui/          Control, UiCanvas, контейнеры, UiSystem; Label, Button [step 8]
+import/internal/yqlora/import/     yqlora_import: glTF, картинки, подготовка текстур, компилятор шейдеров
 examples/scripts/                  example game module (Rotator), built as game.dll / libgame.so
 ```
 

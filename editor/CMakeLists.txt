@@ -95,8 +95,9 @@ add_library(yqlora_editor STATIC
 add_library(yqlora::editor ALIAS yqlora_editor)
 
 target_include_directories(yqlora_editor PUBLIC include PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+# Редактор разбирает исходники проекта и компилирует шейдеры: библиотека импорта.
 target_link_libraries(yqlora_editor
-    PUBLIC yqlora::internal
+    PUBLIC yqlora::internal yqlora::import
     PRIVATE nlohmann_json::nlohmann_json
 )
 yqlora_set_warnings(yqlora_editor)

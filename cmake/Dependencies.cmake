@@ -238,13 +238,14 @@ target_include_directories(xxhash_headers SYSTEM INTERFACE ${xxhash_SOURCE_DIR})
 add_library(mikktspace STATIC ${mikktspace_SOURCE_DIR}/mikktspace.c)
 target_include_directories(mikktspace SYSTEM PUBLIC ${mikktspace_SOURCE_DIR})
 set_target_properties(mikktspace PROPERTIES POSITION_INDEPENDENT_CODE ON)
-add_library(bc7enc STATIC
-    ${bc7enc_SOURCE_DIR}/bc7enc.cpp
-    ${bc7enc_SOURCE_DIR}/bc7decomp.cpp
-    ${bc7enc_SOURCE_DIR}/rgbcx.cpp
-)
-target_include_directories(bc7enc SYSTEM PUBLIC ${bc7enc_SOURCE_DIR})
-set_target_properties(bc7enc PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# Распаковка (BC7 и rgbcx, в котором и сжатие BC4/BC5) нужна игре на
+# видеокартах без форматов; кодировщик BC7 - только импорту.
+add_library(bc7_codec STATIC ${bc7enc_SOURCE_DIR}/bc7decomp.cpp ${bc7enc_SOURCE_DIR}/rgbcx.cpp)
+target_include_directories(bc7_codec SYSTEM PUBLIC ${bc7enc_SOURCE_DIR})
+set_target_properties(bc7_codec PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(bc7_encoder STATIC ${bc7enc_SOURCE_DIR}/bc7enc.cpp)
+target_link_libraries(bc7_encoder PUBLIC bc7_codec)
+set_target_properties(bc7_encoder PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_target_properties(freetype PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(harfbuzz STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc)
 target_include_directories(harfbuzz SYSTEM PUBLIC ${harfbuzz_SOURCE_DIR}/src)

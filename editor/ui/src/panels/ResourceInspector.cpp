@@ -13,8 +13,8 @@
 
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/i18n/Translate.hpp"
-#include "yqlora/import/ModelData.hpp"
 #include "yqlora/material/MaterialData.hpp"
+#include "yqlora/model/ModelData.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/shader/ShaderData.hpp"

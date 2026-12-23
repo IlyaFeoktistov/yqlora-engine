@@ -3,7 +3,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/JsonId.hpp"
 #include "yqlora/core/Log.hpp"
-#include "yqlora/import/ModelPrefab.hpp"
+#include "yqlora/model/ModelPrefab.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/reflection/PropertyJson.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"

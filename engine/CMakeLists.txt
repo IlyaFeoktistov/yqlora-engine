@@ -141,26 +141,12 @@ add_library(yqlora SHARED
     src/platform/MouseWrap.cpp
     src/platform/SharedLibrary.cpp
     src/platform/Process.cpp
-    src/import/Cgltf.cpp
-    src/import/EngineLoaders.cpp
-    src/import/GltfDocument.cpp
-    src/import/GltfImages.cpp
-    src/import/GltfLoader.cpp
-    src/import/ModelCooked.cpp
-    src/import/GltfMaterials.cpp
-    src/import/GltfMeshes.cpp
-    src/import/GltfNodes.cpp
-    src/import/GltfWriter.cpp
-    src/import/MaterialLoader.cpp
-    src/import/PhysicsMaterialLoader.cpp
-    src/import/ModelPrefab.cpp
-    src/import/OrmPacking.cpp
-    src/import/ImageLoader.cpp
-    src/import/SceneFileLoader.cpp
-    src/import/ShaderLoader.cpp
-    src/import/StbImage.cpp
-    src/import/TextureImport.cpp
-    src/import/TexturePrepare.cpp
+    src/resource/EngineLoaders.cpp
+    src/model/ModelCooked.cpp
+    src/material/MaterialLoader.cpp
+    src/physics/PhysicsMaterialLoader.cpp
+    src/model/ModelPrefab.cpp
+    src/scene/SceneFileLoader.cpp
     src/input/Input.cpp
     src/input/InputControl.cpp
     src/input/InputContext.cpp
@@ -308,7 +294,6 @@ add_library(yqlora SHARED
     src/render/MeshRenderer.cpp
     src/render/RuntimeMeshes.cpp
     src/render/MeshData.cpp
-    src/render/MeshTangents.cpp
     src/render/PrimitiveMeshes.cpp
     src/render/RenderSystem.cpp
     src/render/EnginePrograms.cpp
@@ -365,6 +350,7 @@ add_library(yqlora SHARED
     src/resource/CookedFormat.cpp
     src/resource/ImportCache.cpp
     src/resource/ResourceCache.cpp
+    src/resource/SourceFormats.cpp
     src/resource/ResourceDatabase.cpp
     src/resource/ResourceMeta.cpp
     src/resource/ResourceLoader.cpp
@@ -372,16 +358,9 @@ add_library(yqlora SHARED
     src/runtime/Player.cpp
     src/shader/BuiltinShaders.cpp
     src/shader/EngineShaders.cpp
-    src/shader/MaterialAnnotations.cpp
-    src/shader/ShaderAnnotations.cpp
-    src/shader/ShaderBuild.cpp
-    src/shader/ShaderCompiler.cpp
     src/shader/ShaderCooked.cpp
-    src/shader/EngineShaderCook.cpp
     src/shader/EngineShaderPack.cpp
     src/shader/ShaderData.cpp
-    src/shader/ShaderDataBuild.cpp
-    src/shader/ShaderReflect.cpp
     src/shader/UniformLayout.cpp
     src/scripting/GameModule.cpp
     src/scripting/ModuleRegistrar.cpp
@@ -394,13 +373,14 @@ add_library(yqlora::yqlora ALIAS yqlora)
 # include/ - публичный API для игр: математика, сцена, ввод, лог, tr().
 # internal/ - окно, платформа, рендер, Application: см. yqlora::internal ниже.
 target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-# glslang - компилятор шейдеров, SPIRV-Cross (ядро) - их отражение, Jolt - физика,
-# FreeType, HarfBuzz и msdfgen - текст интерфейса игрока.
+# Jolt - физика, FreeType, HarfBuzz и msdfgen - текст интерфейса игрока,
+# bc7_codec - распаковка сжатых текстур. Разбор исходников (glTF, картинки,
+# шейдеры) - в библиотеке импорта (import/), игре он не нужен.
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
-        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json cgltf_headers stb_headers xxhash_headers mikktspace bc7enc
-        glslang glslang-default-resource-limits spirv-cross-core Jolt freetype harfbuzz msdfgen
+        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec
+        Jolt freetype harfbuzz msdfgen
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")
 target_compile_definitions(yqlora INTERFACE

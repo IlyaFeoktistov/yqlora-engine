@@ -5,10 +5,11 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
-#include <yqlora/import/MaterialLoader.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/material/MaterialFile.hpp>
+#include <yqlora/material/MaterialLoader.hpp>
 #include <yqlora/material/SharedMaterial.hpp>
 #include <yqlora/platform/Files.hpp>
 #include <yqlora/project/Project.hpp>
@@ -233,6 +234,7 @@ TEST_CASE("Extract: a slot draws its material, a broken shader draws Error until
     const ResourceId material = project->resources().add("lit.ymat");
     Input input;
     EngineServices services{input, registry};
+    addImportLoaders(services.resources());
     services.setProject(&*project);
 
     Scene scene{services};

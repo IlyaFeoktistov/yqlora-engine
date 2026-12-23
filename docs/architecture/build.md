@@ -101,6 +101,16 @@ platform; nothing here is new.
   references to it in the imported files are rewritten; the same file
   with the same ID and contents is skipped. Before importing, a window
   shows what will be added, skipped and given a new ID.
+- **The engine splash**: a built game starts with an animated "Yqlora
+  Engine" splash: the logo is drawn by the player interface renderer (no
+  video file), appears with a short animation over a dark background and
+  fades out, about two seconds. It covers the loading of the startup scene
+  in the background (B.7) and ends when both are done; a key, a click or a
+  gamepad button skips it after the first second. Only a built game shows
+  it: Play in the editor and the player with `--project` never do (the
+  player shows it with `--splash`, to check it). General > "Engine splash"
+  (on by default) turns it off; the game may add its own splash screens
+  after it (pictures with their durations), in the same section.
 - **The built folder**: the player renamed to the game, the game module,
   the engine library, SDL, the package, `licenses.txt` (the engine and its
   libraries) and, on Windows, the icon of the game in the executable.
@@ -236,15 +246,33 @@ it reads is cooked.
   of its pass is refused; a cooked project shader equals the compiled one
   and a changed include cooks it again.
 
-#### B.3d Two libraries
+#### B.3d Two libraries [done]
 
-- `import/` with `yqlora_import`: the source loaders, the cookers and their
-  libraries move there; `yqlora` keeps the cooked forms and the loaders of
-  JSON files and fonts. The player loads `yqlora_import` for `--project`.
-- Tests: the game library has no symbols of glslang, cgltf, stb_image and
-  MikkTSpace; a project cooked by the editor runs in the player without
-  `yqlora_import`; without the cache and without `yqlora_import` the
-  player says what is missing.
+- `import/` with `yqlora_import` (headers `yqlora/import/...`, its own
+  export mark `YQLORA_IMPORT_API`): glTF with the model writer, images,
+  texture preparation, tangents, the shader compiler, reflection and
+  annotations, the cooking of engine shaders; cgltf, stb_image,
+  MikkTSpace, glslang, SPIRV-Cross core and the BC7 encoder link only
+  here. `yqlora` keeps the cooked forms, the BC7, BC5 and BC4 decoders,
+  the loaders of JSON resources (moved to their subsystems: scene,
+  material, physics) and fonts, the model data (`model/`).
+- `SourceFormat` in the game library describes each source format
+  (extensions, kind, nested kinds, version); the loaders of the import
+  library (`SourceLoader`) and the game stub `CookedOnlyLoader` take them
+  from there, so the key of the import cache is the same in both and the
+  game finds what the editor cooked. The stub reads only the cache and
+  says what is missing. `ResourceCache::addLoader` replaces the loader of
+  the same extensions.
+- The editor session adds the import loaders (`addImportLoaders`). The
+  player loads `yqlora_import` from its folder at run time (the entry
+  `yqloraAddImportLoaders`) and keeps it longer than itself; `--cooked`
+  skips it, as a built game will.
+- Tests: the game library has no symbols of glslang, cgltf, MikkTSpace, the
+  BC7 encoder, the image decoder and the shader compiler (a CTest over
+  `nm`; stb_image is looked up by our `decodeImage`, SDL has its own copy);
+  a project cooked with the importer is read without it, and a file that
+  is not cooked says that `yqlora_import` is missing; the player runs a
+  project with `--cooked`.
 
 ### B.4 The package
 
@@ -283,7 +311,19 @@ it reads is cooked.
   progress goes from 0 to 1; switching away during a load cancels it
   without leaks (asan).
 
-### B.8 Documents
+### B.8 The splash screen
+
+- The animated splash in the player interface renderer, the logo as an
+  engine resource, skipping, waiting for the background loading of the
+  startup scene, General > "Engine splash" and the game's own splash
+  screens, `--splash` of the player.
+- Tests: a built game shows the splash before the startup scene, a game
+  with the setting off goes straight to the scene; a key skips the splash
+  only after the first second; the splash stays while the scene is still
+  loading; Play and `--project` never show it; the game's own pictures
+  follow it in order.
+
+### B.9 Documents
 
 This file, frame (scene changes, global nodes), resources (cooking, the
 cache, the package, export and import), project (the cache folder), project settings

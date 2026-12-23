@@ -316,13 +316,15 @@ HLSL от SPIRV-Cross. Переносимость не автоматическ�
   (`enginePrograms`) и встроенные шейдеры-ресурсы в `assets/shaders.ycook`,
   проход берёт свою программу по имени (`engineProgram`, сверенную с его
   блоками C++), см. [сборку](build.ru.md#b3c-шейдеры-done).
-- **Где живёт** **[done]**: `engine/internal/yqlora/shader` -
-  `ShaderCompiler` (glslang, include, defines, кэш), `reflectShader` и
-  `checkShaderProfile`, `UniformLayout` с `checkUniformLayout` (сторона
+- **Где живёт** **[done]**: компиляция - в библиотеке импорта
+  (`import/internal/yqlora/import`): `ShaderCompiler` (glslang, include,
+  defines, кэш), `reflectShader` и `checkShaderProfile`, `buildShader`
+  (весь путь, ошибки всех шагов вместе); в библиотеке игры
+  (`engine/internal/yqlora/shader`) - константы профиля, подготовленные
+  шейдеры и `UniformLayout` с `checkUniformLayout` (сторона
   блока в C++: `YQLORA_UNIFORM_MEMBER` даёт имя, смещение и размер поля,
   `YQLORA_UNIFORM_STRUCT_MEMBER` - ещё и раскладку поля-структуры или
-  элемента массива структур, чьи поля сверяются так же),
-  `buildShader` (весь путь, ошибки всех шагов вместе). В бэкенде OpenGL -
+  элемента массива структур, чьи поля сверяются так же). В бэкенде OpenGL -
   `GlslTranslator`: SPIR-V в GLSL 330 с переименованием ресурсов и
   переменных между стадиями, чтобы GLSL 330 находил их по имени.
 

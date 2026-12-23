@@ -8,9 +8,10 @@
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/Utf8Path.hpp>
 #include <yqlora/import/GltfLoader.hpp>
-#include <yqlora/import/ModelData.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
+#include <yqlora/model/ModelData.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/TextureData.hpp>
@@ -582,6 +583,7 @@ TEST_CASE("ResourceCache: meshes of a glTF file are nested resources with ids in
     REQUIRE(project);
     Input input;
     EngineServices services{input, registry};
+    addImportLoaders(services.resources());
     services.resources().setMetaPolicy(MetaPolicy::Import);
     services.setProject(&*project);
 
@@ -613,6 +615,7 @@ TEST_CASE("ResourceCache: a model material refers to the nested textures by thei
         REQUIRE(project);
         Input input;
         EngineServices services{input, registry};
+        addImportLoaders(services.resources());
         services.resources().setMetaPolicy(MetaPolicy::Import);
         services.setProject(&*project);
         const ResourceId file = project->resources().id("box.glb");
@@ -650,6 +653,7 @@ TEST_CASE("ResourceCache: a model material refers to the nested textures by thei
     REQUIRE(project);
     Input input;
     EngineServices services{input, registry};
+    addImportLoaders(services.resources());
     services.setProject(&*project);
     const MaterialData* readOnly = services.resources().find<MaterialData>(material);
     REQUIRE(readOnly);
