@@ -12,13 +12,12 @@ class GpuMaterialCache;
 class GpuMeshCache;
 class GpuTextureCache;
 class PipelineCache;
-class ShaderCompiler;
 
-// Что рендерер даёт проходам, в том числе чужим: устройство, компилятор
-// шейдеров движка, uniform-данные кадра, меши и материалы в видеопамяти.
+// Что рендерер даёт проходам, в том числе чужим: устройство, uniform-данные
+// кадра, меши и материалы в видеопамяти. Шейдеры движка - готовые
+// (engineProgram), свои проход компилирует сам.
 struct RenderContext {
     rhi::Device& device;
-    ShaderCompiler& shaders;
     UniformRing& uniforms;
     // Вершины, которые меняются каждый кадр.
     BufferRing& vertices;

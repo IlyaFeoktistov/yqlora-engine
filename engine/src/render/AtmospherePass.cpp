@@ -1,9 +1,9 @@
 #include "yqlora/render/AtmospherePass.hpp"
 
 #include "yqlora/math/Half.hpp"
+#include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/EngineShaders.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
 #include <array>
@@ -20,7 +20,6 @@ constexpr rhi::Format kLutFormat = rhi::Format::Rgba16Float;
 constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 // Своя таблица многократного рассеяния у шейдеров вида (march.glsl).
 constexpr rhi::BindingSlot kMultipleScatteringSlot{kMaterialSet, 0};
-constexpr char kAerialSlicesDefine[] = "YQLORA_AERIAL_SLICES";
 
 } // namespace
 
@@ -29,13 +28,10 @@ AtmospherePass::AtmospherePass(const RenderContext& context)
     , m_sampler(
           context.device.createSampler({.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
-    , m_transmittanceLut(makeLut("atmosphere/transmittance.frag"))
-    , m_multipleScatteringLut(makeLut("atmosphere/multiple_scattering.frag"))
-    , m_skyViewLut(makeLut("atmosphere/sky_view.frag"))
-    , m_aerialPerspectiveLut(makeLut(
-          "atmosphere/aerial_perspective.frag",
-          {{.name = kAerialSlicesDefine, .value = std::to_string(kAerialSlices)}}
-      ))
+    , m_transmittanceLut(makeLut(programs::kTransmittance))
+    , m_multipleScatteringLut(makeLut(programs::kMultipleScattering))
+    , m_skyViewLut(makeLut(programs::kSkyView))
+    , m_aerialPerspectiveLut(makeLut(programs::kAerialPerspective))
     , m_transmittance(context.device.createTexture({
           .width = kTransmittanceWidth,
           .height = kTransmittanceHeight,
@@ -57,19 +53,10 @@ AtmospherePass::AtmospherePass(const RenderContext& context)
 
 AtmospherePass::~AtmospherePass() = default;
 
-AtmospherePass::Lut AtmospherePass::makeLut(const char* file, std::vector<ShaderDefine> defines)
+AtmospherePass::Lut AtmospherePass::makeLut(std::string_view program)
 {
     Lut lut;
-    lut.shader = m_context.device.createShader(buildBuiltinShader(
-        m_context.shaders,
-        {
-            .name = file,
-            .vertexPath = engineShaderPath("fullscreen.vert"),
-            .fragmentPath = engineShaderPath(file),
-            .defines = std::move(defines),
-            .layouts = kEngineBlocks,
-        }
-    ));
+    lut.shader = m_context.device.createShader(engineProgram(program, kEngineBlocks));
     lut.pipeline = m_context.device.createPipeline({
         .shader = lut.shader.get(),
         .depthTest = false,

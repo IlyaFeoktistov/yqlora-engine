@@ -20,8 +20,9 @@ struct BuiltinShader {
 
 YQLORA_API std::span<const BuiltinShader> builtinShaders();
 
-// Компилирует встроенный шейдер. Его ошибка - ошибка сборки движка, поэтому
-// std::runtime_error со всеми сообщениями.
-YQLORA_API ShaderData makeBuiltinShader(const BuiltinShader& shader);
+// Компилирует встроенный шейдер (при сборке движка, yqlora-shader-cook). Его
+// ошибка - ошибка сборки движка, поэтому std::runtime_error со всеми
+// сообщениями. Движок берёт готовый из набора (engineBuiltinShader).
+YQLORA_API ShaderData compileBuiltinShader(const BuiltinShader& shader);
 
 } // namespace yqlora

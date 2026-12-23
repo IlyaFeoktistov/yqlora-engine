@@ -15,6 +15,9 @@ class YQLORA_API ShaderLoader final : public ResourceLoader {
 public:
     std::span<const std::string_view> extensions() const override;
     std::string_view kind() const override;
+    // От исходников шейдеров движка: шейдер проекта подключает
+    // <yqlora/...>, и правка их в новой версии движка готовит его заново.
+    std::uint32_t version() const override;
     LoadResult load(const LoadRequest& request) const override;
 };
 

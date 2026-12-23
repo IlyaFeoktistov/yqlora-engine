@@ -5,7 +5,7 @@
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/rhi/Device.hpp"
-#include "yqlora/shader/ShaderCompiler.hpp"
+#include <string_view>
 
 #include <memory>
 #include <optional>
@@ -73,7 +73,7 @@ private:
         std::unique_ptr<rhi::Pipeline> pipeline;
     };
 
-    Lut makeLut(const char* file, std::vector<ShaderDefine> defines = {});
+    Lut makeLut(std::string_view program);
     // Проход, который рисует таблицу target шейдером lut, читая reads.
     void addLutPass(
         RenderGraph& graph,

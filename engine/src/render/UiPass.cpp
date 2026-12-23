@@ -1,11 +1,11 @@
 #include "yqlora/render/UiPass.hpp"
 
+#include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/GpuTexture.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/EngineShaders.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 #include "yqlora/text/GlyphAtlas.hpp"
 
@@ -77,15 +77,7 @@ rhi::ScissorRect scissorOf(const Rect& clip, const Vec2& screen, const Vec2& tar
 UiPass::UiPass(const RenderContext& context)
     : m_context(context)
 {
-    m_shader = context.device.createShader(buildBuiltinShader(
-        context.shaders,
-        {
-            .name = "ui",
-            .vertexPath = engineShaderPath("ui/ui.vert"),
-            .fragmentPath = engineShaderPath("ui/ui.frag"),
-            .layouts = kUiLayouts,
-        }
-    ));
+    m_shader = context.device.createShader(engineProgram(programs::kUi, kUiLayouts));
     m_pipeline = context.device.createPipeline({
         .shader = m_shader.get(),
         .vertexLayout = uiVertexLayout(),

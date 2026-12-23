@@ -58,6 +58,8 @@ struct MaterialField {
     // Подсказка в инспекторе материала: ключ перевода или сам текст.
     std::string tooltip{};
     bool hidden = false;
+
+    bool operator==(const MaterialField&) const = default;
 };
 
 // Текстура набора материала.
@@ -70,6 +72,8 @@ struct MaterialTexture {
     // Подсказка в инспекторе материала: ключ перевода или сам текст.
     std::string tooltip{};
     bool hidden = false;
+
+    bool operator==(const MaterialTexture&) const = default;
 };
 
 // Ресурс шейдера (.yshader и встроенные): готовое для устройства описание
@@ -94,6 +98,8 @@ struct ShaderData {
 
     YQLORA_API const MaterialField* findField(std::string_view name) const;
     YQLORA_API const MaterialTexture* findTexture(std::string_view name) const;
+
+    bool operator==(const ShaderData&) const = default;
 };
 
 } // namespace yqlora

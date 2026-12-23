@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,6 +21,11 @@ inline constexpr std::string_view kSkyShaderInclude = "include/yqlora/sky.glsl";
 
 // Файл из engine/shaders по пути без приставки; nullopt - такого нет.
 YQLORA_API std::optional<std::string_view> engineShaderFile(std::string_view path);
+
+// Хеш всех исходников шейдеров движка: по нему видно, что подготовленные
+// шейдеры (набор движка, шейдеры проекта в кэше импорта) сделаны из этих же
+// исходников.
+YQLORA_API std::uint64_t engineShaderSourcesHash();
 
 inline std::string engineShaderPath(std::string_view path)
 {

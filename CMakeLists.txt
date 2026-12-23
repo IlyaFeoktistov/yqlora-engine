@@ -54,11 +54,17 @@ if(YQLORA_BACKEND_OPENGL)
     target_compile_definitions(yqlora PRIVATE YQLORA_HAS_OPENGL=1)
 endif()
 
+# Шейдеры движка готовятся программой после сборки библиотеки движка.
+add_subdirectory(apps/shader-cook)
+
 add_subdirectory(editor)
 
 # Программы: редактор и запуск игры без редактора.
 add_subdirectory(apps/editor)
 add_subdirectory(apps/player)
+# Без набора шейдеров движка программы не рисуют.
+add_dependencies(yqlora_app yqlora_shader_cook)
+add_dependencies(yqlora_player yqlora_shader_cook)
 
 if(YQLORA_BUILD_EXAMPLES)
     add_subdirectory(examples)

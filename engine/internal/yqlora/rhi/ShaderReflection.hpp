@@ -110,12 +110,16 @@ struct ShaderBinding {
     std::vector<UniformField> fields{};
     // Только у текстуры.
     TextureDimension dimension = TextureDimension::Texture2D;
+
+    bool operator==(const ShaderBinding&) const = default;
 };
 
 struct VertexInput {
     std::string name{};
     std::uint32_t location = 0;
     ValueType type = ValueType::Other;
+
+    bool operator==(const VertexInput&) const = default;
 };
 
 // Устройство шейдера: ресурсы обеих стадий вместе и входы вершин. Источник -
@@ -135,6 +139,8 @@ struct ShaderReflection {
 
         return nullptr;
     }
+
+    bool operator==(const ShaderReflection&) const = default;
 };
 
 } // namespace yqlora::rhi

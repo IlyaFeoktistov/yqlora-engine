@@ -11,7 +11,6 @@
 #include "yqlora/render/TextureSampler.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/ShaderCompiler.hpp"
 
 #include <span>
 #include <stdexcept>
@@ -35,8 +34,6 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
     : m_api(api)
     , m_device(std::move(device))
     , m_ui(std::move(ui))
-    // Шейдеры движка вшиты, файлов проекта рендереру читать не нужно.
-    , m_shaders(std::make_unique<ShaderCompiler>(ShaderFileReader{}))
     , m_uniforms(std::make_unique<UniformRing>(*m_device))
     , m_vertices(std::make_unique<BufferRing>(*m_device, rhi::BufferUsage::Vertex, kVertexAlignment, kVertexCapacity))
     , m_meshes(std::make_unique<GpuMeshCache>(*m_device))
@@ -48,7 +45,6 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
     , m_context(
           std::make_unique<RenderContext>(RenderContext{
               *m_device,
-              *m_shaders,
               *m_uniforms,
               *m_vertices,
               *m_meshes,
@@ -73,7 +69,6 @@ Renderer::~Renderer()
     m_meshes.reset();
     m_vertices.reset();
     m_uniforms.reset();
-    m_shaders.reset();
     m_ui.reset();
     m_device.reset();
 }

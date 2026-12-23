@@ -95,9 +95,13 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
         // Кэш выключен или файл не читается: ошибку скажет загрузчик.
         return loader.load(request);
     }
+    const auto fileOf = [&](const Key& key) {
+        const std::string name = hexOf(key);
+
+        return m_folder / name.substr(0, kSubfolderLength) / (name + std::string(kCookedFileExtension));
+    };
     const Key key = keyOf(loader, request, *source);
-    const std::string name = hexOf(key);
-    const fs::path file = m_folder / name.substr(0, kSubfolderLength) / (name + std::string(kCookedFileExtension));
+    const fs::path file = fileOf(key);
 
     // Путь подключения: внутри проекта - относительно него, иначе полный.
     const auto storedPath = [&](const fs::path& dependency) {
@@ -165,10 +169,8 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
     if (!result.error.empty()) {
         return result;
     }
+    // Заголовок с ключом - отдельно: то же содержимое пишется под двумя ключами.
     ByteWriter out;
-    out.write(kMagic);
-    out.write(kContainerVersion);
-    out.write(key);
     out.writeJson(result.importUpdate);
     out.writeSize(result.dependencies.size());
     for (const fs::path& dependency : result.dependencies) {
@@ -198,12 +200,30 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
         format->write(resource.data.get(), data);
         out.writeArray(std::span<const std::uint8_t>(data.bytes()));
     }
-    const std::vector<std::uint8_t> bytes = out.take();
-    if (!platform::writeFileAtomically(
-            file,
-            std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())
-        )) {
-        log::warn("Import cache: cannot write '{}'", toUtf8(file));
+    const std::vector<std::uint8_t> body = out.take();
+    const auto store = [&](const Key& stored) {
+        ByteWriter header;
+        header.write(kMagic);
+        header.write(kContainerVersion);
+        header.write(stored);
+        std::vector<std::uint8_t> bytes = header.take();
+        bytes.insert(bytes.end(), body.begin(), body.end());
+        const fs::path target = fileOf(stored);
+        if (!platform::writeFileAtomically(
+                target,
+                std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())
+            )) {
+            log::warn("Import cache: cannot write '{}'", toUtf8(target));
+        }
+    };
+    store(key);
+    // Загрузчик дописал в настройки импорта то, что узнал (версию профиля
+    // шейдера): со следующего раза ключ считается от них, и тот же результат
+    // лежит и под этим ключом, иначе второй запуск снова готовил бы файл.
+    LoadRequest updated = request;
+    updated.import.update(result.importUpdate);
+    if (updated.import != request.import) {
+        store(keyOf(loader, updated, *source));
     }
 
     return result;

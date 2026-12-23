@@ -1,12 +1,12 @@
 #include "yqlora/render/EnvironmentLighting.hpp"
 
+#include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/MaterialBlock.hpp"
 #include "yqlora/render/PipelineCache.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/EngineShaders.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
 #include <algorithm>
@@ -64,9 +64,9 @@ EnvironmentLighting::EnvironmentLighting(const RenderContext& context)
     , m_sampler(
           context.device.createSampler({.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = true})
       )
-    , m_harmonicsPass(makePass("environment/harmonics.frag"))
-    , m_prefilterPass(makePass("environment/prefilter.frag"))
-    , m_brdfPass(makePass("environment/brdf.frag"))
+    , m_harmonicsPass(makePass(programs::kHarmonics))
+    , m_prefilterPass(makePass(programs::kPrefilter))
+    , m_brdfPass(makePass(programs::kBrdf))
     , m_capture(context.device.createTexture(cubeDesc()))
     , m_brdf(context.device.createTexture({
           .width = kBrdfSize,
@@ -79,18 +79,10 @@ EnvironmentLighting::EnvironmentLighting(const RenderContext& context)
 
 EnvironmentLighting::~EnvironmentLighting() = default;
 
-EnvironmentLighting::Pass EnvironmentLighting::makePass(const char* file)
+EnvironmentLighting::Pass EnvironmentLighting::makePass(std::string_view program)
 {
     Pass pass;
-    pass.shader = m_context.device.createShader(buildBuiltinShader(
-        m_context.shaders,
-        {
-            .name = file,
-            .vertexPath = engineShaderPath("fullscreen.vert"),
-            .fragmentPath = engineShaderPath(file),
-            .layouts = kPrefilterLayouts,
-        }
-    ));
+    pass.shader = m_context.device.createShader(engineProgram(program, kPrefilterLayouts));
     pass.pipeline = m_context.device.createPipeline({
         .shader = pass.shader.get(),
         .depthTest = false,

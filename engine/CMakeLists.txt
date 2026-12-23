@@ -311,6 +311,7 @@ add_library(yqlora SHARED
     src/render/MeshTangents.cpp
     src/render/PrimitiveMeshes.cpp
     src/render/RenderSystem.cpp
+    src/render/EnginePrograms.cpp
     src/render/MeshCooked.cpp
     src/render/RenderTypes.cpp
     src/render/TextureCooked.cpp
@@ -375,6 +376,9 @@ add_library(yqlora SHARED
     src/shader/ShaderAnnotations.cpp
     src/shader/ShaderBuild.cpp
     src/shader/ShaderCompiler.cpp
+    src/shader/ShaderCooked.cpp
+    src/shader/EngineShaderCook.cpp
+    src/shader/EngineShaderPack.cpp
     src/shader/ShaderData.cpp
     src/shader/ShaderDataBuild.cpp
     src/shader/ShaderReflect.cpp

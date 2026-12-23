@@ -1,0 +1,45 @@
+#pragma once
+
+#include "yqlora/core/Export.hpp"
+#include "yqlora/render/ToneMapping.hpp"
+#include "yqlora/shader/ShaderCompiler.hpp"
+
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace yqlora {
+
+// Программа шейдера прохода движка (тени, вывод, атмосфера, интерфейс):
+// что готовит yqlora-shader-cook при сборке движка и что проход берёт по
+// имени (engineProgram). Пути - внутри engine/shaders.
+struct EngineProgram {
+    std::string name;
+    std::string vertex;
+    std::string fragment;
+    std::vector<ShaderDefine> defines;
+};
+
+// Все программы проходов движка; список один на сборку и на чтение.
+YQLORA_API std::span<const EngineProgram> enginePrograms();
+
+namespace programs {
+
+inline constexpr std::string_view kShadowDepth = "shadow depth";
+inline constexpr std::string_view kDebugLines = "debug lines";
+inline constexpr std::string_view kUi = "ui";
+inline constexpr std::string_view kTransmittance = "atmosphere/transmittance.frag";
+inline constexpr std::string_view kMultipleScattering = "atmosphere/multiple_scattering.frag";
+inline constexpr std::string_view kSkyView = "atmosphere/sky_view.frag";
+inline constexpr std::string_view kAerialPerspective = "atmosphere/aerial_perspective.frag";
+inline constexpr std::string_view kHarmonics = "environment/harmonics.frag";
+inline constexpr std::string_view kPrefilter = "environment/prefilter.frag";
+inline constexpr std::string_view kBrdf = "environment/brdf.frag";
+
+// Вывод кадра с компрессией toneMapping: своя программа на каждую.
+YQLORA_API std::string output(ToneMapping toneMapping);
+
+} // namespace programs
+
+} // namespace yqlora

@@ -1,10 +1,10 @@
 #include "yqlora/render/DebugLinePass.hpp"
 
+#include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/EngineShaders.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 
 #include <cstddef>
 #include <span>
@@ -37,15 +37,7 @@ std::uint32_t vertexCount(const std::vector<DebugVertex>& vertices)
 DebugLinePass::DebugLinePass(const RenderContext& context)
     : m_vertices(context.vertices)
 {
-    m_shader = context.device.createShader(buildBuiltinShader(
-        context.shaders,
-        {
-            .name = "debug lines",
-            .vertexPath = engineShaderPath("debug/line.vert"),
-            .fragmentPath = engineShaderPath("debug/line.frag"),
-            .layouts = kLineLayouts,
-        }
-    ));
+    m_shader = context.device.createShader(engineProgram(programs::kDebugLines, kLineLayouts));
     const rhi::PipelineDesc tested{
         .shader = m_shader.get(),
         .vertexLayout = lineVertexLayout(),

@@ -1,9 +1,9 @@
 #include "yqlora/render/OutputPass.hpp"
 
+#include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/EngineShaders.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
 #include <string>
@@ -18,9 +18,6 @@ constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 
 constexpr rhi::BindingSlot kHdrTexture{kMaterialSet, 0};
 
-// Определение, по которому output.glsl выбирает компрессию.
-constexpr std::string_view kToneMappingDefinePrefix = "YQLORA_TONE_MAPPING_";
-
 } // namespace
 
 OutputPass::OutputPass(const RenderContext& context)
@@ -28,17 +25,9 @@ OutputPass::OutputPass(const RenderContext& context)
           context.device.createSampler({.filter = rhi::Filter::Nearest, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
 {
-    for (const std::string_view name : EnumNames<ToneMapping>::names) {
+    for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
         Variant variant;
-        variant.shader = context.device.createShader(buildBuiltinShader(
-            context.shaders,
-            {
-                .name = "output " + std::string(name),
-                .vertexPath = engineShaderPath("fullscreen.vert"),
-                .fragmentPath = engineShaderPath("output.frag"),
-                .defines = {{.name = std::string(kToneMappingDefinePrefix) + std::string(name)}},
-            }
-        ));
+        variant.shader = context.device.createShader(engineProgram(programs::output(static_cast<ToneMapping>(i))));
         variant.pipeline = context.device.createPipeline({
             .shader = variant.shader.get(),
             .depthTest = false,

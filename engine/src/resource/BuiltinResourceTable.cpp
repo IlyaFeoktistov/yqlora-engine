@@ -5,6 +5,7 @@
 #include "yqlora/render/BuiltinMeshes.hpp"
 #include "yqlora/render/BuiltinTextures.hpp"
 #include "yqlora/shader/BuiltinShaders.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/text/FontData.hpp"
 
 #include "EmbeddedFont.hpp"
@@ -51,11 +52,11 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
                                }});
         }
         for (const BuiltinShader& shader : builtinShaders()) {
-            entries.push_back(
-                {shader.id, ShaderData::kResourceKind, shader.name, [&shader] {
-                     return std::shared_ptr<const void>(std::make_shared<const ShaderData>(makeBuiltinShader(shader)));
-                 }}
-            );
+            entries.push_back({shader.id, ShaderData::kResourceKind, shader.name, [&shader] {
+                                   return std::shared_ptr<const void>(
+                                       std::make_shared<const ShaderData>(engineBuiltinShader(shader.file))
+                                   );
+                               }});
         }
 
         // Материалы - значения по умолчанию своих шейдеров.

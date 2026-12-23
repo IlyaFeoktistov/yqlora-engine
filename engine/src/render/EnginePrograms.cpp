@@ -1,0 +1,64 @@
+#include "yqlora/render/EnginePrograms.hpp"
+
+#include "yqlora/render/AtmospherePass.hpp"
+
+namespace yqlora {
+
+namespace {
+
+constexpr std::string_view kFullscreen = "fullscreen.vert";
+// Определение, по которому output.glsl выбирает компрессию.
+constexpr std::string_view kToneMappingDefinePrefix = "YQLORA_TONE_MAPPING_";
+constexpr std::string_view kAerialSlicesDefine = "YQLORA_AERIAL_SLICES";
+
+// Проход по всему экрану: общая вершинная стадия и своя фрагментная.
+EngineProgram fullscreen(std::string_view fragment, std::vector<ShaderDefine> defines = {})
+{
+    return {std::string(fragment), std::string(kFullscreen), std::string(fragment), std::move(defines)};
+}
+
+std::vector<EngineProgram> makePrograms()
+{
+    std::vector<EngineProgram> list{
+        {std::string(programs::kShadowDepth), "shadow/depth.vert", "shadow/depth.frag", {}},
+        {std::string(programs::kDebugLines), "debug/line.vert", "debug/line.frag", {}},
+        {std::string(programs::kUi), "ui/ui.vert", "ui/ui.frag", {}},
+        fullscreen(programs::kTransmittance),
+        fullscreen(programs::kMultipleScattering),
+        fullscreen(programs::kSkyView),
+        fullscreen(
+            programs::kAerialPerspective,
+            {{.name = std::string(kAerialSlicesDefine), .value = std::to_string(AtmospherePass::kAerialSlices)}}
+        ),
+        fullscreen(programs::kHarmonics),
+        fullscreen(programs::kPrefilter),
+        fullscreen(programs::kBrdf),
+    };
+    for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
+        const auto toneMapping = static_cast<ToneMapping>(i);
+        EngineProgram program = fullscreen(
+            "output.frag",
+            {{.name = std::string(kToneMappingDefinePrefix) + std::string(enumName(toneMapping))}}
+        );
+        program.name = programs::output(toneMapping);
+        list.push_back(std::move(program));
+    }
+
+    return list;
+}
+
+} // namespace
+
+std::span<const EngineProgram> enginePrograms()
+{
+    static const std::vector<EngineProgram> list = makePrograms();
+
+    return list;
+}
+
+std::string programs::output(ToneMapping toneMapping)
+{
+    return "output " + std::string(enumName(toneMapping));
+}
+
+} // namespace yqlora

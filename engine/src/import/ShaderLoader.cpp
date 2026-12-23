@@ -41,6 +41,14 @@ std::string_view ShaderLoader::kind() const
     return ShaderData::kResourceKind;
 }
 
+std::uint32_t ShaderLoader::version() const
+{
+    constexpr unsigned kHalfBits = 32;
+    const std::uint64_t hash = engineShaderSourcesHash();
+
+    return static_cast<std::uint32_t>(hash ^ (hash >> kHalfBits));
+}
+
 LoadResult ShaderLoader::load(const LoadRequest& request) const
 {
     LoadResult result;

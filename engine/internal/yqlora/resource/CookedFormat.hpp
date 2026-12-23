@@ -58,7 +58,8 @@ private:
     std::map<std::string_view, CookedFormat, std::less<>> m_formats;
 };
 
-// Формы видов движка: сцены и префабы, меши, модели, материалы, текстуры.
+// Формы видов движка: сцены и префабы, меши, модели, материалы, текстуры,
+// шейдеры.
 YQLORA_API void addEngineCookedFormats(CookedFormats& formats);
 
 // Формы видов, по одной у своих данных.
@@ -68,5 +69,6 @@ CookedFormat meshCookedFormat();
 CookedFormat modelCookedFormat();
 CookedFormat materialCookedFormat();
 CookedFormat textureCookedFormat();
+CookedFormat shaderCookedFormat();
 
 } // namespace yqlora

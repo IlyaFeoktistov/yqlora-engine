@@ -25,6 +25,7 @@ void addEngineCookedFormats(CookedFormats& formats)
     formats.add(modelCookedFormat());
     formats.add(materialCookedFormat());
     formats.add(textureCookedFormat());
+    formats.add(shaderCookedFormat());
 }
 
 } // namespace yqlora

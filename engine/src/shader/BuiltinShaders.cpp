@@ -23,7 +23,7 @@ std::span<const BuiltinShader> builtinShaders()
     return shaders;
 }
 
-ShaderData makeBuiltinShader(const BuiltinShader& shader)
+ShaderData compileBuiltinShader(const BuiltinShader& shader)
 {
     // Файлов проекта встроенным шейдерам читать не нужно.
     ShaderCompiler compiler(ShaderFileReader{});

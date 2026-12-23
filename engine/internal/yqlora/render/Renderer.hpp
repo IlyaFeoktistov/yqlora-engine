@@ -20,7 +20,6 @@ class GpuMeshCache;
 class GpuTextureCache;
 class PipelineCache;
 class SceneRenderer;
-class ShaderCompiler;
 class TransientTextures;
 class BufferRing;
 class UniformRing;
@@ -95,7 +94,6 @@ private:
     // Первым создаётся и последним удаляется: остальное - объекты устройства.
     std::unique_ptr<rhi::Device> m_device;
     std::unique_ptr<UiIntegration> m_ui;
-    std::unique_ptr<ShaderCompiler> m_shaders;
     std::unique_ptr<UniformRing> m_uniforms;
     std::unique_ptr<BufferRing> m_vertices;
     std::unique_ptr<GpuMeshCache> m_meshes;

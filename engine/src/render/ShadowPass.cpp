@@ -1,6 +1,7 @@
 #include "yqlora/render/ShadowPass.hpp"
 
 #include "yqlora/material/MaterialData.hpp"
+#include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/GpuMesh.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
@@ -8,8 +9,7 @@
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
-#include "yqlora/shader/EngineShaders.hpp"
-#include "yqlora/shader/ShaderBuild.hpp"
+#include "yqlora/shader/EngineShaderPack.hpp"
 
 namespace yqlora {
 
@@ -49,15 +49,7 @@ bool alphaTested(const FrameMaterial& material, const FrameOverrides* overrides)
 
 ShadowPass::ShadowPass(const RenderContext& context)
     : m_context(context)
-    , m_shader(context.device.createShader(buildBuiltinShader(
-          context.shaders,
-          {
-              .name = "shadow depth",
-              .vertexPath = engineShaderPath("shadow/depth.vert"),
-              .fragmentPath = engineShaderPath("shadow/depth.frag"),
-              .layouts = kEngineBlocks,
-          }
-      )))
+    , m_shader(context.device.createShader(engineProgram(programs::kShadowDepth, kEngineBlocks)))
     , m_pipeline(context.device.createPipeline({
           .shader = m_shader.get(),
           .vertexLayout = meshVertexLayout(),

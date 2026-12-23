@@ -314,7 +314,12 @@ profile below are checked on every target API when its backend arrives.
   into the engine library. Their path in the compiler starts with
   `engine:` (`engine:standard.yshader`); errors show the same path.
   `#include <yqlora/...>` takes a file from `engine/shaders/include`, so the
-  shaders of a project include the same library.
+  shaders of a project include the same library. They are compiled when the
+  engine is built, not when it runs: `yqlora-shader-cook` writes the
+  programs of the passes (`enginePrograms`) and the built-in shader
+  resources into `assets/shaders.ycook`, a pass takes its program by name
+  (`engineProgram`, checked against its C++ blocks), see
+  [building](build.md#b3c-shaders-done).
 - **Where it lives** **[done]**: `engine/internal/yqlora/shader` -
   `ShaderCompiler` (glslang, includes, defines, cache), `reflectShader` and
   `checkShaderProfile`, `UniformLayout` with `checkUniformLayout` (the C++

@@ -83,7 +83,7 @@ private:
         std::unique_ptr<rhi::Pipeline> pipeline;
     };
 
-    Pass makePass(const char* file);
+    Pass makePass(std::string_view program);
     // То, от чего зависит свет неба.
     struct Key {
         ResourceId material = 0;

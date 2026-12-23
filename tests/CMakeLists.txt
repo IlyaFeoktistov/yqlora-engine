@@ -78,6 +78,7 @@ add_executable(yqlora_tests
     test_process.cpp
     test_import_cache.cpp
     test_texture_prepare.cpp
+    test_shader_cooked.cpp
     test_player.cpp
     test_scene_requests.cpp
     test_physics.cpp
@@ -117,7 +118,7 @@ target_compile_definitions(yqlora_tests PRIVATE
 # Тесты загружают модули и запускают проигрыватель сами, во время работы,
 # поэтому только зависимость сборки.
 # SDK: сборки модулей игры в тестах идут против него.
-add_dependencies(yqlora_tests yqlora_test_game yqlora_throwing_game yqlora_sdk yqlora_player)
+add_dependencies(yqlora_tests yqlora_test_game yqlora_throwing_game yqlora_sdk yqlora_player yqlora_shader_cook)
 # Примеры тоже проходят через загрузку модуля, если их собирают.
 if(TARGET yqlora_example_scripts)
     target_compile_definitions(yqlora_tests PRIVATE

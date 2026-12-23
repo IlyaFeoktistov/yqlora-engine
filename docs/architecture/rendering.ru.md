@@ -311,7 +311,11 @@ HLSL от SPIRV-Cross. Переносимость не автоматическ�
   библиотеку движка. Их путь в компиляторе начинается с `engine:`
   (`engine:standard.yshader`), ошибки показывают его же. `#include <yqlora/...>`
   берёт файл из `engine/shaders/include`, так что шейдеры проекта
-  подключают ту же библиотеку.
+  подключают ту же библиотеку. Компилируются они при сборке движка, а не
+  при запуске: `yqlora-shader-cook` пишет программы проходов
+  (`enginePrograms`) и встроенные шейдеры-ресурсы в `assets/shaders.ycook`,
+  проход берёт свою программу по имени (`engineProgram`, сверенную с его
+  блоками C++), см. [сборку](build.ru.md#b3c-шейдеры-done).
 - **Где живёт** **[done]**: `engine/internal/yqlora/shader` -
   `ShaderCompiler` (glslang, include, defines, кэш), `reflectShader` и
   `checkShaderProfile`, `UniformLayout` с `checkUniformLayout` (сторона

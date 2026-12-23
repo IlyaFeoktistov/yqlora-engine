@@ -209,14 +209,32 @@ it reads is cooked.
   normal map keeps its directions; the mip chain is complete and the last
   level is 1x1; a device without BPTC gets RGBA8.
 
-#### B.3c Shaders
+#### B.3c Shaders [done]
 
-- `ShaderData` cooked: SPIR-V of every stage and variant with the
-  reflection and the material layout; the built-in shaders of the engine
-  are cooked when the engine is built, so the game library compiles
-  nothing.
-- Tests: a cooked shader draws the same frame as a compiled one; a changed
-  include cooks the shader again.
+- `ShaderData` cooked (`ShaderCooked`): SPIR-V of every stage and variant
+  with the reflection and the material layout, so the shaders of a project
+  go through the import cache. The version of the shader loader is derived
+  from the hash of the engine shader sources: a project shader includes
+  `<yqlora/...>`, and a new engine with changed sources cooks it again.
+- The built-in shaders are cooked when the engine is built: one table of
+  the programs of the passes (`enginePrograms`: shadows, output per tone
+  mapping, atmosphere, environment lighting, interface, debug lines) and
+  the built-in shader resources; `yqlora-shader-cook` (`apps/shader-cook`,
+  run after it is linked, so after every new engine library) writes
+  `assets/shaders.ycook` with the hash of the sources. The engine reads it
+  on first use (`engineShaderPack`); a missing, damaged or stale pack is an
+  error that says to rebuild the engine. A pass takes its program by name
+  (`engineProgram`) and checks it against its C++ blocks there; the
+  renderer has no compiler any more. The passes of the editor compile
+  their own shaders, the editor keeps the compiler.
+- The import cache writes a result also under the key of the import
+  settings the loader has updated (the profile version of a shader), so
+  the second start reads the cache.
+- Tests: the cooked pack equals a fresh compile of every program and
+  built-in shader (the same SPIR-V and reflection draw the same frame); a
+  damaged pack is not read; a program that does not match the C++ blocks
+  of its pass is refused; a cooked project shader equals the compiled one
+  and a changed include cooks it again.
 
 #### B.3d Two libraries
 

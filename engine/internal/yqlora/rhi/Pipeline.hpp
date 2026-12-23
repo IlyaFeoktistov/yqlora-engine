@@ -17,6 +17,8 @@ struct ShaderDesc {
     std::vector<std::uint32_t> vertex{};
     std::vector<std::uint32_t> fragment{};
     ShaderReflection reflection{};
+
+    bool operator==(const ShaderDesc&) const = default;
 };
 
 class Shader {
