@@ -38,6 +38,24 @@ struct TextureSampling {
     bool operator==(const TextureSampling&) const = default;
 };
 
+// Границы разреза картинки на девять частей, в пикселях от каждого края:
+// углы рисуются как есть, края тянутся вдоль своей стороны, середина - в
+// обе стороны. Нули - картинка тянется целиком. Так рисуют фоны кнопок и
+// панелей интерфейса игрока любого размера из одной небольшой картинки.
+struct SliceBorders {
+    int left = 0;
+    int top = 0;
+    int right = 0;
+    int bottom = 0;
+
+    bool empty() const
+    {
+        return left == 0 && top == 0 && right == 0 && bottom == 0;
+    }
+
+    bool operator==(const SliceBorders&) const = default;
+};
+
 // Как лежат пиксели TextureData.
 enum class PixelFormat {
     // По байту на канал; цвет или данные, см. ColorSpace.
@@ -58,6 +76,7 @@ struct TextureData {
     // Плотно, без выравнивания строк, в формате format.
     std::vector<std::uint8_t> pixels{};
     TextureSampling sampling{};
+    SliceBorders slice{};
 };
 
 // Пиксели для показа человеку (превью, иконка окна): RGBA8 в sRGB. HDR

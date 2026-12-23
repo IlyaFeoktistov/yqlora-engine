@@ -62,7 +62,8 @@ void GlCommandList::beginRenderPass(const rhi::RenderPassDesc& desc)
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     glBindVertexArray(m_vertexArray);
     const rhi::TextureDesc& size = color ? color->desc() : depth->desc();
-    glViewport(0, 0, rhi::mipSize(size.width, desc.colorMip), rhi::mipSize(size.height, desc.colorMip));
+    m_targetHeight = rhi::mipSize(size.height, desc.colorMip);
+    glViewport(0, 0, rhi::mipSize(size.width, desc.colorMip), m_targetHeight);
     // Интерфейс оставляет включённым обрезание по прямоугольнику.
     glDisable(GL_SCISSOR_TEST);
 
@@ -101,6 +102,13 @@ void GlCommandList::setViewport(const rhi::Viewport& viewport)
 {
     requireThat(m_inPass, "setViewport: outside a render pass");
     glViewport(viewport.x, viewport.y, viewport.width, viewport.height);
+}
+
+void GlCommandList::setScissor(const rhi::ScissorRect& rect)
+{
+    requireThat(m_inPass, "setScissor: outside a render pass");
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(rect.x, m_targetHeight - rect.y - rect.height, rect.width, rect.height);
 }
 
 void GlCommandList::bindPipeline(const rhi::Pipeline& pipeline)

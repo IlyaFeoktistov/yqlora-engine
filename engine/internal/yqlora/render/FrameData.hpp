@@ -12,6 +12,7 @@
 #include "yqlora/scene/Layers.hpp"
 #include "yqlora/scene/NodeId.hpp"
 #include "yqlora/shader/ShaderData.hpp"
+#include "yqlora/ui/UiDrawList.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -208,6 +209,30 @@ struct DebugLineData {
     }
 };
 
+// Пакет интерфейса игрока в кадре: его текстура (FrameTexture::slot не
+// нужен) и вершины UiFrameData::vertices.
+struct UiBatchData {
+    FrameTexture texture{};
+    // В пикселях экрана интерфейса (UiFrameData::screenSize); nullopt - без обрезки.
+    std::optional<Rect> clip{};
+    std::uint32_t firstVertex = 0;
+    std::uint32_t vertexCount = 0;
+};
+
+// Интерфейс игрока кадра (extractUi): рисуется последним, поверх итоговой
+// картинки в sRGB. Вершины - в пикселях экрана размера screenSize; цель
+// другого размера получает их растянутыми.
+struct UiFrameData {
+    std::vector<UiVertex> vertices;
+    std::vector<UiBatchData> batches;
+    Vec2 screenSize{0.0f};
+
+    bool empty() const
+    {
+        return batches.empty();
+    }
+};
+
 // Сколько источников шейдер видит за кадр (массивы блока Frame).
 inline constexpr std::size_t kMaxDirectionalLights = 4;
 inline constexpr std::size_t kMaxPunctualLights = 32;
@@ -230,6 +255,8 @@ struct FrameData {
     std::vector<ShadowTile> shadowTiles;
     // Пусто, пока кадр не попросил отладку (extractDebugLines).
     DebugLineData debugLines;
+    // Пусто, пока кадр не попросил интерфейс (extractUi).
+    UiFrameData ui;
 };
 
 } // namespace yqlora

@@ -311,6 +311,14 @@
         "Center": {
             "name": "Center",
             "description": "Children at their minimum size in the middle."
+        },
+        "Panel": {
+            "name": "Panel",
+            "description": "Background of the player interface: a texture tinted by a colour, its corners do not stretch."
+        },
+        "Image": {
+            "name": "Image",
+            "description": "Picture of the player interface tinted by a colour."
         }
     },
     "editor": {
@@ -598,7 +606,9 @@
             "notLoaded": "Not loaded",
             "missing": "Missing",
             "dragHint": "Drag a model or a mesh into the scene tree or the viewport",
-            "nested": "From the model file, read-only"
+            "nested": "From the model file, read-only",
+            "slice": "Slice borders",
+            "sliceHelp": "Nine-slice borders in pixels from the left, top, right and bottom edges: corners stay as drawn, edges and the middle stretch. Zeros stretch the whole picture."
         },
         "material": {
             "shader": "Shader",
@@ -1041,7 +1051,9 @@
         "alignment": "Alignment",
         "columns": "Columns",
         "marginMin": "Margin left and top",
-        "marginMax": "Margin right and bottom"
+        "marginMax": "Margin right and bottom",
+        "clipChildren": "Clip children",
+        "texture": "Texture"
     },
     "enum": {
         "Point": "Point",
@@ -1135,7 +1147,10 @@
         "BottomWide": "Bottom wide",
         "VerticalCenterWide": "Vertical centre wide",
         "HorizontalCenterWide": "Horizontal centre wide",
-        "Full": "Full"
+        "Full": "Full",
+        "Stretch": "Stretch",
+        "KeepAspect": "Keep aspect",
+        "NineSlice": "Nine-slice"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1726,6 +1741,18 @@
         "Margin": {
             "marginMin": "Gap inside from the left (x) and top (y) edges, in canvas units.",
             "marginMax": "Gap inside from the right (x) and bottom (y) edges, in canvas units."
+        },
+        "Control": {
+            "clipChildren": "Children are drawn only inside the rectangle of this control: lists, scrolled windows."
+        },
+        "Panel": {
+            "color": "Colour the texture is tinted with; alpha is the opacity.",
+            "texture": "Picture of the background. With slice borders in its import settings it is drawn in nine parts and its corners keep their size. Empty - a solid colour."
+        },
+        "Image": {
+            "texture": "The picture. Empty - a white rectangle of the colour.",
+            "color": "Colour the picture is multiplied by; alpha is the opacity.",
+            "mode": "Stretch: over the whole rectangle. Keep aspect: fits whole, in the middle. Nine-slice: by the slice borders of the texture, corners keep their size."
         }
     },
     "category": {

@@ -19,6 +19,7 @@ enum class CommandKind {
     BeginPass,
     EndPass,
     SetViewport,
+    SetScissor,
     BindPipeline,
     SetVertexBuffer,
     SetIndexBuffer,
@@ -35,6 +36,8 @@ struct Command {
     // Число вершин или индексов у Draw, смещение у SetUniformBuffer, новое
     // состояние у Transition.
     std::uint64_t value = 0;
+    // Прямоугольник у SetScissor.
+    rhi::ScissorRect scissor{};
     // Шейдер конвейера у BindPipeline.
     std::string shader{};
 };
@@ -70,6 +73,7 @@ public:
     void beginRenderPass(const rhi::RenderPassDesc& desc) override;
     void endRenderPass() override;
     void setViewport(const rhi::Viewport& viewport) override;
+    void setScissor(const rhi::ScissorRect& rect) override;
     void bindPipeline(const rhi::Pipeline& pipeline) override;
     void setVertexBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
     void setIndexBuffer(const rhi::Buffer& buffer) override;

@@ -21,7 +21,7 @@ YQLORA_API std::optional<TextureData> decodeImage(
 
 // Картинки (PNG, JPG, TGA, BMP, HDR) в TextureData, всегда RGBA: 8 бит на
 // канал, а HDR - половинные float (PixelFormat::Rgba16Float), всегда
-// линейные. Настройки импорта - TextureSampling (textureSamplingFromJson).
+// линейные. Настройки импорта - TextureImport (textureImportFromJson).
 class YQLORA_API ImageLoader final : public ResourceLoader {
 public:
     std::span<const std::string_view> extensions() const override;

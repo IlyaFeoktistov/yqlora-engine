@@ -36,6 +36,7 @@ FrameData GameRuntime::extract(float aspect)
     if (const DebugDraw* debug = m_scene.system<DebugDraw>()) {
         extractDebugLines(m_scene, debug->gameChannels(), frame);
     }
+    extractUi(m_scene, frame);
 
     return frame;
 }

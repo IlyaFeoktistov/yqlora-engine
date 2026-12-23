@@ -1,6 +1,7 @@
 #include "yqlora/render/BuiltinTextures.hpp"
 
 #include "yqlora/resource/BuiltinResources.hpp"
+#include "yqlora/ui/BuiltinSprites.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -83,6 +84,12 @@ std::span<const BuiltinTexture> builtinTextures()
     static const BuiltinTexture textures[] = {
         {builtin::kGrid1mTexture, "Grid 1m", &lightGrid},
         {builtin::kGrid1mDarkTexture, "Grid 1m Dark", &darkGrid},
+        {builtin::kUiRoundedTexture, "UI Rounded", &makeRoundedSprite},
+        {builtin::kUiFieldTexture, "UI Field", &makeFieldSprite},
+        {builtin::kUiCheckmarkTexture, "UI Checkmark", &makeCheckmarkSprite},
+        {builtin::kUiKnobTexture, "UI Knob", &makeKnobSprite},
+        {builtin::kUiArrowTexture, "UI Arrow", &makeArrowSprite},
+        {builtin::kUiSoftCircleTexture, "UI Soft Circle", &makeSoftCircleSprite},
     };
 
     return textures;

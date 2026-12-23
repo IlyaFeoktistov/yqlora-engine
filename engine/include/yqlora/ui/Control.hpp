@@ -13,6 +13,7 @@
 namespace yqlora {
 
 class UiCanvas;
+class UiDrawList;
 class UiSystem;
 
 // Готовые якоря: углы, середины краёв и центр держат размер элемента,
@@ -98,6 +99,28 @@ public:
     // Наследники зовут из своих сеттеров.
     void invalidateLayout();
 
+    // Дети рисуются только внутри прямоугольника элемента (у повёрнутого -
+    // внутри его ограничивающего прямоугольника на экране): списки, окна
+    // с прокруткой.
+    bool clipChildren() const
+    {
+        return m_clipChildren;
+    }
+
+    void setClipChildren(bool clip)
+    {
+        m_clipChildren = clip;
+    }
+
+    // Поворот и масштаб RectTransform вокруг точки опоры, в единицах холста:
+    // так элемент и его дети переходят из разложенного места в видимое.
+    Mat3 localTransform() const;
+
+    // Рисует себя в list в единицах холста (list уже знает преобразование
+    // элемента в пиксели экрана). Детей рисует проход интерфейса сам.
+    // Свой элемент игры рисует здесь своё.
+    virtual void draw(UiDrawList& list) const;
+
 protected:
     // Сколько места нужно содержимому: детям контейнера, тексту. Дети к
     // этому моменту уже знают свой minimumSize.
@@ -132,6 +155,7 @@ private:
     RectTransform* m_rectTransform = nullptr; // принадлежит списку компонентов узла
     Rect m_rect;
     Vec2 m_minimumSize{0.0f};
+    bool m_clipChildren = false;
 };
 
 // Прямоугольник элемента по якорям и отступам в прямоугольнике родителя

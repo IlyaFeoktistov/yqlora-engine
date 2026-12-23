@@ -312,8 +312,8 @@ TEST_CASE_FIXTURE(Fixture, "A model texture is inspected read-only, with the sam
     const auto grain = inspectTexture(session, mesh("texture:Grain"));
     REQUIRE(grain);
     CHECK_FALSE(grain->editable);
-    CHECK(grain->import == grain->texture.data->sampling);
-    CHECK(grain->import.colorSpace == ColorSpace::Srgb);
+    CHECK(grain->import.sampling == grain->texture.data->sampling);
+    CHECK(grain->import.sampling.colorSpace == ColorSpace::Srgb);
 }
 
 TEST_CASE_FIXTURE(Fixture, "SceneEditing: a model goes into the scene in one undo step, at the placement point")

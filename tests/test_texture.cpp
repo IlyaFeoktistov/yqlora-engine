@@ -170,15 +170,31 @@ TEST_CASE("ImageLoader: broken and missing files give an error")
 
 TEST_CASE("TextureImport: settings go to JSON and back, defaults are not written, unknown values are defaults")
 {
-    CHECK(toJson(TextureSampling{}) == Json::object());
-    const TextureSampling pixelArt{ColorSpace::Linear, TextureFilter::Nearest, TextureWrap::Clamp, false};
+    CHECK(toJson(TextureImport{}) == Json::object());
+    const TextureImport pixelArt{
+        .sampling = {ColorSpace::Linear, TextureFilter::Nearest, TextureWrap::Clamp, false},
+        .slice = {.left = 4, .top = 5, .right = 6, .bottom = 7},
+    };
     const Json json = toJson(pixelArt);
-    CHECK(json == Json{{"colorSpace", "Linear"}, {"filter", "Nearest"}, {"wrap", "Clamp"}, {"mipmaps", false}});
-    CHECK(textureSamplingFromJson(json) == pixelArt);
+    CHECK(
+        json
+        == Json{
+            {"colorSpace", "Linear"},
+            {"filter", "Nearest"},
+            {"wrap", "Clamp"},
+            {"mipmaps", false},
+            {"slice", {4, 5, 6, 7}},
+        }
+    );
+    CHECK(textureImportFromJson(json) == pixelArt);
 
-    const TextureSampling odd = textureSamplingFromJson({{"filter", "Cubic"}, {"wrap", 3}, {"mipmaps", "yes"}});
-    CHECK(odd == TextureSampling{});
-    CHECK(textureSamplingFromJson(Json::array()) == TextureSampling{});
+    const TextureImport odd = textureImportFromJson(
+        {{"filter", "Cubic"}, {"wrap", 3}, {"mipmaps", "yes"}, {"slice", {1, 2, 3}}}
+    );
+    CHECK(odd == TextureImport{});
+    CHECK(textureImportFromJson(Json::array()) == TextureImport{});
+    // Отрицательная граница - ноль.
+    CHECK(textureImportFromJson({{"slice", {-2, 1, 1, 1}}}).slice == SliceBorders{.top = 1, .right = 1, .bottom = 1});
 }
 
 TEST_CASE("ResourceCache: a picture is a texture, new import settings give a new revision")
@@ -203,12 +219,13 @@ TEST_CASE("ResourceCache: a picture is a texture, new import settings give a new
     REQUIRE(before);
     CHECK(before.data->sampling.colorSpace == ColorSpace::Srgb);
 
-    const TextureSampling linear{.colorSpace = ColorSpace::Linear};
+    const TextureImport linear{.sampling = {.colorSpace = ColorSpace::Linear}, .slice = {.left = 3}};
     REQUIRE(project->resources().setImportSettings(icon, toJson(linear).dump()));
     REQUIRE(cache.reload(icon));
     const auto after = cache.get<TextureData>(icon);
     CHECK(after.revision > before.revision);
     CHECK(after.data->sampling.colorSpace == ColorSpace::Linear);
+    CHECK(after.data->slice == SliceBorders{.left = 3});
 
     // Иконка игры - ссылка на текстуру в разделе General.
     project->settings().get<GeneralSettings>().icon = {icon};
@@ -237,14 +254,14 @@ TEST_CASE("Texture inspection: the picture and its import settings, applied with
     const auto inspected = editor::inspectTexture(session, icon);
     REQUIRE(inspected);
     CHECK(inspected->texture.data->width == 2);
-    CHECK(inspected->import == TextureSampling{});
+    CHECK(inspected->import == TextureImport{});
 
-    const TextureSampling pixelArt{.filter = TextureFilter::Nearest, .mipmaps = false};
+    const TextureImport pixelArt{.sampling = {.filter = TextureFilter::Nearest, .mipmaps = false}};
     REQUIRE(editor::applyTextureImport(session, icon, pixelArt));
     const auto after = editor::inspectTexture(session, icon);
     CHECK(after->texture.revision > inspected->texture.revision);
     CHECK(after->import == pixelArt);
-    CHECK(after->texture.data->sampling == pixelArt);
+    CHECK(after->texture.data->sampling == pixelArt.sampling);
 }
 
 TEST_CASE("samplerDesc: the import settings of a texture as a GPU sampler")

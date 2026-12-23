@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/inspectors/ResourceKindInspector.hpp"
 
+#include "yqlora/import/TextureImport.hpp"
 #include "yqlora/render/TextureData.hpp"
 
 #include <optional>
@@ -16,7 +17,7 @@ public:
 
 private:
     // Правка настроек импорта; nullopt - ещё не начата.
-    std::optional<TextureSampling> m_import;
+    std::optional<TextureImport> m_import;
 };
 
 } // namespace yqlora::editor

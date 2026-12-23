@@ -95,14 +95,19 @@ void GamePanel::draw(EditorContext& context)
         ui->setScreenSize(Vec2(pixels.x, pixels.y));
     }
     const RenderSystem* render = scene.system<RenderSystem>();
-    if (render && render->mainCamera()) {
+    const bool hasCamera = render && render->mainCamera();
+    FrameData frame = hasCamera ? extractFrame(scene, size.x / size.y) : FrameData{};
+    if (hasCamera) {
         // Отладка, которую включила сама игра, и выбранная в меню окна.
-        FrameData frame = extractFrame(scene, size.x / size.y);
         DebugChannels channels = context.settings.gameDebugChannels;
         if (const DebugDraw* debug = scene.system<DebugDraw>()) {
             channels.merge(debug->gameChannels());
         }
         extractDebugLines(scene, channels, frame);
+    }
+    // Интерфейс игрока виден и без камеры: меню на чёрном фоне.
+    extractUi(scene, frame);
+    if (hasCamera || !frame.ui.empty()) {
         m_view.render(context.host.renderer(), frame);
     } else {
         // Без камеры игре не через что показываться.

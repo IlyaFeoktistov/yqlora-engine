@@ -52,16 +52,25 @@ is shaped and drawn from distance fields; nothing here is new.
   sRGB, so tone mapping and exposure never touch the interface. Controls
   become textured quads and nine-slice panels batched by texture, clipped
   by rectangles (`Scroll`, `clipChildren`) with the scissor of the RHI.
+  A control draws itself into a `UiDrawList` in canvas units
+  (`Control::draw`, a game control overrides it); the list turns them into
+  screen pixels with the canvas scale and the rotation and scale of the
+  control and its parents around their pivots. A rotated control clips its
+  children by its bounding rectangle on screen. Colours are sRGB and blend
+  in sRGB, as people picked them **[done]**.
 - **Nine-slice**: a texture carries its slice borders (pixels from each
   edge) in its import settings: corners stay as drawn, edges stretch
   along one axis, the middle along both. `Image` and theme styles read the
-  borders from the texture and may override them.
+  borders from the texture and may override them. In the texture
+  inspector they are four numbers next to the sampling **[done]**.
 - **Built-in sprites**: the engine ships white pieces of controls, drawn
   in code like the other built-in textures and tinted by colour: a
   rounded background (buttons, panels), a field background, a checkmark,
   a slider knob, a dropdown arrow and a soft round mask. Each already has
   its slice borders, so a new `Button` or `Panel` looks finished with no
-  art of the game, and the default theme is built from them.
+  art of the game, and the default theme is built from them. They are
+  `builtin::kUiRoundedTexture`, `kUiFieldTexture`, `kUiCheckmarkTexture`,
+  `kUiKnobTexture`, `kUiArrowTexture`, `kUiSoftCircleTexture` **[done]**.
 - **Input**: the canvas with the highest order under the pointer gets it
   first; a control that handles a click or a key marks it used, and the
   game input actions do not see it (`Input::consumedByUi`). Keyboard and
@@ -152,12 +161,15 @@ the HUD come from and how menus animate.
   changed in `onUpdate` is laid out the same frame; the reference
   resolution scales 1920 x 1080 to 1280 x 720 by height.
 
-### UI.2 Drawing
+### UI.2 Drawing [done]
 
 - `UiPass` after the output pass, batching by texture, nine-slice,
   clipping by scissor; draw order by canvas order and tree order.
 - Slice borders of textures in their import settings; the built-in
   sprites with their borders.
+- `Panel` (a tinted texture, the rounded sprite by default) and `Image`
+  (stretched, keeping the aspect or nine-slice) are here, not in UI.5:
+  without them there is nothing to draw.
 - Tests on the test RHI: a canvas of 100 panels with one texture is one
   draw; a clipped child is cut by the scissor; the interface is not
   affected by the exposure of the camera; a nine-slice panel twice the
@@ -182,7 +194,7 @@ the HUD come from and how menus animate.
 
 ### UI.5 Controls and events
 
-- `Panel`, `Image`, `Button`, `CheckBox`, `Slider`, `ProgressBar`,
+- `Button`, `CheckBox`, `Slider`, `ProgressBar`,
   `LineEdit`, `Scroll`; their events.
 - Tests: `onPressed` once per click and on `UiAccept` with focus; a
   slider dragged and moved by keys reports its value; scrolling clips and

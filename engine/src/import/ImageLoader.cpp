@@ -108,10 +108,12 @@ LoadResult ImageLoader::load(const LoadRequest& request) const
 {
     const std::string bytes = platform::readFile(request.file).value_or(std::string());
     std::string error;
-    auto texture = decodeImage(bytes, textureSamplingFromJson(request.import), error);
+    const TextureImport import = textureImportFromJson(request.import);
+    auto texture = decodeImage(bytes, import.sampling, error);
     if (!texture) {
         return loadError(std::move(error));
     }
+    texture->slice = import.slice;
     LoadResult result;
     result.resources.push_back(makeLoadedResource(std::string(), std::move(*texture)));
 

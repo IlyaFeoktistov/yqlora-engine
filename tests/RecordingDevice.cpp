@@ -96,6 +96,17 @@ void RecordingCommandList::setViewport(const rhi::Viewport& viewport)
     m_device.recorded.push_back({CommandKind::SetViewport});
 }
 
+void RecordingCommandList::setScissor(const rhi::ScissorRect& rect)
+{
+    requireThat(m_inPass, "setScissor: outside a render pass");
+    requireThat(
+        rect.x >= 0 && rect.y >= 0 && rect.width >= 0 && rect.height >= 0 && rect.x + rect.width <= m_width
+            && rect.y + rect.height <= m_height,
+        "setScissor: outside the target"
+    );
+    m_device.recorded.push_back({.kind = CommandKind::SetScissor, .scissor = rect});
+}
+
 void RecordingCommandList::bindPipeline(const rhi::Pipeline& pipeline)
 {
     requireThat(m_inPass, "bindPipeline: outside a render pass");
@@ -105,7 +116,7 @@ void RecordingCommandList::bindPipeline(const rhi::Pipeline& pipeline)
     m_bound.clear();
     m_hasVertexBuffer = false;
     m_hasIndexBuffer = false;
-    m_device.recorded.push_back({CommandKind::BindPipeline, 0, pipeline.desc().shader->desc().name});
+    m_device.recorded.push_back({.kind = CommandKind::BindPipeline, .shader = pipeline.desc().shader->desc().name});
 }
 
 void RecordingCommandList::setVertexBuffer(const rhi::Buffer& buffer, std::size_t /*offset*/)

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 
 namespace yqlora {
@@ -104,6 +105,36 @@ void Control::setAnchorPreset(AnchorPreset preset)
     m_rectTransform->setAnchorMax(anchors.max);
     m_rectTransform->setOffsetMin(offsetMin);
     m_rectTransform->setOffsetMax(offsetMax);
+}
+
+Mat3 Control::localTransform() const
+{
+    const RectTransform& rt = *m_rectTransform;
+    const Vec2 pivot = m_rect.position + m_rect.size * rt.pivot();
+    const float angle = glm::radians(rt.rotationDegrees());
+    const float cosine = std::cos(angle);
+    const float sine = std::sin(angle);
+    // Столбцы glm: поворот по часовой стрелке при оси Y вниз, затем масштаб.
+    const Mat3 turn(
+        cosine * rt.scale().x,
+        sine * rt.scale().x,
+        0.0f,
+        -sine * rt.scale().y,
+        cosine * rt.scale().y,
+        0.0f,
+        0.0f,
+        0.0f,
+        1.0f
+    );
+    const Vec2 shift = pivot - Vec2(turn * Vec3(pivot, 1.0f));
+    Mat3 result = turn;
+    result[2] = Vec3(shift, 1.0f);
+
+    return result;
+}
+
+void Control::draw(UiDrawList& /*list*/) const
+{
 }
 
 void Control::invalidateLayout()

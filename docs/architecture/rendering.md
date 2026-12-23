@@ -72,6 +72,9 @@ snapshot made by Extract, never the scene.
                   Viewport adds BackgroundPass (the theme colour where
                   the scene drew nothing, exact, past tone mapping),
                   GridPass and OutlinePass (editor/render)
+   UiPass         the player interface (FrameData::ui, extractUi) over
+                  the final target in sRGB, a draw per batch of one
+                  texture and one scissor; also in a frame without a camera
    graph.execute  orders the passes, makes the transient textures,
                   changes texture states, records RHI commands
         |
@@ -92,7 +95,7 @@ snapshot made by Extract, never the scene.
 ### What the stages will hold [planned]
 
 The stages above stay; later steps add to them: post-processing in and
-before the output pass (after the MVP), the HUD after it (step 8), Vulkan and D3D12
+before the output pass (after the MVP), Vulkan and D3D12
 as new backends under the same RHI.
 
 ```

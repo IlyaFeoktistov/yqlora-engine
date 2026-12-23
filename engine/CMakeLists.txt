@@ -17,6 +17,7 @@ target_compile_definitions(yqlora_engine_code INTERFACE
 set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/atmosphere.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/brdf.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/color.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/cube.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/exposure.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/harmonics.glsl
@@ -47,6 +48,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/fullscreen.vert
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/debug/line.vert
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/debug/line.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/ui/ui.vert
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/ui/ui.frag
 )
 set(YQLORA_ENGINE_SHADERS_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedShaders.hpp)
 # Список через "|": точку с запятой в команде разрезала бы оболочка.
@@ -175,14 +178,20 @@ add_library(yqlora SHARED
     src/scene/TimerSystem.cpp
     src/scene/UnknownProperties.cpp
     src/ui/BoxContainer.cpp
+    src/ui/BuiltinSprites.cpp
     src/ui/Center.cpp
     src/ui/Control.cpp
     src/ui/Grid.cpp
+    src/ui/Image.cpp
     src/ui/Margin.cpp
+    src/ui/Panel.cpp
     src/ui/RectTransform.cpp
     src/ui/RowLayout.cpp
     src/ui/UiCanvas.cpp
+    src/ui/UiDrawList.cpp
+    src/ui/UiDrawing.cpp
     src/ui/UiSystem.cpp
+    src/ui/UiTextures.cpp
     src/ui/UiTypes.cpp
     src/project/Project.cpp
     src/project/ProjectSettings.cpp
@@ -205,6 +214,7 @@ add_library(yqlora SHARED
     src/render/Light3D.cpp
     src/render/Environment.cpp
     src/render/OutputPass.cpp
+    src/render/UiPass.cpp
     src/render/PointLight3D.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp
@@ -215,6 +225,7 @@ add_library(yqlora SHARED
     src/render/SkyPass.cpp
     src/render/SpotLight3D.cpp
     src/render/ExtractDebugLines.cpp
+    src/render/ExtractUi.cpp
     src/render/ExtractDrawItems.cpp
     src/render/ExtractEnvironment.cpp
     src/render/ExtractLights.cpp

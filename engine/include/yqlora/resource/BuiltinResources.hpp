@@ -57,6 +57,17 @@ inline constexpr ResourceId kDefaultPhysicsMaterial = 0x301;
 inline constexpr ResourceId kGrid1mTexture = 0x381;
 inline constexpr ResourceId kGrid1mDarkTexture = 0x382;
 
+// Заготовки интерфейса игрока: белые, окрашиваются цветом элемента. Фон со
+// скруглёнными углами (кнопки, панели) и фон поля ввода с меньшими углами
+// режутся на девять частей; галочка, ручка ползунка, стрелка списка вниз и
+// мягкая круглая маска (свечение, тень, виньетка) тянутся целиком.
+inline constexpr ResourceId kUiRoundedTexture = 0x383;
+inline constexpr ResourceId kUiFieldTexture = 0x384;
+inline constexpr ResourceId kUiCheckmarkTexture = 0x385;
+inline constexpr ResourceId kUiKnobTexture = 0x386;
+inline constexpr ResourceId kUiArrowTexture = 0x387;
+inline constexpr ResourceId kUiSoftCircleTexture = 0x388;
+
 inline constexpr ResourceId kFirstProjectId = 1024;
 
 inline bool isBuiltin(ResourceId id)

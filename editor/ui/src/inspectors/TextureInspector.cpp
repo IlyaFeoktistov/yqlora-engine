@@ -37,6 +37,23 @@ void drawPreview(EditorContext& context, ResourceId id, const LoadedData<Texture
     );
 }
 
+// Границы разреза на девять частей: левая, верхняя, правая, нижняя.
+void drawSliceBorders(SliceBorders& slice)
+{
+    int sides[] = {slice.left, slice.top, slice.right, slice.bottom};
+    if (ImGui::InputInt4(tr("editor.resource.slice").c_str(), sides)) {
+        slice = {
+            .left = std::max(sides[0], 0),
+            .top = std::max(sides[1], 0),
+            .right = std::max(sides[2], 0),
+            .bottom = std::max(sides[3], 0),
+        };
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("%s", tr("editor.resource.sliceHelp").c_str());
+    }
+}
+
 } // namespace
 
 void TextureInspector::reset()
@@ -57,10 +74,12 @@ void TextureInspector::draw(EditorContext& context, ResourceId id)
 
     ImGui::SeparatorText(tr("editor.resource.import").c_str());
     ImGui::BeginDisabled(!inspection->editable);
-    enumCombo(tr("editor.resource.colorSpace").c_str(), m_import->colorSpace);
-    enumCombo(tr("editor.resource.filter").c_str(), m_import->filter);
-    enumCombo(tr("editor.resource.wrap").c_str(), m_import->wrap);
-    ImGui::Checkbox(tr("editor.resource.mipmaps").c_str(), &m_import->mipmaps);
+    TextureSampling& sampling = m_import->sampling;
+    enumCombo(tr("editor.resource.colorSpace").c_str(), sampling.colorSpace);
+    enumCombo(tr("editor.resource.filter").c_str(), sampling.filter);
+    enumCombo(tr("editor.resource.wrap").c_str(), sampling.wrap);
+    ImGui::Checkbox(tr("editor.resource.mipmaps").c_str(), &sampling.mipmaps);
+    drawSliceBorders(m_import->slice);
     ImGui::EndDisabled();
     if (!inspection->editable) {
         return;

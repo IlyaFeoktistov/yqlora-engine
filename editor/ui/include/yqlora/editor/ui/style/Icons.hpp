@@ -84,6 +84,8 @@ inline constexpr const char* kHBox = "\uE098";              // columns-2
 inline constexpr const char* kGrid = "\uE0FF";              // layout-grid
 inline constexpr const char* kMargin = "\uE60E";            // square-square
 inline constexpr const char* kCenter = "\uE0AC";            // crosshair
+inline constexpr const char* kPanel = "\uE167";             // square
+inline constexpr const char* kImage = "\uE0F6";             // image
 
 // Инструменты окна сцены: рисование блока и стены блокаута.
 inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box

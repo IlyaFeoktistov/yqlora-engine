@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/import/TextureImport.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/resource/ResourceId.hpp"
@@ -15,7 +16,7 @@ class EditorSession;
 // из её файла (сэмплер glTF), и они только читаются.
 struct TextureInspection {
     LoadedData<TextureData> texture;
-    TextureSampling import;
+    TextureImport import;
     // Настройки импорта можно менять (isResourceFile).
     bool editable = false;
 };
@@ -24,6 +25,6 @@ struct TextureInspection {
 std::optional<TextureInspection> inspectTexture(EditorSession& session, ResourceId id);
 
 // См. applyImportSettings в ResourceInspection.hpp.
-bool applyTextureImport(EditorSession& session, ResourceId id, const TextureSampling& settings);
+bool applyTextureImport(EditorSession& session, ResourceId id, const TextureImport& settings);
 
 } // namespace yqlora::editor

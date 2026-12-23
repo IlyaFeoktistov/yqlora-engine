@@ -24,6 +24,7 @@ public:
     void beginRenderPass(const rhi::RenderPassDesc& desc) override;
     void endRenderPass() override;
     void setViewport(const rhi::Viewport& viewport) override;
+    void setScissor(const rhi::ScissorRect& rect) override;
     void bindPipeline(const rhi::Pipeline& pipeline) override;
     void setVertexBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
     void setIndexBuffer(const rhi::Buffer& buffer) override;
@@ -61,6 +62,8 @@ private:
     GlDevice& m_device;
     unsigned int m_vertexArray = 0;
     bool m_inPass = false;
+    // Высота целей открытого прохода: в OpenGL строки идут снизу вверх.
+    int m_targetHeight = 0;
     rhi::TargetFormats m_target;
     const rhi::Pipeline* m_pipeline = nullptr;
     const GlBuffer* m_vertexBuffer = nullptr;

@@ -14,17 +14,21 @@ std::optional<TextureInspection> inspectTexture(EditorSession& session, Resource
     }
 
     if (!isResourceFile(session, id)) {
-        return TextureInspection{.texture = texture, .import = texture.data->sampling, .editable = false};
+        return TextureInspection{
+            .texture = texture,
+            .import = {.sampling = texture.data->sampling, .slice = texture.data->slice},
+            .editable = false
+        };
     }
 
     return TextureInspection{
         .texture = texture,
-        .import = textureSamplingFromJson(importSettingsOf(session, id)),
+        .import = textureImportFromJson(importSettingsOf(session, id)),
         .editable = true,
     };
 }
 
-bool applyTextureImport(EditorSession& session, ResourceId id, const TextureSampling& settings)
+bool applyTextureImport(EditorSession& session, ResourceId id, const TextureImport& settings)
 {
     return applyImportSettings(session, id, toJson(settings));
 }

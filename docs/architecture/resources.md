@@ -160,7 +160,8 @@ own `ResourceId`, so a `ResourceRef` stays a single 64-bit number.
   1: sky panoramas). `displayPixels` gives RGBA8 in sRGB for previews and
   the window icon. Import settings: color space (sRGB
   for color, Linear for data: normal, roughness, metallic), filter, wrap,
-  mipmaps. The settings are a record, so new ones are added without changing
+  mipmaps (`TextureSampling`) and the nine-slice borders for the player
+  interface (`SliceBorders`), together `TextureImport`. The settings are a record, so new ones are added without changing
   the loader.
 - Textures go on meshes only through materials; a texture is also the
   game icon (General section) and a sky panorama.

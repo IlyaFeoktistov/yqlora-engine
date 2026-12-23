@@ -57,4 +57,8 @@ YQLORA_API EnvironmentData extractEnvironment(const RenderSystem& render, FrameM
 // Сцена - уже с updateTransforms; без каналов - ничего.
 YQLORA_API void extractDebugLines(Scene& scene, const DebugChannels& channels, FrameData& frame);
 
+// Интерфейс игрока сцены (UiSystem) в frame.ui: раскладывает, если
+// раскладка устарела, и собирает пакеты с текстурами из ресурсов сцены.
+YQLORA_API void extractUi(Scene& scene, FrameData& frame);
+
 } // namespace yqlora

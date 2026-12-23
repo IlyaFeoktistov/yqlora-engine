@@ -15,6 +15,7 @@ class EnvironmentLighting;
 class MeshPass;
 class OutputPass;
 class ShadowPass;
+class UiPass;
 class TransientTextures;
 struct RenderContext;
 
@@ -24,7 +25,7 @@ class Texture;
 
 // Граф кадра сцены: таблицы атмосферы, карты теней, виды по очереди в линейную HDR-цель
 // (непрозрачное, небо, прозрачное, отладочные линии), проход вывода в итоговую цель, затем
-// проходы владельцев видов. Устройство, показ кадра и
+// проходы владельцев видов и интерфейс игрока. Устройство, показ кадра и
 // интерфейс - у Renderer; здесь только то, что и в каком порядке рисуется.
 class YQLORA_API SceneRenderer {
 public:
@@ -52,6 +53,7 @@ private:
     std::unique_ptr<MeshPass> m_meshPass;
     std::unique_ptr<OutputPass> m_outputPass;
     std::unique_ptr<ShadowPass> m_shadowPass;
+    std::unique_ptr<UiPass> m_uiPass;
 };
 
 } // namespace yqlora

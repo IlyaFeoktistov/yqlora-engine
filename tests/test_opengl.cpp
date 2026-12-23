@@ -31,6 +31,8 @@
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/shader/EngineShaders.hpp>
 #include <yqlora/shader/ShaderBuild.hpp>
+#include <yqlora/ui/BuiltinSprites.hpp>
+#include <yqlora/ui/UiDrawList.hpp>
 
 #include <array>
 #include <cmath>
@@ -1691,4 +1693,55 @@ TEST_CASE("OpenGL: blockout World lines continue across touching blocks, Uv ones
     fixed.addQuad(3.0f, Vec3(0.25f, 0.0f, 0.0f));
     // Видны линии мира на 1, 2, 3 м; кромки плиты на 0.25 и 3.25 - не линии.
     checkLinesAt(fixed.lines(*gl->renderer), 0.0f, 3, fixed.pixelMetres());
+}
+
+TEST_CASE("OpenGL: the interface lands where it is placed, the right way up, cut by its scissor")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    const float half = static_cast<float>(kSize) / 2.0f;
+    const float quarter = half / 2.0f;
+    // Красная полоса сверху на всю ширину, но обрезка оставляет её левую
+    // половину. Ниже - заготовка-фон, окрашенная в зелёный.
+    UiDrawList list;
+    list.pushClip({Vec2(0.0f), Vec2(half, static_cast<float>(kSize))});
+    list.addRect({Vec2(0.0f), Vec2(static_cast<float>(kSize), quarter)}, Vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    list.popClip();
+    const TextureData rounded = makeRoundedSprite();
+    list.addNineSlice(
+        {Vec2(0.0f, half), Vec2(half)},
+        Vec4(0.0f, 1.0f, 0.0f, 1.0f),
+        builtin::kUiRoundedTexture,
+        Vec2(static_cast<float>(rounded.width), static_cast<float>(rounded.height)),
+        Vec4(static_cast<float>(rounded.slice.left))
+    );
+    FrameData frame;
+    frame.ui.screenSize = Vec2(static_cast<float>(kSize));
+    frame.ui.vertices.assign(list.vertices().begin(), list.vertices().end());
+    for (const UiDrawBatch& batch : list.batches()) {
+        FrameTexture texture{.id = batch.texture};
+        if (batch.texture != 0) {
+            texture.data = &rounded;
+            texture.revision = 1;
+        }
+        frame.ui.batches.push_back(
+            {.texture = texture, .clip = batch.clip, .firstVertex = batch.firstVertex, .vertexCount = batch.vertexCount}
+        );
+    }
+
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    renderer.render(frame, *target);
+    const std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+
+    const int row = kSize / 8;
+    CHECK(pixelAt(pixels, kSize / 4, row, kSize) == Pixel{255, 0, 0, 255});
+    // Справа от обрезки и под полосой - чёрный кадр без камеры.
+    CHECK(pixelAt(pixels, kSize * 3 / 4, row, kSize)[0] == 0);
+    CHECK(pixelAt(pixels, kSize / 4, kSize * 3 / 8, kSize)[0] == 0);
+    // Середина фона сплошная и зелёная, его угол срезан.
+    CHECK(pixelAt(pixels, kSize / 4, kSize * 3 / 4, kSize) == Pixel{0, 255, 0, 255});
+    CHECK(pixelAt(pixels, 0, kSize / 2, kSize)[1] == 0);
 }

@@ -1,12 +1,15 @@
 #include "yqlora/ui/UiTypes.hpp"
 
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/render/TextureData.hpp"
 #include "yqlora/ui/BoxContainer.hpp"
 #include "yqlora/ui/Center.hpp"
 #include "yqlora/ui/Container.hpp"
 #include "yqlora/ui/Control.hpp"
 #include "yqlora/ui/Grid.hpp"
+#include "yqlora/ui/Image.hpp"
 #include "yqlora/ui/Margin.hpp"
+#include "yqlora/ui/Panel.hpp"
 #include "yqlora/ui/RectTransform.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiSystem.hpp"
@@ -34,6 +37,7 @@ void registerUiTypes(TypeRegistry& registry)
         .min(0.0f);
 
     registry.registerNode<Control>()
+        .property("clipChildren", &Control::clipChildren, &Control::setClipChildren)
         .method("position", &Control::position)
         .method("size", &Control::size)
         .method("minimumSize", &Control::minimumSize)
@@ -67,6 +71,16 @@ void registerUiTypes(TypeRegistry& registry)
         .property("marginMin", &Margin::marginMin, &Margin::setMarginMin)
         .property("marginMax", &Margin::marginMax, &Margin::setMarginMax);
     registry.registerNode<Center>();
+
+    registry.registerNode<Panel>()
+        .property("color", &Panel::color, &Panel::setColor, PropertyHint::Color)
+        .property("texture", &Panel::texture, &Panel::setTexture)
+        .resource(TextureData::kResourceKind);
+    registry.registerNode<Image>()
+        .property("texture", &Image::texture, &Image::setTexture)
+        .resource(TextureData::kResourceKind)
+        .property("color", &Image::color, &Image::setColor, PropertyHint::Color)
+        .property("mode", &Image::mode, &Image::setMode);
 }
 
 } // namespace yqlora

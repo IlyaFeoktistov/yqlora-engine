@@ -50,6 +50,7 @@ Node                     без положения: группа, корень, 
 |-- UiCanvas             корень интерфейса игрока          [done]
 |-- Control              встроенный RectTransform, якоря   [done]
 |   |-- Container        VBox, HBox, Grid, Margin, Center  [done]
+|   |-- Panel, Image                                       [done]
 |   `-- Label, Button, ...                                 [planned, step 8]
 `-- Node2D               встроенный Transform2D            [planned, after MVP]
     `-- Camera2D, ...

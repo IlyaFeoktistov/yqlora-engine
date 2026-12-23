@@ -11,6 +11,7 @@
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/ShadowPass.hpp"
 #include "yqlora/render/SkyPass.hpp"
+#include "yqlora/render/UiPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
 
@@ -49,6 +50,7 @@ SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& tr
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
     , m_shadowPass(std::make_unique<ShadowPass>(context))
+    , m_uiPass(std::make_unique<UiPass>(context))
 {
 }
 
@@ -71,6 +73,7 @@ void SceneRenderer::draw(
             .depth = RenderGraph::Target{depthId, rhi::LoadOp::Clear},
             .clearColor = kNoViewColor,
         });
+        m_uiPass->addTo(graph, frame, colorId);
         graph.execute(m_context.device.commands());
 
         return;
@@ -181,6 +184,7 @@ void SceneRenderer::draw(
             pass->addTo(graph, input);
         }
     }
+    m_uiPass->addTo(graph, frame, colorId);
     graph.execute(m_context.device.commands());
 }
 
