@@ -14,6 +14,7 @@
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/TextureData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
+#include <yqlora/resource/CookedFormat.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 
 #include <glm/geometric.hpp>
@@ -88,9 +89,11 @@ std::map<std::string, ResourceId> resolveLinks(const LoadResult& result)
     for (std::size_t i = 0; i < result.resources.size(); ++i) {
         ids[result.resources[i].key] = kFirstLinkId + i;
     }
+    CookedFormats formats;
+    addEngineCookedFormats(formats);
     for (const LoadedResource& resource : result.resources) {
         for (const NestedLink& link : resource.links) {
-            link.resolve(ids.at(link.key));
+            formats.find(resource.kind)->link(resource.data.get(), link.field, ids.at(link.key));
         }
     }
 

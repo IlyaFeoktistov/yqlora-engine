@@ -43,7 +43,15 @@ platform; nothing here is new.
     times;
   - shaders: SPIR-V with its reflection and the material layout, so the
     player needs no glslang (SPIRV-Cross stays in the OpenGL backend);
-  - materials, physics materials, themes, fonts: their data as they are.
+  - materials, physics materials, themes, fonts: their source files as
+    they are, read by the loaders of the game library (JSON and FreeType).
+- **Two libraries**: `yqlora` is the game library, it reads only cooked data
+  and the files above; `yqlora_import` (folder `import/`, the same
+  repository) parses sources and cooks them: glTF (cgltf), images
+  (stb_image), tangents (MikkTSpace), shaders (glslang), texture
+  compression. The editor links both, a game module and a built game only
+  `yqlora`; the player loads `yqlora_import` at run time for `--project`,
+  if it lies next to it, like a game module.
 - **The package** (`<game>.ypak`): a table of contents by `ResourceId`
   (offset, size, kind, compression with zstd per entry) and the entries,
   read through memory mapping. IDs are baked in, so the player needs no
@@ -154,13 +162,61 @@ what a save holds and when it is written, what its settings menu offers.
 
 ### B.3 Cooking and the import cache
 
-- The cooker per kind, the cache keyed by hashes, the binary scene form,
-  texture compression with mips, SPIR-V with reflection; the editor loads
-  through the cache.
-- Tests: a second load of a model reads the cache, not glTF; a changed
-  import setting cooks again; the binary scene equals the JSON one after
-  loading; a compressed texture keeps its colour within the format error;
-  a cooked shader draws the same frame as a compiled one.
+Four commits: the game library can drop the importers only when everything
+it reads is cooked.
+
+#### B.3a The import cache [done]
+
+- `ImportCache` between `ResourceCache` and the loaders: a loaded file is
+  written to `.build/cache/<2 letters>/<key>.ycook`, the key is an XXH3-128
+  hash of the file bytes, its import settings, its extension, the kind and
+  the version of the loader (`ResourceLoader::version`). The dependencies
+  of a file are written with the hashes of their bytes: a changed one is a
+  miss. A damaged or old file is a miss, not an error.
+- `CookedFormat` per kind (`CookedFormats`, versioned): scenes and prefabs
+  (the JSON tree in MessagePack), meshes, models, materials, textures (for
+  now the pixels as they are). A file is cached only if every resource in
+  it has a form; the others are read from the source every time.
+- `NestedLink` is data (key and field), not a function, so links are cached
+  with the resource; `CookedFormat::link` writes the ID into the field.
+- `ByteWriter` and `ByteReader`: little-endian, 64-bit lengths, a reader
+  never reads outside its buffer and remembers a failure.
+- Tests: a second load of a model reads the cache, not glTF, with the same
+  data and links; a changed import setting cooks again, a damaged cache
+  file too; the binary scene equals the JSON one; a reader stops at the
+  end and at a wrong length.
+
+#### B.3b Textures
+
+- Mips on the CPU (colour filtered in linear light), "Usage" in the import
+  settings (colour, data, normal map, single channel; glTF sets it),
+  BC7 for colour and data, BC5 for normal maps, BC4 for single channels
+  (bc7enc and rgbcx), compressed formats and given mips in the RHI, and
+  RGBA8 decoded at load where the device lacks the formats.
+  `normalFromMap` takes `.rg` and rebuilds Z, so shaders read normal maps
+  only through it.
+- Tests: a compressed texture keeps its colour within the format error; a
+  normal map keeps its directions; the mip chain is complete and the last
+  level is 1x1; a device without BPTC gets RGBA8.
+
+#### B.3c Shaders
+
+- `ShaderData` cooked: SPIR-V of every stage and variant with the
+  reflection and the material layout; the built-in shaders of the engine
+  are cooked when the engine is built, so the game library compiles
+  nothing.
+- Tests: a cooked shader draws the same frame as a compiled one; a changed
+  include cooks the shader again.
+
+#### B.3d Two libraries
+
+- `import/` with `yqlora_import`: the source loaders, the cookers and their
+  libraries move there; `yqlora` keeps the cooked forms and the loaders of
+  JSON files and fonts. The player loads `yqlora_import` for `--project`.
+- Tests: the game library has no symbols of glslang, cgltf, stb_image and
+  MikkTSpace; a project cooked by the editor runs in the player without
+  `yqlora_import`; without the cache and without `yqlora_import` the
+  player says what is missing.
 
 ### B.4 The package
 

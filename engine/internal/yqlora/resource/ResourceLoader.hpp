@@ -5,8 +5,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdint>
 #include <filesystem>
-#include <functional>
 #include <memory>
 #include <set>
 #include <span>
@@ -28,12 +28,15 @@ struct LoadRequest {
 
 // Ссылка ресурса на вложенный ресурс того же файла (материал модели на её
 // текстуру). Загрузчик ID не знает: их даёт .meta после загрузки, поэтому
-// он называет ключ, а кэш вызывает resolve с ID до того, как отдать данные.
-// resolve не вызывается, если у ключа ID нет (в .meta его нет, а .meta
-// только читается): ссылка остаётся пустой.
+// он называет ключ и поле, а кэш ставит ID в поле (CookedFormat::link) до
+// того, как отдать данные. Ссылка - данные, а не функция, поэтому
+// хранится в кэше импорта вместе с ресурсом. Если у ключа ID нет (в .meta
+// его нет, а .meta только читается), поле остаётся пустым.
 struct NestedLink {
     std::string key;
-    std::function<void(ResourceId)> resolve;
+    std::string field;
+
+    bool operator==(const NestedLink&) const = default;
 };
 
 // Один ресурс из файла. Пустой ключ - ресурс самого файла (ID из его .meta),
@@ -43,7 +46,8 @@ struct LoadedResource {
     std::string key;
     // Вид данных: T::kResourceKind у типа данных (MeshData и другие).
     std::string_view kind;
-    std::shared_ptr<const void> data;
+    // Изменяемые, пока кэш не поставил ссылки; дальше только читаются.
+    std::shared_ptr<void> data;
     std::vector<NestedLink> links{};
 };
 
@@ -82,7 +86,7 @@ YQLORA_API std::string_view subresourceName(std::string_view key);
 template <typename T>
 LoadedResource makeLoadedResource(std::string key, T data)
 {
-    return {std::move(key), T::kResourceKind, std::make_shared<const T>(std::move(data))};
+    return {std::move(key), T::kResourceKind, std::make_shared<T>(std::move(data))};
 }
 
 inline LoadResult loadError(std::string message)
@@ -109,6 +113,13 @@ public:
     virtual std::span<const std::string_view> nestedKinds() const
     {
         return {};
+    }
+
+    // Растёт с каждым изменением того, что загрузчик делает из файла:
+    // подготовленное прежней версией в кэше импорта готовится заново.
+    virtual std::uint32_t version() const
+    {
+        return 1;
     }
 
     virtual LoadResult load(const LoadRequest& request) const = 0;

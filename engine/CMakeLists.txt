@@ -146,6 +146,7 @@ add_library(yqlora SHARED
     src/import/GltfDocument.cpp
     src/import/GltfImages.cpp
     src/import/GltfLoader.cpp
+    src/import/ModelCooked.cpp
     src/import/GltfMaterials.cpp
     src/import/GltfMeshes.cpp
     src/import/GltfNodes.cpp
@@ -190,6 +191,7 @@ add_library(yqlora SHARED
     src/scene/SceneSystem.cpp
     src/scene/SceneSystems.cpp
     src/scene/SceneRequests.cpp
+    src/scene/SceneCooked.cpp
     src/scene/TransformSystem3D.cpp
     src/scene/TreeChangeQueue.cpp
     src/scene/SceneSerializer.cpp
@@ -296,6 +298,7 @@ add_library(yqlora SHARED
     src/render/GraphicsSettings.cpp
     src/render/BufferRing.cpp
     src/render/BuiltinMeshes.cpp
+    src/material/MaterialCooked.cpp
     src/material/MaterialData.cpp
     src/material/MaterialFile.cpp
     src/material/MaterialOverrides.cpp
@@ -307,7 +310,9 @@ add_library(yqlora SHARED
     src/render/MeshTangents.cpp
     src/render/PrimitiveMeshes.cpp
     src/render/RenderSystem.cpp
+    src/render/MeshCooked.cpp
     src/render/RenderTypes.cpp
+    src/render/TextureCooked.cpp
     src/physics/BoxCollider.cpp
     src/physics/CapsuleCollider.cpp
     src/physics/CharacterController.cpp
@@ -354,6 +359,9 @@ add_library(yqlora SHARED
     src/physics/RigidBodyControl.cpp
     src/rhi/Pipeline.cpp
     src/resource/BuiltinResourceTable.cpp
+    src/resource/ByteStream.cpp
+    src/resource/CookedFormat.cpp
+    src/resource/ImportCache.cpp
     src/resource/ResourceCache.cpp
     src/resource/ResourceDatabase.cpp
     src/resource/ResourceMeta.cpp
@@ -386,7 +394,7 @@ target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BIN
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
-        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json cgltf_headers stb_headers mikktspace
+        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json cgltf_headers stb_headers xxhash_headers mikktspace
         glslang glslang-default-resource-limits spirv-cross-core Jolt freetype harfbuzz msdfgen
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")

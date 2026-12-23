@@ -76,6 +76,15 @@ FetchContent_Declare(mikktspace
     SOURCE_SUBDIR do-not-build
 )
 
+# xxHash: быстрый хеш содержимого файлов - ключи кэша импорта. Только
+# заголовок (XXH_INLINE_ALL), его собирает движок.
+FetchContent_Declare(xxhash
+    GIT_REPOSITORY https://github.com/Cyan4973/xxHash.git
+    GIT_TAG v0.8.3
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 # glslang: шейдеры GLSL 450 в SPIR-V. Только компилятор: без оптимизатора
 # (ему нужен SPIRV-Tools), HLSL, программ и тестов. SYSTEM: наши строгие
 # предупреждения не распространяются на чужие заголовки.
@@ -203,7 +212,7 @@ FetchContent_Declare(msdfgen
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace xxhash glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -213,6 +222,8 @@ add_library(cgltf_headers INTERFACE)
 target_include_directories(cgltf_headers SYSTEM INTERFACE ${cgltf_SOURCE_DIR})
 add_library(stb_headers INTERFACE)
 target_include_directories(stb_headers SYSTEM INTERFACE ${stb_SOURCE_DIR})
+add_library(xxhash_headers INTERFACE)
+target_include_directories(xxhash_headers SYSTEM INTERFACE ${xxhash_SOURCE_DIR})
 # Код входит в разделяемую библиотеку движка, поэтому позиционно-независимый.
 add_library(mikktspace STATIC ${mikktspace_SOURCE_DIR}/mikktspace.c)
 target_include_directories(mikktspace SYSTEM PUBLIC ${mikktspace_SOURCE_DIR})

@@ -254,9 +254,7 @@ private:
         };
         const auto link = [&](const char* field, const std::optional<std::string>& key) {
             if (key) {
-                resource.links.push_back({*key, [material, field](ResourceId id) {
-                                              material->textures[field] = id;
-                                          }});
+                resource.links.push_back({*key, field});
             }
         };
         const auto set = [&](const char* field, std::vector<float> values) {

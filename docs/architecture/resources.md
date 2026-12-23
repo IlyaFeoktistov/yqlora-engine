@@ -53,9 +53,10 @@ Status marks: see [README](README.md).
 
 - **The source file is the resource**: `.glb`,
   `.gltf`, `.png`, `.jpg` lie anywhere in the project and are seen in Files.
-  The engine reads the source file itself; an import cache and a binary
-  format come with step 9, between the source file and `ResourceCache`,
-  without changing the resource interface.
+  The engine reads the source file through the import cache: a file is
+  cooked once into a binary form and read from `.build/cache` until it or
+  its import settings change, see [building](build.md#b3a-the-import-cache-done).
+  The resource interface does not change.
 - **Libraries**: cgltf (MIT) for glTF 2.0, stb_image (public domain or MIT)
   for PNG, JPG, TGA, BMP and HDR (`.hdr`), from a file and from memory (images inside a GLB
   later). No FBX (closed format) and no OBJ (glTF covers it).
@@ -269,9 +270,10 @@ The formats and the rules of values are in
   of a shader), only in the editor (`MetaPolicy::Import`).
 - **References inside a file**: a nested resource may refer to another
   nested resource of the same file (a material of a model to its texture).
-  The loader does not know their IDs, so it names the key
+  The loader does not know their IDs, so it names the key and the field
   (`LoadedResource::links`, `NestedLink`), and the cache writes the IDs in
-  before the data is published. Without an ID in `.meta` (read-only
+  through the form of the kind (`CookedFormat::link`) before the data is
+  published. Without an ID in `.meta` (read-only
   `.meta`) the reference stays empty.
 - **Built-in** shaders (`Standard`, `Error`, the sky shaders) and materials
   (default, error, the default sky and the gradient sky) are rows of

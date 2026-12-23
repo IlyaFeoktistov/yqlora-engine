@@ -79,6 +79,7 @@ cmake --build --preset debug
 | [cgltf](https://github.com/jkuhlmann/cgltf) | MIT |
 | [stb_image](https://github.com/nothings/stb) | MIT или общественное достояние |
 | [MikkTSpace](https://github.com/mmikk/MikkTSpace) | zlib |
+| [xxHash](https://github.com/Cyan4973/xxHash) | BSD-2-Clause |
 | [glslang](https://github.com/KhronosGroup/glslang) | BSD-3-Clause и другие (см. его LICENSE.txt) |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | Apache-2.0 |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | MIT |

@@ -7,6 +7,8 @@
 #include "yqlora/project/Project.hpp"
 #include "yqlora/resource/BuiltinResourceTable.hpp"
 #include "yqlora/resource/BuiltinResources.hpp"
+#include "yqlora/resource/CookedFormat.hpp"
+#include "yqlora/resource/ImportCache.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
 #include <algorithm>
@@ -24,7 +26,12 @@ std::string lowerExtension(const fs::path& file)
 
 } // namespace
 
-ResourceCache::ResourceCache() = default;
+ResourceCache::ResourceCache()
+    : m_cookedFormats(std::make_unique<CookedFormats>())
+    , m_importCache(std::make_unique<ImportCache>(*m_cookedFormats))
+{
+    addEngineCookedFormats(*m_cookedFormats);
+}
 
 ResourceCache::~ResourceCache() = default;
 
@@ -36,6 +43,12 @@ void ResourceCache::addLoader(std::unique_ptr<ResourceLoader> loader)
 void ResourceCache::setProject(Project* project)
 {
     m_project = project;
+    if (project) {
+        const fs::path directory = project->directory();
+        m_importCache->setFolders(directory, directory / Project::buildDirectoryName() / kImportCacheFolder);
+    } else {
+        m_importCache->setFolders({}, {});
+    }
     m_files.clear();
     std::erase_if(m_entries, [](const auto& entry) {
         return !builtin::isBuiltin(entry.first) && !isRuntimeResource(entry.first);
@@ -301,7 +314,7 @@ void ResourceCache::loadFile(const fs::path& file)
     const ResourceLoader* loader = loaderFor(file);
     LoadResult result;
     if (loaded.stamp.existed && loader) {
-        result = loader->load(request(own, file));
+        result = m_importCache->load(*loader, request(own, file));
         for (const fs::path& dependency : result.dependencies) {
             loaded.dependencies.emplace_back(dependency, stampOf(dependency));
         }
@@ -335,9 +348,11 @@ void ResourceCache::loadFile(const fs::path& file)
                 ++notImported;
                 continue;
             }
+            const CookedFormat* format = m_cookedFormats->find(resource.kind);
             for (const NestedLink& link : resource.links) {
-                if (const auto found = byKey.find(link.key); found != byKey.end() && found->second != 0) {
-                    link.resolve(found->second);
+                const auto found = byKey.find(link.key);
+                if (format && format->link && found != byKey.end() && found->second != 0) {
+                    format->link(resource.data.get(), link.field, found->second);
                 }
             }
             put(id, {resource.kind, std::move(resource.data), {ResourceState::Ready, 0, {}}});

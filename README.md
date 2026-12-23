@@ -79,6 +79,7 @@ The program starts without a console and logs only warnings and errors;
 | [cgltf](https://github.com/jkuhlmann/cgltf) | MIT |
 | [stb_image](https://github.com/nothings/stb) | MIT or public domain |
 | [MikkTSpace](https://github.com/mmikk/MikkTSpace) | zlib |
+| [xxHash](https://github.com/Cyan4973/xxHash) | BSD-2-Clause |
 | [glslang](https://github.com/KhronosGroup/glslang) | BSD-3-Clause and others (see its LICENSE.txt) |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | Apache-2.0 |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | MIT |

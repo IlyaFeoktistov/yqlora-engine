@@ -15,6 +15,8 @@
 
 namespace yqlora {
 
+class CookedFormats;
+class ImportCache;
 class Project;
 class ResourceLoader;
 struct LoadRequest;
@@ -75,6 +77,19 @@ public:
     ResourceCache& operator=(const ResourceCache&) = delete;
 
     void addLoader(std::unique_ptr<ResourceLoader> loader);
+
+    // Двоичные формы видов ресурсов (кэш импорта, пакет) и ссылки на
+    // вложенные ресурсы по ним.
+    CookedFormats& cookedFormats()
+    {
+        return *m_cookedFormats;
+    }
+
+    // Подготовленные файлы проекта в .build/cache; без проекта выключен.
+    const ImportCache& importCache() const
+    {
+        return *m_importCache;
+    }
 
     // По умолчанию ReadOnly; редактор ставит Import.
     void setMetaPolicy(MetaPolicy policy)
@@ -230,6 +245,8 @@ private:
     void setEntry(ResourceId id, Entry entry);
 
     std::vector<std::unique_ptr<ResourceLoader>> m_loaders;
+    std::unique_ptr<CookedFormats> m_cookedFormats;
+    std::unique_ptr<ImportCache> m_importCache;
     Project* m_project = nullptr;
     MetaPolicy m_metaPolicy = MetaPolicy::ReadOnly;
     std::map<ResourceId, Entry> m_entries;
