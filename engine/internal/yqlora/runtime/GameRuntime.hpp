@@ -19,6 +19,8 @@ public:
         return m_scene;
     }
 
+    // Размер окна игры в пикселях: по нему раскладывается интерфейс игрока.
+    void setScreenSize(const Vec2& size);
     void simulate(float deltaSeconds);
     void updateTransforms();
     // Кадр игры и её отладка: каналы, которые она включила сама (DebugDraw).

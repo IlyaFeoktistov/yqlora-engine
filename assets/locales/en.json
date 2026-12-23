@@ -271,6 +271,46 @@
         "BlockoutShape": {
             "name": "Blockout shape",
             "description": "A level shape before there is art: a box, a ramp, stairs, a wall with a door. The mesh is built from the size and stays clean when it changes; UVs are in metres, so the grid of the blockout materials is a metre on any face."
+        },
+        "UiSystem": {
+            "description": "Layout of the player interface: canvases and rectangles of their controls."
+        },
+        "RectTransform": {
+            "description": "Rectangle of a control relative to its parent: anchors, offsets, pivot and size flags."
+        },
+        "Control": {
+            "name": "Control",
+            "description": "Empty rectangle of the player interface: an anchor for child controls."
+        },
+        "UiCanvas": {
+            "name": "UI canvas",
+            "description": "Root of the player interface: its controls are drawn over the game and scale to the screen."
+        },
+        "Container": {
+            "description": "Control that places its children itself."
+        },
+        "BoxContainer": {
+            "description": "Row of children along one axis."
+        },
+        "VBox": {
+            "name": "Vertical box",
+            "description": "Children from top to bottom."
+        },
+        "HBox": {
+            "name": "Horizontal box",
+            "description": "Children from left to right."
+        },
+        "Grid": {
+            "name": "Grid",
+            "description": "Children in rows of a table, a given number per row."
+        },
+        "Margin": {
+            "name": "Margin",
+            "description": "Children inside its edges with a gap."
+        },
+        "Center": {
+            "name": "Center",
+            "description": "Children at their minimum size in the middle."
         }
     },
     "editor": {
@@ -982,7 +1022,26 @@
         "thickness": "Thickness",
         "openingSize": "Opening size",
         "openingOffset": "Opening offset",
-        "closed": "Closed"
+        "closed": "Closed",
+        "anchorMin": "Anchor min",
+        "anchorMax": "Anchor max",
+        "offsetMin": "Offset min",
+        "offsetMax": "Offset max",
+        "minSize": "Minimum size",
+        "horizontalFit": "Horizontal fit",
+        "verticalFit": "Vertical fit",
+        "horizontalExpand": "Expand horizontally",
+        "verticalExpand": "Expand vertically",
+        "stretchRatio": "Stretch ratio",
+        "scaleMode": "Scale mode",
+        "referenceResolution": "Reference resolution",
+        "match": "Match",
+        "pixelScale": "Pixel scale",
+        "separation": "Separation",
+        "alignment": "Alignment",
+        "columns": "Columns",
+        "marginMin": "Margin left and top",
+        "marginMax": "Margin right and bottom"
     },
     "enum": {
         "Point": "Point",
@@ -1054,7 +1113,29 @@
         "Doorway": "Doorway",
         "Wall": "Wall",
         "Bottom": "Bottom",
-        "Center": "Centre"
+        "Center": "Centre",
+        "Fill": "Fill",
+        "Start": "Start",
+        "End": "End",
+        "Width": "Width",
+        "Height": "Height",
+        "Smaller": "Smaller side",
+        "ReferenceResolution": "Reference resolution",
+        "ConstantPixelSize": "Constant pixel size",
+        "TopLeft": "Top left",
+        "Top": "Top",
+        "TopRight": "Top right",
+        "Left": "Left",
+        "Right": "Right",
+        "BottomLeft": "Bottom left",
+        "BottomRight": "Bottom right",
+        "LeftWide": "Left wide",
+        "TopWide": "Top wide",
+        "RightWide": "Right wide",
+        "BottomWide": "Bottom wide",
+        "VerticalCenterWide": "Vertical centre wide",
+        "HorizontalCenterWide": "Horizontal centre wide",
+        "Full": "Full"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1611,6 +1692,40 @@
             "openingOffset": "X - where the middle of the opening is across the wall; Y - height of its bottom: 0 is a door, more is a window.",
             "points": "Points of the wall on the ground of the node, (x, z) in metres; the corners are mitred, so a room is one shape without gaps.",
             "closed": "The last point joins the first: a closed room."
+        },
+        "RectTransform": {
+            "anchorMin": "Where the top left corner is tied to the parent: 0 - its left or top edge, 1 - its right or bottom edge.",
+            "anchorMax": "Where the bottom right corner is tied to the parent. Different anchors stretch the control with the parent.",
+            "offsetMin": "Distance of the top left corner from its anchor, in canvas units.",
+            "offsetMax": "Distance of the bottom right corner from its anchor, in canvas units.",
+            "pivot": "Point of the control (fractions of its size) it turns and scales around and that stays put when it grows to its minimum size.",
+            "rotation": "Turn around the pivot in degrees, clockwise. Does not change the layout.",
+            "scale": "Size around the pivot. Does not change the layout.",
+            "minSize": "The control is never smaller, whatever anchors or a container give it.",
+            "horizontalFit": "How the control takes the width a container gives it: all of it, or its minimum width at the start, centre or end.",
+            "verticalFit": "How the control takes the height a container gives it: all of it, or its minimum height at the start, centre or end.",
+            "horizontalExpand": "Takes the free width of the container together with the other expanding children.",
+            "verticalExpand": "Takes the free height of the container together with the other expanding children.",
+            "stretchRatio": "Share of the free space among expanding neighbours: 2 gets twice as much as 1."
+        },
+        "UiCanvas": {
+            "order": "Canvases are drawn from the lowest order up; the higher one is on top and gets the pointer first.",
+            "scaleMode": "Reference resolution: the interface takes the same share of any screen. Constant pixel size: one canvas unit is the same number of pixels on any screen.",
+            "referenceResolution": "The screen size the interface is made for.",
+            "match": "By which side of the screen the scale is taken. Smaller side: the whole reference rectangle fits on the screen.",
+            "pixelScale": "Screen pixels in one canvas unit."
+        },
+        "BoxContainer": {
+            "separation": "Gap between neighbours, in canvas units.",
+            "alignment": "Where the row moves when it is shorter than the container and nobody expands."
+        },
+        "Grid": {
+            "columns": "Children in one row.",
+            "separation": "Gap between columns (x) and between rows (y), in canvas units."
+        },
+        "Margin": {
+            "marginMin": "Gap inside from the left (x) and top (y) edges, in canvas units.",
+            "marginMax": "Gap inside from the right (x) and bottom (y) edges, in canvas units."
         }
     },
     "category": {

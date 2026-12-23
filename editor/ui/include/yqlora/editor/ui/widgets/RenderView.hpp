@@ -32,6 +32,13 @@ public:
 
     void render(Renderer& renderer, const FrameData& frame);
 
+    // Размер текстуры в пикселях; нули до первого resize.
+    ImVec2 pixelSize() const
+    {
+        return m_target ? ImVec2(static_cast<float>(m_target->width()), static_cast<float>(m_target->height()))
+                        : ImVec2(0.0f, 0.0f);
+    }
+
     // Рендерер пересоздают: текстура уходит сейчас, новая создастся при
     // следующем resize уже у нового рендерера.
     void release()

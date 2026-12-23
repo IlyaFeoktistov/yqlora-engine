@@ -15,6 +15,7 @@
 #include "yqlora/render/FrameExtract.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/ui/UiSystem.hpp"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -87,6 +88,12 @@ void GamePanel::draw(EditorContext& context)
     }
 
     Scene& scene = session.scene();
+    // Интерфейс игры раскладывается под окно "Игра"; пока игры нет -
+    // редактируемая сцена, которую это окно показывает.
+    if (UiSystem* ui = scene.system<UiSystem>()) {
+        const ImVec2 pixels = m_view.pixelSize();
+        ui->setScreenSize(Vec2(pixels.x, pixels.y));
+    }
     const RenderSystem* render = scene.system<RenderSystem>();
     if (render && render->mainCamera()) {
         // Отладка, которую включила сама игра, и выбранная в меню окна.

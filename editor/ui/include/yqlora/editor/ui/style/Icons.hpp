@@ -77,6 +77,13 @@ inline constexpr const char* kCheckpoint = "\uE0D1";        // flag
 inline constexpr const char* kInteractor = "\uE1D7";        // hand
 inline constexpr const char* kInteractable = "\uE120";      // mouse-pointer-click
 inline constexpr const char* kBlockoutShape = "\uE581";     // brick-wall
+inline constexpr const char* kControl = "\uE376";           // rectangle-horizontal
+inline constexpr const char* kUiCanvas = "\uE11D";          // monitor
+inline constexpr const char* kVBox = "\uE439";              // rows-2
+inline constexpr const char* kHBox = "\uE098";              // columns-2
+inline constexpr const char* kGrid = "\uE0FF";              // layout-grid
+inline constexpr const char* kMargin = "\uE60E";            // square-square
+inline constexpr const char* kCenter = "\uE0AC";            // crosshair
 
 // Инструменты окна сцены: рисование блока и стены блокаута.
 inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box

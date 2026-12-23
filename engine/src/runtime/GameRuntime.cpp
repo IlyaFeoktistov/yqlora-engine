@@ -3,6 +3,7 @@
 #include "yqlora/debug/DebugDraw.hpp"
 #include "yqlora/render/FrameBuilder.hpp"
 #include "yqlora/render/FrameExtract.hpp"
+#include "yqlora/ui/UiSystem.hpp"
 
 namespace yqlora {
 
@@ -10,6 +11,13 @@ GameRuntime::GameRuntime(const EngineServices& services)
     : m_scene(services)
 {
     m_scene.setPlaying(true);
+}
+
+void GameRuntime::setScreenSize(const Vec2& size)
+{
+    if (UiSystem* ui = m_scene.system<UiSystem>()) {
+        ui->setScreenSize(size);
+    }
 }
 
 void GameRuntime::simulate(float deltaSeconds)

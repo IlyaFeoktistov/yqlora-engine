@@ -219,6 +219,10 @@ public:
 
     void simulate(float deltaSeconds) override
     {
+        m_app.m_game->setScreenSize(Vec2(
+            static_cast<float>(m_app.m_window->widthInPixels()),
+            static_cast<float>(m_app.m_window->heightInPixels())
+        ));
         m_app.m_game->simulate(deltaSeconds);
         m_app.onUpdate(deltaSeconds);
         m_app.setCursorMode(m_app.m_services.cursor().mode());

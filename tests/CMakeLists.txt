@@ -41,6 +41,7 @@ add_executable(yqlora_tests
     test_session.cpp
     test_log.cpp
     test_world_transform.cpp
+    test_ui_layout.cpp
     test_history.cpp
     test_resources.cpp
     test_resource_cache.cpp

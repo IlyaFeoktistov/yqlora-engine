@@ -174,6 +174,16 @@ add_library(yqlora SHARED
     src/scene/Timer.cpp
     src/scene/TimerSystem.cpp
     src/scene/UnknownProperties.cpp
+    src/ui/BoxContainer.cpp
+    src/ui/Center.cpp
+    src/ui/Control.cpp
+    src/ui/Grid.cpp
+    src/ui/Margin.cpp
+    src/ui/RectTransform.cpp
+    src/ui/RowLayout.cpp
+    src/ui/UiCanvas.cpp
+    src/ui/UiSystem.cpp
+    src/ui/UiTypes.cpp
     src/project/Project.cpp
     src/project/ProjectSettings.cpp
     src/project/ProjectTypes.cpp

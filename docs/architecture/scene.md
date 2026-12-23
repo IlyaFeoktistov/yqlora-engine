@@ -49,8 +49,10 @@ Node                     no position: a group, a root, a holder of scripts
 |   |-- Camera3D
 |   `-- DirectionalLight3D, PointLight3D, SpotLight3D
 |-- Environment          the sky, the ambient light and the atmosphere of the scene
-|-- Control              built-in RectTransform, anchors   [planned, step 8]
-|   `-- Label, Button, ...
+|-- UiCanvas             root of a player interface        [done]
+|-- Control              built-in RectTransform, anchors   [done]
+|   |-- Container        VBox, HBox, Grid, Margin, Center  [done]
+|   `-- Label, Button, ...                                 [planned, step 8]
 `-- Node2D               built-in Transform2D              [planned, after MVP]
     `-- Camera2D, ...
 ```

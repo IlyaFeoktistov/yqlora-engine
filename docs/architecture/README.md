@@ -120,7 +120,7 @@ engine/include/yqlora/material/    MaterialOverrides, SharedMaterial (materials 
 engine/include/yqlora/physics/     RigidBody, colliders, joints, PhysicsChain, PhysicsWorld
 engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector, CameraSystem
 engine/include/yqlora/audio/       AudioSource, AudioListener, AudioWorld              [step 7]
-engine/include/yqlora/ui/          Control, Label, Button                              [step 8]
+engine/include/yqlora/ui/          Control, UiCanvas, containers, UiSystem; Label, Button [step 8]
 examples/scripts/                  example game module (Rotator), built as game.dll / libgame.so
 ```
 

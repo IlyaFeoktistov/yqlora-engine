@@ -1,0 +1,72 @@
+#include "yqlora/ui/UiTypes.hpp"
+
+#include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/ui/BoxContainer.hpp"
+#include "yqlora/ui/Center.hpp"
+#include "yqlora/ui/Container.hpp"
+#include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/Grid.hpp"
+#include "yqlora/ui/Margin.hpp"
+#include "yqlora/ui/RectTransform.hpp"
+#include "yqlora/ui/UiCanvas.hpp"
+#include "yqlora/ui/UiSystem.hpp"
+
+namespace yqlora {
+
+void registerUiTypes(TypeRegistry& registry)
+{
+    registry.registerSystem<UiSystem>();
+
+    registry.registerComponent<RectTransform>()
+        .property("anchorMin", &RectTransform::anchorMin, &RectTransform::setAnchorMin)
+        .property("anchorMax", &RectTransform::anchorMax, &RectTransform::setAnchorMax)
+        .property("offsetMin", &RectTransform::offsetMin, &RectTransform::setOffsetMin)
+        .property("offsetMax", &RectTransform::offsetMax, &RectTransform::setOffsetMax)
+        .property("pivot", &RectTransform::pivot, &RectTransform::setPivot)
+        .property("rotation", &RectTransform::rotationDegrees, &RectTransform::setRotationDegrees, PropertyHint::Angle)
+        .property("scale", &RectTransform::scale, &RectTransform::setScale)
+        .property("minSize", &RectTransform::minSize, &RectTransform::setMinSize)
+        .property("horizontalFit", &RectTransform::horizontalFit, &RectTransform::setHorizontalFit)
+        .property("verticalFit", &RectTransform::verticalFit, &RectTransform::setVerticalFit)
+        .property("horizontalExpand", &RectTransform::horizontalExpand, &RectTransform::setHorizontalExpand)
+        .property("verticalExpand", &RectTransform::verticalExpand, &RectTransform::setVerticalExpand)
+        .property("stretchRatio", &RectTransform::stretchRatio, &RectTransform::setStretchRatio)
+        .min(0.0f);
+
+    registry.registerNode<Control>()
+        .method("position", &Control::position)
+        .method("size", &Control::size)
+        .method("minimumSize", &Control::minimumSize)
+        .method("setAnchorPreset", &Control::setAnchorPreset, {{"preset"}});
+
+    registry.registerNode<UiCanvas>()
+        .property("order", &UiCanvas::order, &UiCanvas::setOrder)
+        .property("scaleMode", &UiCanvas::scaleMode, &UiCanvas::setScaleMode)
+        .property("referenceResolution", &UiCanvas::referenceResolution, &UiCanvas::setReferenceResolution)
+        .shownWhen("scaleMode", {std::string(enumName(CanvasScale::ReferenceResolution))})
+        .property("match", &UiCanvas::match, &UiCanvas::setMatch)
+        .shownWhen("scaleMode", {std::string(enumName(CanvasScale::ReferenceResolution))})
+        .property("pixelScale", &UiCanvas::pixelScale, &UiCanvas::setPixelScale)
+        .shownWhen("scaleMode", {std::string(enumName(CanvasScale::ConstantPixelSize))})
+        .min(0.0f)
+        .method("scaleFactor", &UiCanvas::scaleFactor)
+        .method("size", &UiCanvas::size);
+
+    registry.registerNode<Container>();
+    registry.registerNode<BoxContainer>()
+        .property("separation", &BoxContainer::separation, &BoxContainer::setSeparation)
+        .min(0.0f)
+        .property("alignment", &BoxContainer::alignment, &BoxContainer::setAlignment);
+    registry.registerNode<VBox>();
+    registry.registerNode<HBox>();
+    registry.registerNode<Grid>()
+        .property("columns", &Grid::columns, &Grid::setColumns)
+        .min(1.0f)
+        .property("separation", &Grid::separation, &Grid::setSeparation);
+    registry.registerNode<Margin>()
+        .property("marginMin", &Margin::marginMin, &Margin::setMarginMin)
+        .property("marginMax", &Margin::marginMax, &Margin::setMarginMax);
+    registry.registerNode<Center>();
+}
+
+} // namespace yqlora

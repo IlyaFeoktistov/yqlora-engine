@@ -42,6 +42,12 @@
 #include "yqlora/scene/PrefabPool.hpp"
 #include "yqlora/scene/Timer.hpp"
 #include "yqlora/scripting/Script.hpp"
+#include "yqlora/ui/BoxContainer.hpp"
+#include "yqlora/ui/Center.hpp"
+#include "yqlora/ui/Control.hpp"
+#include "yqlora/ui/Grid.hpp"
+#include "yqlora/ui/Margin.hpp"
+#include "yqlora/ui/UiCanvas.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -102,6 +108,13 @@ const IconRow kIcons[] = {
     {Interactable::staticTypeName(), icons::kInteractable},
     {BlockoutShape::staticTypeName(), icons::kBlockoutShape},
     {CameraDirector::staticTypeName(), icons::kCameraDirector},
+    {Control::staticTypeName(), icons::kControl},
+    {UiCanvas::staticTypeName(), icons::kUiCanvas},
+    {VBox::staticTypeName(), icons::kVBox},
+    {HBox::staticTypeName(), icons::kHBox},
+    {Grid::staticTypeName(), icons::kGrid},
+    {Margin::staticTypeName(), icons::kMargin},
+    {Center::staticTypeName(), icons::kCenter},
 };
 
 const char* tableIcon(std::string_view type)

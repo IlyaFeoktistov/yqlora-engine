@@ -47,8 +47,10 @@ Node                     без положения: группа, корень, 
 |   |-- Camera3D
 |   `-- DirectionalLight3D, PointLight3D, SpotLight3D
 |-- Environment          небо, окружающий свет и атмосфера сцены
-|-- Control              встроенный RectTransform, якоря   [planned, step 8]
-|   `-- Label, Button, ...
+|-- UiCanvas             корень интерфейса игрока          [done]
+|-- Control              встроенный RectTransform, якоря   [done]
+|   |-- Container        VBox, HBox, Grid, Margin, Center  [done]
+|   `-- Label, Button, ...                                 [planned, step 8]
 `-- Node2D               встроенный Transform2D            [planned, after MVP]
     `-- Camera2D, ...
 ```

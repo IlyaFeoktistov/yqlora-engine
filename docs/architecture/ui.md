@@ -19,19 +19,28 @@ is shaped and drawn from distance fields; nothing here is new.
   fractions of the parent rectangle) and offsets in pixels from them, a
   pivot, rotation and scale, a minimum size and size flags (fill, expand,
   shrink) for containers. Anchors cover every case of placing: a corner,
-  an edge, the centre, stretched over the parent.
+  an edge, the centre, stretched over the parent. They live in the
+  built-in component `RectTransform`; `setAnchorPreset` puts ready anchors
+  and keeps the size **[done]**.
 - **`UiCanvas`** is the root of an interface: its controls draw over the
   game in canvas `order`; `scaleMode` makes the interface the same on any
   screen: `ReferenceResolution` (designed for 1920 x 1080, scaled to the
   window by width, height or the smaller of them) or `ConstantPixelSize`.
   A canvas may sit anywhere in the tree, so a prefab of an enemy can hold
   its own interface. Drawn in world space (a health bar over an enemy, a
-  screen inside the level) is a mode of the canvas, after the MVP.
+  screen inside the level) is a mode of the canvas, after the MVP. A
+  canvas under a canvas is laid out on its own over the whole screen
+  **[done]**.
 - **Layout is a pass of `UiSystem`** in `systems.lateUpdate`, after scripts
   changed values: sizes from the leaves up (minimum sizes, text), then
   rectangles from the canvas down. A control changed in code is laid out in
   the same frame. Containers place their children and own their
-  rectangles: `VBox`, `HBox`, `Grid`, `Margin`, `Center`, `Scroll`.
+  rectangles: `VBox`, `HBox`, `Grid`, `Margin`, `Center`, `Scroll`. The
+  pass runs again before the frame (`updateTransforms`) if something
+  changed since, so the editor without frame steps and nodes removed at
+  the end of the frame are laid out too. The screen size in pixels comes
+  from the owner of the scene: the window of the game or the "Game" window
+  of the editor (`UiSystem::setScreenSize`) **[done]**, `Scroll` in UI.5.
 - **Text**: FreeType reads fonts (`.ttf`, `.otf` as resources), HarfBuzz
   shapes them (ligatures, kerning, scripts other than Latin), glyphs go into
   an atlas of multi-channel signed distance fields (msdfgen), so text is
@@ -43,6 +52,16 @@ is shaped and drawn from distance fields; nothing here is new.
   sRGB, so tone mapping and exposure never touch the interface. Controls
   become textured quads and nine-slice panels batched by texture, clipped
   by rectangles (`Scroll`, `clipChildren`) with the scissor of the RHI.
+- **Nine-slice**: a texture carries its slice borders (pixels from each
+  edge) in its import settings: corners stay as drawn, edges stretch
+  along one axis, the middle along both. `Image` and theme styles read the
+  borders from the texture and may override them.
+- **Built-in sprites**: the engine ships white pieces of controls, drawn
+  in code like the other built-in textures and tinted by colour: a
+  rounded background (buttons, panels), a field background, a checkmark,
+  a slider knob, a dropdown arrow and a soft round mask. Each already has
+  its slice borders, so a new `Button` or `Panel` looks finished with no
+  art of the game, and the default theme is built from them.
 - **Input**: the canvas with the highest order under the pointer gets it
   first; a control that handles a click or a key marks it used, and the
   game input actions do not see it (`Input::consumedByUi`). Keyboard and
@@ -124,7 +143,7 @@ the HUD come from and how menus animate.
 
 ## Phases (a commit per phase)
 
-### UI.1 Controls and layout
+### UI.1 Controls and layout [done]
 
 - `Control` with anchors, offsets, pivot, size flags; `UiCanvas` with its
   scale modes; `UiSystem` with the layout pass; the containers.
@@ -137,9 +156,12 @@ the HUD come from and how menus animate.
 
 - `UiPass` after the output pass, batching by texture, nine-slice,
   clipping by scissor; draw order by canvas order and tree order.
+- Slice borders of textures in their import settings; the built-in
+  sprites with their borders.
 - Tests on the test RHI: a canvas of 100 panels with one texture is one
   draw; a clipped child is cut by the scissor; the interface is not
-  affected by the exposure of the camera.
+  affected by the exposure of the camera; a nine-slice panel twice the
+  size of its texture keeps the corners at the size of the texture.
 
 ### UI.3 Text
 
