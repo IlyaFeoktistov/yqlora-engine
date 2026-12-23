@@ -25,8 +25,8 @@ YQLORA_REGISTER_SCRIPT(Score).event("onScored", &Score::onScored, {"points"});
 Connection c = score->onScored.connect(*this, [this](int points) { show(points); });
 ```
 
-- **`Event<Args...>`** (`scene/Event.hpp`) - член компонента, он
-  регистрируется с именами аргументов
+- **`Event<Args...>`** (`scene/Event.hpp`) - член компонента или узла
+  (элементы интерфейса игрока), он регистрируется с именами аргументов
   (`.event("onTimeout", &Timer::onTimeout)`, `EventInfo` в реестре,
   `TypeRegistry::events`). Типы аргументов - типы свойств, поэтому Luau и
   визуальные скрипты слушают через `connectValues`, который получает

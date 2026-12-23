@@ -17,9 +17,10 @@ namespace yqlora::editor {
 
 // Что предлагает поле постоянных подписчиков события (PropertyHint::EventTargets).
 
-// Параметры события eventName у компонента; пусто, если такого события нет.
+// Параметры события eventName у компонента или узла типа typeName; пусто,
+// если такого события нет.
 std::span<const EventParameter> eventParametersOf(
-    const Component& component,
+    std::string_view typeName,
     std::string_view eventName,
     const TypeRegistry& registry
 );

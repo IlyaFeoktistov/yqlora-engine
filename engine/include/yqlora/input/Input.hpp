@@ -25,6 +25,9 @@ public:
     // Клавиша нажата или отпущена в этом кадре.
     bool wasKeyPressed(Key key) const;
     bool wasKeyReleased(Key key) const;
+    // Нажата или повторилась, пока зажата (автоповтор системы): так
+    // текстовое поле стирает и двигает каретку, пока клавиша держится.
+    bool wasKeyTyped(Key key) const;
 
     bool isMouseButtonDown(MouseButton button) const;
     bool wasMouseButtonPressed(MouseButton button) const;
@@ -90,6 +93,7 @@ private:
     std::array<bool, kKeyCount> m_keysDown{};
     std::array<bool, kKeyCount> m_keysPressed{};
     std::array<bool, kKeyCount> m_keysReleased{};
+    std::array<bool, kKeyCount> m_keysRepeated{};
     std::array<bool, kButtonCount> m_buttonsDown{};
     std::array<bool, kButtonCount> m_buttonsPressed{};
     std::array<bool, kButtonCount> m_buttonsReleased{};

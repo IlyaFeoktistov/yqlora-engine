@@ -10,6 +10,7 @@ namespace yqlora {
 
 class Component;
 class EventBase;
+class Node;
 
 // Параметр события: имя для подписи и тип значения, которым его получают
 // Luau, визуальные скрипты и постоянные подписчики.
@@ -18,12 +19,14 @@ struct EventParameter {
     PropertyType type = PropertyType::Bool;
 };
 
-// Событие компонента в реестре: .event("onTimeout", &Timer::onTimeout).
+// Событие компонента или узла в реестре: .event("onTimeout", &Timer::onTimeout).
 struct EventInfo {
     std::string name;
     std::vector<EventParameter> parameters;
-    // Само событие у компонента этого типа или наследника.
-    std::function<EventBase&(Component&)> of;
+    // Само событие у компонента или узла этого типа или наследника: задано
+    // то, что подходит виду типа.
+    std::function<EventBase&(Component&)> ofComponent;
+    std::function<EventBase&(Node&)> ofNode;
 };
 
 } // namespace yqlora

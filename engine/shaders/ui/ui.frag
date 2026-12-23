@@ -15,6 +15,10 @@ layout(set = 2, binding = 1) uniform sampler2D uiTexture;
 
 layout(location = 0) in vec2 vUv;
 layout(location = 1) in vec4 vColor;
+// Прямоугольник со скруглением: половина размера, радиус, рамка (нули - не
+// он; точка от его середины тогда в vUv), цвет рамки.
+layout(location = 2) flat in vec4 vBox;
+layout(location = 3) flat in vec4 vBorderColor;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -38,12 +42,42 @@ float glyphCoverage()
     return clamp(screenRange * (distance - 0.5) + 0.5, 0.0, 1.0);
 }
 
+// Расстояние до края прямоугольника со скруглёнными углами (Inigo Quilez):
+// меньше нуля - внутри.
+float roundedBoxDistance(vec2 point, vec2 halfSize, float radius)
+{
+    vec2 q = abs(point) - halfSize + vec2(radius);
+
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+// Цвет прямоугольника со скруглением и рамкой: край и граница рамки
+// сглажены на пиксель экрана.
+vec4 boxColor(vec4 fill)
+{
+    float distance = roundedBoxDistance(vUv, vBox.xy, vBox.z);
+    float pixel = max(fwidth(distance), 1e-4);
+    float coverage = clamp(0.5 - distance / pixel, 0.0, 1.0);
+    vec4 color = fill;
+    if (vBox.w > 0.0) {
+        float inside = clamp(0.5 - (distance + vBox.w) / pixel, 0.0, 1.0);
+        color = mix(vBorderColor, fill, inside);
+    }
+
+    return vec4(color.rgb, color.a * coverage);
+}
+
 // Итоговая цель хранит sRGB, и интерфейс смешивается в нём: цвета
 // элементов - как их выбрал человек.
 void main()
 {
     if (ui.distanceRange > 0.0) {
         fragColor = vec4(vColor.rgb, vColor.a * glyphCoverage());
+
+        return;
+    }
+    if (vBox.x > 0.0) {
+        fragColor = boxColor(vColor);
 
         return;
     }

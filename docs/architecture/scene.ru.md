@@ -49,9 +49,10 @@ Node                     без положения: группа, корень, 
 |-- Environment          небо, окружающий свет и атмосфера сцены
 |-- UiCanvas             корень интерфейса игрока          [done]
 |-- Control              встроенный RectTransform, якоря   [done]
-|   |-- Container        VBox, HBox, Grid, Margin, Center  [done]
+|   |-- Container        VBox, HBox, Grid, Margin, Center, Scroll [done]
 |   |-- Panel, Image, Label                                [done]
-|   `-- Label, Button, ...                                 [planned, step 8]
+|   |-- Button, CheckBox, Slider, ProgressBar, LineEdit    [done]
+|   `-- Dropdown, Tabs, Dialog                             [planned, step 8]
 `-- Node2D               встроенный Transform2D            [planned, after MVP]
     `-- Camera2D, ...
 ```

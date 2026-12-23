@@ -9,6 +9,9 @@ Status marks: see [README](README.md).
 
 ## Decisions [planned]
 
+Particles are in the MVP (after audio), except the module `Noise`: it comes
+with [noise](noise.md) after the MVP.
+
 - **Simulated on the CPU, drawn with instancing.** The RHI has no compute
   shaders on OpenGL 3.3, so the first version moves particles in C++
   (arrays by field, no object per particle) and draws all particles of an

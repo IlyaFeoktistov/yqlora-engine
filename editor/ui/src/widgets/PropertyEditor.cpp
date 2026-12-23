@@ -597,10 +597,11 @@ PropertyResult drawPropertyRow(
     if (!labels.empty()) {
         labeledListField(property, std::get<ListValue>(value), labels, context, result);
     } else if (property.hint() == PropertyHint::EventTargets && std::holds_alternative<ListValue>(value)) {
-        std::span<const EventParameter> parameters;
-        if constexpr (std::is_same_v<Object, Component>) {
-            parameters = eventParametersOf(object, property.name(), context.registry);
-        }
+        const std::span<const EventParameter> parameters = eventParametersOf(
+            object.typeName(),
+            property.name(),
+            context.registry
+        );
         result.changed = eventTargetsField(property, std::get<ListValue>(value), parameters, context) || result.changed;
     } else {
         valueField(property, property.type(), value, context, result);

@@ -4,15 +4,21 @@
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/text/FontData.hpp"
 #include "yqlora/ui/BoxContainer.hpp"
+#include "yqlora/ui/Button.hpp"
 #include "yqlora/ui/Center.hpp"
+#include "yqlora/ui/CheckBox.hpp"
 #include "yqlora/ui/Container.hpp"
 #include "yqlora/ui/Control.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
 #include "yqlora/ui/Label.hpp"
+#include "yqlora/ui/LineEdit.hpp"
 #include "yqlora/ui/Margin.hpp"
 #include "yqlora/ui/Panel.hpp"
+#include "yqlora/ui/ProgressBar.hpp"
 #include "yqlora/ui/RectTransform.hpp"
+#include "yqlora/ui/Scroll.hpp"
+#include "yqlora/ui/Slider.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiInputSystem.hpp"
 #include "yqlora/ui/UiSystem.hpp"
@@ -42,6 +48,7 @@ void registerUiTypes(TypeRegistry& registry)
 
     registry.registerNode<Control>()
         .property("clipChildren", &Control::clipChildren, &Control::setClipChildren)
+        .property("disabled", &Control::disabled, &Control::setDisabled)
         .property("pointerFilter", &Control::pointerFilter, &Control::setPointerFilter)
         .property("focusable", &Control::focusable, &Control::setFocusable)
         .property("focusUp", &Control::focusUp, &Control::setFocusUp)
@@ -52,6 +59,10 @@ void registerUiTypes(TypeRegistry& registry)
         .method("pressed", &Control::pressed)
         .method("focused", &Control::focused)
         .method("grabFocus", &Control::grabFocus)
+        .event("onFocusEntered", &Control::onFocusEntered)
+        .event("onFocusExited", &Control::onFocusExited)
+        .event("onPointerEntered", &Control::onPointerEntered)
+        .event("onPointerExited", &Control::onPointerExited)
         .method("position", &Control::position)
         .method("size", &Control::size)
         .method("minimumSize", &Control::minimumSize)
@@ -109,6 +120,40 @@ void registerUiTypes(TypeRegistry& registry)
         .property("translate", &Label::translate, &Label::setTranslate)
         .method("shownText", &Label::shownText)
         .method("textSize", &Label::textSize);
+
+    registry.registerNode<Button>()
+        .property("text", &Button::text, &Button::setText)
+        .property("toggleMode", &Button::toggleMode, &Button::setToggleMode)
+        .property("toggled", &Button::toggled, &Button::setToggled)
+        .event("onPressed", &Button::onPressed)
+        .event("onToggled", &Button::onToggled, {"toggled"})
+        .method("press", &Button::press);
+    registry.registerNode<CheckBox>();
+    registry.registerNode<Slider>()
+        .property("value", &Slider::value, &Slider::setValue)
+        .property("minValue", &Slider::minValue, &Slider::setMinValue)
+        .property("maxValue", &Slider::maxValue, &Slider::setMaxValue)
+        .property("step", &Slider::step, &Slider::setStep)
+        .min(0.0f)
+        .event("onValueChanged", &Slider::onValueChanged, {"value"});
+    registry.registerNode<ProgressBar>()
+        .property("value", &ProgressBar::value, &ProgressBar::setValue)
+        .property("minValue", &ProgressBar::minValue, &ProgressBar::setMinValue)
+        .property("maxValue", &ProgressBar::maxValue, &ProgressBar::setMaxValue)
+        .method("fraction", &ProgressBar::fraction);
+    registry.registerNode<LineEdit>()
+        .property("text", &LineEdit::text, &LineEdit::setText)
+        .property("placeholder", &LineEdit::placeholder, &LineEdit::setPlaceholder)
+        .property("maxLength", &LineEdit::maxLength, &LineEdit::setMaxLength)
+        .min(0.0f)
+        .event("onTextChanged", &LineEdit::onTextChanged, {"text"})
+        .event("onSubmitted", &LineEdit::onSubmitted, {"text"});
+    registry.registerNode<Scroll>()
+        .property("horizontal", &Scroll::horizontal, &Scroll::setHorizontal)
+        .property("vertical", &Scroll::vertical, &Scroll::setVertical)
+        .property("offset", &Scroll::offset, &Scroll::setOffset)
+        .method("maxOffset", &Scroll::maxOffset)
+        .event("onScrolled", &Scroll::onScrolled, {"offset"});
 }
 
 } // namespace yqlora

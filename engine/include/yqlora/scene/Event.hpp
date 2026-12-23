@@ -16,6 +16,8 @@
 namespace yqlora {
 
 class Component;
+class Node;
+class Scene;
 
 namespace detail {
 
@@ -81,14 +83,15 @@ public:
     // списка, и только в идущей сцене (Scene::playing). Метод с параметрами
     // получает аргументы события, без параметров - вызывается без них; цель,
     // которой нет или чей метод не подходит, пропускается с сообщением в лог
-    // один раз. owner - компонент, которому принадлежит событие: через его
-    // сцену находятся цели.
+    // один раз. owner - компонент или узел, которому принадлежит событие:
+    // через его сцену находятся цели.
     const std::vector<EventTarget>& targets() const
     {
         return m_targets;
     }
 
     void setTargets(Component& owner, std::vector<EventTarget> targets);
+    void setTargets(Node& owner, std::vector<EventTarget> targets);
 
 protected:
     // Типизированный вызов получает адрес кортежа аргументов.
@@ -104,14 +107,22 @@ protected:
 private:
     void callTargets(std::span<const PropertyValue> arguments);
 
+    // Сцена владельца и имя его типа для лога.
+    const Scene* ownerScene() const;
+    std::string_view ownerType() const;
+
     std::shared_ptr<detail::EventSlots> m_slots;
-    Component* m_owner = nullptr;
+    // Владелец события: компонент или узел, задан один.
+    Component* m_ownerComponent = nullptr;
+    Node* m_ownerNode = nullptr;
     std::vector<EventTarget> m_targets;
     // Цели, о которых лог уже сказал, что они не вызываются.
     std::vector<bool> m_reported;
 };
 
-// Событие компонента: член класса, регистрируется в реестре как .event(...).
+// Событие компонента или узла: член класса, регистрируется в реестре как
+// .event(...). Подписчик - всегда компонент (скрипт): подписка живёт, пока
+// он в сцене.
 //   Event<int> onScored;
 //   onScored.connect(*this, [](int points) { ... });
 //   onScored.emit(10);

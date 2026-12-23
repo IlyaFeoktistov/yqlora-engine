@@ -3,6 +3,7 @@
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiInputSystem.hpp"
+#include "yqlora/ui/UiStyle.hpp"
 #include "yqlora/ui/UiSystem.hpp"
 
 #include <algorithm>
@@ -138,10 +139,31 @@ void Control::draw(UiDrawList& /*list*/) const
 {
 }
 
+const UiTheme& Control::theme() const
+{
+    // TODO: тема ближайшего холста или предка и переопределения элемента
+    // (UI.6, ресурс Theme); пока у всех элементов тема по умолчанию.
+    return defaultUiTheme();
+}
+
+void Control::setDisabled(bool disabled)
+{
+    if (m_disabled == disabled) {
+        return;
+    }
+    m_disabled = disabled;
+    if (disabled && m_focused) {
+        if (UiInputSystem* input = scene() ? scene()->system<UiInputSystem>() : nullptr) {
+            input->setFocus(nullptr);
+        }
+    }
+    onStateChanged();
+}
+
 bool Control::grabFocus()
 {
     UiInputSystem* input = scene() ? scene()->system<UiInputSystem>() : nullptr;
-    if (!input || !m_focusable) {
+    if (!input || !m_focusable || m_disabled) {
         return false;
     }
     input->setFocus(this);

@@ -87,6 +87,12 @@ inline constexpr const char* kCenter = "\uE0AC";            // crosshair
 inline constexpr const char* kPanel = "\uE167";             // square
 inline constexpr const char* kImage = "\uE0F6";             // image
 inline constexpr const char* kLabel = "\uE198";             // type
+inline constexpr const char* kButton = "\uE1E8";            // pointer
+inline constexpr const char* kCheckBox = "\uE16A";          // check-square
+inline constexpr const char* kSlider = "\uE29A";            // sliders-horizontal
+inline constexpr const char* kProgressBar = "\uE1BF";       // gauge
+inline constexpr const char* kLineEdit = "\uE265";          // text-cursor-input
+inline constexpr const char* kScroll = "\uE2ED";            // scroll
 
 // Инструменты окна сцены: рисование блока и стены блокаута.
 inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box

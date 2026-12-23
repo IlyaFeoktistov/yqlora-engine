@@ -326,6 +326,30 @@
         },
         "UiInputSystem": {
             "description": "Input of the player interface: the pointer, focus, keys and text before the frame of the game."
+        },
+        "Button": {
+            "name": "Button",
+            "description": "Button with a text: fires on a click and on UiAccept in focus, may stay pressed as a toggle."
+        },
+        "CheckBox": {
+            "name": "Check box",
+            "description": "Toggle with a box and a checkmark before its text."
+        },
+        "Slider": {
+            "name": "Slider",
+            "description": "Value between a minimum and a maximum, dragged by the pointer and moved by keys."
+        },
+        "ProgressBar": {
+            "name": "Progress bar",
+            "description": "Filled share of a value between a minimum and a maximum."
+        },
+        "LineEdit": {
+            "name": "Text field",
+            "description": "One line of text typed by the player, with layouts and IME."
+        },
+        "Scroll": {
+            "name": "Scroll",
+            "description": "Window over content larger than itself, scrolled by the wheel."
         }
     },
     "editor": {
@@ -1079,7 +1103,28 @@
         "focusUp": "Focus up",
         "focusDown": "Focus down",
         "focusLeft": "Focus left",
-        "focusRight": "Focus right"
+        "focusRight": "Focus right",
+        "onFocusEntered": "On focus entered",
+        "onFocusExited": "On focus exited",
+        "onPointerEntered": "On pointer entered",
+        "onPointerExited": "On pointer exited",
+        "disabled": "Disabled",
+        "toggleMode": "Toggle",
+        "toggled": "Toggled",
+        "onPressed": "On pressed",
+        "onToggled": "On toggled",
+        "value": "Value",
+        "minValue": "Minimum",
+        "maxValue": "Maximum",
+        "step": "Step",
+        "onValueChanged": "On value changed",
+        "placeholder": "Placeholder",
+        "maxLength": "Max length",
+        "onTextChanged": "On text changed",
+        "onSubmitted": "On submitted",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical",
+        "onScrolled": "On scrolled"
     },
     "enum": {
         "Point": "Point",
@@ -1778,7 +1823,12 @@
             "focusUp": "Where the focus goes up; empty - the nearest control above on the screen.",
             "focusDown": "Where the focus goes down; empty - the nearest control below on the screen.",
             "focusLeft": "Where the focus goes left; empty - the nearest control to the left on the screen.",
-            "focusRight": "Where the focus goes right; empty - the nearest control to the right on the screen."
+            "focusRight": "Where the focus goes right; empty - the nearest control to the right on the screen.",
+            "onFocusEntered": "Methods called when the control gets the focus.",
+            "onFocusExited": "Methods called when the focus leaves the control.",
+            "onPointerEntered": "Methods called when the pointer comes over the control.",
+            "onPointerExited": "Methods called when the pointer leaves the control.",
+            "disabled": "The control is seen dimmed and gets neither the pointer nor the focus nor actions."
         },
         "Panel": {
             "color": "Colour the texture is tinted with; alpha is the opacity.",
@@ -1799,6 +1849,38 @@
             "wrap": "Lines break at spaces to fit the width of the rectangle; the height grows with them.",
             "richText": "Colour and size tags in the text are read; off - the text is shown as written.",
             "translate": "The text is a key of the translation, and the translation into the current language is shown."
+        },
+        "Button": {
+            "text": "Text on the button.",
+            "toggleMode": "The button stays pressed until it fires again.",
+            "toggled": "Whether the toggle is on; set from code without events.",
+            "onPressed": "Methods called when the button fires.",
+            "onToggled": "Methods called when the toggle switches, with its new state."
+        },
+        "Slider": {
+            "value": "Current value, within the limits and by the step.",
+            "minValue": "Value at the left end.",
+            "maxValue": "Value at the right end.",
+            "step": "Values go by this step; 0 - any value.",
+            "onValueChanged": "Methods called when the value changes, with the new value."
+        },
+        "ProgressBar": {
+            "value": "Current value.",
+            "minValue": "Value of an empty bar.",
+            "maxValue": "Value of a full bar."
+        },
+        "LineEdit": {
+            "text": "Text in the field.",
+            "placeholder": "Hint shown dimmed while the field is empty.",
+            "maxLength": "Most characters in the field; 0 - no limit.",
+            "onTextChanged": "Methods called when the player changes the text, with the new text.",
+            "onSubmitted": "Methods called when the player presses Enter, with the text."
+        },
+        "Scroll": {
+            "horizontal": "The content scrolls left and right.",
+            "vertical": "The content scrolls up and down.",
+            "offset": "How far the content is scrolled.",
+            "onScrolled": "Methods called when the content scrolls, with the new offset."
         }
     },
     "category": {

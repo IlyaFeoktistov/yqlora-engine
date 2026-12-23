@@ -5,6 +5,7 @@
 #include "yqlora/math/Rect.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Property.hpp"
+#include "yqlora/scene/Event.hpp"
 #include "yqlora/scene/Node.hpp"
 #include "yqlora/ui/RectTransform.hpp"
 
@@ -20,6 +21,7 @@ class UiCanvas;
 class UiDrawList;
 class UiInputSystem;
 class UiSystem;
+struct UiTheme;
 
 // Кто получает указатель над элементом. Stop - элемент, и под ним (в игре
 // тоже) щелчок уже не виден; Pass - элемент, а затем и те, что под ним;
@@ -149,6 +151,15 @@ public:
     // так элемент и его дети переходят из разложенного места в видимое.
     Mat3 localTransform() const;
 
+    // Выключенный элемент виден (тусклым), но не получает ни указатель, ни
+    // фокус, ни действия.
+    bool disabled() const
+    {
+        return m_disabled;
+    }
+
+    void setDisabled(bool disabled);
+
     PointerFilter pointerFilter() const
     {
         return m_pointerFilter;
@@ -244,10 +255,25 @@ public:
         return m_focused;
     }
 
+    // Тема, которой элемент рисуется.
+    const UiTheme& theme() const;
+
+    // Фокус пришёл к элементу или ушёл от него; указатель вошёл в элемент
+    // или вышел из него. Из кода и постоянными подписчиками в инспекторе.
+    Event<> onFocusEntered;
+    Event<> onFocusExited;
+    Event<> onPointerEntered;
+    Event<> onPointerExited;
+
     // Рисует себя в list в единицах холста (list уже знает преобразование
     // элемента в пиксели экрана). Детей рисует проход интерфейса сам.
     // Свой элемент игры рисует здесь своё.
     virtual void draw(UiDrawList& list) const;
+
+    // Рисует поверх своих детей, вне их обрезки (полосы прокрутки).
+    virtual void drawOverChildren(UiDrawList& /*list*/) const
+    {
+    }
 
 protected:
     // Сколько места нужно содержимому: детям контейнера, тексту. Дети к
@@ -291,6 +317,7 @@ protected:
     {
     }
 
+    // Колесо над элементом или его потомком: не взял - идёт к родителю.
     virtual bool onWheel(float /*delta*/)
     {
         return false;
@@ -340,6 +367,7 @@ private:
     // забирать щелчки у игры. Поверхности (панель, картинка) ставят Stop.
     PointerFilter m_pointerFilter = PointerFilter::Ignore;
     bool m_focusable = false;
+    bool m_disabled = false;
     std::array<NodeRef, 4> m_focusNeighbours{};
     bool m_hovered = false;
     bool m_pressed = false;

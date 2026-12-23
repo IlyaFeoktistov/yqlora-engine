@@ -12,6 +12,7 @@
 
 namespace yqlora {
 
+class TextBlock;
 struct TextLayout;
 
 enum class TextAlign : std::uint8_t {
@@ -143,9 +144,8 @@ private:
     bool m_richText = true;
     bool m_translate = false;
 
-    // Кэш разложенного текста и то, от чего он зависит.
-    struct Cache;
-    mutable std::unique_ptr<Cache> m_cache;
+    // Разложенный текст; внутренний тип движка, поэтому по указателю.
+    std::unique_ptr<TextBlock> m_block;
 };
 
 } // namespace yqlora

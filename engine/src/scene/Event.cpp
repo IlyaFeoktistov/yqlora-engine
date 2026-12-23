@@ -158,14 +158,41 @@ std::size_t EventBase::listenerCount() const
 
 void EventBase::setTargets(Component& owner, std::vector<EventTarget> targets)
 {
-    m_owner = &owner;
+    m_ownerComponent = &owner;
+    m_ownerNode = nullptr;
     m_targets = std::move(targets);
     m_reported.assign(m_targets.size(), false);
 }
 
+void EventBase::setTargets(Node& owner, std::vector<EventTarget> targets)
+{
+    m_ownerNode = &owner;
+    m_ownerComponent = nullptr;
+    m_targets = std::move(targets);
+    m_reported.assign(m_targets.size(), false);
+}
+
+const Scene* EventBase::ownerScene() const
+{
+    if (m_ownerNode) {
+        return m_ownerNode->scene();
+    }
+
+    return m_ownerComponent && m_ownerComponent->owner() ? m_ownerComponent->owner()->scene() : nullptr;
+}
+
+std::string_view EventBase::ownerType() const
+{
+    if (m_ownerNode) {
+        return m_ownerNode->typeName();
+    }
+
+    return m_ownerComponent ? m_ownerComponent->typeName() : std::string_view();
+}
+
 void EventBase::callTargets(std::span<const PropertyValue> arguments)
 {
-    const Scene* scene = m_owner && m_owner->owner() ? m_owner->owner()->scene() : nullptr;
+    const Scene* scene = ownerScene();
     if (!scene || !scene->playing()) {
         return;
     }
@@ -195,10 +222,9 @@ void EventBase::callTargets(std::span<const PropertyValue> arguments)
         if (!result.called && !m_reported[i]) {
             m_reported[i] = true;
             log::warn(
-                "Event target '{}' of component '{}' is not called: no such node, component or method with fitting "
-                "parameters",
+                "Event target '{}' of '{}' is not called: no such node, component or method with fitting parameters",
                 target.method,
-                m_owner->typeName()
+                ownerType()
             );
         }
     }

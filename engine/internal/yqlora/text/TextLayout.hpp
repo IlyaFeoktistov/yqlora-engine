@@ -30,6 +30,8 @@ struct PlacedGlyph {
     float size = 0.0f;
     Vec4 color{1.0f};
     std::size_t line = 0;
+    // Байт текста (без тегов), с которого начинается кластер глифа.
+    std::size_t cluster = 0;
 };
 
 struct TextLine {

@@ -107,7 +107,10 @@ opens and closes needs no code about either.
   interface took in this frame (a click, the wheel, keys, text) is hidden
   from `Input` and from the actions (`Input::consumedByUi`), so a click on
   a menu button does not fire in the game. `Input::text` is the text typed
-  in the frame (layouts, IME) while the window takes text input.
+  in the frame (layouts, IME) while the window takes text input;
+  `Input::wasKeyTyped` is a press or a repeat of the system while a key is
+  held (a text field erases and moves the caret while Backspace or an
+  arrow is held).
 - **`InputContext`** is a component; while it is enabled and its node is
   in the scene, it is in the stack. Its properties:
   - `priority` (an integer): a higher context is above; among equal ones

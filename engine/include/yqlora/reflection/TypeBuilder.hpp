@@ -378,7 +378,7 @@ public:
         return addMethod<Result, Args...>(std::move(name), function, parameters);
     }
 
-    // Событие компонента с именами его параметров, по одному на каждый:
+    // Событие компонента или узла с именами его параметров, по одному на каждый:
     //   .event("onScored", &Score::onScored, {"points"})
     template <typename Owner, typename... Args>
         requires std::derived_from<Class, Owner>
@@ -387,7 +387,7 @@ public:
         Event<Args...> Owner::* member,
         std::initializer_list<std::string> parameterNames = {}
     )
-        requires std::same_as<Root, Component>
+        requires(std::same_as<Root, Component> || std::same_as<Root, Node>)
     {
         return event(std::move(name), member, std::span(parameterNames.begin(), parameterNames.size()));
     }
@@ -399,13 +399,19 @@ public:
         Event<Args...> Owner::* member,
         std::span<const std::string> parameterNames
     )
-        requires std::same_as<Root, Component>
+        requires(std::same_as<Root, Component> || std::same_as<Root, Node>)
     {
         assert(parameterNames.size() == sizeof...(Args) && "event: name every parameter");
         const std::array<PropertyType, sizeof...(Args)> types{propertyTypeOf<std::remove_cvref_t<Args>>()...};
-        EventInfo info{.name = std::move(name), .parameters = {}, .of = [member](Component& component) -> EventBase& {
-                           return static_cast<Class&>(component).*member;
-                       }};
+        EventInfo info{.name = std::move(name), .parameters = {}, .ofComponent = {}, .ofNode = {}};
+        const auto of = [member](Root& object) -> EventBase& {
+            return static_cast<Class&>(object).*member;
+        };
+        if constexpr (std::same_as<Root, Component>) {
+            info.ofComponent = of;
+        } else {
+            info.ofNode = of;
+        }
         for (std::size_t i = 0; const std::string& parameter : parameterNames) {
             info.parameters.push_back({parameter, types[i++]});
         }

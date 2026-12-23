@@ -25,8 +25,8 @@ YQLORA_REGISTER_SCRIPT(Score).event("onScored", &Score::onScored, {"points"});
 Connection c = score->onScored.connect(*this, [this](int points) { show(points); });
 ```
 
-- **`Event<Args...>`** (`scene/Event.hpp`) is a member of a component and
-  is registered with the names of its arguments
+- **`Event<Args...>`** (`scene/Event.hpp`) is a member of a component or
+  of a node (controls of the player interface) and is registered with the names of its arguments
   (`.event("onTimeout", &Timer::onTimeout)`, `EventInfo` in the registry,
   `TypeRegistry::events`). The argument types are property types, so Luau
   and visual scripts listen through `connectValues`, which gets the

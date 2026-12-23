@@ -168,7 +168,7 @@ Control* UiInputSystem::hovered() const
 
 void UiInputSystem::setFocus(Control* control)
 {
-    if (control && !control->focusable()) {
+    if (control && (!control->focusable() || control->disabled())) {
         return;
     }
     Control* previous = focused();
@@ -178,11 +178,13 @@ void UiInputSystem::setFocus(Control* control)
     if (previous) {
         previous->m_focused = false;
         previous->onStateChanged();
+        previous->onFocusExited.emit();
     }
     m_focused = control ? control->id() : 0;
     if (control) {
         control->m_focused = true;
         control->onStateChanged();
+        control->onFocusEntered.emit();
     }
 }
 
@@ -217,7 +219,7 @@ Control* UiInputSystem::neighbour(const Control& from, FocusDirection direction)
     Control* best = nullptr;
     float bestScore = std::numeric_limits<float>::max();
     for (Control* candidate : candidates) {
-        if (candidate == &from) {
+        if (candidate == &from || candidate->disabled()) {
             continue;
         }
         const Vec2 offset = screenCenter(*candidate) - origin;
@@ -257,11 +259,13 @@ void UiInputSystem::setHovered(Control* control)
     if (previous) {
         previous->m_hovered = false;
         previous->onStateChanged();
+        previous->onPointerExited.emit();
     }
     m_hovered = control ? control->id() : 0;
     if (control) {
         control->m_hovered = true;
         control->onStateChanged();
+        control->onPointerEntered.emit();
     }
 }
 
@@ -336,6 +340,9 @@ void UiInputSystem::handlePointer(InputFeeder& input, const Vec2& pointer)
         Control* taker = nullptr;
         if (!resolve(m_captured)) {
             for (Control* control : under) {
+                if (control->disabled()) {
+                    continue;
+                }
                 if (control->onPointerDown(button, screenToControl(*control, pointer))) {
                     taker = control;
                     break;
@@ -356,7 +363,7 @@ void UiInputSystem::handlePointer(InputFeeder& input, const Vec2& pointer)
         if (button == MouseButton::Left) {
             Control* focusTarget = nullptr;
             for (Control* control : under) {
-                if (control->focusable()) {
+                if (control->focusable() && !control->disabled()) {
                     focusTarget = control;
                     break;
                 }
@@ -367,12 +374,15 @@ void UiInputSystem::handlePointer(InputFeeder& input, const Vec2& pointer)
 
     const float wheel = state.wheelDelta();
     if (wheel != 0.0f && !under.empty()) {
+        // Колесо всплывает от верхнего элемента к предкам: ряд списка его не
+        // берёт, а прокрутка, в которой он лежит, - берёт.
         bool handled = false;
-        for (Control* control : under) {
-            if (control->onWheel(wheel)) {
-                handled = true;
+        for (Node* node = under.front(); node && !handled; node = node->parent()) {
+            auto* control = dynamic_cast<Control*>(node);
+            if (dynamic_cast<UiCanvas*>(node)) {
                 break;
             }
+            handled = control && !control->disabled() && control->onWheel(wheel);
         }
         if (handled || blocking) {
             input.takeWheel();
@@ -395,7 +405,7 @@ void UiInputSystem::handleFocusInput(InputFeeder& input, const InputSettings& se
         input.takeText();
         for (std::size_t i = 0; i < kKeyNames.size(); ++i) {
             const auto key = static_cast<Key>(i);
-            if (state.wasKeyPressed(key)) {
+            if (state.wasKeyTyped(key)) {
                 control->onKey(key);
             }
             input.take(key);

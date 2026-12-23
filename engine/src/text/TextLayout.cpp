@@ -192,6 +192,7 @@ TextLine placeLine(
             .size = glyph.size,
             .color = glyph.color,
             .line = layout.lines.size(),
+            .cluster = glyph.cluster,
         });
         pen += glyph.advance;
         if (!glyph.space) {

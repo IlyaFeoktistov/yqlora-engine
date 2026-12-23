@@ -245,9 +245,12 @@ TEST_CASE_FIXTURE(Fixture, "Event: by registry name, with arguments as property 
     CHECK(info.parameters[1].type == PropertyType::String);
 
     std::vector<PropertyValue> received;
-    Connection connection = info.of(*score).connectValues(*listener, [&](std::span<const PropertyValue> values) {
-        received.assign(values.begin(), values.end());
-    });
+    Connection connection = info.ofComponent(*score).connectValues(
+        *listener,
+        [&](std::span<const PropertyValue> values) {
+            received.assign(values.begin(), values.end());
+        }
+    );
     score->onScored.emit(7, "chest");
     CHECK(received == std::vector<PropertyValue>{7, std::string("chest")});
 }
@@ -351,11 +354,11 @@ TEST_CASE_FIXTURE(Wired, "Persistent listeners: a gone target or a method that d
 
 TEST_CASE_FIXTURE(Wired, "The inspector offers the methods that fit the event")
 {
-    const auto parameters = editor::eventParametersOf(*score, "onScored", registry);
+    const auto parameters = editor::eventParametersOf(score->typeName(), "onScored", registry);
     REQUIRE(parameters.size() == 2);
     const auto doorMethods = editor::eventMethods("Door", parameters, registry);
     // Без параметров - слушает любое событие; award - те же типы; knock - нет.
     CHECK(doorMethods == std::vector<std::string>{"open", "award"});
     CHECK(editor::eventMethods("Bell", parameters, registry) == std::vector<std::string>{"ring"});
-    CHECK(editor::eventParametersOf(*score, "onMissing", registry).empty());
+    CHECK(editor::eventParametersOf(score->typeName(), "onMissing", registry).empty());
 }

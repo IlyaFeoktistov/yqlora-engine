@@ -9,12 +9,12 @@
 namespace yqlora::editor {
 
 std::span<const EventParameter> eventParametersOf(
-    const Component& component,
+    std::string_view typeName,
     std::string_view eventName,
     const TypeRegistry& registry
 )
 {
-    const TypeInfo* type = registry.find(component.typeName());
+    const TypeInfo* type = registry.find(typeName);
     if (!type) {
         return {};
     }

@@ -120,11 +120,19 @@ is shaped and drawn from distance fields; nothing here is new.
   per control type and state (normal, hovered, pressed, focused,
   disabled); a control takes the theme of the nearest canvas or ancestor
   and may override any entry. The engine ships a default theme, so a
-  button is usable without a theme.
+  button is usable without a theme. The model of a style and the default
+  theme are done (`UiStyle`, `UiTheme`, `defaultUiTheme`, `stateOf`,
+  `drawStyle`) **[done]**: a style is a fill, a corner radius and a border
+  drawn by a distance field in the UI shader (`UiDrawList::addBox`, sharp at
+  any scale), or a nine-slice texture instead, plus a text colour and
+  padding; parts of controls have their own names (`Slider.knob`,
+  `LineEdit.caret`). The resource, inheritance and overrides are UI.6.
 - **Events** (see [events](events.md)): `Button.onPressed`,
   `CheckBox.onToggled`, `Slider.onValueChanged`, `LineEdit.onSubmitted`,
   `Control.onFocusEntered` and others, from code and wired in the
-  inspector.
+  inspector. Events of nodes are done: `.event` registers them on node
+  types too, persistent targets find their scene through the node
+  **[done]**.
 
 ## Controls [planned, step 8]
 
@@ -135,6 +143,14 @@ slice), `Button` (text, icon, toggle mode), `CheckBox`, `Slider`,
 language, quality), `Tabs`, `Dialog` (modal, with buttons), `Scroll`, and
 the containers above. Every
 property is set in the inspector and from code with the same setter.
+Done **[done]**: `Panel`, `Label`, `Image`; `Button` (text, toggle mode,
+`press()`, `onPressed`, `onToggled`; the icon comes with themes),
+`CheckBox`, `Slider` (dragged, keys, `step`), `ProgressBar`, `LineEdit`
+(caret by click and keys, Backspace and Delete with key repeat,
+Home and End, `maxLength`, `onTextChanged`, `onSubmitted`), `Scroll`
+(the wheel bubbles to it from its rows, bars over the content through
+`Control::drawOverChildren`, `onScrolled`); `Control::disabled`.
+`Dropdown`, `Tabs`, `Dialog` are UI.7.
 
 ## Menus [planned, step 8]
 
@@ -230,20 +246,24 @@ the HUD come from and how menus animate.
   the geometric neighbour; text typed into a `LineEdit` (in UI.4 - into
   a test control that wants text; `LineEdit` itself is UI.5).
 
-### UI.5 Controls and events
+### UI.5 Controls and events [done]
 
 - Events of nodes (until now only components have them), so a control
   has its own: `Button.onPressed`, `Control.onFocusEntered` and others.
 - `Button`, `CheckBox`, `Slider`, `ProgressBar`,
   `LineEdit`, `Scroll`; their events.
+- The model of a style and the default theme in code (moved here from
+  UI.6: controls are drawn by it from the start); rounded boxes with
+  borders in the UI shader.
 - Tests: `onPressed` once per click and on `UiAccept` with focus; a
   slider dragged and moved by keys reports its value; scrolling clips and
   reports its offset.
 
 ### UI.6 Themes
 
-- The `Theme` resource and loader, styles by type and state, inheritance
-  and overrides, the default theme.
+- The `Theme` resource and loader, inheritance from the nearest canvas or
+  ancestor (`Control::theme`) and overrides of a control; the icon of a
+  button.
 - Tests: a hovered button takes the hovered style; a child canvas inherits
   the theme; an override wins over the theme.
 

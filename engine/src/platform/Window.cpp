@@ -51,6 +51,8 @@ Key toKey(SDL_Scancode scancode)
     case SDL_SCANCODE_RETURN: return Key::Enter;
     case SDL_SCANCODE_BACKSPACE: return Key::Backspace;
     case SDL_SCANCODE_DELETE: return Key::Delete;
+    case SDL_SCANCODE_HOME: return Key::Home;
+    case SDL_SCANCODE_END: return Key::End;
     case SDL_SCANCODE_LSHIFT: return Key::LeftShift;
     case SDL_SCANCODE_RSHIFT: return Key::RightShift;
     case SDL_SCANCODE_LCTRL: return Key::LeftCtrl;
@@ -133,8 +135,10 @@ void Window::pollEvents(const WindowEvents& events, InputFeeder& input, Gamepads
             }
             break;
         case SDL_EVENT_KEY_DOWN:
-            // Автоповтор при удержании не считаем новым нажатием.
-            if (!event.key.repeat) {
+            // Автоповтор при удержании - не новое нажатие, а повтор (Input::wasKeyTyped).
+            if (event.key.repeat) {
+                input.keyRepeated(toKey(event.key.scancode));
+            } else {
                 input.keyDown(toKey(event.key.scancode));
             }
             break;

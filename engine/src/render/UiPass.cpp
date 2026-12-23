@@ -41,14 +41,18 @@ const UniformLayout* const kUiLayouts[] = {&kUiBlock};
 
 constexpr rhi::BindingSlot kUiTextureSlot{kMaterialSet, 1};
 
+static_assert(offsetof(UiVertex, uv) == offsetof(UiVertex, position) + sizeof(Vec2), "position and uv are one input");
+
 rhi::VertexLayout uiVertexLayout()
 {
     return {
         .stride = sizeof(UiVertex),
         .attributes = {
-            {0, rhi::VertexFormat::Float2, offsetof(UiVertex, position)},
-            {1, rhi::VertexFormat::Float2, offsetof(UiVertex, uv)},
-            {2, rhi::VertexFormat::Float4, offsetof(UiVertex, color)},
+            // Положение и uv подряд одним входом: входов у шейдера не больше четырёх.
+            {0, rhi::VertexFormat::Float4, offsetof(UiVertex, position)},
+            {1, rhi::VertexFormat::Float4, offsetof(UiVertex, color)},
+            {2, rhi::VertexFormat::Float4, offsetof(UiVertex, box)},
+            {3, rhi::VertexFormat::Float4, offsetof(UiVertex, borderColor)},
         },
     };
 }

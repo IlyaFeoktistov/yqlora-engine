@@ -16,6 +16,8 @@
     ENTRY(Enter)                                                                                                       \
     ENTRY(Backspace)                                                                                                   \
     ENTRY(Delete)                                                                                                      \
+    ENTRY(Home)                                                                                                        \
+    ENTRY(End)                                                                                                         \
     ENTRY(LeftShift)                                                                                                   \
     ENTRY(RightShift)                                                                                                  \
     ENTRY(LeftCtrl)                                                                                                    \

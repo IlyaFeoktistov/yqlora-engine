@@ -29,6 +29,8 @@ public:
 
     void keyDown(Key key);
     void keyUp(Key key);
+    // Автоповтор зажатой клавиши.
+    void keyRepeated(Key key);
     void mouseButtonDown(MouseButton button);
     void mouseButtonUp(MouseButton button);
     void mouseMoved(const Vec2& position, const Vec2& delta);

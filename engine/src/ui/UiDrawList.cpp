@@ -77,6 +77,21 @@ void UiDrawList::addNineSlice(
     }
 }
 
+void UiDrawList::addBox(const Rect& rect, const Vec4& color, const UiBox& box)
+{
+    const std::size_t first = m_vertices.size();
+    addQuad(rect, {Vec2(0.0f), Vec2(1.0f)}, color, 0);
+    const Vec2 half = rect.size * 0.5f;
+    const float radius = std::clamp(box.cornerRadius, 0.0f, std::min(half.x, half.y));
+    for (std::size_t i = first; i < m_vertices.size(); ++i) {
+        UiVertex& vertex = m_vertices[i];
+        // Угол квадрата по его координатам текстуры (0 или 1 по каждой оси).
+        vertex.uv = (vertex.uv - Vec2(0.5f)) * rect.size;
+        vertex.box = Vec4(half, radius, std::max(box.borderWidth, 0.0f));
+        vertex.borderColor = box.borderColor;
+    }
+}
+
 void UiDrawList::addGlyph(const Rect& rect, const Rect& pixels, const Vec4& color, ResourceId texture)
 {
     addQuad(rect, pixels, color, texture, true);

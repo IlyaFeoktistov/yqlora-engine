@@ -201,20 +201,28 @@ add_library(yqlora SHARED
     src/text/TextLayout.cpp
     src/text/TextMarkup.cpp
     src/ui/BoxContainer.cpp
+    src/ui/Button.cpp
+    src/ui/CheckBox.cpp
     src/ui/BuiltinSprites.cpp
     src/ui/Center.cpp
     src/ui/Control.cpp
     src/ui/Grid.cpp
     src/ui/Image.cpp
     src/ui/Label.cpp
+    src/ui/LineEdit.cpp
     src/ui/Margin.cpp
     src/ui/Panel.cpp
+    src/ui/ProgressBar.cpp
     src/ui/RectTransform.cpp
     src/ui/RowLayout.cpp
+    src/ui/Scroll.cpp
+    src/ui/Slider.cpp
+    src/ui/TextBlock.cpp
     src/ui/UiCanvas.cpp
     src/ui/UiDrawList.cpp
     src/ui/UiDrawing.cpp
     src/ui/UiInputSystem.cpp
+    src/ui/UiStyle.cpp
     src/ui/UiSystem.cpp
     src/ui/UiTextures.cpp
     src/ui/UiTypes.cpp

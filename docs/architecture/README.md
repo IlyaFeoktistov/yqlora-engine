@@ -76,13 +76,15 @@ The rest of the MVP, in this order; each stage has its plan with phases
 7. **The game interface** (step 8) **[next]**: [game interface](ui.md).
 8. **Running a game without the editor** (step 9): [building](build.md).
 9. **Audio** (step 7): [audio](audio.md).
-10. **Checking the whole MVP**: every step tried in the live editor and
+10. **Particles**: [particles](particles.md), without the module `Noise`:
+   it comes with noise after the MVP.
+11. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-11. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+12. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP: protecting a game, before the first game is sold
 ([building](build.md#protecting-a-game-planned-after-the-mvp)); animation;
-particles and noise; ECS for mass objects
+noise (and the module `Noise` of particles); ECS for mass objects
 ([ECS](ecs.md)); wind, terrain and
 vegetation ([wind](wind.md), [terrain](terrain.md)); cloth and ropes
 ([cloth](cloth.md)); post-processing, the first part of the photorealism

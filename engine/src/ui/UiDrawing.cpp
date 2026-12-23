@@ -23,6 +23,8 @@ void drawControl(const Control& control, const Mat3& parent, UiDrawList& list)
     if (control.clipChildren()) {
         list.popClip();
     }
+    list.setTransform(transform);
+    control.drawOverChildren(list);
 }
 
 } // namespace

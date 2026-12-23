@@ -51,6 +51,7 @@ void InputFeeder::beginFrame()
 {
     m_input.m_keysPressed.fill(false);
     m_input.m_keysReleased.fill(false);
+    m_input.m_keysRepeated.fill(false);
     m_input.m_buttonsPressed.fill(false);
     m_input.m_buttonsReleased.fill(false);
     m_input.m_mouseDelta = Vec2(0.0f);
@@ -81,6 +82,13 @@ void InputFeeder::keyUp(Key key)
     }
     m_input.m_keysDown[index(key)] = false;
     m_input.m_keysReleased[index(key)] = true;
+}
+
+void InputFeeder::keyRepeated(Key key)
+{
+    if (key != Key::Unknown && m_input.m_keysDown[index(key)]) {
+        m_input.m_keysRepeated[index(key)] = true;
+    }
 }
 
 void InputFeeder::mouseButtonDown(MouseButton button)

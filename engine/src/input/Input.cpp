@@ -46,6 +46,11 @@ bool Input::wasKeyReleased(Key key) const
     return m_keysReleased[index(key)] && !m_keysTaken[index(key)];
 }
 
+bool Input::wasKeyTyped(Key key) const
+{
+    return (m_keysPressed[index(key)] || m_keysRepeated[index(key)]) && !m_keysTaken[index(key)];
+}
+
 bool Input::isMouseButtonDown(MouseButton button) const
 {
     return m_buttonsDown[index(button)] && !m_buttonsTaken[index(button)];
