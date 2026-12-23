@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/core/Display.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/input/Cursor.hpp"
 #include "yqlora/math/Math.hpp"
@@ -10,6 +11,7 @@
 #include <functional>
 #include <span>
 #include <string>
+#include <vector>
 
 struct SDL_Window;
 union SDL_Event;
@@ -81,6 +83,15 @@ public:
     CursorMode cursorMode() const;
 
     void setTitle(const std::string& title);
+
+    // Размер и режим окна игры: в окне этого размера (изменяемого, если
+    // resizable), без рамки на весь экран или исключительный полноэкранный в
+    // ближайшем режиме экрана.
+    void applyDisplay(const Resolution& resolution, WindowMode mode, bool resizable);
+
+    // Разрешения полноэкранных режимов экрана, на котором окно, от больших к
+    // меньшим, без повторов.
+    std::vector<Resolution> displayResolutions() const;
 
     // Иконка окна: RGBA по байту на канал, строки сверху вниз.
     void setIcon(int width, int height, std::span<const std::uint8_t> rgba);

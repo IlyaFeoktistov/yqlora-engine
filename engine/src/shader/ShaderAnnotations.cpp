@@ -1,5 +1,6 @@
 #include "yqlora/shader/ShaderAnnotations.hpp"
 
+#include "yqlora/core/Text.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
 #include <cctype>
@@ -22,18 +23,6 @@ bool isWordStart(char c)
 bool isWordChar(char c)
 {
     return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
-}
-
-std::string_view trim(std::string_view text)
-{
-    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) {
-        text.remove_suffix(1);
-    }
-
-    return text;
 }
 
 // Разбор текста пометок после "//@" одной строки.
@@ -222,7 +211,7 @@ AnnotationParseResult parseShaderAnnotations(std::string_view source, const std:
         ++lineNumber;
 
         const std::size_t comment = line.find(kComment);
-        const std::string code(trim(line.substr(0, comment)));
+        const std::string code(trimmed(line.substr(0, comment)));
         const bool annotated = comment != std::string_view::npos && line.substr(comment).starts_with(kAnnotationStart);
         std::vector<Annotation> annotations;
         if (annotated) {

@@ -136,8 +136,8 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   own. Its description is `.description("...")`, otherwise the `//` comment
   right above `class Name` in the header next to that file (or in the file
   itself); see [editor](editor.md#adding-components-and-nodes-done).
-- **The script API** (`node()`, `transform()`, `input()`, `cursor()`, `time()`,
-  `scene()`, finding nodes, the log) is a convenience over the engine
+- **The script API** (`node()`, `transform()`, `input()`, `cursor()`,
+  `display()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
   context the component already has through its scene; `Script` owns no
   subsystem.
 

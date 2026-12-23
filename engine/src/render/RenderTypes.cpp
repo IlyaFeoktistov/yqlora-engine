@@ -1,5 +1,6 @@
 #include "yqlora/render/RenderTypes.hpp"
 
+#include "yqlora/core/Display.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -131,6 +132,13 @@ void registerRenderTypes(TypeRegistry& registry)
 
     registry.registerSystem<RenderSystem>();
 
+    registry.registerSettings<DisplaySettings>("display")
+        .property("width", &DisplaySettings::width)
+        .min(1.0f)
+        .property("height", &DisplaySettings::height)
+        .min(1.0f)
+        .property("windowMode", &DisplaySettings::windowMode)
+        .property("resizable", &DisplaySettings::resizable);
     registry.registerSettings<GraphicsSettings>("graphics")
         .property("windowsApi", &GraphicsSettings::windowsApi)
         .property("linuxApi", &GraphicsSettings::linuxApi)

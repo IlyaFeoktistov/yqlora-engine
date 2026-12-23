@@ -56,8 +56,9 @@ endif()
 
 add_subdirectory(editor)
 
-# Программы. Сейчас только редактор, позже рядом встанет запуск игры без редактора.
+# Программы: редактор и запуск игры без редактора.
 add_subdirectory(apps/editor)
+add_subdirectory(apps/player)
 
 if(YQLORA_BUILD_EXAMPLES)
     add_subdirectory(examples)

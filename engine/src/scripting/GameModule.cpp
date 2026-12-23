@@ -1,7 +1,9 @@
 #include "yqlora/scripting/GameModule.hpp"
 
 #include "yqlora/core/Log.hpp"
+#include "yqlora/core/Text.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/platform/Files.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Scene.hpp"
 
@@ -103,6 +105,16 @@ void GameModule::unload(std::span<Scene* const> scenes)
     m_registry.removeModule(moduleName());
     m_rejected.clear();
     m_library.reset();
+}
+
+std::optional<std::filesystem::path> readGameModuleRecord(const std::filesystem::path& buildDirectory)
+{
+    const auto text = platform::readFile(buildDirectory / kGameModuleRecordFile);
+    if (!text) {
+        return std::nullopt;
+    }
+
+    return fromUtf8(trimmed(*text));
 }
 
 } // namespace yqlora

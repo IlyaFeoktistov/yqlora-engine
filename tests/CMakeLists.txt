@@ -76,6 +76,7 @@ add_executable(yqlora_tests
     test_missing_types.cpp
     test_log_buffer.cpp
     test_process.cpp
+    test_player.cpp
     test_physics.cpp
     test_physics_bodies.cpp
     test_physics_chains.cpp
@@ -108,10 +109,12 @@ target_compile_definitions(yqlora_tests PRIVATE
     YQLORA_SDK_DIR="$<TARGET_FILE_DIR:yqlora>/sdk"
     YQLORA_TEST_GAME_MODULE="$<TARGET_FILE:yqlora_test_game>"
     YQLORA_THROWING_GAME_MODULE="$<TARGET_FILE:yqlora_throwing_game>"
+    YQLORA_PLAYER="$<TARGET_FILE:yqlora_player>"
 )
-# Тесты загружают его сами, во время работы, поэтому только зависимость сборки.
+# Тесты загружают модули и запускают проигрыватель сами, во время работы,
+# поэтому только зависимость сборки.
 # SDK: сборки модулей игры в тестах идут против него.
-add_dependencies(yqlora_tests yqlora_test_game yqlora_throwing_game yqlora_sdk)
+add_dependencies(yqlora_tests yqlora_test_game yqlora_throwing_game yqlora_sdk yqlora_player)
 # Примеры тоже проходят через загрузку модуля, если их собирают.
 if(TARGET yqlora_example_scripts)
     target_compile_definitions(yqlora_tests PRIVATE

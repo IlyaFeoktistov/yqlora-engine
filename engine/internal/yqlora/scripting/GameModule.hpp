@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -13,6 +14,13 @@
 namespace yqlora {
 
 class Scene;
+
+// Запись о собранной библиотеке игры: файл с её путём, который пишет
+// yqlora_add_game_module (cmake/YqloraGameModule.cmake) в папку сборки.
+inline constexpr std::string_view kGameModuleRecordFile = "yqlora_game_module.txt";
+
+// Путь библиотеки из записи в папке сборки buildDirectory; записи нет - nullopt.
+YQLORA_API std::optional<std::filesystem::path> readGameModuleRecord(const std::filesystem::path& buildDirectory);
 class TypeRegistry;
 
 // Библиотека игры (game.dll, libgame.so) со скриптами: загружается,

@@ -374,6 +374,9 @@
         "InteractionPrompt": {
             "name": "Interaction prompt",
             "description": "\"[E] Open\" for the item the Interactor chose, with a hold circle; hidden without an item."
+        },
+        "DisplaySettings": {
+            "description": "How the game window opens until the player picks another in the settings menu: size, mode, resizing."
         }
     },
     "editor": {
@@ -638,7 +641,8 @@
             "GraphicsSettings": "Graphics",
             "ScriptsSettings": "Scripts",
             "InputSettings": "Input",
-            "PhysicsSettings": "Physics"
+            "PhysicsSettings": "Physics",
+            "DisplaySettings": "Display"
         },
         "panel": {
             "maximize": "Maximize",
@@ -1178,7 +1182,10 @@
         "onTabChanged": "On tab changed",
         "title": "Title",
         "buttons": "Buttons",
-        "interactor": "Interactor"
+        "interactor": "Interactor",
+        "width": "Width",
+        "windowMode": "Window mode",
+        "resizable": "Resizable"
     },
     "enum": {
         "Point": "Point",
@@ -1283,7 +1290,10 @@
         "Hovered": "Hovered",
         "Pressed": "Pressed",
         "Focused": "Focused",
-        "Disabled": "Disabled"
+        "Disabled": "Disabled",
+        "Windowed": "Windowed",
+        "Borderless": "Borderless",
+        "Fullscreen": "Fullscreen"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1969,6 +1979,12 @@
         },
         "InteractionPrompt": {
             "interactor": "Whose chosen item is prompted; empty - the first Interactor of the scene."
+        },
+        "DisplaySettings": {
+            "width": "Width of the game window in pixels.",
+            "height": "Height of the game window in pixels.",
+            "windowMode": "Windowed: a window with a frame. Borderless: no frame over the whole screen at the desktop resolution, switches instantly. Fullscreen: the screen switches to the game resolution.",
+            "resizable": "The player can resize the window by its edges in windowed mode."
         }
     },
     "category": {

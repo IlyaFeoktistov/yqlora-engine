@@ -102,13 +102,33 @@ what a save holds and when it is written, what its settings menu offers.
 
 ## Phases (a commit per phase)
 
-### B.1 The player
+### B.1 The player [done]
 
-- `apps/player` in game mode, `--project` runs, the Display section and
-  `display()`, logs to a file, the crash message.
-- Tests: the player starts a project folder, runs ten frames headless and
-  exits with code 0; a project without a startup scene says so and exits
-  with an error code; display settings of the player override the project.
+- `yqlora-player --project <folder>` opens the project, loads its game
+  module and its startup scene into a playing scene. The module is the
+  one given with `--module`, otherwise the newest library recorded by
+  `yqlora_add_game_module` in `.build/*/yqlora_game_module.txt`; a project
+  without one runs without scripts. `--frames N` exits after N frames,
+  `--hidden` keeps the window hidden (tests), `--debug` opens a console
+  and logs everything.
+- Exit codes: 0 done, 1 crash, 2 bad arguments, 3 no project, 4 no
+  startup scene that loads, 5 a game module that does not load. Each
+  failure is written to the log first.
+- The user data folder is named by the latin letters and digits of the
+  project name (the game is renamed, the saves stay). It holds the log
+  and `display.json`, the choice of the player.
+- The Display section (width, height, window mode, resizable) is the
+  default of the window. `Script::display()` sets resolution, window
+  mode and vsync over it; the application applies them when the revision
+  changes and keeps them in the user data folder. Window modes:
+  windowed, borderless at the desktop resolution, exclusive full screen
+  at the closest mode of the screen. The editor window does not follow
+  the section.
+- A crash shows a message box with its text and the path of the log.
+- Tests: options parsing, the module search by its records, the data
+  folder name, the choice of the player over the project and its file;
+  the built player runs a created project for three frames and exits with
+  0, with each error code for its case.
 
 ### B.2 Scenes, global nodes, saves
 

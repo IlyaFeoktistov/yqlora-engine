@@ -6,6 +6,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+
 #include <optional>
 #include <stdexcept>
 
@@ -173,6 +175,46 @@ void Window::pollEvents(const WindowEvents& events, InputFeeder& input, Gamepads
         default: break;
         }
     }
+}
+
+void Window::applyDisplay(const Resolution& resolution, WindowMode mode, bool resizable)
+{
+    if (mode == WindowMode::Windowed) {
+        SDL_SetWindowFullscreen(m_window, false);
+        SDL_SetWindowResizable(m_window, resizable);
+        SDL_SetWindowSize(m_window, resolution.width, resolution.height);
+
+        return;
+    }
+    if (mode == WindowMode::Borderless) {
+        // Режим рабочего стола: без смены разрешения экрана.
+        SDL_SetWindowFullscreenMode(m_window, nullptr);
+    } else {
+        SDL_DisplayMode closest{};
+        const SDL_DisplayID display = SDL_GetDisplayForWindow(m_window);
+        if (SDL_GetClosestFullscreenDisplayMode(display, resolution.width, resolution.height, 0.0f, false, &closest)) {
+            SDL_SetWindowFullscreenMode(m_window, &closest);
+        } else {
+            SDL_SetWindowFullscreenMode(m_window, nullptr);
+        }
+    }
+    SDL_SetWindowFullscreen(m_window, true);
+}
+
+std::vector<Resolution> Window::displayResolutions() const
+{
+    std::vector<Resolution> resolutions;
+    int count = 0;
+    SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(SDL_GetDisplayForWindow(m_window), &count);
+    for (int i = 0; modes && i < count; ++i) {
+        const Resolution resolution{modes[i]->w, modes[i]->h};
+        if (std::ranges::find(resolutions, resolution) == resolutions.end()) {
+            resolutions.push_back(resolution);
+        }
+    }
+    SDL_free(static_cast<void*>(modes));
+
+    return resolutions;
 }
 
 void Window::setTextInput(bool enabled)

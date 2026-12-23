@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/core/Display.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/input/Cursor.hpp"
@@ -15,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 
 namespace yqlora {
 
@@ -42,6 +44,8 @@ struct ApplicationConfig {
     int height = kDefaultWindowHeight;
     GraphicsApi api = GraphicsApi::OpenGL;
     ApplicationMode mode = ApplicationMode::Game;
+    // Скрытое окно: проигрыватель в тестах.
+    bool hiddenWindow = false;
 };
 
 // Собирает части приложения и крутит цикл кадра: окно, рендерер, ввод,
@@ -61,6 +65,16 @@ public:
     {
         m_running = false;
     }
+
+    // Заканчивает цикл; run() вернёт exitCode.
+    void quit(int exitCode)
+    {
+        m_exitCode = exitCode;
+        m_running = false;
+    }
+
+    // Папка данных пользователя этого приложения: лог, настройки, выбор экрана.
+    std::filesystem::path userDataFolder() const;
 
     // Типы узлов и компонентов: движка (регистрируются сразу) и игры.
     TypeRegistry& registry()
@@ -182,6 +196,11 @@ private:
     void applyGraphicsSettings();
     // Только в режиме игры: иконка окна из раздела General. У редактора своя.
     void applyGameIcon();
+    // Режим игры: размер и режим окна по Display, список разрешений экрана и
+    // хранение выбора игрока.
+    void applyDisplay();
+    void loadDisplayChoice();
+    void saveDisplayChoice() const;
     // Пересоздаёт только рендер: окно (если API нужны другие флаги окна),
     // рендерер и отрисовку интерфейса. Сцены, проект и интерфейс остаются.
     void rebuildRenderer(GraphicsApi api);
@@ -203,6 +222,10 @@ private:
     // зарегистрировала свои типы, и системы сцены берутся из полного реестра.
     std::unique_ptr<GameRuntime> m_game;
     bool m_running = false;
+    int m_exitCode = 0;
+    // Режим игры: что из экрана (Display) уже применено к окну.
+    std::uint64_t m_displayRevision = 0;
+    std::optional<std::tuple<Resolution, WindowMode, bool>> m_appliedDisplay;
     // Какой vsync уже включён; nullopt - ещё не включали у этого рендерера.
     std::optional<bool> m_vsync;
     // API из настроек, которого нет в сборке или в системе: о нём уже сказали в лог.

@@ -13,6 +13,7 @@ namespace yqlora {
 
 class GameTime;
 class Cursor;
+class Display;
 class Input;
 class DebugDraw;
 class PhysicsWorld;
@@ -68,6 +69,8 @@ protected:
     const Input& input() const;
     // Каким игра хочет видеть курсор: Locked для обзора мышью.
     const Cursor& cursor() const;
+    // Экран игры: разрешение, режим окна, vsync (меню настроек).
+    Display& display() const;
     // Время игры: delta, шкала, фиксированный шаг.
     const GameTime& time() const;
     // Первый узел сцены с таким именем; nullptr, если нет.

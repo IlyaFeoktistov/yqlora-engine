@@ -15,4 +15,7 @@ YQLORA_API std::string toLowerAscii(std::string_view text);
 // локали системы (поиск в списках редактора). Пустой part входит в любой text.
 YQLORA_API bool containsIgnoringCase(std::string_view text, std::string_view part);
 
+// text без пробельных символов ASCII в начале и в конце.
+YQLORA_API std::string_view trimmed(std::string_view text);
+
 } // namespace yqlora

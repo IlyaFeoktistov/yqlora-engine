@@ -1,5 +1,6 @@
 #include "yqlora/editor/ScriptComment.hpp"
 
+#include "yqlora/core/Text.hpp"
 #include "yqlora/platform/Files.hpp"
 
 #include <algorithm>
@@ -15,21 +16,6 @@ namespace {
 constexpr std::string_view kCommentStart = "//";
 constexpr std::array<std::string_view, 2> kClassKeywords = {"class", "struct"};
 constexpr std::array<std::string_view, 2> kHeaderExtensions = {".hpp", ".h"};
-
-std::string_view trimmed(std::string_view text)
-{
-    const auto space = [](char c) {
-        return std::isspace(static_cast<unsigned char>(c)) != 0;
-    };
-    while (!text.empty() && space(text.front())) {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && space(text.back())) {
-        text.remove_suffix(1);
-    }
-
-    return text;
-}
 
 bool isWordChar(char c)
 {

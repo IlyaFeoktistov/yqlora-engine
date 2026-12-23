@@ -1,0 +1,170 @@
+#include "EngineRegistry.hpp"
+#include "TestFiles.hpp"
+
+#include <doctest/doctest.h>
+
+#include <yqlora/core/Display.hpp>
+#include <yqlora/core/DisplayFile.hpp>
+#include <yqlora/editor/ProjectSetup.hpp>
+#include <yqlora/platform/Process.hpp>
+#include <yqlora/project/GeneralSettings.hpp>
+#include <yqlora/runtime/Player.hpp>
+#include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/scripting/GameModule.hpp>
+
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+using namespace yqlora;
+
+namespace fs = std::filesystem;
+
+namespace {
+
+constexpr std::string_view kFrames = "3";
+
+std::optional<PlayerOptions> parse(std::vector<std::string_view> arguments, std::string& error)
+{
+    return parsePlayerOptions(arguments, error);
+}
+
+// Окно проигрывателя открывается только там, где есть экран: на Linux без
+// X11 и Wayland (сервер сборки) запуск пропускается.
+bool hasScreen()
+{
+#ifdef _WIN32
+    return true;
+#else
+    return std::getenv("DISPLAY") != nullptr || std::getenv("WAYLAND_DISPLAY") != nullptr;
+#endif
+}
+
+int runPlayer(std::vector<std::string> arguments)
+{
+    const auto result = platform::runProcess(
+        {.program = YQLORA_PLAYER, .arguments = std::move(arguments), .workingDirectory = {}},
+        [](std::string_view) {
+        }
+    );
+    REQUIRE(result.started);
+
+    return result.exitCode;
+}
+
+} // namespace
+
+TEST_CASE("Player options: project, module, frames and flags; mistakes are reported")
+{
+    std::string error;
+    const auto options = parse(
+        {"--project", "game", "--module", "lib.so", "--frames", "5", "--hidden", "--debug"},
+        error
+    );
+    REQUIRE(options);
+    CHECK(options->project == fs::path("game"));
+    CHECK(options->module == fs::path("lib.so"));
+    CHECK(options->frames == 5);
+    CHECK(options->hidden);
+    CHECK(options->debug);
+
+    CHECK_FALSE(parse({}, error));
+    CHECK_FALSE(parse({"--project"}, error));
+    CHECK_FALSE(parse({"--project", "game", "--frames", "-1"}, error));
+    CHECK_FALSE(parse({"--project", "game", "--frames", "2x"}, error));
+    CHECK_FALSE(parse({"--project", "game", "--unknown"}, error));
+    CHECK(error.find("--unknown") != std::string::npos);
+}
+
+TEST_CASE("Player: the newest built game module of the project is found by its records")
+{
+    const fs::path project = test::freshDirectory("player_module");
+    CHECK_FALSE(findBuiltGameModule(project));
+
+    const fs::path older = project / "older.so";
+    const fs::path newer = project / "newer.so";
+    test::writeFile(older, "");
+    test::writeFile(newer, "");
+    fs::last_write_time(newer, fs::last_write_time(older) + test::kWriteTimeStep);
+    const fs::path builds = project / Project::buildDirectoryName();
+    test::writeFile(builds / "debug" / kGameModuleRecordFile, older.string() + "\n");
+    test::writeFile(builds / "release" / kGameModuleRecordFile, newer.string() + "\n");
+    // Запись о библиотеке, которой уже нет, не берётся.
+    test::writeFile(builds / "gone" / kGameModuleRecordFile, (project / "gone.so").string());
+
+    CHECK(findBuiltGameModule(project) == newer);
+}
+
+TEST_CASE("Player: the user data folder is named by the latin letters and digits of the project name")
+{
+    CHECK(playerDataName("My Game 2") == "MyGame2");
+    CHECK(playerDataName("Игра") == "YqloraPlayer");
+}
+
+TEST_CASE("Display: the choice of the player wins over the project and goes to the file and back")
+{
+    DisplaySettings project;
+    Display display;
+    CHECK(display.resolution(project) == kDefaultResolution);
+    CHECK(display.windowMode(project) == WindowMode::Windowed);
+    CHECK(display.vsync(true));
+
+    const auto revision = display.revision();
+    display.setResolution({1920, 1080});
+    display.setWindowMode(WindowMode::Borderless);
+    display.setVsync(false);
+    CHECK(display.revision() > revision);
+    CHECK(display.resolution(project) == Resolution{1920, 1080});
+    CHECK(display.windowMode(project) == WindowMode::Borderless);
+    CHECK_FALSE(display.vsync(true));
+
+    Display back;
+    readDisplayChoice(back, displayChoiceToJson(display));
+    CHECK(back.chosenResolution() == Resolution{1920, 1080});
+    CHECK(back.chosenWindowMode() == WindowMode::Borderless);
+    CHECK(back.chosenVsync() == false);
+
+    display.reset();
+    CHECK(display.resolution(project) == kDefaultResolution);
+    // Неверный файл: ничего не выбрано.
+    Display broken;
+    readDisplayChoice(broken, nlohmann::json{{"width", "wide"}, {"windowMode", "Sideways"}});
+    CHECK_FALSE(broken.chosenResolution());
+    CHECK_FALSE(broken.chosenWindowMode());
+}
+
+TEST_CASE("Player: runs the startup scene of a project with its game module and exits with a code")
+{
+    CHECK(runPlayer({}) == kPlayerBadArguments);
+    const fs::path empty = test::freshDirectory("player_empty");
+    CHECK(runPlayer({"--project", empty.string(), "--hidden"}) == kPlayerNoProject);
+    if (!hasScreen()) {
+        MESSAGE("no screen: the player window is not opened");
+
+        return;
+    }
+
+    test::EngineRegistry registry;
+    const SceneSerializer serializer(registry);
+    std::string error;
+    const auto project = editor::createProject(test::freshDirectory("player_game"), "Game", serializer, error);
+    REQUIRE(project);
+    const std::string folder = project->directory().string();
+    CHECK(runPlayer({"--project", folder, "--hidden", "--frames", std::string(kFrames)}) == 0);
+    CHECK(
+        runPlayer(
+            {"--project", folder, "--module", YQLORA_TEST_GAME_MODULE, "--hidden", "--frames", std::string(kFrames)}
+        )
+        == 0
+    );
+
+    const fs::path broken = test::freshDirectory("player_broken_module") / "broken.so";
+    test::writeFile(broken, "not a library");
+    CHECK(runPlayer({"--project", folder, "--module", broken.string(), "--hidden"}) == kPlayerBadModule);
+
+    const ResourceId startup = project->settings().get<GeneralSettings>().startupScene.id;
+    fs::remove(project->directory() / *project->resources().path(startup));
+    CHECK(runPlayer({"--project", folder, "--hidden", "--frames", std::string(kFrames)}) == kPlayerNoStartupScene);
+}

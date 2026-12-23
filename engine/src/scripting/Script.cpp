@@ -44,6 +44,11 @@ const Cursor& Script::cursor() const
     return scene().services().cursor();
 }
 
+Display& Script::display() const
+{
+    return scene().services().display();
+}
+
 const GameTime& Script::time() const
 {
     return scene().time();

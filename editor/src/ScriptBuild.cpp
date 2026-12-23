@@ -7,6 +7,7 @@
 #include "yqlora/platform/Platform.hpp"
 #include "yqlora/platform/Process.hpp"
 #include "yqlora/project/Project.hpp"
+#include "yqlora/scripting/GameModule.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -22,7 +23,6 @@ namespace {
 namespace fs = std::filesystem;
 
 // Запись пути к библиотеке, которую пишет yqlora_add_game_module (cmake/YqloraGameModule.cmake).
-constexpr const char* kModuleRecordFile = "yqlora_game_module.txt";
 // Так Ninja говорит, что всё собрано, и так проверяет список файлов сборки
 // (file(GLOB CONFIGURE_DEPENDS)) перед каждой сборкой: в логе это не новость.
 constexpr std::string_view kNothingToDo = "ninja: no work to do.";
@@ -49,25 +49,6 @@ std::uint64_t fnv1a(std::string_view text)
     }
 
     return hash;
-}
-
-std::string trimmed(std::string text)
-{
-    while (!text.empty() && (text.back() == '\n' || text.back() == '\r' || text.back() == ' ')) {
-        text.pop_back();
-    }
-
-    return text;
-}
-
-std::optional<fs::path> readModuleRecord(const fs::path& buildDirectory)
-{
-    const auto text = platform::readFile(buildDirectory / kModuleRecordFile);
-    if (!text) {
-        return std::nullopt;
-    }
-
-    return fromUtf8(trimmed(*text));
 }
 
 // Сообщения одной сборки в лог редактора. Тихая сборка, которой нечего
@@ -246,7 +227,7 @@ bool hasGameSources(const fs::path& projectDirectory)
 
 std::optional<fs::path> builtGameLibrary(const ScriptBuildSetup& setup)
 {
-    auto library = readModuleRecord(scriptBuildDirectory(setup));
+    auto library = readGameModuleRecord(scriptBuildDirectory(setup));
     std::error_code ec;
     if (!library || !fs::exists(*library, ec)) {
         return std::nullopt;
@@ -348,13 +329,13 @@ ScriptBuildResult ScriptBuild::buildOnce(const ScriptBuildSetup& setup, std::sto
     // Запись появляется, только когда CMake настроил папку до конца: после
     // неудачной настройки следующая сборка настроит её снова. Дальше CMake
     // перенастраивает сам, когда меняются CMakeLists.txt.
-    if (!fs::exists(paths.directory / kModuleRecordFile, ec)
+    if (!fs::exists(paths.directory / kGameModuleRecordFile, ec)
         && !runCMake(setup, configureArguments(setup, paths), messages, stop)) {
         messages.note(log::Level::Error, stop.stop_requested() ? "Build stopped" : "Configuring scripts failed");
 
         return result;
     }
-    const auto previous = readModuleRecord(paths.directory);
+    const auto previous = readGameModuleRecord(paths.directory);
     const auto previousTime = previous ? fs::last_write_time(*previous, ec) : fs::file_time_type{};
     if (!runCMake(setup, {"--build", toUtf8(paths.build)}, messages, stop)) {
         messages.note(log::Level::Error, stop.stop_requested() ? "Build stopped" : "Building scripts failed");
@@ -362,7 +343,7 @@ ScriptBuildResult ScriptBuild::buildOnce(const ScriptBuildSetup& setup, std::sto
         return result;
     }
 
-    const auto library = readModuleRecord(paths.directory);
+    const auto library = readGameModuleRecord(paths.directory);
     if (!library || !fs::exists(*library, ec)) {
         messages.note(log::Level::Error, "The build did not produce the game module");
 

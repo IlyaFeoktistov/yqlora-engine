@@ -1,5 +1,6 @@
 #include "yqlora/core/EngineServices.hpp"
 
+#include "yqlora/core/Display.hpp"
 #include "yqlora/import/EngineLoaders.hpp"
 #include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
@@ -16,6 +17,7 @@ EngineServices::EngineServices(const Input& input, const TypeRegistry& registry)
     : m_input(input)
     , m_registry(registry)
     , m_cursor(std::make_shared<Cursor>())
+    , m_display(std::make_shared<Display>())
     , m_inputContexts(std::make_shared<InputContexts>())
     , m_resources(std::make_shared<ResourceCache>())
     , m_prefabBases(std::make_shared<PrefabBases>())
@@ -30,6 +32,7 @@ EngineServices::EngineServices(const Input& input, const EngineServices& shared)
     , m_registry(shared.m_registry)
     , m_project(shared.m_project)
     , m_cursor(std::make_shared<Cursor>())
+    , m_display(std::make_shared<Display>())
     , m_inputContexts(std::make_shared<InputContexts>())
     , m_resources(shared.m_resources)
     , m_prefabBases(shared.m_prefabBases)

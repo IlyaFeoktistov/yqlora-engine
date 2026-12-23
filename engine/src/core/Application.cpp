@@ -5,8 +5,10 @@
 #include "yqlora/resource/ResourceCache.hpp"
 
 #include "yqlora/core/AppPaths.hpp"
+#include "yqlora/core/DisplayFile.hpp"
 #include "yqlora/core/EngineTypes.hpp"
 #include "yqlora/core/FrameLoop.hpp"
+#include "yqlora/core/JsonFile.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/LogSettings.hpp"
 #include "yqlora/core/Utf8Path.hpp"
@@ -24,6 +26,8 @@
 #include "yqlora/runtime/GameRuntime.hpp"
 #include "yqlora/scene/TimeSettings.hpp"
 #include "yqlora/ui/UiLayer.hpp"
+
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <exception>
@@ -46,6 +50,9 @@ namespace {
 
 constexpr const char* kSettingsFile = "settings.json";
 constexpr const char* kUiLayoutFile = "imgui.ini";
+// Выбор экрана игроком (Display) поверх раздела Display проекта.
+constexpr const char* kDisplayFile = "display.json";
+constexpr const char* kCrashTitle = "Yqlora";
 constexpr const char* kLocalesFolder = "locales";
 // Пока окно ещё не нарисовано интерфейсом.
 constexpr Vec4 kWindowClearColor{0.1f, 0.1f, 0.11f, 1.0f};
@@ -61,9 +68,14 @@ Application::Application(ApplicationConfig config)
 
 Application::~Application() = default;
 
+std::filesystem::path Application::userDataFolder() const
+{
+    return userDataDirectory(m_config.name);
+}
+
 int Application::run()
 {
-    const auto userData = userDataDirectory(m_config.name);
+    const auto userData = userDataFolder();
     log::openFile(userData / "yqlora.log");
     if (!platform::initialize()) {
         return 1;
@@ -77,6 +89,7 @@ int Application::run()
             .title = tr(m_config.titleKey),
             .width = m_config.width,
             .height = m_config.height,
+            .visible = !m_config.hiddenWindow,
             .api = m_config.api,
         });
         m_dialogs = std::make_unique<FileDialogs>(*m_window);
@@ -86,15 +99,26 @@ int Application::run()
             m_ui = std::make_unique<UiLayer>(*m_renderer, userData / kUiLayoutFile);
         } else {
             m_game = std::make_unique<GameRuntime>(m_services);
+            loadDisplayChoice();
         }
         updateTitle();
 
+        // До onStart: quit() из него заканчивает работу, не начав цикла.
+        m_running = true;
         onStart();
         mainLoop();
         onShutdown();
     } catch (const std::exception& e) {
         log::error("Fatal: {}", e.what());
         exitCode = 1;
+        // Игроку без консоли иначе не узнать, что случилось и где лог.
+        if (m_config.mode == ApplicationMode::Game && !m_config.hiddenWindow) {
+            const std::string message = std::string(e.what()) + "\n\n" + toUtf8(userData / "yqlora.log");
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kCrashTitle, message.c_str(), nullptr);
+        }
+    }
+    if (exitCode == 0) {
+        exitCode = m_exitCode;
     }
 
     m_game.reset();
@@ -336,10 +360,43 @@ void Application::applyGraphicsSettings()
             m_unavailableApi = api;
         }
     }
-    if (graphics.vsync != m_vsync) {
-        m_renderer->setVsync(graphics.vsync);
-        m_vsync = graphics.vsync;
+    // В игре выбор игрока перекрывает проект; редактор держит проектный.
+    const bool vsync = m_config.mode == ApplicationMode::Game ? m_services.display().vsync(graphics.vsync)
+                                                              : graphics.vsync;
+    if (vsync != m_vsync) {
+        m_renderer->setVsync(vsync);
+        m_vsync = vsync;
     }
+}
+
+void Application::applyDisplay()
+{
+    Display& display = m_services.display();
+    const DisplaySettings& project = displaySettingsOf(m_services);
+    const auto wanted = std::tuple{display.resolution(project), display.windowMode(project), project.resizable};
+    if (m_appliedDisplay != wanted) {
+        m_window->applyDisplay(std::get<0>(wanted), std::get<1>(wanted), std::get<2>(wanted));
+        m_appliedDisplay = wanted;
+        display.setResolutions(m_window->displayResolutions());
+    }
+    if (display.revision() != m_displayRevision) {
+        m_displayRevision = display.revision();
+        saveDisplayChoice();
+    }
+}
+
+void Application::loadDisplayChoice()
+{
+    if (const auto json = readJsonFile(userDataFolder() / kDisplayFile)) {
+        readDisplayChoice(m_services.display(), *json);
+    }
+    // Прочитанное - не изменение игрока: записывать незачем.
+    m_displayRevision = m_services.display().revision();
+}
+
+void Application::saveDisplayChoice() const
+{
+    writeJsonFile(userDataFolder() / kDisplayFile, displayChoiceToJson(m_services.display()));
 }
 
 void Application::applyGameIcon()
@@ -414,12 +471,12 @@ void Application::mainLoop()
     }
     FrameLoop loop(*stages, timeSettingsOf(m_services).maxFrame());
 
-    m_running = true;
     loop.reset(platform::timeSeconds());
     while (m_running) {
         applyGraphicsSettings();
         if (m_config.mode == ApplicationMode::Game) {
             applyGameIcon();
+            applyDisplay();
         }
         loop.setMaxFrameSeconds(timeSettingsOf(m_services).maxFrame());
         loop.runFrame(platform::timeSeconds());

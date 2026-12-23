@@ -116,6 +116,8 @@ add_library(yqlora SHARED
     src/core/Application.cpp
     src/core/AppPaths.cpp
     src/core/EngineServices.cpp
+    src/core/Display.cpp
+    src/core/DisplayFile.cpp
     src/core/EngineTypes.cpp
     src/core/FileFormat.cpp
     src/core/FrameClock.cpp
@@ -354,6 +356,7 @@ add_library(yqlora SHARED
     src/resource/ResourceMeta.cpp
     src/resource/ResourceLoader.cpp
     src/runtime/GameRuntime.cpp
+    src/runtime/Player.cpp
     src/shader/BuiltinShaders.cpp
     src/shader/EngineShaders.cpp
     src/shader/MaterialAnnotations.cpp
@@ -395,7 +398,7 @@ if(UNIX AND NOT APPLE)
 endif()
 yqlora_set_warnings(yqlora)
 
-# Доступ к внутренним заголовкам: для программы с редактором и тестов движка.
+# Доступ к внутренним заголовкам: для программ (редактор, проигрыватель) и тестов движка.
 # Игровой код подключает только yqlora::yqlora.
 add_library(yqlora_internal INTERFACE)
 add_library(yqlora::internal ALIAS yqlora_internal)
