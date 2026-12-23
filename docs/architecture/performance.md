@@ -1,0 +1,160 @@
+# Performance and debugging
+
+[Русская версия](performance.ru.md)
+
+Seeing what a frame costs and why, changing the engine and the game while
+it runs, and the optimizations that make large scenes cheap: frame
+statistics, the profiler, the console, levels of detail, instancing,
+occlusion culling and texture streaming.
+
+Status marks: see [README](README.md).
+
+## Decisions [planned]
+
+In the MVP, after particles (the instancing of particles is used here) and
+before baked lighting. Measuring comes first: the statistics and the
+profiler are the first phases, so every optimization after them is checked
+by numbers, not by eye.
+
+- **Frame statistics** (`FrameStats`): each part fills its own counters
+  every frame, nothing is computed twice. The frame loop gives the CPU time
+  of every stage; the render graph the GPU time of every pass (timer
+  queries, read two frames later, so the CPU never waits for the GPU); the
+  renderer draw calls, triangles, objects drawn and culled; the scene
+  nodes, components and scripts; physics bodies awake and asleep; the
+  resource cache and the RHI the memory of resources and of the GPU by
+  kind. The last 300 frames are kept for graphs.
+- **The overlay** is drawn by the player interface renderer, not by ImGui,
+  so it works the same in a built game, in Play and in the Game window:
+  FPS, a graph of frame times (CPU and GPU), the counters; three levels
+  (off, short, full) switched by the action `Statistics` (F3 by default)
+  or the console variable `stats`.
+- **The profiler**: zones in the engine and in scripts with one macro,
+  `YQLORA_PROFILE_ZONE("name")` (public, so a game measures its own code),
+  recorded per thread into a ring buffer of the last frames; nested zones,
+  GPU passes on their own track. The editor has a "Profiler" window: a
+  graph of frames to pick a slow one, the timeline of its zones by thread,
+  a table of zones by total and self time. A built game started with
+  `--profile` sends the same data to the editor over a local socket. For a
+  deep look the engine can be built with Tracy (BSD-3): the same macro then
+  feeds Tracy too, and its own viewer opens the capture.
+- **Console variables and commands**: a variable (`ConsoleVariable`: name,
+  type, help, default, flags "saved" and "cheat") and a command
+  (`ConsoleCommand`: name, help, arguments) are registered by the engine and
+  by the game, like methods in the registry, so Luau gets them without
+  extra work. Engine variables are thin views of existing settings
+  (`r.shadows.quality` is the shadow quality of the Graphics section), not
+  a second copy of them.
+- **The console** opens with the action `Console` (the key under Escape by
+  default) in a game and in Play: the log with filters by level and
+  category, input with history and completion of names and values. The
+  editor has the same as a panel next to the log; its commands go to the
+  Play copy. In a built game the console is off unless the project allows
+  it (Debug section), and "cheat" variables only work in a debug build.
+- **Text on the screen from code**: `debugDraw().screenText(text,
+  seconds, colour)`, the lines stack in a corner and fade; with a key the
+  same line is replaced instead of added (a value that changes every
+  frame).
+- **Mesh optimization on import** with meshoptimizer (MIT): the order of
+  triangles for the vertex cache and against overdraw, the order of
+  vertices for fetching. The same triangles, drawn faster.
+- **Levels of detail**: a chain of simplified meshes made on import
+  (`meshopt_simplify`, import settings: how many levels and how much each
+  keeps) or taken from the model file (meshes named `_LOD1`, `_LOD2`).
+  `MeshRenderer` picks a level by the share of the screen the bounds take,
+  with a dithered crossfade between levels and a bias per renderer and in
+  the Graphics section; shadows use one level lower.
+- **Instancing**: objects with the same mesh, submesh and material in a
+  pass are drawn with one instanced draw (the instancing of particles),
+  found in Prepare, no flag needed. Material overrides of a renderer split
+  it from the others.
+- **Occlusion culling**: on the CPU, because OpenGL 3.3 has no compute
+  shaders: the large static meshes (or their lowest level) are rasterized
+  into a small depth buffer (Masked Software Occlusion Culling, Intel,
+  Apache 2.0), and the bounds of the other objects are tested against it,
+  on worker threads, before Prepare. Off per camera and in the Graphics
+  section.
+- **Texture streaming**: a texture is loaded with its small mips first,
+  the large ones when an object that uses it is close enough on screen;
+  a budget of GPU memory in the Graphics section drops the large mips of
+  the textures used least recently. It uses the background loading of
+  [building](build.md) (B.7).
+
+## Where the engine ends and the game begins
+
+The engine measures, shows and optimizes the frame, and gives the console
+and its variables. The game decides which of its own values and commands
+it registers, what it measures with its own zones, and whether players get
+the console in a released game.
+
+## Phases (a commit per phase)
+
+### PE.1 Frame statistics and the overlay
+
+- `FrameStats` with the counters above, CPU times of the frame stages, GPU
+  times of the render passes by timer queries in the RHI, the overlay in
+  the player interface renderer, the action `Statistics`.
+- Tests: draw calls and triangles of a scene with three meshes are counted
+  exactly; a culled object is counted as culled, not drawn; the GPU time of
+  a pass arrives two frames later and is never waited for; the overlay
+  levels switch.
+
+### PE.2 The profiler
+
+- `YQLORA_PROFILE_ZONE`, ring buffers per thread, zones in the frame
+  stages, systems and lifecycle phases, the "Profiler" window, `--profile`
+  with the local socket, the build option for Tracy.
+- Tests: nested zones keep their order and times; a zone of another thread
+  goes to its own track; the buffer keeps only the last frames; a capture
+  sent over the socket arrives the same.
+
+### PE.3 The console and variables
+
+- `ConsoleVariable`, `ConsoleCommand`, engine variables over the settings,
+  the console in a game and the panel in the editor, the Debug section,
+  `debugDraw().screenText`.
+- Tests: a variable set from the console changes its setting and the
+  setting shows in the inspector; a "saved" one survives a restart; a
+  "cheat" one is refused in a release build; a command gets its arguments
+  converted and reports wrong ones; completion offers names by prefix.
+
+### PE.4 Mesh optimization and levels of detail
+
+- meshoptimizer on import, the LOD chain in `MeshData` (cooked), import
+  settings of levels, `_LODn` from files, choice by screen size, crossfade,
+  the bias.
+- Tests: an optimized mesh has the same set of triangles; each level keeps
+  about its share of triangles; the level changes with the distance and
+  the bias; shadows draw one level lower.
+
+### PE.5 Instancing
+
+- Grouping in Prepare by mesh, submesh, material and overrides, one
+  instanced draw per group, in the main pass and in shadows.
+- Tests: 1000 equal cubes are one draw call; a renderer with an override is
+  drawn on its own; the picture on OpenGL equals the one without
+  instancing.
+
+### PE.6 Occlusion culling
+
+- The library, occluders from static meshes, the test of bounds on worker
+  threads, the switch per camera and in Graphics.
+- Tests: a cube behind a wall is not drawn, beside it it is; an object
+  that comes out from behind the wall is drawn in the same frame; with the
+  switch off everything is drawn.
+
+### PE.7 Texture streaming
+
+- Small mips first, large ones by screen size, the budget, dropping the
+  least used, the counters in the statistics.
+- Tests: a far object gets only small mips; coming close loads the large
+  ones; over the budget the least recently used lose theirs; nothing is
+  dropped below the smallest mips.
+
+### PE.8 Documents
+
+This file (marks [done]), rendering (statistics, LOD, instancing,
+occlusion culling, streaming), resources (LOD and streaming in cooked
+data), scripting (`YQLORA_PROFILE_ZONE`, console variables and commands,
+`screenText`), project settings (Debug, the new Graphics fields), the guide
+"Finding what is slow", README.

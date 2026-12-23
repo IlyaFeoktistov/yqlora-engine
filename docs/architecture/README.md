@@ -22,6 +22,7 @@ documents keep only how the engine works.
 | [Noise](noise.md) | noise in code, scripts, textures and shaders from one set of algorithms |
 | [Animation](animation.md) | the animation resource, `AnimationPlayer`, the Animation panel with keys |
 | [Particles](particles.md) | particle effects: the effect resource, `ParticleEmitter`, instanced drawing |
+| [Performance and debugging](performance.md) | frame statistics, the profiler, the console, levels of detail, instancing, occlusion culling, texture streaming |
 | [ECS](ecs.md) | mass objects as a second layer beside the node tree: a flecs world per scene, instanced rendering, physics, prefab baking (after the MVP) |
 | [Wind](wind.md) | wind zones, gusts, one wind field for vegetation, cloth and particles on the CPU and the GPU (after the MVP) |
 | [Terrain and vegetation](terrain.md) | height map terrain with LOD, layers, holes, brushes; grass and placed trees and rocks (after the MVP) |
@@ -78,9 +79,11 @@ The rest of the MVP, in this order; each stage has its plan with phases
 9. **Audio** (step 7): [audio](audio.md).
 10. **Particles**: [particles](particles.md), without the module `Noise`:
    it comes with noise after the MVP.
-11. **Checking the whole MVP**: every step tried in the live editor and
+11. **Performance and debugging**: [performance and debugging](performance.md).
+12. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
+13. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-12. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+14. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP: protecting a game, before the first game is sold
 ([building](build.md#protecting-a-game-planned-after-the-mvp)); animation;

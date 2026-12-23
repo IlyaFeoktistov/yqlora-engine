@@ -574,11 +574,13 @@ Lights give shadows, their meshes cast and receive them.
   tracing. Shadows of alpha-tested materials come with
   [glTF materials](#gltf-materials-done).
 
-## Baked lighting [planned, after MVP]
+## Baked lighting [planned]
 
 Light and shadows of static objects are computed ahead, in the editor, and
 stored in textures: cheap in the game, with soft shadows and bounced light
-that shadow maps do not give.
+that shadow maps do not give. In the MVP, after
+[performance and debugging](performance.md): the baker is measured by its
+profiler, and static objects are what its occlusion culling uses.
 
 - **Static**: a `static` flag on `MeshRenderer` (the object does not move
   in the game); only such objects get lightmaps and cast baked shadows.
@@ -598,6 +600,68 @@ that shadow maps do not give.
   they fit into the baked scene.
 - **Shaders**: `lighting.glsl` reads the lightmap by `uv1` when the object
   has one; a custom shader has nothing to do.
+- **Ray tracing on the CPU** with tinybvh (MIT): a BVH over the static
+  meshes, rays on every core; the GPU is not needed (OpenGL 3.3 has no
+  compute shaders), and the baker runs the same on every machine.
+- **Storage**: lightmaps in `RGB9E5` (HDR in 4 bytes per texel, read by
+  OpenGL 3.3 without an encoder), the shadow mask in RGBA8 (a channel per
+  `Mixed` light, up to four overlapping), probes in a small file of
+  spherical harmonics; all cooked like other textures and referenced by
+  the scene file. A scene without a bake is lit as now.
+- **Settings of the bake** per scene (a `LightingSettings` resource):
+  texels per metre, bounces, samples, denoising on or off, the size of the
+  lightmap atlas; a per-renderer scale of its texels.
+
+### LM.1 Static objects and the second UV set
+
+- `static` on `MeshRenderer`, `uv1` in `MeshData` (cooked), `TEXCOORD_1`
+  from glTF, xatlas on import when it is missing (an import setting), the
+  editor view of `uv1` charts.
+- Tests: a cube gets `uv1` charts that do not overlap and keep the padding;
+  `TEXCOORD_1` from a file is kept as is; a static flag is saved and seen by
+  the scene.
+
+### LM.2 The baker: direct light
+
+- The BVH over static meshes, the lightmap atlas of the scene, direct light
+  of every `Baked` and `Mixed` light with soft shadows by its size, sky
+  light, the background job with progress and cancel.
+- Tests: a plane under a cube gets the shadow of the cube; a texel facing
+  away from a light gets none of it; cancelling stops the threads and
+  leaves the old bake; the same settings give the same lightmap.
+
+### LM.3 Bounced light and denoising
+
+- Bounces over the BVH, Open Image Denoise, `RGB9E5` output, the settings
+  resource.
+- Tests: a white wall next to a red one turns reddish; more bounces never
+  make a closed room darker; the denoised lightmap is closer to a
+  many-sample reference than the noisy one.
+
+### LM.4 Drawing with lightmaps
+
+- Cooking and loading of lightmaps, `lighting.glsl` with `uv1`, the light
+  modes `Realtime`, `Baked`, `Mixed` and the shadow mask, the blend of
+  dynamic and baked shadows by distance.
+- Tests (OpenGL): a baked object is lit by its lightmap with a `Baked`
+  light gone from the frame; a `Mixed` light keeps dynamic shadows close
+  and baked ones far; a scene without a bake looks as before.
+
+### LM.5 Light probes
+
+- The probe group node, baking spherical harmonics on its grid, trilinear
+  interpolation for moving objects in the shader, the editor view of
+  probes.
+- Tests: a probe in a red-lit corner is red; a moving sphere between two
+  probes gets their mix; without probes the sky light is used as now.
+
+### LM.6 The "Lighting" window and documents
+
+- The window: bake, cancel, progress, settings, clear; the stale mark when
+  static objects or lights changed after a bake.
+- Documents: this section (marks [done]), rendering (lightmaps and
+  probes), resources (cooked lightmaps), the guide "Baked lighting",
+  README.
 
 ## Editor [done]
 
