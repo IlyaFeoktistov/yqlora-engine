@@ -81,6 +81,10 @@ The program starts without a console and logs only warnings and errors;
 | [MikkTSpace](https://github.com/mmikk/MikkTSpace) | zlib |
 | [glslang](https://github.com/KhronosGroup/glslang) | BSD-3-Clause and others (see its LICENSE.txt) |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | Apache-2.0 |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | MIT |
+| [FreeType](https://freetype.org) | FreeType License (FTL) |
+| [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | MIT ("Old MIT") |
+| [msdfgen](https://github.com/Chlumsky/msdfgen) | MIT |
 | [doctest](https://github.com/doctest/doctest) | MIT |
 | [glad](https://github.com/Dav1dde/glad) (generated loader) | CC0-1.0 or WTFPL; Khronos parts Apache-2.0 |
 | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) font | [SIL OFL 1.1](assets/fonts/OFL.txt) |

@@ -2,12 +2,14 @@
 
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/TextureData.hpp"
+#include "yqlora/text/FontData.hpp"
 #include "yqlora/ui/BoxContainer.hpp"
 #include "yqlora/ui/Center.hpp"
 #include "yqlora/ui/Container.hpp"
 #include "yqlora/ui/Control.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
+#include "yqlora/ui/Label.hpp"
 #include "yqlora/ui/Margin.hpp"
 #include "yqlora/ui/Panel.hpp"
 #include "yqlora/ui/RectTransform.hpp"
@@ -81,6 +83,20 @@ void registerUiTypes(TypeRegistry& registry)
         .resource(TextureData::kResourceKind)
         .property("color", &Image::color, &Image::setColor, PropertyHint::Color)
         .property("mode", &Image::mode, &Image::setMode);
+    registry.registerNode<Label>()
+        .property("text", &Label::text, &Label::setText, PropertyHint::Multiline)
+        .property("font", &Label::font, &Label::setFont)
+        .resource(FontData::kResourceKind)
+        .property("fontSize", &Label::fontSize, &Label::setFontSize)
+        .min(1.0f)
+        .property("color", &Label::color, &Label::setColor, PropertyHint::Color)
+        .property("align", &Label::align, &Label::setAlign)
+        .property("verticalAlign", &Label::verticalAlign, &Label::setVerticalAlign)
+        .property("wrap", &Label::wrap, &Label::setWrap)
+        .property("richText", &Label::richText, &Label::setRichText)
+        .property("translate", &Label::translate, &Label::setTranslate)
+        .method("shownText", &Label::shownText)
+        .method("textSize", &Label::textSize);
 }
 
 } // namespace yqlora

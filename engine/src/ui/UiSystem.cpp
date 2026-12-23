@@ -1,5 +1,6 @@
 #include "yqlora/ui/UiSystem.hpp"
 
+#include "yqlora/i18n/Translate.hpp"
 #include "yqlora/ui/Control.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
 
@@ -9,12 +10,22 @@ namespace yqlora {
 
 void UiSystem::lateUpdate(float /*deltaSeconds*/)
 {
+    checkTranslations();
     layout();
 }
 
 void UiSystem::updateTransforms()
 {
+    checkTranslations();
     layout();
+}
+
+void UiSystem::checkTranslations()
+{
+    if (const std::uint64_t revision = translationRevision(); revision != m_translationRevision) {
+        m_translationRevision = revision;
+        invalidate();
+    }
 }
 
 void UiSystem::onBranchChanged(Node& /*node*/)
@@ -36,15 +47,16 @@ void UiSystem::setScreenSize(const Vec2& size)
 
 void UiSystem::layout()
 {
-    if (!m_dirty) {
-        return;
-    }
-    m_dirty = false;
-    for (UiCanvas* canvas : m_canvases) {
-        if (canvas->activeInHierarchy()) {
-            layoutCanvas(*canvas);
+    for (int pass = 0; m_dirty && pass < kMaxLayoutPasses; ++pass) {
+        m_dirty = false;
+        for (UiCanvas* canvas : m_canvases) {
+            if (canvas->activeInHierarchy()) {
+                layoutCanvas(*canvas);
+            }
         }
     }
+    // Не сошлось за kMaxLayoutPasses: остаётся как есть до следующего изменения.
+    m_dirty = false;
 }
 
 void UiSystem::layoutCanvas(UiCanvas& canvas)

@@ -7,6 +7,7 @@
 namespace yqlora {
 
 class Cursor;
+class FontCache;
 class Input;
 class InputContexts;
 class PhysicsRuntime;
@@ -82,6 +83,13 @@ public:
         return *m_prefabBases;
     }
 
+    // Открытые шрифты и атлас глифов текста интерфейса игрока; общие с
+    // копией Play, как и кэш ресурсов, из которого они читаются.
+    FontCache& fonts() const
+    {
+        return *m_fonts;
+    }
+
     // Среда Jolt для физических миров сцен этих служб (и копии Play).
     PhysicsRuntime& physics() const
     {
@@ -96,6 +104,8 @@ private:
     std::shared_ptr<InputContexts> m_inputContexts;
     std::shared_ptr<ResourceCache> m_resources;
     std::shared_ptr<PrefabBases> m_prefabBases;
+    // После кэша ресурсов: шрифты читают его и уходят раньше него.
+    std::shared_ptr<FontCache> m_fonts;
     std::shared_ptr<PhysicsRuntime> m_physics;
 };
 

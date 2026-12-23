@@ -47,6 +47,7 @@
 #include "yqlora/ui/Control.hpp"
 #include "yqlora/ui/Grid.hpp"
 #include "yqlora/ui/Image.hpp"
+#include "yqlora/ui/Label.hpp"
 #include "yqlora/ui/Margin.hpp"
 #include "yqlora/ui/Panel.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
@@ -119,6 +120,7 @@ const IconRow kIcons[] = {
     {Center::staticTypeName(), icons::kCenter},
     {Panel::staticTypeName(), icons::kPanel},
     {Image::staticTypeName(), icons::kImage},
+    {Label::staticTypeName(), icons::kLabel},
 };
 
 const char* tableIcon(std::string_view type)

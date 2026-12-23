@@ -9,6 +9,7 @@
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Prefab.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
+#include "yqlora/text/FontLoader.hpp"
 
 #include <memory>
 
@@ -21,6 +22,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<MaterialLoader>());
     cache.addLoader(std::make_unique<PhysicsMaterialLoader>());
     cache.addLoader(std::make_unique<ShaderLoader>());
+    cache.addLoader(std::make_unique<FontLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
 }

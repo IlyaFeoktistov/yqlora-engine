@@ -5,6 +5,9 @@
 #include "yqlora/render/BuiltinMeshes.hpp"
 #include "yqlora/render/BuiltinTextures.hpp"
 #include "yqlora/shader/BuiltinShaders.hpp"
+#include "yqlora/text/FontData.hpp"
+
+#include "EmbeddedFont.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -98,6 +101,16 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
                                    return std::shared_ptr<const void>(std::make_shared<const TextureData>(make()));
                                }});
         }
+
+        entries.push_back(
+            {builtin::kDefaultFont, FontData::kResourceKind, "Noto Sans", [] {
+                 const auto* bytes = reinterpret_cast<const char*>(fonts::kDefaultFontBytes);
+
+                 return std::shared_ptr<const void>(std::make_shared<const FontData>(
+                     FontData{.bytes = std::string(bytes, sizeof(fonts::kDefaultFontBytes)), .fallbacks = {}}
+                 ));
+             }}
+        );
 
         entries.push_back({builtin::kDefaultPhysicsMaterial, PhysicsMaterialData::kResourceKind, "Default", [] {
                                return std::shared_ptr<const void>(std::make_shared<const PhysicsMaterialData>());

@@ -4,6 +4,7 @@
 #include "yqlora/math/Math.hpp"
 #include "yqlora/scene/SceneSystem.hpp"
 
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -38,8 +39,13 @@ public:
 
     void setScreenSize(const Vec2& size);
 
-    // Раскладывает, если раскладка устарела; иначе ничего не делает.
+    // Раскладывает, если раскладка устарела; иначе ничего не делает. Если
+    // раскладка сама её устарила (надпись с переносом получила другую
+    // ширину и стала другой высоты), раскладывает ещё раз, но не больше
+    // kMaxLayoutPasses раз за вызов.
     void layout();
+
+    static constexpr int kMaxLayoutPasses = 4;
 
     void invalidate()
     {
@@ -65,9 +71,13 @@ private:
     void sortCanvases();
     void layoutCanvas(UiCanvas& canvas);
 
+    // Язык сменился: переведённые надписи другой длины.
+    void checkTranslations();
+
     std::vector<UiCanvas*> m_canvases;
     Vec2 m_screenSize = kDefaultScreenSize;
     bool m_dirty = true;
+    std::uint64_t m_translationRevision = 0;
 };
 
 } // namespace yqlora

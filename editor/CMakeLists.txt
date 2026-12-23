@@ -63,6 +63,7 @@ add_library(yqlora_editor STATIC
     src/ModelInspection.cpp
     src/ResourceInspection.cpp
     src/TextureInspection.cpp
+    src/FontInspection.cpp
     src/ViewportProjection.cpp
     src/PrefabEditing.cpp
     src/PreviewLighting.cpp
@@ -133,6 +134,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/inspectors/ResourceKindInspector.cpp
     ui/src/inspectors/ShaderInspector.cpp
     ui/src/inspectors/TextureInspector.cpp
+    ui/src/inspectors/FontInspector.cpp
     ui/src/menu/MainMenu.cpp
     ui/src/panels/FileSystemPanel.cpp
     ui/src/panels/GamePanel.cpp

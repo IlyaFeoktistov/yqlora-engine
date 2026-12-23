@@ -86,6 +86,7 @@ inline constexpr const char* kMargin = "\uE60E";            // square-square
 inline constexpr const char* kCenter = "\uE0AC";            // crosshair
 inline constexpr const char* kPanel = "\uE167";             // square
 inline constexpr const char* kImage = "\uE0F6";             // image
+inline constexpr const char* kLabel = "\uE198";             // type
 
 // Инструменты окна сцены: рисование блока и стены блокаута.
 inline constexpr const char* kBlockoutBlockTool = "\uE061"; // box
@@ -105,6 +106,7 @@ inline constexpr const char* kShaderFile = "\uE59C";      // blend
 inline constexpr const char* kSkyShader = "\uE179";       // sunrise
 inline constexpr const char* kMaterialFile = "\uE1DD";    // palette
 inline constexpr const char* kPhysicsMaterial = "\uE581"; // brick-wall
+inline constexpr const char* kFontFile = "\uE329";        // file-type
 inline constexpr const char* kMesh = "\uE524";            // cuboid
 inline constexpr const char* kBuild = "\uE0EC";           // hammer
 inline constexpr const char* kMainScene = "\uE176";       // star

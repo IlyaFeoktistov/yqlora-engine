@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 
+#include <cstdint>
 #include <format>
 #include <string>
 #include <string_view>
@@ -12,6 +13,10 @@ namespace yqlora {
 // возвращается сам ключ. Берёт локализацию, которую включило приложение:
 // это общая служба движка, как и лог, и живёт в библиотеке движка в одном экземпляре.
 YQLORA_API std::string tr(std::string_view key);
+
+// Растёт, когда переводы tr меняются (другой язык): по нему тексты,
+// показанные переводом, узнают, что их пора перевести заново.
+YQLORA_API std::uint64_t translationRevision();
 
 // Перевод по ключу, а если его нет - fallback: подпись, у которой есть
 // разумное имя без перевода (имя типа, значения, канала).

@@ -140,7 +140,7 @@ void GlCommandList::bindPipeline(const rhi::Pipeline& pipeline)
     }
     if (desc.blend == rhi::BlendMode::Alpha) {
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     } else {
         glDisable(GL_BLEND);
     }

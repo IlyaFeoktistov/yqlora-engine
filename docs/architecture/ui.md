@@ -47,7 +47,24 @@ is shaped and drawn from distance fields; nothing here is new.
   sharp at any size and scale from one atlas. A font has fallbacks
   (Cyrillic, symbols, emoji) tried in order for a missing glyph. Strings
   may be keys of [localization](localization.md) and change with the
-  language.
+  language. **[done]**:
+  - A font is a resource (`FontData`, `FontLoader`); its fallbacks are a
+    list in its import settings, edited in the font inspector, and the
+    default font `builtin::kDefaultFont` (Noto Sans, embedded in the
+    engine library) is always the last one.
+  - `FontCache` in `EngineServices` keeps the opened fonts and one glyph
+    atlas (MTSDF, 48 pixels per em, a field 6 pixels wide) for all of
+    them; the atlas is a runtime texture resource and grows downwards, so
+    placed glyphs keep their pixels and glyph quads carry atlas pixels,
+    not fractions.
+  - `layoutText` splits text into paragraphs at "\n", picks the first font
+    of the chain that has each character, shapes the pieces with HarfBuzz
+    (the whole text as context) and breaks lines after spaces.
+  - `Label`: text, font, size, colour, alignment across and up and down,
+    wrapping by the width of its rectangle (the layout runs again when a
+    wrapped label gets another width), `richText` tags `[color=#RRGGBB]`
+    and `[size=N]`, `translate` - the text is a key of `tr`, and a change
+    of language lays the interface out again (`translationRevision`).
 - **Drawing**: `UiPass` after the output pass, over the final picture in
   sRGB, so tone mapping and exposure never touch the interface. Controls
   become textured quads and nine-slice panels batched by texture, clipped
@@ -175,7 +192,7 @@ the HUD come from and how menus animate.
   affected by the exposure of the camera; a nine-slice panel twice the
   size of its texture keeps the corners at the size of the texture.
 
-### UI.3 Text
+### UI.3 Text [done]
 
 - FreeType, HarfBuzz and msdfgen in the build; the font loader; the glyph
   atlas with fallbacks; `Label` with wrapping, alignment and rich text

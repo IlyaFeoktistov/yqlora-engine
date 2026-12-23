@@ -85,6 +85,11 @@ void UiDrawList::addNineSlice(
     }
 }
 
+void UiDrawList::addGlyph(const Rect& rect, const Rect& pixels, const Vec4& color, ResourceId texture)
+{
+    addQuad(rect, pixels, color, texture, true);
+}
+
 void UiDrawList::clear()
 {
     m_transform = Mat3(1.0f);
@@ -93,9 +98,9 @@ void UiDrawList::clear()
     m_batches.clear();
 }
 
-void UiDrawList::addQuad(const Rect& rect, const Rect& uv, const Vec4& color, ResourceId texture)
+void UiDrawList::addQuad(const Rect& rect, const Rect& uv, const Vec4& color, ResourceId texture, bool distanceField)
 {
-    UiDrawBatch& batch = batchFor(texture);
+    UiDrawBatch& batch = batchFor(texture, distanceField);
     const auto corner = [&](float fx, float fy) {
         const Vec2 local = rect.position + rect.size * Vec2(fx, fy);
 
@@ -109,13 +114,15 @@ void UiDrawList::addQuad(const Rect& rect, const Rect& uv, const Vec4& color, Re
     batch.vertexCount += kQuadVertices;
 }
 
-UiDrawBatch& UiDrawList::batchFor(ResourceId texture)
+UiDrawBatch& UiDrawList::batchFor(ResourceId texture, bool distanceField)
 {
     const std::optional<Rect> current = clip();
-    if (m_batches.empty() || m_batches.back().texture != texture || m_batches.back().clip != current) {
+    const UiDrawBatch* last = m_batches.empty() ? nullptr : &m_batches.back();
+    if (!last || last->texture != texture || last->clip != current || last->distanceField != distanceField) {
         m_batches.push_back({
             .texture = texture,
             .clip = current,
+            .distanceField = distanceField,
             .firstVertex = static_cast<std::uint32_t>(m_vertices.size()),
         });
     }

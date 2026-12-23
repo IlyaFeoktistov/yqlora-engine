@@ -43,6 +43,7 @@ add_executable(yqlora_tests
     test_world_transform.cpp
     test_ui_layout.cpp
     test_ui_drawing.cpp
+    test_ui_text.cpp
     test_history.cpp
     test_resources.cpp
     test_resource_cache.cpp

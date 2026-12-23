@@ -27,6 +27,10 @@ struct UiDrawBatch {
     ResourceId texture = 0;
     // Прямоугольник обрезки в пикселях экрана; nullopt - без обрезки.
     std::optional<Rect> clip;
+    // Глифы из атласа полей расстояний: их координаты текстуры - в
+    // пикселях атласа (он растёт, и доли бы сместились), а рисуются они
+    // по полю, а не цветом текстуры.
+    bool distanceField = false;
     std::uint32_t firstVertex = 0;
     std::uint32_t vertexCount = 0;
 };
@@ -81,6 +85,10 @@ public:
         float borderScale = 1.0f
     );
 
+    // Глиф из атласа полей расстояний texture: rect в единицах элемента,
+    // pixels - его прямоугольник в пикселях атласа.
+    void addGlyph(const Rect& rect, const Rect& pixels, const Vec4& color, ResourceId texture);
+
     std::span<const UiVertex> vertices() const
     {
         return m_vertices;
@@ -95,8 +103,8 @@ public:
 
 private:
     // Треугольники куска: положения в единицах элемента и координаты текстуры.
-    void addQuad(const Rect& rect, const Rect& uv, const Vec4& color, ResourceId texture);
-    UiDrawBatch& batchFor(ResourceId texture);
+    void addQuad(const Rect& rect, const Rect& uv, const Vec4& color, ResourceId texture, bool distanceField = false);
+    UiDrawBatch& batchFor(ResourceId texture, bool distanceField);
 
     Mat3 m_transform{1.0f};
     std::vector<Rect> m_clips;

@@ -68,6 +68,10 @@ inline constexpr ResourceId kUiKnobTexture = 0x386;
 inline constexpr ResourceId kUiArrowTexture = 0x387;
 inline constexpr ResourceId kUiSoftCircleTexture = 0x388;
 
+// Шрифт по умолчанию текста интерфейса игрока (Noto Sans: латиница,
+// кириллица, греческий) и последний запасной у любого шрифта.
+inline constexpr ResourceId kDefaultFont = 0x3C1;
+
 inline constexpr ResourceId kFirstProjectId = 1024;
 
 inline bool isBuiltin(ResourceId id)

@@ -163,6 +163,8 @@ own `ResourceId`, so a `ResourceRef` stays a single 64-bit number.
   mipmaps (`TextureSampling`) and the nine-slice borders for the player
   interface (`SliceBorders`), together `TextureImport`. The settings are a record, so new ones are added without changing
   the loader.
+- Fonts (`.ttf`, `.otf`): `FontData` is the file as is and the list of
+  fallback fonts from the import settings (see [player interface](ui.md)).
 - Textures go on meshes only through materials; a texture is also the
   game icon (General section) and a sky panorama.
 

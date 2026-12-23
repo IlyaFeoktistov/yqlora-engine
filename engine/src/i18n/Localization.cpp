@@ -8,12 +8,15 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <atomic>
 
 namespace yqlora {
 
 namespace {
 
 const Localization* g_active = nullptr;
+// Растёт при каждой смене переводов: языка или действующей локализации.
+std::atomic<std::uint64_t> g_revision{0};
 
 void flatten(
     const nlohmann::json& node,
@@ -83,6 +86,7 @@ bool Localization::load(std::string_view language)
     }
     m_strings = std::move(strings);
     m_language = language;
+    ++g_revision;
     log::info("Language: {}", m_language);
 
     return true;
@@ -139,6 +143,12 @@ std::string Localization::pickLanguage(std::span<const std::string> preferred, s
 void Localization::setActive(const Localization* localization)
 {
     g_active = localization;
+    ++g_revision;
+}
+
+std::uint64_t translationRevision()
+{
+    return g_revision;
 }
 
 std::string tr(std::string_view key)

@@ -52,7 +52,7 @@ Node                     no position: a group, a root, a holder of scripts
 |-- UiCanvas             root of a player interface        [done]
 |-- Control              built-in RectTransform, anchors   [done]
 |   |-- Container        VBox, HBox, Grid, Margin, Center  [done]
-|   |-- Panel, Image                                       [done]
+|   |-- Panel, Image, Label                                [done]
 |   `-- Label, Button, ...                                 [planned, step 8]
 `-- Node2D               built-in Transform2D              [planned, after MVP]
     `-- Camera2D, ...

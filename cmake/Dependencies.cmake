@@ -166,7 +166,45 @@ FetchContent_Declare(JoltPhysics
     SYSTEM
 )
 
-FetchContent_MakeAvailable(SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace glslang spirv_cross JoltPhysics)
+# FreeType: шрифты .ttf и .otf (контуры и метрики глифов) для текста
+# интерфейса игрока. Без сжатых шрифтов и картинок в шрифтах: им нужны
+# zlib, bzip2, png и brotli.
+set(FT_DISABLE_ZLIB ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_PNG ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+set(SKIP_INSTALL_ALL ON CACHE BOOL "" FORCE)
+FetchContent_Declare(freetype
+    GIT_REPOSITORY https://github.com/freetype/freetype.git
+    GIT_TAG VER-2-14-3
+    GIT_SHALLOW TRUE
+    SYSTEM
+)
+
+# HarfBuzz: формирование строк (кернинг, лигатуры, письменности кроме
+# латиницы) своими функциями OpenType, без FreeType. Собираем один файл
+# harfbuzz.cc, в который сведены все его исходники.
+FetchContent_Declare(harfbuzz
+    GIT_REPOSITORY https://github.com/harfbuzz/harfbuzz.git
+    GIT_TAG 15.2.0
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
+# msdfgen: многоканальные поля расстояний глифов, по которым текст резок при
+# любом размере. Только ядро (core): контуры глифов ему передаёт движок из
+# FreeType, его загрузчик шрифтов не нужен.
+FetchContent_Declare(msdfgen
+    GIT_REPOSITORY https://github.com/Chlumsky/msdfgen.git
+    GIT_TAG v1.13.1
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
+FetchContent_MakeAvailable(
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
+)
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -179,6 +217,17 @@ target_include_directories(stb_headers SYSTEM INTERFACE ${stb_SOURCE_DIR})
 add_library(mikktspace STATIC ${mikktspace_SOURCE_DIR}/mikktspace.c)
 target_include_directories(mikktspace SYSTEM PUBLIC ${mikktspace_SOURCE_DIR})
 set_target_properties(mikktspace PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(freetype PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(harfbuzz STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc)
+target_include_directories(harfbuzz SYSTEM PUBLIC ${harfbuzz_SOURCE_DIR}/src)
+set_target_properties(harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON)
+file(GLOB MSDFGEN_CORE_SOURCES ${msdfgen_SOURCE_DIR}/core/*.cpp)
+add_library(msdfgen STATIC ${MSDFGEN_CORE_SOURCES})
+target_include_directories(msdfgen SYSTEM PUBLIC ${msdfgen_SOURCE_DIR})
+# Его msdfgen-config.h создаёт только установка; вместо него - пустой макрос
+# видимости и C++11, как в его сборке по умолчанию.
+target_compile_definitions(msdfgen PUBLIC MSDFGEN_PUBLIC= MSDFGEN_USE_CPP11)
+set_target_properties(msdfgen PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ImGui и ImGuizmo входят в библиотеку движка, чтобы у всех модулей был один
 # контекст ImGui. Внутри неё функции ImGui экспортируются, снаружи импортируются.

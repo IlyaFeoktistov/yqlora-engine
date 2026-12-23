@@ -67,8 +67,25 @@ add_custom_command(
     VERBATIM
 )
 
+# Шрифт по умолчанию интерфейса игрока (builtin::kDefaultFont) вшит в библиотеку.
+set(YQLORA_DEFAULT_FONT ${PROJECT_SOURCE_DIR}/assets/fonts/NotoSans-Regular.ttf)
+set(YQLORA_DEFAULT_FONT_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedFont.hpp)
+add_custom_command(
+    OUTPUT ${YQLORA_DEFAULT_FONT_HEADER}
+    COMMAND ${CMAKE_COMMAND}
+        -DINPUT=${YQLORA_DEFAULT_FONT}
+        -DOUTPUT=${YQLORA_DEFAULT_FONT_HEADER}
+        -DNAME=kDefaultFontBytes
+        -DNAMESPACE=yqlora::fonts
+        -P ${PROJECT_SOURCE_DIR}/cmake/EmbedBinary.cmake
+    DEPENDS ${YQLORA_DEFAULT_FONT} ${PROJECT_SOURCE_DIR}/cmake/EmbedBinary.cmake
+    COMMENT "Embedding the default font"
+    VERBATIM
+)
+
 add_library(yqlora SHARED
     ${YQLORA_ENGINE_SHADERS_HEADER}
+    ${YQLORA_DEFAULT_FONT_HEADER}
     src/blockout/BlockoutMeshes.cpp
     src/blockout/BlockoutShape.cpp
     src/blockout/BlockoutTypes.cpp
@@ -177,12 +194,19 @@ add_library(yqlora SHARED
     src/scene/Timer.cpp
     src/scene/TimerSystem.cpp
     src/scene/UnknownProperties.cpp
+    src/text/FontCache.cpp
+    src/text/FontFace.cpp
+    src/text/FontLoader.cpp
+    src/text/GlyphAtlas.cpp
+    src/text/TextLayout.cpp
+    src/text/TextMarkup.cpp
     src/ui/BoxContainer.cpp
     src/ui/BuiltinSprites.cpp
     src/ui/Center.cpp
     src/ui/Control.cpp
     src/ui/Grid.cpp
     src/ui/Image.cpp
+    src/ui/Label.cpp
     src/ui/Margin.cpp
     src/ui/Panel.cpp
     src/ui/RectTransform.cpp
@@ -335,12 +359,13 @@ add_library(yqlora::yqlora ALIAS yqlora)
 # include/ - публичный API для игр: математика, сцена, ввод, лог, tr().
 # internal/ - окно, платформа, рендер, Application: см. yqlora::internal ниже.
 target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-# glslang - компилятор шейдеров, SPIRV-Cross (ядро) - их отражение, Jolt - физика.
+# glslang - компилятор шейдеров, SPIRV-Cross (ядро) - их отражение, Jolt - физика,
+# FreeType, HarfBuzz и msdfgen - текст интерфейса игрока.
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
         yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json cgltf_headers stb_headers mikktspace
-        glslang glslang-default-resource-limits spirv-cross-core Jolt
+        glslang glslang-default-resource-limits spirv-cross-core Jolt freetype harfbuzz msdfgen
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")
 target_compile_definitions(yqlora INTERFACE

@@ -43,6 +43,9 @@ namespace yqlora::editor {
 
 namespace {
 
+// Высота поля многострочного текста в строках.
+constexpr float kMultilineRows = 4.0f;
+
 constexpr const char* kRowMenu = "##propertyMenu";
 // Число вектора, для которого открыто меню строки; -1 - всё значение.
 // Хранится в памяти окна ImGui, как kClickedComponent.
@@ -334,6 +337,10 @@ void valueField(
             result.changed = inputActionCombo(std::get<std::string>(value), context.inputActions) || result.changed;
         } else if (property.hint() == PropertyHint::InputActionGroup) {
             result.changed = inputActionGroupField(std::get<std::string>(value), context.inputActions)
+                             || result.changed;
+        } else if (property.hint() == PropertyHint::Multiline) {
+            const ImVec2 size(-FLT_MIN, ImGui::GetTextLineHeight() * kMultilineRows);
+            result.changed = ImGui::InputTextMultiline("##value", &std::get<std::string>(value), size)
                              || result.changed;
         } else {
             ImGui::SetNextItemWidth(-FLT_MIN);

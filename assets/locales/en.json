@@ -319,6 +319,10 @@
         "Image": {
             "name": "Image",
             "description": "Picture of the player interface tinted by a colour."
+        },
+        "Label": {
+            "name": "Label",
+            "description": "Text of the player interface: a font with fallbacks, alignment, wrapping, colour and size tags."
         }
     },
     "editor": {
@@ -608,7 +612,11 @@
             "dragHint": "Drag a model or a mesh into the scene tree or the viewport",
             "nested": "From the model file, read-only",
             "slice": "Slice borders",
-            "sliceHelp": "Nine-slice borders in pixels from the left, top, right and bottom edges: corners stay as drawn, edges and the middle stretch. Zeros stretch the whole picture."
+            "sliceHelp": "Nine-slice borders in pixels from the left, top, right and bottom edges: corners stay as drawn, edges and the middle stretch. Zeros stretch the whole picture.",
+            "fallbacks": "Fallback fonts",
+            "fallbacksHelp": "Characters missing in this font are taken from these fonts in order, then from the default font.",
+            "addFallback": "Add a fallback font",
+            "removeFallback": "Remove the fallback font"
         },
         "material": {
             "shader": "Shader",
@@ -656,7 +664,8 @@
             "model": "Model",
             "prefab": "Prefab",
             "material": "Material",
-            "physicsMaterial": "Physics material"
+            "physicsMaterial": "Physics material",
+            "font": "Font"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1053,7 +1062,15 @@
         "marginMin": "Margin left and top",
         "marginMax": "Margin right and bottom",
         "clipChildren": "Clip children",
-        "texture": "Texture"
+        "texture": "Texture",
+        "text": "Text",
+        "font": "Font",
+        "fontSize": "Font size",
+        "align": "Align",
+        "verticalAlign": "Vertical align",
+        "wrap": "Wrap",
+        "richText": "Rich text",
+        "translate": "Translate"
     },
     "enum": {
         "Point": "Point",
@@ -1753,6 +1770,17 @@
             "texture": "The picture. Empty - a white rectangle of the colour.",
             "color": "Colour the picture is multiplied by; alpha is the opacity.",
             "mode": "Stretch: over the whole rectangle. Keep aspect: fits whole, in the middle. Nine-slice: by the slice borders of the texture, corners keep their size."
+        },
+        "Label": {
+            "text": "What the label shows. With rich text, [color=#ff8800]...[/color] and [size=48]...[/size] change a part; [[ is the bracket itself.",
+            "font": "Font of the text. Characters it lacks come from its fallbacks (import settings) and then from the default font.",
+            "fontSize": "Height of the em in canvas units.",
+            "color": "Colour of the text; colour tags override it.",
+            "align": "Where the lines stand across the rectangle.",
+            "verticalAlign": "Where the text stands up and down in the rectangle.",
+            "wrap": "Lines break at spaces to fit the width of the rectangle; the height grows with them.",
+            "richText": "Colour and size tags in the text are read; off - the text is shown as written.",
+            "translate": "The text is a key of the translation, and the translation into the current language is shown."
         }
     },
     "category": {

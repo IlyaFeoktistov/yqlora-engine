@@ -2,13 +2,16 @@
 // контекст не создать (сервер сборки без экрана), тесты пропускаются с
 // сообщением.
 
+#include "EngineRegistry.hpp"
 #include "TestFrames.hpp"
 
 #include <doctest/doctest.h>
 
+#include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/render/BackgroundPass.hpp>
 #include <yqlora/editor/render/GridPass.hpp>
 #include <yqlora/editor/render/OutlinePass.hpp>
+#include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialOverrides.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
@@ -29,10 +32,14 @@
 #include <yqlora/render/ViewPass.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/scene/Scene.hpp>
 #include <yqlora/shader/EngineShaders.hpp>
 #include <yqlora/shader/ShaderBuild.hpp>
 #include <yqlora/ui/BuiltinSprites.hpp>
+#include <yqlora/ui/Label.hpp>
+#include <yqlora/ui/UiCanvas.hpp>
 #include <yqlora/ui/UiDrawList.hpp>
+#include <yqlora/ui/UiSystem.hpp>
 
 #include <array>
 #include <cmath>
@@ -1744,4 +1751,46 @@ TEST_CASE("OpenGL: the interface lands where it is placed, the right way up, cut
     // Середина фона сплошная и зелёная, его угол срезан.
     CHECK(pixelAt(pixels, kSize / 4, kSize * 3 / 4, kSize) == Pixel{0, 255, 0, 255});
     CHECK(pixelAt(pixels, 0, kSize / 2, kSize)[1] == 0);
+}
+
+TEST_CASE("OpenGL: a label is drawn from the distance field, solid inside its glyphs")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    Scene scene{services};
+    auto& canvas = scene.createRoot<UiCanvas>();
+    canvas.setScaleMode(CanvasScale::ConstantPixelSize);
+    scene.system<UiSystem>()->setScreenSize(Vec2(static_cast<float>(kSize)));
+    // Буква на весь кадр: перекладина "H" посередине сплошная, углы кадра пусты.
+    auto& label = canvas.addChild<Label>();
+    label.setFontSize(static_cast<float>(kSize));
+    label.setColor(Vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    label.setAlign(TextAlign::Center);
+    label.setVerticalAlign(TextVerticalAlign::Center);
+    label.setAnchorPreset(AnchorPreset::Full);
+    label.setText("H");
+
+    FrameData frame;
+    extractUi(scene, frame);
+    REQUIRE_FALSE(frame.ui.empty());
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    gl->renderer->render(frame, *target);
+    const std::vector<std::byte> pixels = gl->renderer->device().readPixels(target->color());
+
+    // Альфа итоговой картинки - 1 и под интерфейсом: окно игры редактора
+    // показывает её со смешиванием.
+    CHECK(pixelAt(pixels, kSize / 2, kSize / 2, kSize)[3] == 255);
+    // Перекладина "H" посередине.
+    int red = 0;
+    for (int x = 0; x < kSize; ++x) {
+        red += pixelAt(pixels, x, kSize / 2, kSize)[0] > 200 ? 1 : 0;
+    }
+    CHECK(red > kSize / 4);
+    CHECK(pixelAt(pixels, 0, 0, kSize)[0] == 0);
+    CHECK(pixelAt(pixels, kSize - 1, kSize - 1, kSize)[0] == 0);
 }

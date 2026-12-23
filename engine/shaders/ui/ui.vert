@@ -3,8 +3,8 @@
 layout(set = 2, binding = 0, std140) uniform Ui {
     // Размер экрана интерфейса в пикселях: вершины приходят в них.
     vec2 screenSize;
-    // 1 - текстура в sRGB, её чтение уже в линейном цвете.
     float encodeTexture;
+    float distanceRange;
 } ui;
 
 layout(location = 0) in vec2 aPosition;

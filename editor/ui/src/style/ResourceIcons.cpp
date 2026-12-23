@@ -11,6 +11,7 @@
 #include "yqlora/scene/Prefab.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
 #include "yqlora/shader/ShaderData.hpp"
+#include "yqlora/text/FontData.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -31,6 +32,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {kSkyShaderKind, icons::kSkyShader},
     {MaterialData::kResourceKind, icons::kMaterialFile},
     {PhysicsMaterialData::kResourceKind, icons::kPhysicsMaterial},
+    {FontData::kResourceKind, icons::kFontFile},
 };
 
 } // namespace

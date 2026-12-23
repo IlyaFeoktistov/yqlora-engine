@@ -7,6 +7,7 @@
 #include "yqlora/shader/EngineShaders.hpp"
 #include "yqlora/shader/ShaderBuild.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
+#include "yqlora/text/GlyphAtlas.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -21,6 +22,8 @@ namespace {
 struct alignas(16) UiUniforms {
     Vec2 screenSize{0.0f};
     float encodeTexture = 0.0f;
+    // Больше нуля - пакет глифов: ширина поля расстояний в пикселях атласа.
+    float distanceRange = 0.0f;
 };
 
 const UniformLayout kUiBlock{
@@ -30,6 +33,7 @@ const UniformLayout kUiBlock{
     {
         YQLORA_UNIFORM_MEMBER(UiUniforms, screenSize),
         YQLORA_UNIFORM_MEMBER(UiUniforms, encodeTexture),
+        YQLORA_UNIFORM_MEMBER(UiUniforms, distanceRange),
     },
 };
 
@@ -111,7 +115,11 @@ void UiPass::addTo(RenderGraph& graph, const FrameData& frame, RenderGraph::Text
             for (const UiBatchData& batch : ui.batches) {
                 const bool srgb = batch.texture.data && gpuTextureFormat(*batch.texture.data) == rhi::Format::Rgba8Srgb;
                 const UniformSlice uniforms = m_context.uniforms.push(
-                    UiUniforms{.screenSize = ui.screenSize, .encodeTexture = srgb ? 1.0f : 0.0f}
+                    UiUniforms{
+                        .screenSize = ui.screenSize,
+                        .encodeTexture = srgb ? 1.0f : 0.0f,
+                        .distanceRange = batch.distanceField ? GlyphAtlas::kDistanceRange : 0.0f,
+                    }
                 );
                 setUniforms(commands, kUiBlock, uniforms);
                 commands.setTexture(

@@ -215,6 +215,8 @@ struct UiBatchData {
     FrameTexture texture{};
     // В пикселях экрана интерфейса (UiFrameData::screenSize); nullopt - без обрезки.
     std::optional<Rect> clip{};
+    // См. UiDrawBatch::distanceField.
+    bool distanceField = false;
     std::uint32_t firstVertex = 0;
     std::uint32_t vertexCount = 0;
 };

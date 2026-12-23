@@ -81,6 +81,10 @@ cmake --build --preset debug
 | [MikkTSpace](https://github.com/mmikk/MikkTSpace) | zlib |
 | [glslang](https://github.com/KhronosGroup/glslang) | BSD-3-Clause и другие (см. его LICENSE.txt) |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | Apache-2.0 |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | MIT |
+| [FreeType](https://freetype.org) | FreeType License (FTL) |
+| [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | MIT ("Old MIT") |
+| [msdfgen](https://github.com/Chlumsky/msdfgen) | MIT |
 | [doctest](https://github.com/doctest/doctest) | MIT |
 | [glad](https://github.com/Dav1dde/glad) (сгенерированный загрузчик) | CC0-1.0 или WTFPL; части Khronos - Apache-2.0 |
 | Шрифт [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | [SIL OFL 1.1](assets/fonts/OFL.txt) |
