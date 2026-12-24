@@ -76,9 +76,9 @@ The rest of the MVP, in this order; each stage has its plan with phases
 6. **Blockout** **[done]**: [blockout](blockout.md), the guide [blockout](../guide/blockout.md).
 7. **The game interface** (step 8) **[done]**, except settings at run time and the templates (UI.10, **[next]**): [game interface](ui.md).
 8. **Running a game without the editor** (step 9) **[done]**: [building](build.md), the guide [building a game](../guide/build.md).
-9. **Audio** (step 7): [audio](audio.md).
-10. **Particles**: [particles](particles.md), without the module `Noise`:
+9. **Particles**: [particles](particles.md), without the module `Noise`:
    it comes with noise after the MVP.
+10. **Audio** (step 7): [audio](audio.md).
 11. **Performance and debugging**: [performance and debugging](performance.md).
 12. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
 13. **Checking the whole MVP**: every step tried in the live editor and
