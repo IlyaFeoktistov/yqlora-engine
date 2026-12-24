@@ -420,11 +420,26 @@ testing never touches the choices of a released game.
   button waits for a key, a taken key is reported, reset returns to the
   project.
 
-#### UI.10d2 Templates
+#### UI.10d2 Templates [done]
 
-- Create in Files: "Main menu", "Pause menu", "Settings menu": prefabs
-  from `assets/templates/ui/` copied into the project with new IDs, with
-  their theme, built on the components above.
+- Create in Files: "Main Menu", "Pause Menu", "Settings Menu": prefabs
+  from `assets/templates/ui/` copied into the project
+  (`createPrefabFromTemplate`), built on the components above and drawn
+  by the default theme, ready to restyle with a theme of the game. A copy
+  gets its own resource ID; the IDs of nodes inside a prefab belong to its
+  file, so the references between its nodes stay intact.
+  - Main Menu: a canvas with a background, the title and Play
+    (`loadScene`, the scene is set by the game), Settings (opens the
+    settings screen inside the prefab), Quit.
+  - Pause Menu: a canvas that opens its pause screen on `Pause` (it pauses
+    the game and shows the cursor): Resume, Settings, Main menu
+    (`loadScene`), Quit.
+  - Settings Menu: the settings screen alone, for `MenuActions::screen`:
+    resolution, window mode, vsync, shadows, shadow quality, render
+    scale, language, the controls in a scroll, Reset and Back.
+  - Their texts are keys (`menu.play`, `menu.settings`) with English and
+    Russian among the texts of the engine; a translation of the game may
+    give them its own text.
 - Tests: each template opens in a game; the settings template changes the
   resolution through `display()` and the shadows through `graphics()`; a
   button of the main menu loads its scene.

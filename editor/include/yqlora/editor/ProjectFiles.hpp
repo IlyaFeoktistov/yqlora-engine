@@ -33,6 +33,10 @@ inline constexpr std::string_view kFolderKind = "folder";
 inline constexpr std::string_view kCppScriptKind = "cppScript";
 // Шейдер неба: файл - обычный шейдер, другой только шаблон.
 inline constexpr std::string_view kSkyShaderKind = "skyShader";
+// Меню из шаблонов: файл - обычный префаб, другой только шаблон.
+inline constexpr std::string_view kMainMenuKind = "mainMenu";
+inline constexpr std::string_view kPauseMenuKind = "pauseMenu";
+inline constexpr std::string_view kSettingsMenuKind = "settingsMenu";
 
 class ProjectFiles;
 
@@ -78,6 +82,16 @@ std::filesystem::path cppScriptTemplateDirectory(const std::filesystem::path& as
 
 // Шаблон нового шейдера вида kind среди ресурсов редактора (assets).
 std::filesystem::path shaderTemplateFile(const std::filesystem::path& assets, ShaderKind kind);
+
+// Шаблоны меню игрока (assets/templates/ui): префабы на MenuActions и
+// SettingsMenu, которые "Создать" копирует в проект.
+enum class UiTemplate : std::uint8_t {
+    MainMenu,
+    PauseMenu,
+    SettingsMenu,
+};
+
+std::filesystem::path uiTemplateFile(const std::filesystem::path& assets, UiTemplate kind);
 
 // Годится как имя класса C++-скрипта: латиница, цифры и "_", не с цифры.
 bool isValidScriptName(std::string_view name);
@@ -142,6 +156,16 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const nlohmann::json& root
+    );
+
+    // Префаб name.yprefab в папке folder - копия префаба-шаблона templateFile
+    // (ID узлов внутри префаба свои у каждого файла, ссылки между ними
+    // остаются целы; ID ресурса копия получает свой). nullopt, если имя не
+    // годится, занято или шаблон не читается.
+    std::optional<std::filesystem::path> createPrefabFromTemplate(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const std::filesystem::path& templateFile
     );
 
     // Вариант префаба или модели base: новый префаб name.yprefab в папке

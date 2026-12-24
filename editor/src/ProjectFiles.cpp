@@ -41,6 +41,12 @@ constexpr const char* kTemplatesFolder = "templates";
 constexpr const char* kCppScriptTemplate = "cpp-script";
 constexpr const char* kShaderTemplate = "shader/Shader.yshader";
 constexpr const char* kSkyShaderTemplate = "sky/Sky.yshader";
+// Шаблоны меню по значениям UiTemplate.
+constexpr std::array<const char*, 3> kUiTemplates{
+    "ui/Main Menu.yprefab",
+    "ui/Pause Menu.yprefab",
+    "ui/Settings Menu.yprefab",
+};
 // Файлы шаблона и метка имени класса в них; так же их читает tests/sdk/BuildTemplate.cmake.
 constexpr const char* kTemplateFileName = "Script";
 constexpr std::array<std::string_view, 2> kScriptExtensions{".hpp", ".cpp"};
@@ -104,6 +110,30 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
          return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Sky));
+     }},
+    {kMainMenuKind,
+     "editor.files.newMainMenu",
+     "Main Menu",
+     kPrefabFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createPrefabFromTemplate(folder, name, uiTemplateFile(context.assets, UiTemplate::MainMenu));
+     }},
+    {kPauseMenuKind,
+     "editor.files.newPauseMenu",
+     "Pause Menu",
+     kPrefabFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createPrefabFromTemplate(folder, name, uiTemplateFile(context.assets, UiTemplate::PauseMenu));
+     }},
+    {kSettingsMenuKind,
+     "editor.files.newSettingsMenu",
+     "Settings Menu",
+     kPrefabFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createPrefabFromTemplate(folder, name, uiTemplateFile(context.assets, UiTemplate::SettingsMenu));
      }},
     {MaterialData::kResourceKind,
      "editor.files.newMaterial",
@@ -193,6 +223,28 @@ fs::path cppScriptTemplateDirectory(const fs::path& assets)
 fs::path shaderTemplateFile(const fs::path& assets, ShaderKind kind)
 {
     return assets / kTemplatesFolder / (kind == ShaderKind::Sky ? kSkyShaderTemplate : kShaderTemplate);
+}
+
+fs::path uiTemplateFile(const fs::path& assets, UiTemplate kind)
+{
+    return assets / kTemplatesFolder / fromUtf8(kUiTemplates.at(static_cast<std::size_t>(kind)));
+}
+
+std::optional<fs::path> ProjectFiles::createPrefabFromTemplate(
+    const fs::path& folder,
+    std::string_view name,
+    const fs::path& templateFile
+)
+{
+    const auto document = readJsonFile(templateFile);
+    const auto root = document ? SceneBranches::rootOfFile(*document) : std::nullopt;
+    if (!root) {
+        log::error("Cannot create '{}': the template '{}' is not readable", name, toUtf8(templateFile));
+
+        return std::nullopt;
+    }
+
+    return createPrefab(folder, name, *root);
 }
 
 bool isValidScriptName(std::string_view name)

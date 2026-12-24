@@ -634,6 +634,9 @@
             "create": "Создать",
             "newScene": "Новая сцена",
             "newPrefab": "Префаб",
+            "newMainMenu": "Главное меню",
+            "newPauseMenu": "Меню паузы",
+            "newSettingsMenu": "Меню настроек",
             "newFolder": "Новая папка",
             "refresh": "Обновить",
             "empty": "В проекте пока нет файлов",
@@ -2295,5 +2298,23 @@
         "Aim": "Прицел",
         "Interact": "Действие",
         "Pause": "Пауза"
+    },
+    "menu": {
+        "settings": "Настройки",
+        "resolution": "Разрешение",
+        "windowMode": "Режим окна",
+        "vsync": "Вертикальная синхронизация",
+        "shadows": "Тени",
+        "shadowQuality": "Качество теней",
+        "renderScale": "Масштаб рендера",
+        "language": "Язык",
+        "controls": "Управление",
+        "reset": "Сбросить",
+        "back": "Назад",
+        "play": "Играть",
+        "quit": "Выйти",
+        "resume": "Продолжить",
+        "mainMenu": "Главное меню",
+        "paused": "Пауза"
     }
 }

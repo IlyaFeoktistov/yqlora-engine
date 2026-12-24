@@ -26,6 +26,8 @@ namespace yqlora {
 
 namespace {
 
+// Ширина названия действия в строке привязок, в единицах холста.
+constexpr float kActionLabelWidth = 360.0f;
 // Шаг ползунка масштаба рендера.
 constexpr float kRenderScaleStep = 0.05f;
 // Префиксы ключей текстов меню: подписи действий и значений.
@@ -179,6 +181,8 @@ void SettingsMenu::buildBindingRows()
         auto& title = row.addChild<Label>("Action");
         title.setText(std::string(kActionPrefix) + action.name);
         title.setTranslate(true);
+        // Кнопки привязок разных действий встают столбцами.
+        title.rectTransform().setMinSize(Vec2(kActionLabelWidth, 0.0f));
         for (std::size_t index = 0; index < action.bindings.size(); ++index) {
             auto& button = row.addChild<Button>("Binding " + std::to_string(index));
             m_bindingButtons.push_back({.action = action.name, .index = index, .button = button.id()});

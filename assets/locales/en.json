@@ -634,6 +634,9 @@
             "create": "Create",
             "newScene": "New scene",
             "newPrefab": "Prefab",
+            "newMainMenu": "Main Menu",
+            "newPauseMenu": "Pause Menu",
+            "newSettingsMenu": "Settings Menu",
             "newFolder": "New folder",
             "refresh": "Refresh",
             "empty": "The project has no files yet",
@@ -2295,5 +2298,23 @@
         "Aim": "Aim",
         "Interact": "Interact",
         "Pause": "Pause"
+    },
+    "menu": {
+        "settings": "Settings",
+        "resolution": "Resolution",
+        "windowMode": "Window mode",
+        "vsync": "Vertical sync",
+        "shadows": "Shadows",
+        "shadowQuality": "Shadow quality",
+        "renderScale": "Render scale",
+        "language": "Language",
+        "controls": "Controls",
+        "reset": "Reset",
+        "back": "Back",
+        "play": "Play",
+        "quit": "Quit",
+        "resume": "Resume",
+        "mainMenu": "Main menu",
+        "paused": "Paused"
     }
 }
