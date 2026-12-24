@@ -16,6 +16,7 @@ void registerParticleTypes(TypeRegistry& registry)
 
     registry.registerComponent<ParticleEmitter>()
         .category(std::string(categories::kEffects))
+        .guide(std::string(guides::kFireAndSmoke))
         .requiresNode<Node3D>()
         .property("effect", &ParticleEmitter::effect, &ParticleEmitter::setEffect)
         .property("playOnStart", &ParticleEmitter::playOnStart, &ParticleEmitter::setPlayOnStart)

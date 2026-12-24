@@ -65,7 +65,9 @@ snapshot made by Extract, never the scene.
                   their shadows, the sun through the atmosphere, ambient
                   light and reflections of the sky, aerial perspective), times
                   the exposure of the view; drawSky on the far plane for
-                  a Sky camera; MeshPass: the transparent items
+                  a Sky camera; MeshPass: the transparent items;
+                  ParticlePass: emitters with opaque materials after the
+                  opaque items, the others after the transparent ones
    OutputPass     tone mapping of the main camera, then sRGB, from the HDR
                   target into the final target
    ViewPass*      passes of the view owners over the final target: the
@@ -345,6 +347,13 @@ profile below are checked on every target API when its backend arrives.
   cull mode and material. `prepareView` (`render/Prepare`)
   takes the world bounds that Extract puts into `DrawItem`; the sort is
   stable, so equal distances keep the frame order.
+- **Particles**: Extract copies the living particles of every emitter into
+  `FrameData::particleInstances` with a `ParticleDrawItem` per emitter
+  (and per sub emitter); `prepareParticles` culls them by bounds and the
+  layer mask and orders the emitters back to front; `ParticlePass` draws
+  an emitter with one instanced draw, sorting the particles of an
+  alpha-blended emitter back to front from the view's camera. Details are
+  in [particles](particles.md#drawing) **[done]**.
 - **The graph, MVP scope**: a pass declares the textures it reads and
   writes; the graph finds the dependencies, orders the passes, creates and
   frees the transient textures (the outline mask) within the frame, inserts

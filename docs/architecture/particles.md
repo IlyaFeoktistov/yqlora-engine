@@ -3,11 +3,12 @@
 [Русская версия](particles.ru.md)
 
 Fire, smoke, sparks, dust, rain: many small short lived objects that a
-`ParticleEmitter` creates, moves and draws.
+`ParticleEmitter` creates, moves and draws. How to make effects in the
+editor: the guide [fire and smoke](../guide/fire-and-smoke.md).
 
 Status marks: see [README](README.md).
 
-## Decisions [planned]
+## Decisions [done]
 
 Particles are in the MVP (after the run-time settings UI.10, before audio), except the module `Noise`: it comes
 with [noise](noise.md) after the MVP.
@@ -256,10 +257,13 @@ or of a template, not code of the engine.
   the camera; additive particles add up; alpha particles are drawn back to
   front.
 
-### P.4 Editor, sub emitters, documents
+### P.4 Editor, sub emitters, documents [done]
 
-- Creating effects, the inspector with modules, curve and gradient fields,
-  preview in the viewport; `SubEmitter`, `Collision` with planes and the
-  physics world.
-- Documents: this file (marks [done]), rendering (instancing, the
-  particle pass), project (the format), the guide "Fire and smoke", README.
+Done in four commits: P.4a creating effects and particle shaders in
+Files, the inspector with modules, curve and gradient fields, the
+effect's `texture` and the built-in `Default Particle`; P.4b the preview
+in the viewport with its panel and the bounds gizmo; P.4c `Collision`
+with planes and the physics world and `SubEmitter`; P.4d the documents:
+this file, rendering (the particle pass), project (the format), the guide
+[fire and smoke](../guide/fire-and-smoke.md) (its code example is checked
+by compiling it), README.

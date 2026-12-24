@@ -116,6 +116,11 @@ the format and the rules of values are in
 `*.yshader`: one GLSL 450 file with both stages; the annotations and the
 engine library are in [materials](materials.md#shader-files-done).
 
+`*.yparticles`: a particle effect - its fields and its modules, each with
+its `type`, `enabled` and the fields of its record; a module of an unknown
+type is kept as it was (the format is in
+[particles](particles.md#effect-resource)).
+
 `*.yscene` and `*.yprefab` (a scene and a prefab, one format): the root
 node with its properties, components and children. A prefab instance stands
 in place of a node as a record: the prefab, the instance ID and the
