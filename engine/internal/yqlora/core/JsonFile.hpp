@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <string_view>
 
 namespace yqlora {
 
@@ -15,19 +16,23 @@ namespace yqlora {
 
 inline constexpr int kJsonIndent = 4;
 
-// nullopt, если файла нет или в нём не JSON.
-inline std::optional<nlohmann::json> readJsonFile(const std::filesystem::path& file)
+// nullopt, если в тексте не JSON.
+inline std::optional<nlohmann::json> parseJson(std::string_view text)
 {
-    const auto text = platform::readFile(file);
-    if (!text) {
-        return std::nullopt;
-    }
-    nlohmann::json json = nlohmann::json::parse(*text, nullptr, /*allow_exceptions=*/false);
+    nlohmann::json json = nlohmann::json::parse(text, nullptr, /*allow_exceptions=*/false);
     if (json.is_discarded()) {
         return std::nullopt;
     }
 
     return json;
+}
+
+// nullopt, если файла нет или в нём не JSON.
+inline std::optional<nlohmann::json> readJsonFile(const std::filesystem::path& file)
+{
+    const auto text = platform::readFile(file);
+
+    return text ? parseJson(*text) : std::nullopt;
 }
 
 // Атомарно, см. platform::writeFileAtomically.

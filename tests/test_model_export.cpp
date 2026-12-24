@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "LoadFile.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -73,7 +74,7 @@ TEST_CASE_FIXTURE(Fixture, "Save as model: the .gltf loads back with a mesh per 
     // Имя занято - не перезаписывается.
     CHECK_FALSE(saveAsModel(session, selected, "models", "Level"));
 
-    const LoadResult result = GltfLoader{}.load({.file = file});
+    const LoadResult result = test::loadFile(GltfLoader{}, file);
     REQUIRE(result.error.empty());
     const ModelData* model = nullptr;
     std::vector<const MeshData*> meshes;

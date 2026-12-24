@@ -26,7 +26,7 @@ std::string_view SceneFileLoader::kind() const
 
 LoadResult SceneFileLoader::load(const LoadRequest& request) const
 {
-    auto json = readJsonFile(request.file);
+    auto json = parseJson(request.bytes);
     if (!json) {
         return loadError("the file is not readable JSON");
     }

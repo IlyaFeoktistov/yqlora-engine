@@ -6,6 +6,7 @@
 #include "yqlora/resource/ResourceDatabase.hpp"
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -13,6 +14,7 @@
 
 namespace yqlora {
 
+class Package;
 class TypeRegistry;
 
 // Что известно о проекте без его открытия: для списка проектов.
@@ -59,6 +61,11 @@ public:
     // испорчен или его формат не текущий. Реестр должен пережить проект.
     static std::optional<Project> open(const std::filesystem::path& directory, const TypeRegistry& registry);
 
+    // Проект собранной игры из её пакета (.ypak): имя, настройки и ресурсы с
+    // их ID - из пакета, папки проекта и .meta нет, папка проекта пустая.
+    // nullopt с причиной в логе, если пакет не читается.
+    static std::optional<Project> openPackage(const std::filesystem::path& file, const TypeRegistry& registry);
+
     // Пишет файл нового проекта в существующую папку, настройки - по
     // умолчанию. nullopt, если записать не удалось.
     static std::optional<Project> create(
@@ -84,6 +91,12 @@ public:
     const std::filesystem::path& directory() const
     {
         return m_directory;
+    }
+
+    // Пакет, из которого открыт проект (openPackage); nullptr у проекта из папки.
+    const Package* package() const
+    {
+        return m_package.get();
     }
 
     std::filesystem::path projectFile() const
@@ -124,6 +137,7 @@ private:
     std::filesystem::path m_directory;
     ProjectSettings m_settings;
     ResourceDatabase m_resources;
+    std::shared_ptr<const Package> m_package;
 };
 
 } // namespace yqlora

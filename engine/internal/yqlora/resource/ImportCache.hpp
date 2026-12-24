@@ -35,8 +35,8 @@ public:
     // папка кэша; пустая папка кэша - кэш выключен.
     void setFolders(std::filesystem::path projectDirectory, std::filesystem::path cacheFolder);
 
-    // Результат loader для request: из кэша, а если его там нет - от
-    // загрузчика, и тогда он записывается в кэш.
+    // Результат loader для request (с содержимым файла): из кэша, а если
+    // его там нет - от загрузчика, и тогда он записывается в кэш.
     LoadResult load(const ResourceLoader& loader, const LoadRequest& request);
 
     // Сколько файлов взято из кэша и сколько подготовлено загрузчиком.

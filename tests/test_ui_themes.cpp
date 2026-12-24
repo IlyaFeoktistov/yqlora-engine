@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "LoadFile.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -137,7 +138,7 @@ TEST_CASE("Theme file: styles go to JSON and back, the loader reads them")
 
     const std::filesystem::path directory = test::freshDirectory("theme_file");
     REQUIRE(writeThemeFile(directory / "dark.ytheme", theme));
-    const LoadResult loaded = ThemeLoader{}.load({.file = directory / "dark.ytheme"});
+    const LoadResult loaded = test::loadFile(ThemeLoader{}, directory / "dark.ytheme");
     REQUIRE(loaded.error.empty());
     CHECK(static_cast<const ThemeData*>(loaded.resources[0].data.get())->styles.size() == 2);
     CHECK_FALSE(themeFromJson(nlohmann::json::array(), error));

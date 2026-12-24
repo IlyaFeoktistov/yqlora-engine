@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "ProjectPackage.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -6,7 +7,10 @@
 #include <yqlora/core/AppPaths.hpp>
 #include <yqlora/core/Display.hpp>
 #include <yqlora/core/DisplayFile.hpp>
+#include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
+#include <yqlora/input/Input.hpp>
 #include <yqlora/platform/Files.hpp>
 #include <yqlora/platform/Process.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
@@ -82,8 +86,15 @@ TEST_CASE("Player options: project, module, frames and flags; mistakes are repor
     CHECK(options->cooked);
     CHECK_FALSE(parse({"--project", "game"}, error)->cooked);
 
+    const auto packaged = parse({"--package", "game.ypak"}, error);
+    REQUIRE(packaged);
+    CHECK(packaged->package == fs::path("game.ypak"));
+    CHECK(packaged->project.empty());
+
     CHECK_FALSE(parse({}, error));
     CHECK_FALSE(parse({"--project"}, error));
+    CHECK_FALSE(parse({"--package"}, error));
+    CHECK_FALSE(parse({"--project", "game", "--package", "game.ypak"}, error));
     CHECK_FALSE(parse({"--project", "game", "--frames", "-1"}, error));
     CHECK_FALSE(parse({"--project", "game", "--frames", "2x"}, error));
     CHECK_FALSE(parse({"--project", "game", "--unknown"}, error));
@@ -161,7 +172,7 @@ TEST_CASE("Player: runs the startup scene of a project with its game module and 
     test::EngineRegistry registry;
     const SceneSerializer serializer(registry);
     std::string error;
-    const auto project = editor::createProject(test::freshDirectory("player_game"), "Game", serializer, error);
+    auto project = editor::createProject(test::freshDirectory("player_game"), "Game", serializer, error);
     REQUIRE(project);
     const std::string folder = project->directory().string();
     CHECK(runPlayer({"--project", folder, "--hidden", "--frames", std::string(kFrames)}) == 0);
@@ -181,6 +192,20 @@ TEST_CASE("Player: runs the startup scene of a project with its game module and 
     const fs::path broken = test::freshDirectory("player_broken_module") / "broken.so";
     test::writeFile(broken, "not a library");
     CHECK(runPlayer({"--project", folder, "--module", broken.string(), "--hidden"}) == kPlayerBadModule);
+
+    // Собранная игра: всё из пакета, папка проекта не нужна.
+    const fs::path package = test::freshDirectory("player_package") / "game.ypak";
+    {
+        Input input;
+        EngineServices editor(input, registry);
+        addImportLoaders(editor.resources());
+        editor.setProject(&*project);
+        test::writeProjectPackage(editor.resources(), *project, package);
+        editor.setProject(nullptr);
+    }
+    CHECK(runPlayer({"--package", package.string(), "--hidden", "--debug", "--frames", std::string(kFrames)}) == 0);
+    CHECK(playerLog(project->name()).find("read from the game package") != std::string::npos);
+    CHECK(runPlayer({"--package", (package.parent_path() / "missing.ypak").string(), "--hidden"}) == kPlayerNoProject);
 
     const ResourceId startup = project->settings().get<GeneralSettings>().startupScene.id;
     fs::remove(project->directory() / *project->resources().path(startup));

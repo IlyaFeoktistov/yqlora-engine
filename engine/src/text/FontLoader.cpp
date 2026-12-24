@@ -2,7 +2,6 @@
 
 #include "yqlora/core/JsonId.hpp"
 #include "yqlora/core/Log.hpp"
-#include "yqlora/platform/Files.hpp"
 #include "yqlora/text/FontData.hpp"
 
 #include <ft2build.h>
@@ -57,7 +56,7 @@ std::string_view FontLoader::kind() const
 
 LoadResult FontLoader::load(const LoadRequest& request) const
 {
-    std::string bytes = platform::readFile(request.file).value_or(std::string());
+    std::string bytes(request.bytes);
     if (bytes.empty() || !isReadableFont(bytes)) {
         return loadError("not a font FreeType can read");
     }

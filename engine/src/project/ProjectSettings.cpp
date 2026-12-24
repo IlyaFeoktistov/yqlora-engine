@@ -29,8 +29,50 @@ constexpr const char* kValuesKey = "values";
 
 void ProjectSettings::load(const TypeRegistry& registry, const std::filesystem::path& projectDirectory)
 {
-    m_registry = &registry;
     m_directory = projectDirectory / directoryName();
+    loadSections(registry, [this](const std::string& settingsFile) -> std::optional<std::string> {
+        const std::filesystem::path path = file(settingsFile);
+        if (!std::filesystem::exists(path)) {
+            return std::nullopt;
+        }
+        const auto json = readJsonFile(path);
+        if (!json || !json->is_object()
+            || kFormat.compatibility(FileFormat::versionOf(*json)) != FormatCompatibility::Current) {
+            log::warn("Project settings '{}' are not read, using defaults", toUtf8(path));
+
+            return std::nullopt;
+        }
+        const auto values = json->find(kValuesKey);
+
+        return values != json->end() ? std::optional(values->dump()) : std::nullopt;
+    });
+}
+
+void ProjectSettings::load(const TypeRegistry& registry, const Values& values)
+{
+    m_directory.clear();
+    loadSections(registry, [&](const std::string& settingsFile) -> std::optional<std::string> {
+        const auto found = values.find(settingsFile);
+
+        return found != values.end() ? std::optional(found->second) : std::nullopt;
+    });
+}
+
+ProjectSettings::Values ProjectSettings::values() const
+{
+    Values values;
+    for (const auto& section : m_sections) {
+        if (const TypeInfo* type = m_registry->find(section->typeName())) {
+            values[type->settingsFile()] = valuesText(*section);
+        }
+    }
+
+    return values;
+}
+
+void ProjectSettings::loadSections(const TypeRegistry& registry, const ValuesSource& source)
+{
+    m_registry = &registry;
     m_sections.clear();
     m_saved.clear();
 
@@ -42,14 +84,12 @@ void ProjectSettings::load(const TypeRegistry& registry, const std::filesystem::
         if (!section) {
             continue;
         }
-        const std::filesystem::path path = file(*section);
-        if (std::filesystem::exists(path)) {
-            const auto json = readJsonFile(path);
-            if (!json || !json->is_object()
-                || kFormat.compatibility(FileFormat::versionOf(*json)) != FormatCompatibility::Current) {
-                log::warn("Project settings '{}' are not read, using defaults", toUtf8(path));
-            } else if (const auto values = json->find(kValuesKey); values != json->end()) {
+        if (const auto text = source(type->settingsFile())) {
+            const auto values = parseJson(*text);
+            if (values) {
                 propertiesFromJson(registry, *type, *section, *values);
+            } else {
+                log::warn("Project settings '{}' are not read, using defaults", type->settingsFile());
             }
         }
         m_saved.push_back(valuesText(*section));
@@ -61,7 +101,8 @@ bool ProjectSettings::save(const SettingsSection& section)
 {
     ++m_revision;
     const TypeInfo* type = m_registry ? m_registry->find(section.typeName()) : nullptr;
-    if (!type) {
+    // Настройки собранной игры (из пакета) файлов не имеют.
+    if (!type || m_directory.empty()) {
         return false;
     }
 
@@ -157,9 +198,12 @@ std::string ProjectSettings::valuesText(const SettingsSection& section) const
 
 std::filesystem::path ProjectSettings::file(const SettingsSection& section) const
 {
-    const TypeInfo* type = m_registry->find(section.typeName());
+    return file(m_registry->find(section.typeName())->settingsFile());
+}
 
-    return m_directory / fromUtf8(type->settingsFile() + std::string(fileExtension()));
+std::filesystem::path ProjectSettings::file(const std::string& settingsFile) const
+{
+    return m_directory / fromUtf8(settingsFile + std::string(fileExtension()));
 }
 
 } // namespace yqlora

@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/resource/ResourceId.hpp"
+#include "yqlora/resource/ResourceSource.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -19,7 +20,6 @@ class CookedFormats;
 class ImportCache;
 class Project;
 class ResourceLoader;
-struct LoadRequest;
 
 enum class ResourceState {
     Ready,
@@ -99,9 +99,10 @@ public:
         m_metaPolicy = policy;
     }
 
-    // Проект, чьи файлы читаются. Ресурсы прежнего проекта забываются,
-    // встроенные остаются. nullptr - проекта нет. Проект изменяемый: при
-    // импорте (MetaPolicy::Import) кэш пишет его .meta.
+    // Проект, чьи файлы читаются: из его папки через кэш импорта или, у
+    // проекта из пакета игры, из пакета (ResourceSource). Ресурсы прежнего
+    // проекта забываются, встроенные остаются. nullptr - проекта нет.
+    // Проект изменяемый: при импорте (MetaPolicy::Import) кэш пишет его .meta.
     void setProject(Project* project);
 
     // T - тип данных с T::kResourceKind (MeshData).
@@ -127,6 +128,15 @@ public:
     {
         return std::static_pointer_cast<const T>(shareData(id, T::kResourceKind));
     }
+
+    // Данные ресурса любого вида и его вид: для записи в пакет игры.
+    struct AnyData {
+        std::string_view kind;
+        std::shared_ptr<const void> data;
+    };
+
+    // Пустые, если ресурса нет или он не загрузился.
+    AnyData shareAny(ResourceId id);
 
     // Заменяет данные загруженного ресурса id в памяти с новой ревизией:
     // правка материала в инспекторе, изменение материала из скрипта. Файл не
@@ -203,14 +213,6 @@ private:
         ResourceStatus status;
     };
 
-    // Файл на диске, каким его видели при загрузке.
-    struct FileStamp {
-        bool existed = false;
-        std::filesystem::file_time_type time{};
-
-        bool operator==(const FileStamp&) const = default;
-    };
-
     // Загруженный файл и то, каким он был при загрузке.
     struct FileEntry {
         FileStamp stamp{};
@@ -223,8 +225,6 @@ private:
         const void* data;
         std::uint64_t revision;
     };
-
-    static FileStamp stampOf(const std::filesystem::path& full);
 
     // Запись ресурса id; ресурса нет - запись Missing с причиной в логе. nullptr для id 0.
     const Entry* entryOf(ResourceId id);
@@ -249,6 +249,7 @@ private:
     std::vector<std::unique_ptr<ResourceLoader>> m_loaders;
     std::unique_ptr<CookedFormats> m_cookedFormats;
     std::unique_ptr<ImportCache> m_importCache;
+    std::unique_ptr<ResourceSource> m_source;
     Project* m_project = nullptr;
     MetaPolicy m_metaPolicy = MetaPolicy::ReadOnly;
     std::map<ResourceId, Entry> m_entries;

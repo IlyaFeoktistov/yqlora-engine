@@ -8,6 +8,7 @@
 #include "yqlora/platform/SharedLibrary.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/resource/Package.hpp"
 #include "yqlora/runtime/GameRuntime.hpp"
 #include "yqlora/scene/SceneRequests.hpp"
 #include "yqlora/scripting/GameModule.hpp"
@@ -21,6 +22,7 @@ namespace yqlora {
 namespace {
 
 constexpr std::string_view kProjectArgument = "--project";
+constexpr std::string_view kPackageArgument = "--package";
 constexpr std::string_view kModuleArgument = "--module";
 constexpr std::string_view kFramesArgument = "--frames";
 constexpr std::string_view kHiddenArgument = "--hidden";
@@ -31,9 +33,15 @@ constexpr std::string_view kDefaultDataName = "YqloraPlayer";
 
 namespace fs = std::filesystem;
 
-std::string dataNameOf(const fs::path& projectDirectory)
+std::string dataNameOf(const PlayerOptions& options)
 {
-    const auto info = Project::readInfo(projectDirectory);
+    if (!options.package.empty()) {
+        std::string error;
+        const auto package = Package::open(options.package, error);
+
+        return playerDataName(package ? std::string_view(package->index().projectName) : std::string_view{});
+    }
+    const auto info = Project::readInfo(options.project);
 
     return playerDataName(info ? info->name : std::string_view{});
 }
@@ -53,13 +61,17 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
         } else if (argument == kCookedArgument) {
             options.cooked = true;
         } else if (
-            (argument == kProjectArgument || argument == kModuleArgument || argument == kFramesArgument) && !hasValue
+            (argument == kProjectArgument || argument == kPackageArgument || argument == kModuleArgument
+             || argument == kFramesArgument)
+            && !hasValue
         ) {
             error = std::string(argument) + " needs a value";
 
             return std::nullopt;
         } else if (argument == kProjectArgument) {
             options.project = fromUtf8(arguments[++i]);
+        } else if (argument == kPackageArgument) {
+            options.package = fromUtf8(arguments[++i]);
         } else if (argument == kModuleArgument) {
             options.module = fromUtf8(arguments[++i]);
         } else if (argument == kFramesArgument) {
@@ -76,8 +88,8 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
             return std::nullopt;
         }
     }
-    if (options.project.empty()) {
-        error = "the player needs --project <folder>";
+    if (options.project.empty() == options.package.empty()) {
+        error = "the player needs either --project <folder> or --package <file>";
 
         return std::nullopt;
     }
@@ -119,7 +131,7 @@ std::string playerDataName(std::string_view projectName)
 }
 
 Player::Player(PlayerOptions options, ImportEntry importer)
-    : Application(ApplicationConfig{.name = dataNameOf(options.project), .hiddenWindow = options.hidden})
+    : Application(ApplicationConfig{.name = dataNameOf(options), .hiddenWindow = options.hidden})
     , m_options(std::move(options))
     , m_importer(importer)
     , m_module(registry())
@@ -131,9 +143,15 @@ Player::~Player() = default;
 
 void Player::onStart()
 {
-    m_project = Project::open(m_options.project, registry());
+    const bool packaged = !m_options.package.empty();
+    m_project = packaged ? Project::openPackage(m_options.package, registry())
+                         : Project::open(m_options.project, registry());
     if (!m_project) {
-        log::error("Player: '{}' is not a project that this engine opens", toUtf8(m_options.project));
+        log::error(
+            "Player: '{}' is not a {} that this engine opens",
+            toUtf8(packaged ? m_options.package : m_options.project),
+            packaged ? "game package" : "project"
+        );
         quit(kPlayerNoProject);
 
         return;
@@ -142,14 +160,18 @@ void Player::onStart()
     if (m_importer) {
         m_importer(services().resources());
         log::info("Player: the importer is loaded, project sources are cooked when needed");
+    } else if (packaged) {
+        log::info("Player: resources are read from the game package '{}'", toUtf8(m_options.package));
     } else {
         log::info("Player: no importer ({}), only cooked resources are read", YQLORA_IMPORT_LIBRARY_FILE);
     }
     services().setProject(&*m_project);
     setTitleDetail(m_project->settings().get<GeneralSettings>().gameName);
     // Модуль - до сцены: в ней компоненты его типов.
-    const std::optional<fs::path> module = m_options.module ? m_options.module
-                                                            : findBuiltGameModule(m_project->directory());
+    // TODO: у собранной игры модуль лежит рядом с проигрывателем; искать его
+    // там вместе с папкой собранной игры (B.5).
+    const std::optional<fs::path> module = m_options.module || packaged ? m_options.module
+                                                                        : findBuiltGameModule(m_project->directory());
     // Без модуля игра идёт, если скриптов у неё нет; модуль, который не
     // грузится, - сломанная сборка, а не игра без скриптов.
     if (module && !m_module.load(*module)) {
@@ -196,7 +218,7 @@ int runPlayer(int argc, char** argv)
     // которые они сделали, уходят вместе с ним.
     std::optional<platform::SharedLibrary> importer;
     ImportEntry entry = nullptr;
-    if (!options->cooked) {
+    if (!options->cooked && options->package.empty()) {
         importer.emplace(platform::executableDir() / YQLORA_IMPORT_LIBRARY_FILE);
         entry = importer->loaded() ? reinterpret_cast<ImportEntry>(importer->function(kImportEntryName)) : nullptr;
     }

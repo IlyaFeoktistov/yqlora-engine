@@ -38,7 +38,7 @@ std::string hexOf(const Key& key)
     return std::format("{:016x}{:016x}", key.high, key.low);
 }
 
-Key keyOf(const ResourceLoader& loader, const LoadRequest& request, std::string_view source)
+Key keyOf(const ResourceLoader& loader, const LoadRequest& request)
 {
     XXH3_state_t* state = XXH3_createState();
     XXH3_128bits_reset(state);
@@ -53,7 +53,7 @@ Key keyOf(const ResourceLoader& loader, const LoadRequest& request, std::string_
     addNumber(loader.version());
     add(toUtf8(request.file.extension()));
     add(request.import.dump());
-    add(source);
+    add(request.bytes);
     const XXH128_hash_t hash = XXH3_128bits_digest(state);
     XXH3_freeState(state);
 
@@ -90,9 +90,7 @@ void ImportCache::setFolders(fs::path projectDirectory, fs::path cacheFolder)
 
 LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& request)
 {
-    const auto source = m_folder.empty() ? std::nullopt : platform::readFile(request.file);
-    if (!source) {
-        // Кэш выключен или файл не читается: ошибку скажет загрузчик.
+    if (m_folder.empty()) {
         return loader.load(request);
     }
     const auto fileOf = [&](const Key& key) {
@@ -100,7 +98,7 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
 
         return m_folder / name.substr(0, kSubfolderLength) / (name + std::string(kCookedFileExtension));
     };
-    const Key key = keyOf(loader, request, *source);
+    const Key key = keyOf(loader, request);
     const fs::path file = fileOf(key);
 
     // Путь подключения: внутри проекта - относительно него, иначе полный.
@@ -133,27 +131,10 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
             }
         }
         if (valid) {
-            const std::size_t resources = in.readSize();
-            for (std::size_t i = 0; i < resources && valid && !in.failed(); ++i) {
-                LoadedResource resource;
-                resource.key = in.readString();
-                const std::string kind = in.readString();
-                const auto version = in.read<std::uint32_t>();
-                const CookedFormat* format = m_formats.find(kind);
-                valid = format && format->version == version;
-                const std::size_t links = in.readSize();
-                for (std::size_t j = 0; j < links && !in.failed(); ++j) {
-                    std::string linkKey = in.readString();
-                    resource.links.push_back({std::move(linkKey), in.readString()});
-                }
-                const auto data = in.readArray<std::uint8_t>();
-                if (valid && !in.failed()) {
-                    ByteReader dataIn(data);
-                    resource.kind = format->kind;
-                    resource.data = format->read(dataIn);
-                    valid = resource.data != nullptr;
-                }
-                cached.resources.push_back(std::move(resource));
+            auto resources = readCookedResources(m_formats, in);
+            valid = resources.has_value();
+            if (valid) {
+                cached.resources = std::move(*resources);
             }
         }
         if (valid && in.finished()) {
@@ -181,24 +162,9 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
         out.write(stamp.exists);
         out.write(stamp.hash);
     }
-    out.writeSize(result.resources.size());
-    for (const LoadedResource& resource : result.resources) {
-        const CookedFormat* format = m_formats.find(resource.kind);
-        if (!format) {
-            // У вида нет двоичной формы: файл читается из исходника каждый раз.
-            return result;
-        }
-        out.writeString(resource.key);
-        out.writeString(resource.kind);
-        out.write(format->version);
-        out.writeSize(resource.links.size());
-        for (const NestedLink& link : resource.links) {
-            out.writeString(link.key);
-            out.writeString(link.field);
-        }
-        ByteWriter data;
-        format->write(resource.data.get(), data);
-        out.writeArray(std::span<const std::uint8_t>(data.bytes()));
+    if (!writeCookedResources(m_formats, result.resources, out)) {
+        // У вида нет двоичной формы: файл читается из исходника каждый раз.
+        return result;
     }
     const std::vector<std::uint8_t> body = out.take();
     const auto store = [&](const Key& stored) {
@@ -223,7 +189,7 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
     LoadRequest updated = request;
     updated.import.update(result.importUpdate);
     if (updated.import != request.import) {
-        store(keyOf(loader, updated, *source));
+        store(keyOf(loader, updated));
     }
 
     return result;

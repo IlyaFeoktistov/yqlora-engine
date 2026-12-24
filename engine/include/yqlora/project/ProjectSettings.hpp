@@ -7,7 +7,10 @@
 #include <cassert>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +46,17 @@ public:
     // (модуль не загрузился), не трогаются, поэтому их значения не теряются.
     // Реестр должен пережить настройки: по нему разделы пишутся в файлы.
     void load(const TypeRegistry& registry, const std::filesystem::path& projectDirectory);
+
+    // Значения разделов текстом JSON по имени файла раздела, как "values" в
+    // его файле: так настройки лежат в пакете игры.
+    using Values = std::map<std::string, std::string>;
+
+    // Настройки собранной игры: разделы из реестра со значениями из values,
+    // кого там нет - по умолчанию. Файлов нет, save не пишет.
+    void load(const TypeRegistry& registry, const Values& values);
+
+    // Текущие значения всех разделов, и не сохранённые.
+    Values values() const;
 
     // Пишет файл одного раздела.
     bool save(const SettingsSection& section);
@@ -106,7 +120,13 @@ public:
     }
 
 private:
+    // Значения раздела по имени его файла текстом JSON; nullopt - значений
+    // нет, раздел по умолчанию.
+    using ValuesSource = std::function<std::optional<std::string>(const std::string& settingsFile)>;
+
+    void loadSections(const TypeRegistry& registry, const ValuesSource& source);
     std::filesystem::path file(const SettingsSection& section) const;
+    std::filesystem::path file(const std::string& settingsFile) const;
     // Значения раздела текстом JSON: так их сравнивают с сохранёнными.
     std::string valuesText(const SettingsSection& section) const;
 

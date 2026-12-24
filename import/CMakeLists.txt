@@ -20,6 +20,8 @@ add_library(yqlora_import SHARED
     src/MaterialAnnotations.cpp
     src/MeshTangents.cpp
     src/OrmPacking.cpp
+    src/PackageEntry.cpp
+    src/PackageWriter.cpp
     src/ShaderAnnotations.cpp
     src/ShaderBuild.cpp
     src/ShaderCompiler.cpp
@@ -36,7 +38,7 @@ target_compile_definitions(yqlora_import PRIVATE YQLORA_BUILDING_IMPORT)
 target_link_libraries(yqlora_import
     PUBLIC yqlora::internal
     PRIVATE
-        cgltf_headers stb_headers mikktspace bc7_encoder
+        cgltf_headers stb_headers mikktspace bc7_encoder zstd_compress
         glslang glslang-default-resource-limits spirv-cross-core
 )
 if(UNIX AND NOT APPLE)

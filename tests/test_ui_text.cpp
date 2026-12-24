@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "LoadFile.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -293,7 +294,7 @@ TEST_CASE("FontLoader: a font file is a font with its fallbacks, a broken file i
         directory / "text.ttf"
     );
     const nlohmann::json import = fontImportToJson(std::vector<ResourceId>{0x1234});
-    const LoadResult loaded = FontLoader{}.load({.file = directory / "text.ttf", .import = import});
+    const LoadResult loaded = test::loadFile(FontLoader{}, directory / "text.ttf", import);
     REQUIRE(loaded.error.empty());
     REQUIRE(loaded.resources.size() == 1);
     const auto* font = static_cast<const FontData*>(loaded.resources[0].data.get());
@@ -303,7 +304,7 @@ TEST_CASE("FontLoader: a font file is a font with its fallbacks, a broken file i
     CHECK(fontImportToJson({}) == nlohmann::json::object());
 
     test::writeFile(directory / "broken.ttf", "not a font");
-    CHECK_FALSE(FontLoader{}.load({.file = directory / "broken.ttf"}).error.empty());
+    CHECK_FALSE(test::loadFile(FontLoader{}, directory / "broken.ttf").error.empty());
 }
 
 TEST_CASE("Font inspection: fallbacks from the import settings, applied with a new revision")

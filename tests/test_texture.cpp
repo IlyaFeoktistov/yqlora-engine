@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "LoadFile.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -117,7 +118,7 @@ TEST_CASE("ImageLoader: PNG keeps alpha and rows go from the top")
 {
     const fs::path file = test::freshDirectory("texture_png") / "four.png";
     writePng(file);
-    const LoadResult result = ImageLoader{}.load({file, {}, kUncompressed});
+    const LoadResult result = test::loadFile(ImageLoader{}, file, kUncompressed);
     const TextureData& data = texture(result);
     CHECK(data.width == 2);
     CHECK(data.height == 2);
@@ -129,7 +130,7 @@ TEST_CASE("ImageLoader: JPG becomes RGBA, opaque")
 {
     const fs::path file = test::freshDirectory("texture_jpg") / "gray.JPG";
     writeJpg(file);
-    const LoadResult result = ImageLoader{}.load({file, {}, kUncompressed});
+    const LoadResult result = test::loadFile(ImageLoader{}, file, kUncompressed);
     const TextureData& data = texture(result);
     CHECK(data.width == 4);
     const std::vector<std::uint8_t> pixels = firstLevel(data);
@@ -151,7 +152,7 @@ TEST_CASE("ImageLoader: HDR keeps values above 1 as half floats, always linear")
     }
     save(file, bytes);
 
-    const LoadResult result = ImageLoader{}.load({file});
+    const LoadResult result = test::loadFile(ImageLoader{}, file);
     const TextureData& data = texture(result);
     CHECK(data.format == PixelFormat::Rgba16Float);
     CHECK(data.sampling.colorSpace == ColorSpace::Linear);
@@ -178,8 +179,8 @@ TEST_CASE("ImageLoader: broken and missing files give an error")
 {
     const fs::path directory = test::freshDirectory("texture_broken");
     std::ofstream(directory / "text.png") << "not a picture";
-    CHECK_FALSE(ImageLoader{}.load({directory / "text.png"}).error.empty());
-    CHECK_FALSE(ImageLoader{}.load({directory / "missing.png"}).error.empty());
+    CHECK_FALSE(test::loadFile(ImageLoader{}, directory / "text.png").error.empty());
+    CHECK_FALSE(test::loadFile(ImageLoader{}, directory / "missing.png").error.empty());
 }
 
 TEST_CASE("TextureImport: settings go to JSON and back, defaults are not written, unknown values are defaults")

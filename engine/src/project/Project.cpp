@@ -6,6 +6,7 @@
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/core/Version.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
+#include "yqlora/resource/Package.hpp"
 
 #include <algorithm>
 #include <array>
@@ -87,6 +88,27 @@ std::optional<Project> Project::open(const std::filesystem::path& directory, con
     project.m_directory = directory;
     project.m_settings.load(registry, directory);
     project.scanResources();
+
+    return project;
+}
+
+std::optional<Project> Project::openPackage(const std::filesystem::path& file, const TypeRegistry& registry)
+{
+    std::string error;
+    std::shared_ptr<const Package> package = Package::open(file, error);
+    if (!package) {
+        log::error("Game package '{}' is not read: {}", toUtf8(file), error);
+
+        return std::nullopt;
+    }
+
+    Project project;
+    project.m_name = package->index().projectName;
+    project.m_settings.load(registry, package->index().settings);
+    for (const PackageFile& entry : package->index().files) {
+        project.m_resources.restore(entry.path, entry.meta);
+    }
+    project.m_package = std::move(package);
 
     return project;
 }

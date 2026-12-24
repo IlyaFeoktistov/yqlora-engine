@@ -25,6 +25,9 @@ inline constexpr int kPlayerBadModule = 5;
 struct PlayerOptions {
     // Папка проекта, из исходных файлов которой идёт игра (--project).
     std::filesystem::path project;
+    // Пакет собранной игры (--package), вместо папки проекта: всё
+    // подготовлено, библиотека импорта не подгружается.
+    std::filesystem::path package;
     // Библиотека игры (--module); nullopt - последняя собранная в папке
     // сборки проекта, а если её нет - игра без своих скриптов.
     std::optional<std::filesystem::path> module;
@@ -56,8 +59,8 @@ YQLORA_API std::optional<std::filesystem::path> findBuiltGameModule(const std::f
 // сохранённое игроком остаётся на месте.
 YQLORA_API std::string playerDataName(std::string_view projectName);
 
-// Проигрыватель: движок в режиме игры без редактора. Открывает проект,
-// загружает модуль игры и стартовую сцену и крутит её, пока окно не
+// Проигрыватель: движок в режиме игры без редактора. Открывает проект (из
+// папки или из пакета), загружает модуль игры и стартовую сцену и крутит её, пока окно не
 // закроют (или frames кадров).
 class YQLORA_API Player final : public Application {
 public:

@@ -25,7 +25,7 @@ std::string_view MaterialLoader::kind() const
 
 LoadResult MaterialLoader::load(const LoadRequest& request) const
 {
-    const auto json = readJsonFile(request.file);
+    const auto json = parseJson(request.bytes);
     if (!json) {
         return loadError("the file is not readable JSON");
     }

@@ -41,6 +41,10 @@ public:
         std::span<const std::string_view> skipExtensions = {}
     );
 
+    // Файл из пакета игры с ID и вложенными ресурсами из meta: папки
+    // проекта и .meta нет, ничего не пишется.
+    void restore(const std::filesystem::path& path, ResourceMeta meta);
+
     // Новый файл в проекте: .meta с новым ID. Если файл уже известен, его ID.
     ResourceId add(const std::filesystem::path& path);
 

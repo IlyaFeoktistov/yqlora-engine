@@ -81,6 +81,13 @@ void ResourceDatabase::scan(
     }
 }
 
+void ResourceDatabase::restore(const fs::path& path, ResourceMeta meta)
+{
+    const ResourceId id = meta.id;
+    remember(id, path, std::move(meta));
+    ++m_filesRevision;
+}
+
 ResourceId ResourceDatabase::add(const fs::path& path)
 {
     if (const ResourceId existing = id(path)) {

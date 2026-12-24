@@ -53,9 +53,11 @@ platform; nothing here is new.
   `yqlora`; the player loads `yqlora_import` at run time for `--project`,
   if it lies next to it, like a game module.
 - **The package** (`<game>.ypak`): a table of contents by `ResourceId`
-  (offset, size, kind, compression with zstd per entry) and the entries,
-  read through memory mapping. IDs are baked in, so the player needs no
-  `.meta` and no paths; a path table is kept for messages only.
+  (offset, size, storage, compression with zstd per entry) and the
+  entries, read through memory mapping. IDs are baked in: the table holds
+  what the `.meta` files held (IDs of nested resources, import settings)
+  and the project settings, so the player needs no `.meta` and no project
+  folder; paths are kept for messages and the names of models.
 - **What goes in**: everything reachable from the scenes of the build
   (references of properties, nested prefabs, materials, textures) and from
   the global nodes, plus folders marked "Always include" for resources a
@@ -276,12 +278,46 @@ it reads is cooked.
 
 ### B.4 The package
 
-- `.ypak` writer and reader, the dependency walk, "Always include",
-  `ResourceSource` for files and for the package.
+Two commits: the game reads a package first, then the editor builds one.
+
+#### B.4a Reading a package [done]
+
+- `.ypak`: a header (mark, version, where the table is), the entries and
+  the table at the end, compressed with zstd (`zstd_decompress` in the game
+  library, `zstd_compress` in the import library). An entry is compressed
+  with a checksum when that makes it shorter, otherwise stored; a stored
+  entry is read straight from the mapped file (`platform::MappedFile`).
+  An entry holds the cooked resources of a file with the keys of nested
+  ones (`writeCookedResources`, the same as in the import cache), or the
+  file itself for kinds without a cooked form (physics materials, themes,
+  fonts).
+- `ResourceSource` under `ResourceCache`: `ProjectFolderSource` (files and
+  the import cache) and `PackageSource`. The source reads the file bytes
+  and gives them to the loader (`LoadRequest::bytes`), so the loaders of
+  the game library never read a path.
+- `Project::openPackage`: the name, the settings
+  (`ProjectSettings::values`) and the resources with their IDs
+  (`ResourceDatabase::restore`) come from the package; the project has no
+  folder and writes nothing.
+- The import library: `PackageWriter` writes entry by entry into a
+  temporary file and puts it in place at the end; `packageEntryOf` makes
+  the entry of a project file from a resource cache with the import
+  loaders.
+- The player runs a package with `--package <file>`, without the import
+  library.
+- Tests: entries come back as written, compressed only when it helps; a
+  damaged header, table or entry is refused; a project with a model, a
+  physics material and a scene loads from its package after its folder is
+  deleted, with the links between nested resources intact; the player runs
+  a package.
+
+#### B.4b Building a package
+
+- The dependency walk, "Always include", the build of a package from the
+  scenes of the build and the global nodes.
 - Tests: a built package holds exactly the reachable resources; a
   resource referenced only from a global node is included; a missing one
-  fails the build with its name; a scene loads from the package with no
-  project folder present.
+  fails the build with its name.
 
 ### B.5 Building from the editor
 

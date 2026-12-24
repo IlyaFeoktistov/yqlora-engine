@@ -65,7 +65,7 @@ std::string_view ThemeLoader::kind() const
 
 LoadResult ThemeLoader::load(const LoadRequest& request) const
 {
-    const auto json = readJsonFile(request.file);
+    const auto json = parseJson(request.bytes);
     if (!json) {
         return loadError("the file is not readable JSON");
     }

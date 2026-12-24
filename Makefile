@@ -13,7 +13,7 @@
 PRESET ?= debug
 BUILD_DIR := build/$(PRESET)
 CLANG_FORMAT ?= clang-format
-SOURCES = $(shell find engine editor backends apps tests examples assets/templates -name '*.cpp' -o -name '*.hpp')
+SOURCES = $(shell find engine editor import backends apps tests examples assets/templates -name '*.cpp' -o -name '*.hpp')
 
 .PHONY: all build test run release sanitize format format-check docs-check hooks clean distclean
 

@@ -50,11 +50,14 @@ void ResourceCache::addLoader(std::unique_ptr<ResourceLoader> loader)
 void ResourceCache::setProject(Project* project)
 {
     m_project = project;
-    if (project) {
+    m_source.reset();
+    m_importCache->setFolders({}, {});
+    if (project && project->package()) {
+        m_source = std::make_unique<PackageSource>(*project, *m_cookedFormats);
+    } else if (project) {
         const fs::path directory = project->directory();
         m_importCache->setFolders(directory, directory / Project::buildDirectoryName() / kImportCacheFolder);
-    } else {
-        m_importCache->setFolders({}, {});
+        m_source = std::make_unique<ProjectFolderSource>(*project, *m_importCache);
     }
     m_files.clear();
     std::erase_if(m_entries, [](const auto& entry) {
@@ -118,9 +121,9 @@ std::size_t ResourceCache::reloadChanged()
             forgotten.push_back(file);
             continue;
         }
-        const bool changed = stampOf(m_project->directory() / file) != entry.stamp
+        const bool changed = m_source->stamp(file) != entry.stamp
                              || std::ranges::any_of(entry.dependencies, [](const auto& dependency) {
-                                    return stampOf(dependency.first) != dependency.second;
+                                    return diskStampOf(dependency.first) != dependency.second;
                                 });
         if (changed) {
             forgotten.push_back(file);
@@ -183,6 +186,13 @@ std::shared_ptr<const void> ResourceCache::shareData(ResourceId id, std::string_
     return entry && entry->kind == kind ? entry->data : nullptr;
 }
 
+ResourceCache::AnyData ResourceCache::shareAny(ResourceId id)
+{
+    const Entry* entry = entryOf(id);
+
+    return entry && entry->data ? AnyData{entry->kind, entry->data} : AnyData{};
+}
+
 bool ResourceCache::replaceData(ResourceId id, std::string_view kind, std::shared_ptr<const void> data)
 {
     const auto it = m_entries.find(id);
@@ -241,18 +251,6 @@ const ResourceCache::Entry* ResourceCache::lookup(ResourceId id)
     return it != m_entries.end() ? &it->second : nullptr;
 }
 
-ResourceCache::FileStamp ResourceCache::stampOf(const fs::path& full)
-{
-    FileStamp stamp;
-    std::error_code ec;
-    stamp.existed = fs::is_regular_file(full, ec);
-    if (stamp.existed) {
-        stamp.time = fs::last_write_time(full, ec);
-    }
-
-    return stamp;
-}
-
 bool ResourceCache::makeBuiltin(ResourceId id)
 {
     const BuiltinResourceEntry* found = findBuiltinResource(id);
@@ -301,9 +299,8 @@ std::vector<ResourceId> ResourceCache::nestedIds(ResourceId file, std::span<cons
 void ResourceCache::loadFile(const fs::path& file)
 {
     ResourceDatabase& database = m_project->resources();
-    const fs::path full = m_project->directory() / file;
     const ResourceId own = database.id(file);
-    FileEntry loaded{.stamp = stampOf(full)};
+    FileEntry loaded{.stamp = m_source->stamp(file)};
 
     // Новые записи собираются целиком, прежние заменяются только потом;
     // order - порядок ресурсов в файле.
@@ -321,9 +318,9 @@ void ResourceCache::loadFile(const fs::path& file)
     const ResourceLoader* loader = loaderFor(file);
     LoadResult result;
     if (loaded.stamp.existed && loader) {
-        result = m_importCache->load(*loader, request(own, file));
+        result = m_source->load(*loader, request(own, file));
         for (const fs::path& dependency : result.dependencies) {
-            loaded.dependencies.emplace_back(dependency, stampOf(dependency));
+            loaded.dependencies.emplace_back(dependency, diskStampOf(dependency));
         }
         if (m_metaPolicy == MetaPolicy::Import) {
             updateImport(own, result.importUpdate);

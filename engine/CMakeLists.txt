@@ -135,6 +135,7 @@ add_library(yqlora SHARED
     src/platform/FileDialogs.cpp
     src/platform/Files.cpp
     src/platform/Gamepads.cpp
+    src/platform/MappedFile.cpp
     src/platform/Platform.cpp
     src/platform/Window.cpp
     src/platform/InputFeeder.cpp
@@ -349,6 +350,8 @@ add_library(yqlora SHARED
     src/resource/ByteStream.cpp
     src/resource/CookedFormat.cpp
     src/resource/ImportCache.cpp
+    src/resource/Package.cpp
+    src/resource/ResourceSource.cpp
     src/resource/ResourceCache.cpp
     src/resource/SourceFormats.cpp
     src/resource/ResourceDatabase.cpp
@@ -374,12 +377,13 @@ add_library(yqlora::yqlora ALIAS yqlora)
 # internal/ - окно, платформа, рендер, Application: см. yqlora::internal ниже.
 target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # Jolt - физика, FreeType, HarfBuzz и msdfgen - текст интерфейса игрока,
-# bc7_codec - распаковка сжатых текстур. Разбор исходников (glTF, картинки,
-# шейдеры) - в библиотеке импорта (import/), игре он не нужен.
+# bc7_codec - распаковка сжатых текстур, zstd_decompress - записей пакета.
+# Разбор исходников (glTF, картинки, шейдеры) - в библиотеке импорта
+# (import/), игре он не нужен.
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
-        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec
+        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec zstd_decompress
         Jolt freetype harfbuzz msdfgen
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")

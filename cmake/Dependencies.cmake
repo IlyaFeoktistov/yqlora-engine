@@ -95,6 +95,16 @@ FetchContent_Declare(xxhash
     SOURCE_SUBDIR do-not-build
 )
 
+# zstd: сжатие записей пакета игры (.ypak). Собираем его файлы сами, двумя
+# библиотеками: распаковка нужна игре, сжатие - только сборке пакета. Без
+# ассемблерной распаковки: одни и те же исходники на всех компиляторах.
+FetchContent_Declare(zstd
+    GIT_REPOSITORY https://github.com/facebook/zstd.git
+    GIT_TAG v1.5.7
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 # glslang: шейдеры GLSL 450 в SPIR-V. Только компилятор: без оптимизатора
 # (ему нужен SPIRV-Tools), HLSL, программ и тестов. SYSTEM: наши строгие
 # предупреждения не распространяются на чужие заголовки.
@@ -222,7 +232,7 @@ FetchContent_Declare(msdfgen
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -247,6 +257,16 @@ add_library(bc7_encoder STATIC ${bc7enc_SOURCE_DIR}/bc7enc.cpp)
 target_link_libraries(bc7_encoder PUBLIC bc7_codec)
 set_target_properties(bc7_encoder PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_target_properties(freetype PROPERTIES POSITION_INDEPENDENT_CODE ON)
+file(GLOB ZSTD_COMMON_SOURCES ${zstd_SOURCE_DIR}/lib/common/*.c)
+file(GLOB ZSTD_DECOMPRESS_SOURCES ${zstd_SOURCE_DIR}/lib/decompress/*.c)
+file(GLOB ZSTD_COMPRESS_SOURCES ${zstd_SOURCE_DIR}/lib/compress/*.c)
+add_library(zstd_decompress STATIC ${ZSTD_COMMON_SOURCES} ${ZSTD_DECOMPRESS_SOURCES})
+target_include_directories(zstd_decompress SYSTEM PUBLIC ${zstd_SOURCE_DIR}/lib)
+target_compile_definitions(zstd_decompress PUBLIC ZSTD_DISABLE_ASM)
+set_target_properties(zstd_decompress PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(zstd_compress STATIC ${ZSTD_COMPRESS_SOURCES})
+target_link_libraries(zstd_compress PUBLIC zstd_decompress)
+set_target_properties(zstd_compress PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(harfbuzz STATIC ${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc)
 target_include_directories(harfbuzz SYSTEM PUBLIC ${harfbuzz_SOURCE_DIR}/src)
 set_target_properties(harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON)

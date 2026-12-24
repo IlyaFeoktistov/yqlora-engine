@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "LoadFile.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -41,7 +42,7 @@ struct Fixture {
         REQUIRE(serializer.save(scene, path));
         const SceneFileLoader loader(path.extension().string(), kind);
 
-        return loader.load(LoadRequest{.file = path});
+        return test::loadFile(loader, path);
     }
 
     test::EngineRegistry registry;
@@ -78,8 +79,10 @@ TEST_CASE_FIXTURE(Fixture, "Prefab and scene files load as trees with their IDs,
     Json future = *readJsonFile(folder / "Door.yprefab");
     future["version"] = 99;
     REQUIRE(writeJsonFile(folder / "Future.yprefab", future));
-    const LoadResult refused = SceneFileLoader(kPrefabFileExtension, kinds::kPrefab)
-                                   .load(LoadRequest{.file = folder / "Future.yprefab"});
+    const LoadResult refused = test::loadFile(
+        SceneFileLoader(kPrefabFileExtension, kinds::kPrefab),
+        folder / "Future.yprefab"
+    );
     CHECK_FALSE(refused.error.empty());
 }
 

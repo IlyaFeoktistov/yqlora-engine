@@ -1,5 +1,6 @@
 #include "EngineRegistry.hpp"
 #include "GltfBuilder.hpp"
+#include "LoadFile.hpp"
 #include "TestFiles.hpp"
 #include "TexturePixels.hpp"
 
@@ -41,7 +42,7 @@ namespace {
 
 LoadResult load(const fs::path& file, Json import = Json::object())
 {
-    return GltfLoader{}.load({.file = file, .import = std::move(import)});
+    return test::loadFile(GltfLoader{}, file, std::move(import));
 }
 
 template <typename T>

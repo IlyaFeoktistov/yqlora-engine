@@ -3,11 +3,15 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/resource/ByteStream.hpp"
 #include "yqlora/resource/ResourceId.hpp"
+#include "yqlora/resource/ResourceLoader.hpp"
 
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string_view>
+#include <vector>
 
 namespace yqlora {
 
@@ -57,6 +61,19 @@ public:
 private:
     std::map<std::string_view, CookedFormat, std::less<>> m_formats;
 };
+
+// Ресурсы файла в двоичной форме, с ключами и ссылками на вложенные: так
+// файл лежит в кэше импорта и в пакете игры. false, если у вида одного из
+// них формы нет: тогда в out ничего не пишется.
+YQLORA_API bool writeCookedResources(
+    const CookedFormats& formats,
+    std::span<const LoadedResource> resources,
+    ByteWriter& out
+);
+
+// Обратное к writeCookedResources. nullopt, если запись испорчена или
+// записана другой версией формы вида: её надо готовить заново.
+YQLORA_API std::optional<std::vector<LoadedResource>> readCookedResources(const CookedFormats& formats, ByteReader& in);
 
 // Формы видов движка: сцены и префабы, меши, модели, материалы, текстуры,
 // шейдеры.

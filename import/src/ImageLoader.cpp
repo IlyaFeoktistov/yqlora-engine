@@ -3,7 +3,6 @@
 #include "yqlora/import/TextureImport.hpp"
 #include "yqlora/import/TexturePrepare.hpp"
 #include "yqlora/math/Half.hpp"
-#include "yqlora/platform/Files.hpp"
 
 #include <stb_image.h>
 
@@ -101,10 +100,9 @@ ImageLoader::ImageLoader()
 
 LoadResult ImageLoader::load(const LoadRequest& request) const
 {
-    const std::string bytes = platform::readFile(request.file).value_or(std::string());
     std::string error;
     const TextureImport import = textureImportFromJson(request.import);
-    auto texture = decodeImage(bytes, import.sampling, error);
+    auto texture = decodeImage(request.bytes, import.sampling, error);
     if (!texture) {
         return loadError(std::move(error));
     }
