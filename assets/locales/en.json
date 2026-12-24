@@ -249,6 +249,9 @@
         "ParticleSystem": {
             "description": "Particle emitters of the scene: steps their particles after the update of scripts, on game time."
         },
+        "AudioWorld": {
+            "description": "Sound of the scene: its sources and listener. Only a playing game sounds; the edited scene is silent."
+        },
         "InputContext": {
             "name": "Input context",
             "description": "A game state with its own input needs: the player, a pause menu, a dialogue, a vehicle. The top context sets the cursor; only actions of the groups the contexts let through work. Defaults to the player: the cursor is locked, walking and looking work."
@@ -676,7 +679,9 @@
             "stop": "Stop",
             "noCamera": "The scene has no camera",
             "windowResolution": "Window size",
-            "editorLanguage": "Editor language"
+            "editorLanguage": "Editor language",
+            "mute": "Play without sound",
+            "unmute": "Play with sound"
         },
         "settings": {
             "nothing": "Open a project to change its settings",

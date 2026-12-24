@@ -1,0 +1,103 @@
+#include "yqlora/audio/AudioRuntime.hpp"
+
+#include "yqlora/core/Log.hpp"
+
+#include <miniaudio.h>
+
+namespace yqlora {
+
+struct AudioRuntime::State {
+    ma_engine engine{};
+    AudioOutput output = AudioOutput::None;
+
+    State() = default;
+    State(const State&) = delete;
+    State& operator=(const State&) = delete;
+
+    ~State()
+    {
+        ma_engine_uninit(&engine);
+    }
+};
+
+namespace {
+
+ma_engine_config engineConfig(bool withDevice)
+{
+    ma_engine_config config = ma_engine_config_init();
+    config.channels = kAudioChannels;
+    config.sampleRate = kAudioSampleRate;
+    config.noDevice = withDevice ? MA_FALSE : MA_TRUE;
+
+    return config;
+}
+
+} // namespace
+
+AudioRuntime::AudioRuntime() = default;
+
+AudioRuntime::~AudioRuntime() = default;
+
+void AudioRuntime::setOutput(AudioOutput output)
+{
+    m_wanted = output;
+}
+
+void AudioRuntime::start()
+{
+    if (m_state) {
+        return;
+    }
+    auto state = std::make_unique<State>();
+    bool ready = false;
+    if (m_wanted == AudioOutput::Device) {
+        const ma_engine_config config = engineConfig(true);
+        ready = ma_engine_init(&config, &state->engine) == MA_SUCCESS;
+        if (ready) {
+            state->output = AudioOutput::Device;
+        } else {
+            log::warn("No audio output device: the game runs without sound");
+        }
+    }
+    if (!ready) {
+        const ma_engine_config config = engineConfig(false);
+        if (ma_engine_init(&config, &state->engine) != MA_SUCCESS) {
+            log::error("The audio engine did not start");
+
+            return;
+        }
+    }
+    m_state = std::move(state);
+    setMuted(m_muted);
+}
+
+AudioOutput AudioRuntime::output() const
+{
+    return m_state ? m_state->output : AudioOutput::None;
+}
+
+void AudioRuntime::read(std::span<float> out)
+{
+    start();
+    if (!m_state || m_state->output != AudioOutput::None) {
+        return;
+    }
+    ma_engine_read_pcm_frames(&m_state->engine, out.data(), out.size() / kAudioChannels, nullptr);
+}
+
+void AudioRuntime::setMuted(bool muted)
+{
+    m_muted = muted;
+    if (m_state) {
+        ma_engine_set_volume(&m_state->engine, muted ? 0.0f : 1.0f);
+    }
+}
+
+ma_engine& AudioRuntime::engine()
+{
+    start();
+
+    return m_state->engine;
+}
+
+} // namespace yqlora

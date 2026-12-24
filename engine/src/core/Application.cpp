@@ -1,4 +1,5 @@
 #include "yqlora/core/Application.hpp"
+#include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -95,6 +96,8 @@ int Application::run()
         m_dialogs = std::make_unique<FileDialogs>(*m_window);
         m_gamepads = std::make_unique<Gamepads>();
         m_renderer = createRenderer(m_config.api, *m_window);
+        // Звук - на устройство; запускается при первом звуке.
+        m_services.audio().setOutput(AudioOutput::Device);
         if (m_config.mode == ApplicationMode::Tool) {
             m_ui = std::make_unique<UiLayer>(*m_renderer, userData / kUiLayoutFile);
         } else {

@@ -12,6 +12,7 @@ namespace yqlora::editor {
 namespace {
 
 constexpr const char* kCameraPreviewKey = "cameraPreview";
+constexpr const char* kPlayMutedKey = "playMuted";
 constexpr const char* kViewportSkyKey = "viewportSky";
 constexpr const char* kViewportShadowCascadesKey = "viewportShadowCascades";
 constexpr const char* kViewportPreviewLightingKey = "viewportPreviewLighting";
@@ -73,6 +74,9 @@ void EditorSettings::load()
     }
     if (const auto it = json->find(kCameraPreviewKey); it != json->end() && it->is_boolean()) {
         cameraPreview = it->get<bool>();
+    }
+    if (const auto it = json->find(kPlayMutedKey); it != json->end() && it->is_boolean()) {
+        playMuted = it->get<bool>();
     }
     if (const auto it = json->find(kViewportSkyKey); it != json->end() && it->is_boolean()) {
         viewportSky = it->get<bool>();
@@ -151,6 +155,7 @@ bool EditorSettings::save() const
     });
     nlohmann::json json{
         {kCameraPreviewKey, cameraPreview},
+        {kPlayMutedKey, playMuted},
         {kViewportSkyKey, viewportSky},
         {kViewportPreviewLightingKey, viewportPreviewLighting},
         {kViewportShadowCascadesKey, viewportShadowCascades},

@@ -1,5 +1,6 @@
 #include "yqlora/core/EngineTypes.hpp"
 
+#include "yqlora/audio/AudioTypes.hpp"
 #include "yqlora/blockout/BlockoutTypes.hpp"
 #include "yqlora/camera/CameraTypes.hpp"
 #include "yqlora/debug/DebugTypes.hpp"
@@ -27,6 +28,7 @@ void registerEngineTypes(TypeRegistry& registry)
     registerPhysicsTypes(registry);
     registerCameraTypes(registry);
     registerParticleTypes(registry);
+    registerAudioTypes(registry);
     registerGameplayTypes(registry);
     registerUiTypes(registry);
     registerScriptingTypes(registry);

@@ -25,6 +25,8 @@ inline constexpr const char* kShowColliders = "\uE1CB";  // box-select: колл
 inline constexpr const char* kPlay = "\uE13C";  // play
 inline constexpr const char* kPause = "\uE12E"; // pause
 inline constexpr const char* kStop = "\uE167";  // square
+inline constexpr const char* kSound = "\uE1AB"; // volume-2
+inline constexpr const char* kMuted = "\uE1AC"; // volume-x
 
 // Типы узлов в дереве сцены.
 inline constexpr const char* kNode = "\uE345";               // circle-dot

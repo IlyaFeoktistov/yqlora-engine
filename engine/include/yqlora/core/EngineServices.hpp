@@ -6,6 +6,7 @@
 
 namespace yqlora {
 
+class AudioRuntime;
 class Cursor;
 class Display;
 class GameLanguage;
@@ -128,6 +129,13 @@ public:
         return *m_physics;
     }
 
+    // Звуковой движок, один на программу (см. AudioRuntime): общий с копией
+    // Play, как среда физики.
+    AudioRuntime& audio() const
+    {
+        return *m_audio;
+    }
+
     // Сохранения игры; папку задаёт владелец (см. SaveData). Общие с копией
     // Play: она пишет туда же, куда редактор.
     SaveData& saveData() const
@@ -150,6 +158,7 @@ private:
     // После кэша ресурсов: шрифты читают его и уходят раньше него.
     std::shared_ptr<FontCache> m_fonts;
     std::shared_ptr<PhysicsRuntime> m_physics;
+    std::shared_ptr<AudioRuntime> m_audio;
     std::shared_ptr<SaveData> m_saveData;
 };
 

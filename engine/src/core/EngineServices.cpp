@@ -1,5 +1,7 @@
 #include "yqlora/core/EngineServices.hpp"
 
+#include "yqlora/audio/AudioRuntime.hpp"
+
 #include "yqlora/core/Display.hpp"
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
@@ -30,6 +32,7 @@ EngineServices::EngineServices(const Input& input, const TypeRegistry& registry)
     , m_prefabBases(std::make_shared<PrefabBases>())
     , m_fonts(std::make_shared<FontCache>(*m_resources))
     , m_physics(std::make_shared<PhysicsRuntime>())
+    , m_audio(std::make_shared<AudioRuntime>())
     , m_saveData(std::make_shared<SaveData>())
 {
     addEngineLoaders(*m_resources);
@@ -49,6 +52,7 @@ EngineServices::EngineServices(const Input& input, const EngineServices& shared)
     , m_prefabBases(shared.m_prefabBases)
     , m_fonts(shared.m_fonts)
     , m_physics(shared.m_physics)
+    , m_audio(shared.m_audio)
     , m_saveData(shared.m_saveData)
 {
 }

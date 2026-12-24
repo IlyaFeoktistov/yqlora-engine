@@ -6,6 +6,8 @@
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
 
+#include "yqlora/audio/AudioRuntime.hpp"
+#include "yqlora/core/EngineServices.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/LogBuffer.hpp"
@@ -38,8 +40,8 @@ bool barButton(const std::string& label)
 void drawPlayControls(const MainMenuContext& context)
 {
     const ImGuiStyle& style = ImGui::GetStyle();
-    // Play, Pause и Stop одинаковой ширины.
-    constexpr float kButtonCount = 3.0f;
+    // Play, Pause, Stop и звук одинаковой ширины.
+    constexpr float kButtonCount = 4.0f;
     const float buttonWidth = ImGui::CalcTextSize(icons::kPlay).x + style.FramePadding.x * 2.0f;
     const float width = buttonWidth * kButtonCount + style.ItemSpacing.x * (kButtonCount - 1.0f);
     ImGui::SetCursorPosX((ImGui::GetWindowWidth() - width) * 0.5f);
@@ -78,6 +80,15 @@ void drawPlayControls(const MainMenuContext& context)
     }
     ImGui::SetItemTooltip("%s", tr("editor.play.stop").c_str());
     ImGui::EndDisabled();
+
+    // Звук идёт только из Play: кнопка доступна и до него, выбор хранится.
+    EditorSettings& settings = context.settings;
+    if (barButton(settings.playMuted ? icons::kMuted : icons::kSound)) {
+        settings.playMuted = !settings.playMuted;
+        settings.save();
+    }
+    ImGui::SetItemTooltip("%s", tr(settings.playMuted ? "editor.play.unmute" : "editor.play.mute").c_str());
+    context.session.services().audio().setMuted(settings.playMuted);
 }
 
 // Состояние сборки скриптов, ошибки и предупреждения лога у правого края;

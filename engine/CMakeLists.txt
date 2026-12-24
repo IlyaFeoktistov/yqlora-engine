@@ -175,6 +175,10 @@ add_library(yqlora SHARED
     src/input/InputSettings.cpp
     src/input/InputBindings.cpp
     src/input/InputTypes.cpp
+    src/audio/AudioRuntime.cpp
+    src/audio/AudioTypes.cpp
+    src/audio/AudioWorld.cpp
+    src/audio/Miniaudio.cpp
     src/math/Curve.cpp
     src/math/Euler.cpp
     src/math/Gradient.cpp
@@ -426,14 +430,15 @@ add_library(yqlora::yqlora ALIAS yqlora)
 # internal/ - окно, платформа, рендер, Application: см. yqlora::internal ниже.
 target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # Jolt - физика, FreeType, HarfBuzz и msdfgen - текст интерфейса игрока,
-# bc7_codec - распаковка сжатых текстур, zstd_decompress - записей пакета.
+# bc7_codec - распаковка сжатых текстур, zstd_decompress - записей пакета,
+# miniaudio - звук.
 # Разбор исходников (glTF, картинки, шейдеры) - в библиотеке импорта
 # (import/), игре он не нужен.
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
         yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec zstd_decompress
-        Jolt freetype harfbuzz msdfgen
+        Jolt freetype harfbuzz msdfgen miniaudio_headers
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")
 target_compile_definitions(yqlora INTERFACE

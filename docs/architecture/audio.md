@@ -136,13 +136,20 @@ settings menu shows.
 
 ## Phases (a commit per phase)
 
-### AU.1 The audio engine
+### AU.1 The audio engine [done]
 
-- miniaudio and stb_vorbis in the build; the engine in `EngineServices`
-  with a null device for tests and headless runs (frames are read by
-  hand); `AudioWorld`; the mute of the editor.
-- Tests: an engine on the null device reads silence; the edited scene
-  never plays; a scene destroyed while playing frees its sounds (asan).
+- miniaudio 0.11.26 in the build (its implementation in
+  `audio/Miniaudio.cpp`, its license in the game's `licenses.txt`);
+  `AudioRuntime` in `EngineServices` (one per program, shared with the
+  Play copy, started on first use; the application asks for the output
+  device, tests and runs without a window read the frames by hand, a
+  missing device falls back to that with one message); `AudioWorld` per
+  scene, audible only while the scene plays; the editor's "Play without
+  sound" button beside Play, Pause and Stop, kept in the editor settings.
+  stb_vorbis comes with the clips (AU.2).
+- Tests: the runtime starts on first use and reads silence without a
+  device; a mute chosen before the start holds; the Play copy shares the
+  runtime; a scene is audible only while playing.
 
 ### AU.2 Clips
 
@@ -160,7 +167,8 @@ settings menu shows.
   the listener is louder in the right channel; past `maxDistance` it is
   silent with linear rolloff; `pitch` 2 halves the length; the
   lowest-priority voice goes virtual over the limit and resumes at the
-  right time; `onFinished` once.
+  right time; `onFinished` once; a scene destroyed while playing frees
+  its sounds (asan).
 
 ### AU.4 Buses and effects
 

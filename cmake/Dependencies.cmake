@@ -250,8 +250,18 @@ FetchContent_Declare(ffx_fsr
     SOURCE_SUBDIR do-not-build
 )
 
+# miniaudio: вывод звука, декодеры WAV, FLAC и MP3, граф звуков с
+# пространственным звуком и эффектами. Один заголовок; реализацию собирает
+# движок (audio/Miniaudio.cpp), как у cgltf.
+FetchContent_Declare(miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG 0.11.26
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen ffx_fsr
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen ffx_fsr miniaudio
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -261,6 +271,8 @@ add_library(cgltf_headers INTERFACE)
 target_include_directories(cgltf_headers SYSTEM INTERFACE ${cgltf_SOURCE_DIR})
 add_library(stb_headers INTERFACE)
 target_include_directories(stb_headers SYSTEM INTERFACE ${stb_SOURCE_DIR})
+add_library(miniaudio_headers INTERFACE)
+target_include_directories(miniaudio_headers SYSTEM INTERFACE ${miniaudio_SOURCE_DIR})
 add_library(xxhash_headers INTERFACE)
 target_include_directories(xxhash_headers SYSTEM INTERFACE ${xxhash_SOURCE_DIR})
 # Код входит в разделяемую библиотеку движка, поэтому позиционно-независимый.
