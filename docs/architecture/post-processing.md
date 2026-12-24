@@ -6,9 +6,13 @@ Effects over the rendered picture of a camera: auto exposure, bloom,
 anti-aliasing, depth of field, motion blur, colour grading, vignette and
 grain, and a game's own effects; changed smoothly by zones in the scene.
 This is the post-processing part of
-[photorealism by default](rendering.md#photorealism-by-default-planned-after-the-mvp).
+[photorealism by default](rendering.md#photorealism-by-default-planned-after-the-mvp);
+it comes in the MVP, after audio, and the rest of that stage after the MVP.
+Realistic is only the default: every effect has its parameters and its
+switch, and the stylised effects below give a cartoon or pixel look with no
+code of a game.
 
-## Decisions [planned, after the MVP]
+## Decisions [planned]
 
 - **Each effect is its own record and its own pass.** An effect is a
   record of settings (`Bloom`, `AutoExposure`, `DepthOfField`, ...) with
@@ -113,6 +117,16 @@ This is the post-processing part of
 - **`ColorGrading`**: above.
 - **`Vignette`**, **`FilmGrain`**, **`ChromaticAberration`**, **`LensDistortion`**:
   intensity and their few shape fields.
+- **Stylised effects**, off by default: **`Outline`** (edges by depth and
+  by normals reconstructed from depth: colour, width in pixels, depth and
+  normal thresholds, fading with distance), **`Posterize`** (colour bands:
+  their count per channel, in linear light or after tone mapping),
+  **`Pixelate`** (pixel size, the picture snapped to a coarse grid without
+  blur). With them comes the built-in surface shader **`Toon`** beside
+  `Standard`: lighting in bands (count, softness of the edges), a rim
+  light, shadows of the lights in the same bands. A cartoon look is
+  `Toon` materials, `Outline` and grading; a realistic one is the
+  defaults.
 - Ambient occlusion (SSAO), screen-space reflections and fog belong to
   the lighting part of the photorealism stage, not here; they plug into
   the same stack of settings.
@@ -201,7 +215,16 @@ and the game's own effects are the game.
   runs at its point and in its order; its `intensity` blends in a
   volume and at 0 the pass is skipped.
 
-### PP.6 Editor and documents
+### PP.6 Stylised looks
+
+- `Outline`, `Posterize`, `Pixelate`, the `Toon` surface shader.
+- Tests: an outline is drawn on a depth step and not on a flat wall
+  facing the camera; `Posterize` with 4 bands gives no more than 4 values
+  per channel; `Pixelate` with size 8 gives blocks of 8 x 8 equal pixels;
+  `Toon` with 3 bands lights a sphere with no more than 3 levels of
+  brightness from one light.
+
+### PP.7 Editor and documents
 
 - Inspectors with override checkboxes, the volume gizmo, post-processing
   in the scene view, "Create" items; a "Post-processing" guide, this

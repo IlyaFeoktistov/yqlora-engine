@@ -16,13 +16,17 @@ documents keep only how the engine works.
 | [Types and reflection](reflection.md) | type registry, properties, methods, types declared at run time |
 | [Engine context and the frame](frame.md) | engine services, game time, scene systems, the order of a frame |
 | [Rendering](rendering.md) | cameras, layers, views, the RHI, shaders, Prepare and the render graph |
-| [Post-processing](post-processing.md) | auto exposure, bloom, anti-aliasing, depth of field, grading, volumes, a game's own effects (after the MVP) |
+| [Post-processing](post-processing.md) | auto exposure, bloom, anti-aliasing, depth of field, grading, volumes, stylised looks, a game's own effects |
 | [Shader graph](shader-graph.md) | shaders from blocks compiled to `.yshader`, the graph editor shared with visual scripts (after the MVP) |
 | [Shaders, materials and lights](materials.md) | shaders, materials and their slots, lights, sky and atmosphere, ambient light, shadows, glTF materials |
 | [Noise](noise.md) | noise in code, scripts, textures and shaders from one set of algorithms |
 | [Animation](animation.md) | the animation resource, `AnimationPlayer`, the Animation panel with keys |
 | [Particles](particles.md) | particle effects: the effect resource, `ParticleEmitter`, instanced drawing |
-| [Performance and debugging](performance.md) | frame statistics, the profiler, the console, levels of detail, instancing, occlusion culling, texture streaming |
+| [Performance and debugging](performance.md) | frame statistics, the profiler, the console, levels of detail, instancing, occlusion culling, texture streaming, crash reports |
+| [Decals](decals.md) | pictures projected onto surfaces in the surface shader, a pool of short-lived decals (after the MVP) |
+| [Time of day and weather](weather.md) | the clock, the sun, the moon and stars, weather states with zones, rain and snow, wet and snowy surfaces (after the MVP) |
+| [Water](water.md) | floating, currents, under water, waves known to code, the water shader template (after the MVP) |
+| [Video](video.md) | WebM video on textures and the screen, with sound (after the MVP) |
 | [ECS](ecs.md) | mass objects as a second layer beside the node tree: a flecs world per scene, instanced rendering, physics, prefab baking (after the MVP) |
 | [Wind](wind.md) | wind zones, gusts, one wind field for vegetation, cloth and particles on the CPU and the GPU (after the MVP) |
 | [Terrain and vegetation](terrain.md) | height map terrain with LOD, layers, holes, brushes; grass and placed trees and rocks (after the MVP) |
@@ -36,6 +40,12 @@ documents keep only how the engine works.
 | [Blockout](blockout.md) | grid materials, block shapes, drawing and pulling a test level in the scene view (after the ready-made gameplay components) |
 | [Cloth and ropes](cloth.md) | soft bodies: cloth and soft ropes with pinning, wind and a speed budget (after the MVP) |
 | [Navigation and player control](navigation.md) | navigation map, path finding, agents, walking by mouse click (after the MVP) |
+| [Characters' AI](ai.md) | behaviour trees, the blackboard, perception, factions (after the MVP) |
+| [Vehicles](vehicles.md) | wheeled and tracked vehicles over Jolt, the ready controller (after the MVP) |
+| [Cutscenes and the timeline](cinematics.md) | tracks of animation, cameras, sound, subtitles and events over time (after the MVP) |
+| [Accessibility and subtitles](accessibility.md) | subtitles, captions of sounds, text size, colour blind modes, hold or toggle (after the MVP) |
+| [Multiplayer](networking.md) | server authority, replication from the registry, remote calls, prediction (after the MVP) |
+| [Platforms](platforms.md) | macOS, Android, iOS, the web, touch input; consoles as private modules (after the MVP) |
 | [Scripts](scripting.md) | C++, Luau, visual scripts, hot reload, scene access from code, timers |
 | [Prefabs](prefabs.md) | prefabs with overrides, nesting and variants, creating objects in a game |
 | [Events](events.md) | events of components from code and wired in the inspector |
@@ -79,25 +89,45 @@ The rest of the MVP, in this order; each stage has its plan with phases
 9. **Particles** **[next]**: [particles](particles.md), without the module `Noise`:
    it comes with noise after the MVP.
 10. **Audio** (step 7): [audio](audio.md).
-11. **Performance and debugging**: [performance and debugging](performance.md).
-12. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
-13. **Checking the whole MVP**: every step tried in the live editor and
+11. **Post-processing**: [post-processing](post-processing.md), realistic
+   by default, stylised (cartoon, pixels) by its parameters.
+12. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
+13. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
+14. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
+15. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-14. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+16. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
-After the MVP: protecting a game, before the first game is sold
-([building](build.md#protecting-a-game-planned-after-the-mvp)); animation;
-noise (and the module `Noise` of particles); ECS for mass objects
-([ECS](ecs.md)); wind, terrain and
-vegetation ([wind](wind.md), [terrain](terrain.md)); cloth and ropes
-([cloth](cloth.md)); post-processing, the first part of the photorealism
-stage ([post-processing](post-processing.md)); Luau; the shader graph
-([shader graph](shader-graph.md)); 2D; visual scripts on the graph editor
-of the shader graph. The order follows the dependencies: ECS needs the instancing of particles,
-wind needs noise,
-terrain needs the instancing of particles and the wind, cloth needs the
-wind and the run-time meshes of blockout, the shader graph needs the time
-of wind and the depth sampling of post-processing.
+After the MVP, the most needed for making games first; each later item
+waits for what it builds on:
+
+1. **Animation, skeletons and IK**: [animation](animation.md) (A.1 to A.4,
+   SK.1, SK.2, IK.1 to IK.3).
+2. **Navigation**: [navigation](navigation.md).
+3. **Characters' AI**: [AI](ai.md), needs navigation and animation.
+4. **Decals**: [decals](decals.md).
+5. **Accessibility and subtitles**: [accessibility](accessibility.md).
+6. **Cutscenes and the timeline**: [cutscenes](cinematics.md), needs
+   animation and audio.
+7. **Vehicles**: [vehicles](vehicles.md).
+8. **Noise, wind, time of day and weather, water**: [noise](noise.md)
+   (and the module `Noise` of particles), [wind](wind.md),
+   [weather](weather.md), [water](water.md); weather needs wind and
+   particles.
+9. **Video**: [video](video.md).
+10. **ECS, terrain and vegetation, cloth and ropes**: [ECS](ecs.md),
+    [terrain](terrain.md), [cloth](cloth.md); ECS needs the instancing of
+    particles, terrain also the wind, cloth the wind and the run-time
+    meshes of blockout.
+11. **The rest of the photorealism stage**: [rendering](rendering.md#photorealism-by-default-planned-after-the-mvp).
+12. **Luau, the shader graph, 2D, visual scripts**: [shader graph](shader-graph.md)
+    (it needs the time of wind and the depth sampling of post-processing),
+    visual scripts on its graph editor.
+13. **Multiplayer**: [multiplayer](networking.md).
+14. **Platforms**: [platforms](platforms.md), after the Vulkan backend.
+
+Protecting a game comes before the first game is sold
+([building](build.md#protecting-a-game-planned-after-the-mvp)).
 
 [Plugins](plugins.md) come last, after everything above.
 

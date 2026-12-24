@@ -204,6 +204,32 @@ back (`defaultInputActions`).
   labelled (Xbox, PlayStation, Nintendo), for prompts and menus
   (`controlLabel`).
 
+## Gamepad vibration [planned]
+
+In the MVP, before checking it (see [order of work](README.md#order-of-work-planned)).
+
+- **A service of the engine, not of `Input`**: `Input` only reads, so
+  vibration is `EngineServices::haptics()` - the game asks, the owner of
+  the window does it through SDL (`SDL_GameControllerRumble`,
+  `SDL_GameControllerRumbleTriggers`), the same way as the cursor. A copy
+  of Play has its own: stopping Play stops its vibration.
+- **Motors by meaning**: `low` (the heavy motor: an explosion, a landing)
+  and `high` (the light one: an engine, footsteps), 0..1, and the trigger
+  motors where the gamepad has them. Requests overlap: each motor runs at
+  the largest of the running requests, so a long engine rumble and a
+  short hit do not cancel each other.
+- **A request has a shape**: a constant strength for `seconds`, or a
+  `Curve` of strength over its time (a hit fades out); a request may run
+  on game time (stops on pause, slows with time scale) or real time
+  (menus). A request has a handle to stop it early.
+- **The player decides**: vibration on or off and its strength are player
+  choices in `settings.json` (as graphics and input), shown by the
+  settings menu template; `haptics()` multiplies by them.
+- **A ready component** `Rumble`: strength of both motors, length or
+  curve, `play()` and `stop()` as methods for events (a hit through
+  `Health.onDamaged`, a landing through `onCollisionEnter`).
+- Without a gamepad or a gamepad without motors the requests do nothing.
+
 ## Rebinding by the player [done]
 
 The project sets the bindings, a player may change them in a settings menu
@@ -236,3 +262,16 @@ runs. The actions of every frame are computed from these bindings. See
   editor's game view releases the cursor on Escape over a context and a
   click takes it back; a context switched from code acts as one switched
   in the inspector.
+
+### HP.1 Gamepad vibration
+
+- `Haptics` in `EngineServices`, the SDL motors in the window owner,
+  requests with a curve and a handle, the player choices of vibration,
+  the settings menu template field, the `Rumble` component; the input
+  guide.
+- Tests: two requests give each motor the larger value; a curve request
+  follows its curve over time and ends; a game time request stops on
+  pause and a real time one does not; vibration off in the player choices
+  sends 0 to the motors; stopping Play stops the requests of its copy;
+  `Rumble.play()` from an event starts a request (on a test motor sink,
+  without a gamepad).

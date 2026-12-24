@@ -79,6 +79,20 @@ by numbers, not by eye.
   a budget of GPU memory in the Graphics section drops the large mips of
   the textures used least recently. It uses the background loading of
   [building](build.md) (B.7).
+- **Crash reports**: when a game, Play or the editor crashes (a signal on
+  Linux, a structured exception on Windows, `std::terminate`, a failed
+  engine assertion), a handler that allocates nothing writes a report
+  folder: the stack of every thread with names and lines (cpptrace, MIT;
+  the debug symbols of a build are kept next to it, or in a separate file
+  of a release build), a minidump on Windows (`MiniDumpWriteDump`), the
+  last 500 lines of the log, the engine and game versions, the OS, the GPU
+  and driver, the graphics choice and the open scene. The next start shows
+  "the game closed unexpectedly" with the folder; the editor also offers to
+  restore the scenes it saved in the background (autosave of open scenes
+  into the project's hidden folder every few minutes and before Play).
+  Sending reports anywhere is the game's decision: the engine gives the
+  folder and a hook `onCrashReport(path)` for the next start, nothing
+  leaves the machine by default.
 
 ## Where the engine ends and the game begins
 
@@ -151,10 +165,20 @@ the console in a released game.
   ones; over the budget the least recently used lose theirs; nothing is
   dropped below the smallest mips.
 
-### PE.8 Documents
+### PE.8 Crash reports
 
-This file (marks [done]), rendering (statistics, LOD, instancing,
-occlusion culling, streaming), resources (LOD and streaming in cooked
+- The handlers on both platforms, cpptrace and the symbols of a build, the
+  minidump, the report folder, the message on the next start, the autosave
+  of the editor with restoring, `onCrashReport`.
+- Tests: a child process that crashes on purpose (null access, abort,
+  `std::terminate`) leaves a report with its stack, the log tail and the
+  versions; the next start sees the report once; the autosave restores an
+  unsaved change of a scene; a clean exit leaves no report.
+
+### PE.9 Documents
+
+This file (marks [done]), build (symbols and crash reports), rendering
+(statistics, LOD, instancing, occlusion culling, streaming), resources (LOD and streaming in cooked
 data), scripting (`YQLORA_PROFILE_ZONE`, console variables and commands,
 `screenText`), project settings (Debug, the new Graphics fields), the guide
 "Finding what is slow", README.

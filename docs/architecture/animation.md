@@ -157,6 +157,35 @@ A panel at the bottom, a tab next to Files and Log.
   lives in `editor/src` without ImGui; the panel in `editor/ui` only draws
   it.
 
+## Skeletons and IK [planned, after the MVP]
+
+Right after the first version of animation: characters need bones before
+anything else of this file's "Later".
+
+- **Skins from glTF**: a model's skin becomes a skeleton (bones as nodes of
+  the model's prefab, so a sword is attached by putting it under a hand
+  bone) and a skinned mesh (`Vertex` gets four bone indices and weights in
+  a separate vertex stream, so static meshes do not pay for them);
+  `SkinnedMeshRenderer` draws it with the bone matrices in a uniform
+  buffer (skinning in the vertex shader). Animations of the glTF file are
+  nested resources of the model (`animation:Run`) with tracks of bone
+  transforms.
+- **Blending of poses**, needed by IK and by any character: crossfade,
+  layers with bone masks (the upper body shoots while the legs run), and
+  additive poses (breathing, a hit reaction on top).
+- **IK solvers as components on the skeleton's node**, run after the
+  animation and before rendering, each with a `weight` to blend it in or
+  out: `TwoBoneIK` (a limb: target, pole for the knee or elbow direction),
+  `LookAtIK` (head and spine turn toward a target within limits, spread
+  over several bones), `AimIK` (a weapon's axis points at a target),
+  `ChainIK` (FABRIK for tails, tentacles, cables, with limits per bone).
+- **Foot placement**: `FootIK` casts rays down from each foot through the
+  physics world, moves the feet onto the ground and turns them to its
+  slope, lowers the hips so the lower foot reaches, and smooths it all so
+  stairs do not jitter. Hands on a ledge or a door handle are
+  `TwoBoneIK` with a target from a game.
+- **Ragdolls** (see "Later") use the same skeleton.
+
 ## Later
 
 - Animations from glTF as nested resources of a model (`animation:Name`)
@@ -211,3 +240,42 @@ A panel at the bottom, a tab next to Files and Log.
 - The curves view; documents: this file (marks [done]), scene (the
   component), project (the format), editor (the panel), the guide
   "Animating a door", README.
+
+### SK.1 Skeletons and skinning
+
+- Skins and bones from glTF, the bone vertex stream, `SkinnedMeshRenderer`
+  with skinning in the vertex shader, glTF animations as nested resources.
+- Tests: a skinned cylinder bends with its bone (on OpenGL); a glTF
+  animation of bones plays and moves the bone nodes; a static mesh has no
+  bone stream.
+
+### SK.2 Blending of poses
+
+- Crossfade, layers with bone masks, additive poses.
+- Tests: halfway through a crossfade a bone is halfway between the poses;
+  a masked layer changes only its bones; an additive pose of zero weight
+  changes nothing.
+
+### IK.1 Limbs, look and aim
+
+- `TwoBoneIK` with a pole, `LookAtIK` with limits spread over bones,
+  `AimIK`, weights.
+- Tests: a reachable target is reached by the end bone exactly; an
+  unreachable one stretches the limb straight toward it; the knee bends
+  toward the pole; look-at stops at its limit; weight 0 leaves the
+  animated pose.
+
+### IK.2 Chains and feet
+
+- `ChainIK` (FABRIK with limits), `FootIK` with rays, slope, hips and
+  smoothing.
+- Tests: a chain reaches a target within its length and respects its
+  limits; on a step one foot stands higher and the hips go down by the
+  difference; on a slope the foot turns to the normal; standing still on
+  stairs the feet do not move between frames.
+
+### IK.3 Documents
+
+This file (marks [done]), the guide "A character that walks on stairs",
+README.
+
