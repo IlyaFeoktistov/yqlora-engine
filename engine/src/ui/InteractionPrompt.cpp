@@ -3,6 +3,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/gameplay/Interactable.hpp"
 #include "yqlora/gameplay/Interactor.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/input/Input.hpp"
 #include "yqlora/input/InputBindings.hpp"
@@ -33,24 +34,23 @@ constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
 std::string interactionPromptText(
     const InputSettings& settings,
     std::string_view action,
-    std::string_view prompt,
+    std::string_view text,
     bool gamepad,
     GamepadStyle style
 )
 {
-    const std::string text = tr(prompt);
     const auto found = std::ranges::find(settings.actions, action, &InputAction::name);
     if (found == settings.actions.end()) {
-        return text;
+        return std::string(text);
     }
     for (const InputBinding& binding : found->bindings) {
         const auto control = controlFromName(binding.control);
         if (control && isGamepadControl(*control) == gamepad) {
-            return "[" + controlLabel(binding.control, style) + "] " + text;
+            return "[" + controlLabel(binding.control, style) + "] " + std::string(text);
         }
     }
 
-    return text;
+    return std::string(text);
 }
 
 InteractionPrompt::InteractionPrompt(std::string name)
@@ -90,7 +90,7 @@ std::string InteractionPrompt::shownText() const
     return interactionPromptText(
         services.inputBindings().actions(),
         interactor->interactAction(),
-        target->prompt(),
+        services.language().translate(target->prompt()),
         services.input().gamepadConnected(),
         services.input().gamepadStyle()
     );

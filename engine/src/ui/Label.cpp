@@ -1,6 +1,9 @@
 #include "yqlora/ui/Label.hpp"
 
+#include "yqlora/core/EngineServices.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/Translate.hpp"
+#include "yqlora/scene/Scene.hpp"
 #include "yqlora/ui/TextBlock.hpp"
 
 #include <algorithm>
@@ -83,7 +86,12 @@ void Label::setTranslate(bool translate)
 
 std::string Label::shownText() const
 {
-    return m_translate ? tr(m_text) : m_text;
+    if (!m_translate) {
+        return m_text;
+    }
+    const Scene* owner = scene();
+
+    return owner ? owner->services().language().translate(m_text) : tr(m_text);
 }
 
 Vec2 Label::textSize() const

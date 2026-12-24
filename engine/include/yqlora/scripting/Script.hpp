@@ -6,6 +6,7 @@
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/TimerSystem.hpp"
 
+#include <string>
 #include <string_view>
 #include <tuple>
 
@@ -14,6 +15,7 @@ namespace yqlora {
 class GameTime;
 class Cursor;
 class Display;
+class GameLanguage;
 class GraphicsChoice;
 class InputBindings;
 class Input;
@@ -79,6 +81,9 @@ protected:
     GraphicsChoice& graphics() const;
     // Переназначение клавиш и кнопок действий ввода (меню настроек).
     InputBindings& inputBindings() const;
+    // Язык игры (меню настроек) и перевод текста игры по ключу.
+    GameLanguage& language() const;
+    std::string tr(std::string_view key) const;
     // Смена сцен: scenes().load(level) - после этого кадра; текущий уровень.
     SceneRequests& scenes() const;
     // Сохранения игры по слотам.

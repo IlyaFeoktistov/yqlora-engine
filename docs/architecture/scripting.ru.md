@@ -138,7 +138,7 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   заголовке рядом с этим файлом (или в самом файле); см.
   [редактор](editor.ru.md#добавление-компонентов-и-узлов-done).
 - **API скрипта** (`node()`, `transform()`, `input()`, `cursor()`,
-  `display()`, `scenes()`, `saveData()`, `time()`, `scene()`, поиск узлов, лог) - удобство поверх контекста движка, который у
+  `display()`, `graphics()`, `inputBindings()`, `language()`, `scenes()`, `saveData()`, `time()`, `scene()`, поиск узлов, лог) - удобство поверх контекста движка, который у
   компонента уже есть через его сцену; `Script` не владеет ни одной
   подсистемой.
 
@@ -281,6 +281,9 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   привязки действия, как их видит игра, `rebind`, `clear`, `reset`, а
   `controlLabel` называет элемент управления для меню, см.
   [ввод](input.ru.md#переназначение-игроком-done).
+- **Язык** **[done]** (UI.10c): `language()` перечисляет языки игры и
+  переключает их, `tr(key)` даёт текст игры на текущем языке, см.
+  [локализацию](localization.ru.md#переводы-игры-done).
 - **Звук и интерфейс игры**: шаги 7 и 8.
 - **Luau**: после MVP (ниже).
 

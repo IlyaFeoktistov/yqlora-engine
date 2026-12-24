@@ -6,10 +6,12 @@
 #include "yqlora/editor/ui/widgets/IconButton.hpp"
 #include "yqlora/editor/ui/widgets/PlayFrame.hpp"
 
+#include "yqlora/core/EngineServices.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/ui/core/EditorHost.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/render/FrameBuilder.hpp"
 #include "yqlora/render/FrameExtract.hpp"
@@ -22,6 +24,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -43,6 +46,7 @@ constexpr std::array<Vec2, 5> kResolutions{{
 }};
 using math::kHalf;
 constexpr float kResolutionMenuWidth = 150.0f;
+constexpr float kLanguageMenuWidth = 120.0f;
 
 std::string resolutionName(const Vec2& resolution)
 {
@@ -65,6 +69,27 @@ void resolutionMenu(EditorContext& context)
         if (ImGui::Selectable(resolutionName(resolution).c_str(), resolution == current)) {
             current = resolution;
             context.settings.save();
+        }
+    }
+    ImGui::EndCombo();
+}
+
+// Язык идущей игры: её переводы; без выбора - язык редактора (если он у
+// игры есть). Выбор хранит Play вместе с остальным выбором игрока.
+void languageMenu(GameLanguage& language)
+{
+    const std::string automatic = tr("editor.play.editorLanguage");
+    const std::optional<std::string>& chosen = language.chosen();
+    ImGui::SetNextItemWidth(kLanguageMenuWidth);
+    if (!ImGui::BeginCombo("##language", chosen ? chosen->c_str() : automatic.c_str())) {
+        return;
+    }
+    if (ImGui::Selectable(automatic.c_str(), !chosen)) {
+        language.reset();
+    }
+    for (const std::string& code : language.languages()) {
+        if (ImGui::Selectable(code.c_str(), chosen == code)) {
+            language.set(code);
         }
     }
     ImGui::EndCombo();
@@ -188,6 +213,10 @@ void GamePanel::draw(EditorContext& context)
     debugChannelsMenu("debug", scene, context.settings.gameDebugChannels, context.settings);
     ImGui::SetCursorScreenPos(ImVec2(areaOrigin.x + kMenuMargin, areaOrigin.y + kMenuMargin));
     resolutionMenu(context);
+    if (playing) {
+        ImGui::SameLine();
+        languageMenu(scene.services().language());
+    }
     ImGui::End();
 }
 

@@ -21,7 +21,8 @@ class EngineServices;
 inline constexpr std::string_view kUserSettingsFile = "settings.json";
 
 // Выбор игрока по разделам одного файла (settings.json в папке данных
-// пользователя игры): display, graphics, input; язык пишет Language в тот же файл.
+// пользователя игры): display, graphics, input и language - выбранный язык
+// игры, под тем же ключом, под которым язык движка пишет Language.
 // Чего в файле нет или что в нём неверно - не выбрано; чужие ключи файла
 // остаются при записи.
 

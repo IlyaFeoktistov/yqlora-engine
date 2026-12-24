@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/i18n/Translation.hpp"
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/Record.hpp"
@@ -50,6 +51,8 @@ public:
     bool engineSplash = true;
     // Заставки игры после заставки движка, по порядку.
     std::vector<SplashPicture> splashScreens;
+    // Переводы текстов игры, по одному на язык (GameLanguage).
+    std::vector<Ref<TranslationData>> translations;
 };
 
 // Раздел General открытого проекта; без проекта - значения по умолчанию.

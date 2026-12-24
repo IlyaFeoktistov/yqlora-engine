@@ -1,5 +1,6 @@
 #include "yqlora/editor/ResourceEditing.hpp"
 
+#include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/ui/ThemeFile.hpp"
 
 #include "yqlora/core/Log.hpp"
@@ -35,6 +36,7 @@ const ResourceWriter kWriters[] = {
     {MaterialData::kResourceKind, writeAs<MaterialData, writeMaterialFile>},
     {PhysicsMaterialData::kResourceKind, writeAs<PhysicsMaterialData, writePhysicsMaterialFile>},
     {ThemeData::kResourceKind, writeAs<ThemeData, writeThemeFile>},
+    {TranslationData::kResourceKind, writeAs<TranslationData, writeTranslationFile>},
 };
 
 const ResourceWriter* writerOf(std::string_view kind)

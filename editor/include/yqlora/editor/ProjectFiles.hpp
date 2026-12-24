@@ -16,6 +16,7 @@
 namespace yqlora {
 
 struct ThemeData;
+struct TranslationData;
 
 class Project;
 class SceneSerializer;
@@ -197,6 +198,14 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const ThemeData& data
+    );
+
+    // Перевод текстов игры name.ytr в папке folder (новый - английский и
+    // без текстов). nullopt, если имя не годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createTranslation(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const TranslationData& data
     );
 
     // Переименовывает файл или папку в той же папке. Возвращает новый путь;

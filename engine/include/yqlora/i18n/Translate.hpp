@@ -18,6 +18,9 @@ YQLORA_API std::string tr(std::string_view key);
 // показанные переводом, узнают, что их пора перевести заново.
 YQLORA_API std::uint64_t translationRevision();
 
+// Код языка, на котором переводит tr ("ru"); без локализации - "en".
+YQLORA_API std::string trLanguage();
+
 // Перевод по ключу, а если его нет - fallback: подпись, у которой есть
 // разумное имя без перевода (имя типа, значения, канала).
 YQLORA_API std::string trOr(std::string_view key, std::string_view fallback);

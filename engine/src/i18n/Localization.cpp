@@ -151,6 +151,11 @@ std::uint64_t translationRevision()
     return g_revision;
 }
 
+std::string trLanguage()
+{
+    return g_active ? g_active->language() : std::string(Localization::kFallbackLanguage);
+}
+
 std::string tr(std::string_view key)
 {
     return g_active ? g_active->translate(key) : std::string(key);

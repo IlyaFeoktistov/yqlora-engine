@@ -379,7 +379,7 @@ testing never touches the choices of a released game.
   group is accepted; after a restart of the player the new key still
   works; reset returns to the project.
 
-#### UI.10c Translations of a game
+#### UI.10c Translations of a game [done]
 
 - The translation resource (`.ytr`, JSON: `version`, `language`, `texts`
   by key), created in Files ("Translation") and lying anywhere in the

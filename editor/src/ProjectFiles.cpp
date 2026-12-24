@@ -1,4 +1,6 @@
 #include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
+#include "yqlora/i18n/TranslationFile.hpp"
 
 #include "yqlora/ui/ThemeFile.hpp"
 
@@ -126,6 +128,18 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createTheme(folder, name, ThemeData{});
+     }},
+    {TranslationData::kResourceKind,
+     "editor.files.newTranslation",
+     "New Translation",
+     kTranslationFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createTranslation(
+             folder,
+             name,
+             TranslationData{.language = std::string(GameLanguage::kEnglish), .texts = {}}
+         );
      }},
 };
 
@@ -460,6 +474,17 @@ std::optional<fs::path> ProjectFiles::createTheme(const fs::path& folder, std::s
 {
     return createFile(ThemeData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writeThemeFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createTranslation(
+    const fs::path& folder,
+    std::string_view name,
+    const TranslationData& data
+)
+{
+    return createFile(TranslationData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeTranslationFile(file, data);
     });
 }
 

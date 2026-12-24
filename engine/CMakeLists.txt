@@ -147,6 +147,8 @@ add_library(yqlora SHARED
     src/debug/DebugTypes.cpp
     src/i18n/Language.cpp
     src/i18n/Localization.cpp
+    src/i18n/GameLanguage.cpp
+    src/i18n/TranslationFile.cpp
     src/platform/FileDialogs.cpp
     src/platform/Files.cpp
     src/platform/Gamepads.cpp

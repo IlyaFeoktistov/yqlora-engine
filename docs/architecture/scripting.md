@@ -137,7 +137,7 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   right above `class Name` in the header next to that file (or in the file
   itself); see [editor](editor.md#adding-components-and-nodes-done).
 - **The script API** (`node()`, `transform()`, `input()`, `cursor()`,
-  `display()`, `scenes()`, `saveData()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
+  `display()`, `graphics()`, `inputBindings()`, `language()`, `scenes()`, `saveData()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
   context the component already has through its scene; `Script` owns no
   subsystem.
 
@@ -285,6 +285,10 @@ bindings without extra work.
   of an action as the game sees them, `rebind`, `clear`, `reset`, and
   `controlLabel` names a control for a menu, see
   [input](input.md#rebinding-by-the-player-done).
+- **Language** **[done]** (UI.10c): `language()` lists the languages of the
+  game and switches them, `tr(key)` gives a text of the game in the
+  current language, see
+  [localization](localization.md#translations-of-a-game-done).
 - **Audio and the game interface**: steps 7 and 8.
 - **Luau**: after the MVP (below).
 

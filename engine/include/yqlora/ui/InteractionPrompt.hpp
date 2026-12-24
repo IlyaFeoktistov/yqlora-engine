@@ -58,13 +58,13 @@ private:
     std::unique_ptr<TextBlock> m_text;
 };
 
-// Текст подсказки: "[клавиша] перевод prompt" для действия action по
-// привязкам settings; gamepad - взять кнопку геймпада (подписанную по style),
-// а не клавишу. Действие без подходящей привязки - только текст.
+// Текст подсказки: "[клавиша] text" (text уже переведён) для действия action
+// по привязкам settings; gamepad - взять кнопку геймпада (подписанную по
+// style), а не клавишу. Действие без подходящей привязки - только текст.
 YQLORA_API std::string interactionPromptText(
     const InputSettings& settings,
     std::string_view action,
-    std::string_view prompt,
+    std::string_view text,
     bool gamepad,
     GamepadStyle style = GamepadStyle::Xbox
 );

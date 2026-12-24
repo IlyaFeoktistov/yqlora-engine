@@ -70,10 +70,29 @@ Status marks: see [README](README.md).
   text is shown as it is.
 - Texts are added to all language files in the same change.
 
+## Translations of a game [done]
+
+- A game translates its own texts with `.ytr` resources, one per language
+  (`TranslationData`: the language code and texts by key; the file keeps
+  the texts as a JSON object by key), created in Files ("Translation") and
+  edited in the inspector. General > Translations lists them, so they go
+  into the package.
+- `language()` (`GameLanguage`, one per engine services): the languages
+  of the game (its translations and English), the current one and `set`.
+  A key is looked up in the current language of the game, then in its
+  English, then among the texts of the engine (`tr`), else the key itself
+  is shown. Labels with `translate`, the interaction prompt and
+  `Script::tr` go through it; the game interface lays out again when the
+  language or a translation changes (`textsRevision`).
+- Without a choice the language of the engine is used if the game has it:
+  the language of the system in a built game, the language of the editor
+  in Play (the Game window picks another while playing). The choice is
+  kept under the `language` key of `settings.json`, the same key as the
+  language of the engine, and a built game switches the texts of the
+  engine (control labels, messages) to it when the engine has them.
+
 ## Planned
 
-- Translations for games (texts of the HUD, a language setting of the game)
-  come with the player interface **[planned, step 8]**.
 - **The log in the user's language** **[planned, step 8]**: engine and
   editor messages are written as a translation key with arguments
   (`log::warn("log.physics.meshHull", node)`), and the text in the current

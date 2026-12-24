@@ -31,7 +31,9 @@ void registerProjectTypes(TypeRegistry& registry)
         .resource(TextureData::kResourceKind)
         .property("globalNodes", &GeneralSettings::globalNodes)
         .property("engineSplash", &GeneralSettings::engineSplash)
-        .property("splashScreens", &GeneralSettings::splashScreens);
+        .property("splashScreens", &GeneralSettings::splashScreens)
+        .property("translations", &GeneralSettings::translations)
+        .resource(TranslationData::kResourceKind);
 
     registry.registerSettings<BuildSettings>("build")
         .property("scenes", &BuildSettings::scenes)

@@ -645,6 +645,7 @@
             "variantSuffix": "Variant",
             "createMaterial": "Create material",
             "newTheme": "Theme",
+            "newTranslation": "Translation",
             "export": "Export...",
             "importArchive": "Import Archive",
             "importArchiveMenu": "Import Archive Here..."
@@ -654,7 +655,8 @@
             "pause": "Pause",
             "stop": "Stop",
             "noCamera": "The scene has no camera",
-            "windowResolution": "Window size"
+            "windowResolution": "Window size",
+            "editorLanguage": "Editor language"
         },
         "settings": {
             "nothing": "Open a project to change its settings",
@@ -759,7 +761,8 @@
             "material": "Material",
             "physicsMaterial": "Physics material",
             "font": "Font",
-            "theme": "Theme"
+            "theme": "Theme",
+            "translation": "Translation"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -865,6 +868,10 @@
         "globalNodes": "Global nodes",
         "engineSplash": "Engine splash",
         "splashScreens": "Splash screens",
+        "translations": "Translations",
+        "language": "Language",
+        "texts": "Texts",
+        "key": "Key",
         "picture": "Picture",
         "scenes": "Scenes",
         "alwaysInclude": "Always include",
@@ -1364,11 +1371,20 @@
             "icon": "A texture of the project shown as the icon of the game window.",
             "globalNodes": "Prefabs placed once when the game starts and kept through every change of scene: a game manager, music, a pause menu.",
             "engineSplash": "The animated engine logo at the start of the built game, while the startup scene loads. Play in the editor never shows it.",
-            "splashScreens": "Pictures of the game shown after the engine splash, in order: the studio, the publisher. A key, a click or a gamepad button skips each after the first second."
+            "splashScreens": "Pictures of the game shown after the engine splash, in order: the studio, the publisher. A key, a click or a gamepad button skips each after the first second.",
+            "translations": "Translations of the texts of the game, one file per language: labels with Translate on and tr() in scripts show the text of the chosen language by its key. Create one in Files: Create > Translation."
         },
         "SplashPicture": {
             "picture": "The picture, fitted into the screen with its proportions over a dark background.",
             "seconds": "How long the picture is shown, with its fade in and fade out."
+        },
+        "TranslationData": {
+            "language": "The code of the language: en, ru, de. The player picks among the languages of these files and English.",
+            "texts": "Keys and their texts in this language. A key missing here takes the English text of the game, then the text of the engine, else the key itself."
+        },
+        "TranslationEntry": {
+            "key": "The key a label or a script shows: menu.play, hud.score.",
+            "text": "The text in this language. {} marks a place for a value: Score: {}."
         },
         "BuildSettings": {
             "scenes": "Scenes of the game that no field refers to, because a script computes their ID. The startup scene and every scene a field refers to go into the game anyway.",

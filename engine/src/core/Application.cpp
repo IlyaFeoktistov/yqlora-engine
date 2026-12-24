@@ -12,6 +12,7 @@
 #include "yqlora/core/PlayerChoices.hpp"
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/Language.hpp"
 #include "yqlora/input/InputBindings.hpp"
 #include "yqlora/input/InputContexts.hpp"
@@ -395,6 +396,9 @@ void Application::applyDisplay()
     }
     if (const std::uint64_t revision = playerChoicesRevision(m_services); revision != m_choicesRevision) {
         m_choicesRevision = revision;
+        // Тексты движка (подписи клавиш, сообщения) - на языке игры, если он
+        // у движка есть.
+        m_language->set(m_services.language().current());
         writePlayerChoices(m_services, userDataFolder() / kUserSettingsFile);
     }
 }

@@ -3,6 +3,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/NodeTree.hpp"
@@ -59,6 +60,16 @@ GraphicsChoice& Script::graphics() const
 InputBindings& Script::inputBindings() const
 {
     return scene().services().inputBindings();
+}
+
+GameLanguage& Script::language() const
+{
+    return scene().services().language();
+}
+
+std::string Script::tr(std::string_view key) const
+{
+    return language().translate(key);
 }
 
 SceneRequests& Script::scenes() const

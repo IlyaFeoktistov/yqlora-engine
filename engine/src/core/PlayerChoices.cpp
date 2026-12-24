@@ -2,6 +2,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/JsonFile.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 
 #include <charconv>
 #include <string>
@@ -14,6 +15,8 @@ namespace {
 constexpr const char* kDisplaySection = "display";
 constexpr const char* kGraphicsSection = "graphics";
 constexpr const char* kInputSection = "input";
+// Тот же ключ, что у языка движка (Settings): выбор игрока один.
+constexpr const char* kLanguageKey = "language";
 
 constexpr const char* kWidthKey = "width";
 constexpr const char* kHeightKey = "height";
@@ -174,6 +177,10 @@ void readPlayerChoices(EngineServices& services, const std::filesystem::path& fi
     readGraphicsChoice(services.graphics(), graphics ? *graphics : none);
     const nlohmann::json* input = member(json, kInputSection);
     services.inputBindings().setChoices(inputChoicesFromJson(input ? *input : none));
+    const nlohmann::json* language = member(json, kLanguageKey);
+    services.language().setChosen(
+        language && language->is_string() ? std::optional(language->get<std::string>()) : std::nullopt
+    );
 }
 
 bool writePlayerChoices(const EngineServices& services, const std::filesystem::path& file)
@@ -186,13 +193,17 @@ bool writePlayerChoices(const EngineServices& services, const std::filesystem::p
     json[kDisplaySection] = displayChoiceToJson(services.display());
     json[kGraphicsSection] = graphicsChoiceToJson(services.graphics());
     json[kInputSection] = inputChoicesToJson(services.inputBindings().choices());
+    if (const auto& language = services.language().chosen()) {
+        json[kLanguageKey] = *language;
+    }
 
     return writeJsonFile(file, json);
 }
 
 std::uint64_t playerChoicesRevision(const EngineServices& services)
 {
-    return services.display().revision() + services.graphics().revision() + services.inputBindings().revision();
+    return services.display().revision() + services.graphics().revision() + services.inputBindings().revision()
+           + services.language().revision();
 }
 
 } // namespace yqlora

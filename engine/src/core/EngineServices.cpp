@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Display.hpp"
 #include "yqlora/core/SaveData.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
 #include "yqlora/input/InputBindings.hpp"
@@ -23,6 +24,7 @@ EngineServices::EngineServices(const Input& input, const TypeRegistry& registry)
     , m_display(std::make_shared<Display>())
     , m_graphics(std::make_shared<GraphicsChoice>())
     , m_inputBindings(std::make_shared<InputBindings>(*this))
+    , m_language(std::make_shared<GameLanguage>(*this))
     , m_inputContexts(std::make_shared<InputContexts>())
     , m_resources(std::make_shared<ResourceCache>())
     , m_prefabBases(std::make_shared<PrefabBases>())
@@ -41,6 +43,7 @@ EngineServices::EngineServices(const Input& input, const EngineServices& shared)
     , m_display(std::make_shared<Display>())
     , m_graphics(std::make_shared<GraphicsChoice>())
     , m_inputBindings(std::make_shared<InputBindings>(*this))
+    , m_language(std::make_shared<GameLanguage>(*this))
     , m_inputContexts(std::make_shared<InputContexts>())
     , m_resources(shared.m_resources)
     , m_prefabBases(shared.m_prefabBases)

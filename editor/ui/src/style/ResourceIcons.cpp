@@ -3,6 +3,7 @@
 #include "yqlora/editor/ui/style/Icons.hpp"
 
 #include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
@@ -35,6 +36,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {PhysicsMaterialData::kResourceKind, icons::kPhysicsMaterial},
     {FontData::kResourceKind, icons::kFontFile},
     {ThemeData::kResourceKind, icons::kThemeFile},
+    {TranslationData::kResourceKind, icons::kTranslationFile},
 };
 
 } // namespace

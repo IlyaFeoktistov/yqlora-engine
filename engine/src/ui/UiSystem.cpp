@@ -1,6 +1,7 @@
 #include "yqlora/ui/UiSystem.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -63,7 +64,9 @@ const UiTheme& UiSystem::theme(std::span<const ResourceId> chain)
 
 void UiSystem::checkTranslations()
 {
-    if (const std::uint64_t revision = translationRevision(); revision != m_translationRevision) {
+    // Язык движка или игры поменялся, или поменялись переводы игры.
+    const std::uint64_t revision = translationRevision() + scene().services().language().textsRevision();
+    if (revision != m_translationRevision) {
         m_translationRevision = revision;
         invalidate();
     }
