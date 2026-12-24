@@ -7,6 +7,7 @@
 
 #include "yqlora/editor/CameraPreview.hpp"
 #include "yqlora/editor/EditorCamera.hpp"
+#include "yqlora/editor/ParticlePreview.hpp"
 #include "yqlora/editor/render/BackgroundPass.hpp"
 
 #include <imgui.h>
@@ -82,6 +83,9 @@ private:
     static bool drawToggles(EditorContext& context, const ImVec2& origin, const ImVec2& size);
     // Картинка через камеру в своей текстуре, с рамкой и именем камеры.
     void drawCameraPreview(EditorContext& context, const CameraPreview& preview, const Rect& rect);
+    // Панель предпросмотра частиц слева снизу: перезапуск, пауза, скорость,
+    // число частиц. true, если курсор над ней.
+    bool drawParticlePanel(EditorContext& context, const ImVec2& origin, const ImVec2& size);
 
     EditorCamera m_camera;
     GizmoLayer m_gizmos;
@@ -91,6 +95,7 @@ private:
     bool m_bringForward = true;
     RenderView m_view;
     RenderView m_preview;
+    ParticlePreview m_particles;
     // Пока выбран холст или элемент интерфейса игрока, окно показывает его 2D-вид.
     UiCanvasView m_uiView;
     // Создаётся на рендерере окна при первом кадре, уходит вместе с ним.

@@ -129,7 +129,7 @@ const Bounds& ParticleEmitter::bounds() const
     return m_simulation->bounds();
 }
 
-void ParticleEmitter::simulate(float deltaSeconds)
+void ParticleEmitter::advance(float deltaSeconds)
 {
     refreshProgram();
     m_simulation->step(deltaSeconds * m_simulationSpeed, frame());

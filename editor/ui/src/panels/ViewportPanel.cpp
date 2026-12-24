@@ -12,6 +12,7 @@
 #include "yqlora/editor/ui/gizmos/LightGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/ManipulatorGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/MotionGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/ParticleGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/PointPickGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SelectionGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
@@ -54,6 +55,8 @@ const Vec3 kStartCameraTarget(0.0f, 0.5f, 0.0f);
 // Превью камеры: доля ширины окна сцены и отступ от его угла.
 constexpr float kPreviewShare = 0.3f;
 constexpr float kPreviewMargin = 12.0f;
+// Ширина поля скорости предпросмотра частиц в высотах строки.
+constexpr float kSpeedFieldRows = 4.0f;
 constexpr float kPreviewBorder = 1.0f;
 // Кнопки справа: тот же отступ от угла, что у панели инструментов слева.
 constexpr float kToggleMargin = 8.0f;
@@ -151,6 +154,7 @@ ViewportPanel::ViewportPanel()
     m_gizmos.add(std::make_unique<JointGizmo>());
     m_gizmos.add(std::make_unique<MotionGizmo>());
     m_gizmos.add(std::make_unique<InteractionGizmo>());
+    m_gizmos.add(std::make_unique<ParticleGizmo>());
     m_gizmos.add(std::make_unique<ColliderGizmo>());
     m_gizmos.add(std::make_unique<ManipulatorGizmo>());
     m_gizmos.add(std::make_unique<AxisGizmo>());
@@ -209,8 +213,9 @@ void ViewportPanel::draw(EditorContext& context)
         }
     }
 
+    m_particles.update(session.scene(), session.selectedNode(), session.playing(), context.deltaSeconds);
     // Превью и его кнопка лежат поверх сцены: клики по ним до сцены не доходят.
-    const bool overToggle = drawToggles(context, origin, size);
+    const bool overToggle = drawToggles(context, origin, size) || drawParticlePanel(context, origin, size);
     const std::optional<CameraPreview> shown = previewed(context);
     const Rect preview = previewRect(origin, size);
     const bool overPreview = shown && preview.hovered();
@@ -345,6 +350,54 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
     const bool overDebug = drawDebugMenu(context, settings.sceneDebugChannels, right, top);
 
     return overPreview || overSky || overLighting || overCascades || overColliders || overDebug;
+}
+
+bool ViewportPanel::drawParticlePanel(EditorContext& context, const ImVec2& origin, const ImVec2& size)
+{
+    if (!m_particles.active()) {
+        return false;
+    }
+    Scene& scene = context.session.scene();
+    // Одна строка кнопок в рамке с отступами: высота известна заранее, и
+    // панель стоит у нижнего края с первого кадра.
+    const float padding = ImGui::GetStyle().WindowPadding.y;
+    const float height = padding + ImGui::GetFrameHeight() + padding;
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + kPreviewMargin, origin.y + size.y - kPreviewMargin - height));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_PopupBg));
+    bool hovered = false;
+    if (ImGui::BeginChild(
+            "particle preview",
+            ImVec2(0.0f, 0.0f),
+            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders
+        )) {
+        if (iconButton(icons::kRefresh, false)) {
+            m_particles.restart(scene);
+        }
+        ImGui::SetItemTooltip("%s", tr("editor.particles.restart").c_str());
+        ImGui::SameLine();
+        if (iconButton(m_particles.paused() ? icons::kPlay : icons::kPause, false)) {
+            m_particles.setPaused(!m_particles.paused());
+        }
+        ImGui::SetItemTooltip(
+            "%s",
+            tr(m_particles.paused() ? "editor.particles.resume" : "editor.particles.pause").c_str()
+        );
+        ImGui::SameLine();
+        float speed = m_particles.speed();
+        ImGui::SetNextItemWidth(ImGui::GetFrameHeight() * kSpeedFieldRows);
+        if (ImGui::SliderFloat("##speed", &speed, kMinPreviewSpeed, kMaxPreviewSpeed, "x%.2f")) {
+            m_particles.setSpeed(speed);
+        }
+        ImGui::SetItemTooltip("%s", tr("editor.particles.speed").c_str());
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(trFormat("editor.particles.count", m_particles.particleCount(scene)).c_str());
+        hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+
+    return hovered;
 }
 
 void ViewportPanel::drawCameraPreview(EditorContext& context, const CameraPreview& preview, const Rect& rect)

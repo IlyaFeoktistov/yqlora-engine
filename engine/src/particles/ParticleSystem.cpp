@@ -29,7 +29,7 @@ void ParticleSystem::update(float deltaSeconds)
 {
     for (ParticleEmitter* emitter : m_emitters) {
         if (emitter->activeAndEnabled()) {
-            emitter->simulate(deltaSeconds);
+            emitter->advance(deltaSeconds);
         }
     }
 }

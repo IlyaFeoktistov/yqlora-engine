@@ -822,7 +822,12 @@
         "particles": {
             "modules": "Modules",
             "addModule": "Add module",
-            "unknownModule": "Unknown module {}: kept in the file, skipped"
+            "unknownModule": "Unknown module {}: kept in the file, skipped",
+            "restart": "Restart the effects",
+            "pause": "Pause",
+            "resume": "Resume",
+            "speed": "Preview speed",
+            "count": "{} particles"
         },
         "curve": {
             "deleteKey": "Delete key"

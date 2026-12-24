@@ -180,9 +180,14 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   the resource at once and into the file when finished, as with
   materials. Fields inside records follow their `shownWhen` too (a
   `ParticleFloat` shows only what its mode uses).
-- An emitter selected in the scene plays in the viewport with a small
-  panel: restart, pause, speed, particle count. Its bounds are drawn as a
-  gizmo.
+- The emitters of the selected node and its children play in the
+  viewport without Play (`ParticlePreview`, stepping them with
+  `ParticleEmitter::advance`); an effect that ends starts again. A panel
+  at the bottom left gives restart, pause, speed (up to 4 times) and the
+  particle count. It is the state of particles, not an edit: nothing goes
+  to the history or the file, and the particles go when the selection
+  changes or Play starts. The bounds of the living particles are drawn as
+  a box (`ParticleGizmo`).
 - Curve and gradient fields are widgets of their own in `editor/ui`, the
   logic of editing keys in `editor/src`; the animation panel uses the same
   curve logic.

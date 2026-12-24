@@ -29,6 +29,7 @@ struct EditorColors {
     Vec4 uiAnchor{0.48f, 0.72f, 0.96f, 1.0f};
     // Луч или конус поиска предметов у Interactor выделения.
     Vec4 interactionGizmo{0.98f, 0.8f, 0.35f, 1.0f};
+    Vec4 particleGizmo{0.49f, 0.83f, 0.99f, 1.0f};
     // Фон окна сцены, когда смотрим через камеру редактора.
     Vec4 viewportBackground{0.08f, 0.09f, 0.12f, 1.0f};
     // Рамка окна сцены и кнопка Play, пока идёт игра.

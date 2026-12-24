@@ -102,6 +102,10 @@ public:
     // Границы живых частиц в мире, по последнему шагу.
     const Bounds& bounds() const;
 
+    // Шаг частиц на deltaSeconds (до simulationSpeed): в Play его делает
+    // ParticleSystem, в редакторе - предпросмотр выбранного эмиттера.
+    void advance(float deltaSeconds);
+
     // Симуляция с её программой: для кода движка (отрисовка, предпросмотр).
     const ParticleSimulation& simulation() const
     {
@@ -115,10 +119,6 @@ protected:
     void onExitScene() override;
 
 private:
-    friend class ParticleSystem;
-    // Шаг частиц на deltaSeconds времени игры (до simulationSpeed).
-    void simulate(float deltaSeconds);
-
     // Программа из нынешней ревизии эффекта.
     void refreshProgram();
     ParticleFrame frame() const;

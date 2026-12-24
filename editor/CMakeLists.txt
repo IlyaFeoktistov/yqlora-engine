@@ -52,6 +52,7 @@ add_library(yqlora_editor STATIC
     src/PropertyValues.cpp
     src/CurveEditing.cpp
     src/ParticleEffectEditing.cpp
+    src/ParticlePreview.cpp
     src/EditorSession.cpp
     src/EditorSettings.cpp
     src/EventTargets.cpp
@@ -140,6 +141,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/BlockoutToolGizmo.cpp
     ui/src/gizmos/InteractionGizmo.cpp
     ui/src/gizmos/MotionGizmo.cpp
+    ui/src/gizmos/ParticleGizmo.cpp
     ui/src/gizmos/PointPickGizmo.cpp
     ui/src/gizmos/GridGizmo.cpp
     ui/src/gizmos/ManipulatorGizmo.cpp

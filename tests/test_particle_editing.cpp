@@ -3,16 +3,22 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/CurveEditing.hpp>
 #include <yqlora/editor/ParticleEffectEditing.hpp>
+#include <yqlora/editor/ParticlePreview.hpp>
 #include <yqlora/editor/ProjectFiles.hpp>
 #include <yqlora/editor/PropertyValues.hpp>
 #include <yqlora/i18n/Localization.hpp>
+#include <yqlora/input/Input.hpp>
 #include <yqlora/particles/ParticleEffect.hpp>
 #include <yqlora/particles/ParticleEffectFile.hpp>
+#include <yqlora/particles/ParticleEmitter.hpp>
 #include <yqlora/particles/ParticleModules.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/scene/Node3D.hpp>
+#include <yqlora/scene/Scene.hpp>
 
 #include <algorithm>
 #include <optional>
@@ -162,4 +168,114 @@ TEST_CASE("ProjectFiles: a new particle effect is written as the starting effect
     CHECK(*created == std::filesystem::path("Sparks.yparticles"));
     CHECK(project->resources().id(*created) != 0);
     CHECK_FALSE(files.createParticleEffect({}, "Sparks", newParticleEffect()));
+}
+
+namespace {
+
+struct PreviewFixture {
+    PreviewFixture()
+    {
+        REQUIRE(Project::create(directory, "Game", registry));
+        project.emplace(*Project::open(directory, registry));
+        services.setProject(&*project);
+        scene.createRoot<Node3D>("Root");
+    }
+
+    ~PreviewFixture()
+    {
+        services.setProject(nullptr);
+    }
+
+    ParticleEmitter& emitter(const ParticleEffectData& data, Node& parent, const std::string& name)
+    {
+        const std::string file = name + std::string(kParticleEffectFileExtension);
+        REQUIRE(writeParticleEffectFile(directory / file, data));
+        auto& node = parent.addChild<Node3D>(name);
+        auto& emitter = node.addComponent<ParticleEmitter>();
+        emitter.setEffect({project->resources().add(directory / file)});
+        emitter.setSeed(1);
+
+        return emitter;
+    }
+
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    std::filesystem::path directory = test::freshDirectory("particle preview");
+    std::optional<Project> project;
+    Scene scene{services};
+};
+
+constexpr float kFrame = 1.0f / 60.0f;
+
+// Эффект, который рождает 20 частиц в секунду и живёт полсекунды.
+ParticleEffectData shortEffect(bool loop)
+{
+    ParticleEffectData effect;
+    effect.duration = 0.5f;
+    effect.loop = loop;
+    EmissionModule emission;
+    emission.rate = constantValue(20.0f);
+    StartModule start;
+    start.lifetime = constantValue(0.2f);
+    effect.modules = {makeParticleModule(emission), makeParticleModule(start)};
+
+    return effect;
+}
+
+} // namespace
+
+TEST_CASE_FIXTURE(
+    PreviewFixture,
+    "Particle preview: the selected node and its children play, leaving the selection clears them"
+)
+{
+    ParticleEmitter& parent = emitter(shortEffect(true), *scene.root(), "Fire");
+    ParticleEmitter& child = emitter(shortEffect(true), *parent.owner(), "Smoke");
+    ParticleEmitter& other = emitter(shortEffect(true), *scene.root(), "Elsewhere");
+    ParticlePreview preview;
+    for (int i = 0; i < 30; ++i) {
+        preview.update(scene, parent.owner(), false, kFrame);
+    }
+    CHECK(preview.active());
+    CHECK(parent.particleCount() > 0);
+    CHECK(child.particleCount() > 0);
+    CHECK(other.particleCount() == 0);
+    CHECK(preview.particleCount(scene) == parent.particleCount() + child.particleCount());
+
+    preview.update(scene, nullptr, false, kFrame);
+    CHECK_FALSE(preview.active());
+    CHECK(parent.particleCount() == 0);
+    CHECK(child.particleCount() == 0);
+}
+
+TEST_CASE_FIXTURE(
+    PreviewFixture,
+    "Particle preview: pause holds the particles, a finished effect starts again, Play stops it"
+)
+{
+    ParticleEmitter& once = emitter(shortEffect(false), *scene.root(), "Puff");
+    ParticlePreview preview;
+    for (int i = 0; i < 10; ++i) {
+        preview.update(scene, once.owner(), false, kFrame);
+    }
+    REQUIRE(once.particleCount() > 0);
+    preview.setPaused(true);
+    const std::vector<float> ages = once.particles().ages;
+    preview.update(scene, once.owner(), false, 1.0f);
+    CHECK(once.particles().ages == ages);
+    preview.setPaused(false);
+
+    // К 0.7 с цикл (0.5 с) и последние частицы (0.2 с) кончились, эффект
+    // начался снова; на 1 с он ещё рождает.
+    for (int i = 0; i < 50; ++i) {
+        preview.update(scene, once.owner(), false, kFrame);
+    }
+    CHECK(once.isPlaying());
+
+    preview.setSpeed(10.0f);
+    CHECK(preview.speed() == doctest::Approx(kMaxPreviewSpeed));
+    preview.update(scene, once.owner(), true, kFrame);
+    CHECK_FALSE(preview.active());
+    CHECK(once.particleCount() == 0);
 }
