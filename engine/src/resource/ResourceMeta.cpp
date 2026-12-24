@@ -39,19 +39,13 @@ bool isMetaFile(const fs::path& path)
     return path.extension() == ResourceDatabase::metaExtension();
 }
 
-std::optional<ResourceMeta> readResourceMeta(const fs::path& file)
+std::optional<ResourceMeta> parseResourceMeta(std::string_view text)
 {
-    std::error_code ec;
-    if (!fs::exists(metaPathOf(file), ec)) {
-        return std::nullopt;
-    }
-    const auto json = readJsonFile(metaPathOf(file));
+    const auto json = parseJson(text);
     const bool current = json && json->is_object()
                          && kMetaFormat.compatibility(FileFormat::versionOf(*json)) == FormatCompatibility::Current;
     const auto id = current && json->contains(kIdKey) ? idFromJson((*json)[kIdKey]) : std::nullopt;
     if (!id) {
-        log::warn("Resource meta of '{}' is broken, the file gets a new id", toUtf8(file));
-
         return std::nullopt;
     }
     ResourceMeta meta{.id = *id};
@@ -62,6 +56,21 @@ std::optional<ResourceMeta> readResourceMeta(const fs::path& file)
         for (const auto& [key, value] : nested->items()) {
             meta.subresources[key] = idFromJson(value).value_or(0);
         }
+    }
+
+    return meta;
+}
+
+std::optional<ResourceMeta> readResourceMeta(const fs::path& file)
+{
+    std::error_code ec;
+    if (!fs::exists(metaPathOf(file), ec)) {
+        return std::nullopt;
+    }
+    const auto text = platform::readFile(metaPathOf(file));
+    auto meta = text ? parseResourceMeta(*text) : std::nullopt;
+    if (!meta) {
+        log::warn("Resource meta of '{}' is broken, the file gets a new id", toUtf8(file));
     }
 
     return meta;

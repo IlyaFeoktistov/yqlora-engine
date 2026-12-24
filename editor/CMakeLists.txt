@@ -29,6 +29,7 @@ add_custom_command(
 
 add_library(yqlora_editor STATIC
     ${YQLORA_EDITOR_SHADERS_HEADER}
+    src/ArchiveImport.cpp
     src/BodyChainBuilder.cpp
     src/BlockoutCreation.cpp
     src/BlockoutEditing.cpp
@@ -79,6 +80,7 @@ add_library(yqlora_editor STATIC
     src/SettingsEditing.cpp
     src/NewScene.cpp
     src/ProjectSetup.cpp
+    src/ProjectArchive.cpp
     src/ProjectFiles.cpp
     src/ProjectList.cpp
     src/ProjectManager.cpp
@@ -100,7 +102,7 @@ target_include_directories(yqlora_editor PUBLIC include PRIVATE ${CMAKE_CURRENT_
 # Редактор разбирает исходники проекта и компилирует шейдеры: библиотека импорта.
 target_link_libraries(yqlora_editor
     PUBLIC yqlora::internal yqlora::import
-    PRIVATE nlohmann_json::nlohmann_json
+    PRIVATE nlohmann_json::nlohmann_json miniz
 )
 yqlora_set_warnings(yqlora_editor)
 # Сборка игры копирует проигрыватель и библиотеку движка из папки редактора:

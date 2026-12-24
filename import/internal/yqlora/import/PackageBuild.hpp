@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <span>
 #include <stop_token>
 #include <string>
 #include <vector>
@@ -43,6 +44,15 @@ YQLORA_IMPORT_API PackageContents collectPackageFiles(
     const Project& project,
     const TypeRegistry& registry,
     std::stop_token stop = {}
+);
+
+// Файлы, до которых можно дойти по ссылкам от ресурсов roots, с ними самими:
+// так экспорт сцены находит всё, что ей нужно. Обход - как у collectPackageFiles.
+YQLORA_IMPORT_API PackageContents collectReachableFiles(
+    ResourceCache& cache,
+    const Project& project,
+    const TypeRegistry& registry,
+    std::span<const ResourceId> roots
 );
 
 // Пакет игры output из файлов collectPackageFiles и настроек проекта.

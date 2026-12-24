@@ -15,6 +15,8 @@
 #include <deque>
 #include <format>
 #include <set>
+#include <span>
+#include <string_view>
 
 namespace yqlora {
 
@@ -43,8 +45,6 @@ public:
 
     PackageContents run()
     {
-        addSettings();
-        addAlwaysIncluded();
         while (!m_pending.empty() && !m_stop.stop_requested()) {
             const Pending next = std::move(m_pending.front());
             m_pending.pop_front();
@@ -54,7 +54,6 @@ public:
         return std::move(m_contents);
     }
 
-private:
     void addSettings()
     {
         const TypeRegistry& registry = m_context.registry;
@@ -95,6 +94,13 @@ private:
         }
     }
 
+    // Корни обхода, кроме настроек.
+    void addRoots(std::span<const ResourceId> ids, std::string_view from)
+    {
+        push({ids.begin(), ids.end()}, std::string(from));
+    }
+
+private:
     void push(const std::vector<ResourceId>& ids, const std::string& from)
     {
         for (const ResourceId id : ids) {
@@ -175,7 +181,24 @@ PackageContents collectPackageFiles(
     std::stop_token stop
 )
 {
-    return PackageWalk(cache, project, registry, std::move(stop)).run();
+    PackageWalk walk(cache, project, registry, std::move(stop));
+    walk.addSettings();
+    walk.addAlwaysIncluded();
+
+    return walk.run();
+}
+
+PackageContents collectReachableFiles(
+    ResourceCache& cache,
+    const Project& project,
+    const TypeRegistry& registry,
+    std::span<const ResourceId> roots
+)
+{
+    PackageWalk walk(cache, project, registry, {});
+    walk.addRoots(roots, "the exported resources");
+
+    return walk.run();
 }
 
 bool buildPackage(

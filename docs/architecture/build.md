@@ -396,15 +396,47 @@ Two commits: the build itself first, then its window.
 
 ### B.6 Export and import
 
-- The `.yexport` archive (writer and reader, format version), project
-  export and scene or prefab export with dependencies and scripts, import
-  keeping IDs, new IDs for taken ones with rewritten references, the
-  import preview window; items in Files and the Project menu.
-- Tests: a scene export holds exactly its dependencies and the scripts of
-  its components; a scene imported into an empty project opens with the
-  same references; an ID taken by another file is replaced and references
-  to it are rewritten; importing the same archive again changes nothing;
-  project export leaves out the cache.
+Two commits: the archive and its logic first, then the windows.
+
+#### B.6a Archives [done]
+
+- `.yexport`: a zip (miniz, only in the editor) with paths from the
+  project folder, the `.meta` of every resource and `yexport.json`: the
+  format version, the kind (a project or resources) and the files with
+  their IDs and the IDs of nested resources.
+- `projectExport`: every file of the project but hidden ones (`.build`,
+  `.git`) and `.meta`, which go with their resources. `resourceExport`: a
+  scene or a prefab and everything it reaches (`collectReachableFiles`,
+  the walk of the package from given roots), the sources of the scripts of
+  its components (`TypeInfo::sourceFile`) and the project files they
+  include (`#include "..."`, from the folder of the file, then from the
+  project folder, as the build of the game module looks).
+- `planImport` and `applyImport`: a resources archive goes into a chosen
+  folder of the open project keeping its IDs; an ID taken by another file
+  gets a new value and the references to it in the imported JSON files
+  (scenes, prefabs, materials, themes, `.meta`) are rewritten; a file that
+  already lies at its place with the same contents (after the rewrite) is
+  skipped, so importing the same archive again changes nothing; another
+  file at the same place makes the imported one take a free name
+  ("Door 2.cpp"). `extractProject` unpacks a project archive into a new
+  folder as it is.
+- Tests: a scene archive holds exactly its dependencies and the scripts of
+  its components with their headers; a scene imported into an empty
+  project opens with the same references; importing again skips every
+  file; an ID taken by another file is replaced and the references to it
+  rewritten; a different file at the same place gets a free name; a
+  project archive leaves out the cache and opens as a new project; a file
+  that is not an archive is refused.
+
+#### B.6b The windows
+
+- Export: "Export..." on a scene or a prefab in Files and "Export
+  Project..." in the Project menu. Import: "Import Archive..." in Files
+  with a window that lists what will be added, skipped, given a new ID or
+  a new name; a project archive opens from the list of projects into a new
+  folder.
+- Tests (logic without the interface): the rows of the import window come
+  from the plan.
 
 ### B.7 Loading in the background
 

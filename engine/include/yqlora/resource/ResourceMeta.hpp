@@ -29,6 +29,10 @@ YQLORA_API std::filesystem::path metaPathOf(const std::filesystem::path& file);
 
 YQLORA_API bool isMetaFile(const std::filesystem::path& path);
 
+// Содержимое .meta из текста; nullopt, если это не .meta текущего формата
+// или в ней нет ID. Битый ID вложенного ресурса читается как 0.
+YQLORA_API std::optional<ResourceMeta> parseResourceMeta(std::string_view text);
+
 // .meta ресурса file. nullopt, если её нет или она не читается (тогда в
 // логе предупреждение). Битый ID вложенного ресурса читается как 0.
 YQLORA_API std::optional<ResourceMeta> readResourceMeta(const std::filesystem::path& file);

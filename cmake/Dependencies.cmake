@@ -105,6 +105,15 @@ FetchContent_Declare(zstd
     SOURCE_SUBDIR do-not-build
 )
 
+# miniz: архивы zip - экспорт и импорт проекта и сцен (.yexport). Только
+# редактору; собираем его файлы сами, без его CMake.
+FetchContent_Declare(miniz
+    GIT_REPOSITORY https://github.com/richgel999/miniz.git
+    GIT_TAG 3.1.2
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 # glslang: шейдеры GLSL 450 в SPIR-V. Только компилятор: без оптимизатора
 # (ему нужен SPIRV-Tools), HLSL, программ и тестов. SYSTEM: наши строгие
 # предупреждения не распространяются на чужие заголовки.
@@ -232,7 +241,7 @@ FetchContent_Declare(msdfgen
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -257,6 +266,17 @@ add_library(bc7_encoder STATIC ${bc7enc_SOURCE_DIR}/bc7enc.cpp)
 target_link_libraries(bc7_encoder PUBLIC bc7_codec)
 set_target_properties(bc7_encoder PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_target_properties(freetype PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# miniz_export.h создаёт его CMake; у статической сборки макрос пустой.
+set(MINIZ_GENERATED_DIR ${CMAKE_BINARY_DIR}/generated/miniz)
+file(WRITE ${MINIZ_GENERATED_DIR}/miniz_export.h "#pragma once\n#define MINIZ_EXPORT\n")
+add_library(miniz STATIC
+    ${miniz_SOURCE_DIR}/miniz.c
+    ${miniz_SOURCE_DIR}/miniz_tdef.c
+    ${miniz_SOURCE_DIR}/miniz_tinfl.c
+    ${miniz_SOURCE_DIR}/miniz_zip.c
+)
+target_include_directories(miniz SYSTEM PUBLIC ${miniz_SOURCE_DIR} ${MINIZ_GENERATED_DIR})
+set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 file(GLOB ZSTD_COMMON_SOURCES ${zstd_SOURCE_DIR}/lib/common/*.c)
 file(GLOB ZSTD_DECOMPRESS_SOURCES ${zstd_SOURCE_DIR}/lib/decompress/*.c)
 file(GLOB ZSTD_COMPRESS_SOURCES ${zstd_SOURCE_DIR}/lib/compress/*.c)

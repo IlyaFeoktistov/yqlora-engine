@@ -48,6 +48,13 @@ public:
     // Новый файл в проекте: .meta с новым ID. Если файл уже известен, его ID.
     ResourceId add(const std::filesystem::path& path);
 
+    // ID, которого нет ни у одного ресурса проекта и встроенного: для
+    // ресурса, чей ID уже занят (импорт архива).
+    ResourceId freeId() const
+    {
+        return newId();
+    }
+
     // Файл или папку уже переименовали: .meta переезжают следом, ID остаются.
     void moved(const std::filesystem::path& from, const std::filesystem::path& to);
 
