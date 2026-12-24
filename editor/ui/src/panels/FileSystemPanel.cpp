@@ -1,4 +1,9 @@
 #include "yqlora/editor/ui/panels/FileSystemPanel.hpp"
+#include "yqlora/core/Log.hpp"
+#include "yqlora/editor/ProjectArchive.hpp"
+#include "yqlora/editor/ui/core/EditorContext.hpp"
+#include "yqlora/editor/ui/core/EditorHost.hpp"
+#include "yqlora/reflection/TypeRegistry.hpp"
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/ResourceIcons.hpp"
@@ -106,6 +111,10 @@ void FileSystemPanel::draw(EditorContext& context)
         ImGui::EndPopup();
     }
     ImGui::SameLine();
+    if (iconButton(icons::kImportArchive, tr("editor.files.importArchive"))) {
+        m_importFolder = targetFolder();
+    }
+    ImGui::SameLine();
     if (iconButton(icons::kRefresh, tr("editor.files.refresh"))) {
         m_dirty = true;
     }
@@ -136,6 +145,12 @@ void FileSystemPanel::draw(EditorContext& context)
         }
         if (ImGui::BeginPopup(kRootMenuPopup)) {
             drawNewResourceItems(files, {});
+            ImGui::Separator();
+            const std::string label = std::string(icons::kImportArchive) + "  " + tr("editor.files.importArchive")
+                                      + "...";
+            if (ImGui::MenuItem(label.c_str())) {
+                m_importFolder = std::filesystem::path();
+            }
             ImGui::EndPopup();
         }
     }
@@ -147,7 +162,9 @@ void FileSystemPanel::draw(EditorContext& context)
     drawMaterialDialog(session, context.theme.colors());
     drawBranchDialog(session, context.theme.colors());
     drawDeleteDialog(session);
+    m_importDialog.draw(session);
     ImGui::End();
+    handleArchiveRequests(context);
 
     if (m_openRequest) {
         context.openScene(*std::exchange(m_openRequest, std::nullopt));
@@ -371,6 +388,9 @@ void FileSystemPanel::drawContextMenu(const ProjectFiles::Entry& entry, EditorSe
             drawNewResourceItems(files, entry.path);
             ImGui::EndMenu();
         }
+        if (item(icons::kImportArchive, "editor.files.importArchiveMenu")) {
+            m_importFolder = entry.path;
+        }
         ImGui::Separator();
     } else if (ProjectFiles::isScene(entry.path)) {
         if (item(icons::kScene, "editor.files.open")) {
@@ -416,6 +436,10 @@ void FileSystemPanel::drawContextMenu(const ProjectFiles::Entry& entry, EditorSe
     if (!kind.empty() && (kinds::fitsKind(kind, Prefab::kResourceKind) || shader)) {
         ImGui::Separator();
     }
+    if (!entry.directory && (ProjectFiles::isScene(entry.path) || ProjectFiles::opensAsScene(entry.path))
+        && item(icons::kExportArchive, "editor.files.export")) {
+        m_exportRequest = entry.path;
+    }
     if (item(icons::kRename, "editor.files.rename")) {
         startRename(entry.path);
     }
@@ -424,6 +448,61 @@ void FileSystemPanel::drawContextMenu(const ProjectFiles::Entry& entry, EditorSe
         m_deleteRequested = true;
     }
     ImGui::EndPopup();
+}
+
+void FileSystemPanel::handleArchiveRequests(EditorContext& context)
+{
+    EditorSession& session = context.session;
+    if (!session.project()) {
+        return;
+    }
+    // Расширение для фильтра диалога - без точки.
+    const std::string_view extension = kExportExtension.substr(1);
+    const std::filesystem::path outside = session.project()->directory().parent_path();
+    if (const auto path = std::exchange(m_exportRequest, std::nullopt)) {
+        const std::filesystem::path start = outside / fromUtf8(toUtf8(path->stem()) + std::string(kExportExtension));
+        const TypeRegistry& registry = context.registry;
+        context.host.showSaveDialog(start, extension, [&session, &registry, source = *path](auto file) {
+            if (!file || !session.project()) {
+                return;
+            }
+            if (file->extension() != kExportExtension) {
+                *file += kExportExtension;
+            }
+            const Project& project = *session.project();
+            std::vector<std::string> errors;
+            const auto manifest = resourceExport(
+                session.resources(),
+                project,
+                registry,
+                project.resources().id(source),
+                errors
+            );
+            std::string error;
+            if (manifest && writeExport(*file, project.directory(), *manifest, error)) {
+                log::info("'{}' is exported to '{}'", toGenericUtf8(source), toUtf8(*file));
+
+                return;
+            }
+            errors.push_back(error);
+            for (const std::string& message : errors) {
+                if (!message.empty()) {
+                    log::error("Export of '{}': {}", toGenericUtf8(source), message);
+                }
+            }
+        });
+    }
+    if (const auto folder = std::exchange(m_importFolder, std::nullopt)) {
+        context.host.showFileDialog(
+            outside,
+            [this, &session, target = *folder](auto file) {
+                if (file) {
+                    m_importDialog.open(*file, target, session);
+                }
+            },
+            extension
+        );
+    }
 }
 
 void FileSystemPanel::clearSelection(EditorSession& session)

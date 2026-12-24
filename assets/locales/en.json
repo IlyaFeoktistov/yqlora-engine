@@ -408,13 +408,27 @@
             "reparentAsk": "Ask every time",
             "reparentWorld": "Keep the world position",
             "reparentLocal": "Keep the local values",
-            "editorSettings": "Editor settings"
+            "editorSettings": "Editor settings",
+            "exportProject": "Export Project..."
         },
         "gameBuild": {
             "title": "Building the game",
             "scripts": "Building the scripts of the game...",
             "resources": "Packing resources...",
             "folder": "Putting the game folder together..."
+        },
+        "import": {
+            "title": "Import Archive",
+            "into": "Into folder:",
+            "projectRoot": "the project folder",
+            "file": "File",
+            "action": "What happens",
+            "apply": "Import",
+            "added": "Added",
+            "skipped": "Already here, skipped",
+            "newId": "Added with a new ID (its ID is taken)",
+            "renamed": "Added under a new name (another file is here)",
+            "renamedNewId": "Added under a new name with a new ID"
         },
         "window": {
             "scene": "Scene",
@@ -630,7 +644,10 @@
             "createVariant": "Create variant...",
             "variantSuffix": "Variant",
             "createMaterial": "Create material",
-            "newTheme": "Theme"
+            "newTheme": "Theme",
+            "export": "Export...",
+            "importArchive": "Import Archive",
+            "importArchiveMenu": "Import Archive Here..."
         },
         "play": {
             "play": "Play",
@@ -812,7 +829,10 @@
             "cannotDelete": "Could not delete the project folder",
             "newer": "The project was saved by a newer engine version. Update the engine.",
             "unsupported": "Unknown project format version: it cannot be upgraded.",
-            "upgradeFailed": "The project was not upgraded, files are unchanged. See the log for details."
+            "upgradeFailed": "The project was not upgraded, files are unchanged. See the log for details.",
+            "notProjectArchive": "This is not an archive of a project",
+            "folderTaken": "The folder is not empty",
+            "cannotUnpack": "The archive cannot be unpacked here, see the log"
         },
         "engineVersion": "Engine version:",
         "cannotOpen": "Cannot open the project",
@@ -824,7 +844,9 @@
             "question": "Upgrade the project to the current engine version?",
             "warning": "After the upgrade, older engine versions will not open it.",
             "confirm": "Upgrade"
-        }
+        },
+        "openArchive": "Open Archive",
+        "unpack": "Unpack and Open"
     },
     "property": {
         "name": "Name",

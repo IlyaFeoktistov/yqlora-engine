@@ -428,15 +428,22 @@ Two commits: the archive and its logic first, then the windows.
   project archive leaves out the cache and opens as a new project; a file
   that is not an archive is refused.
 
-#### B.6b The windows
+#### B.6b The windows [done]
 
 - Export: "Export..." on a scene or a prefab in Files and "Export
-  Project..." in the Project menu. Import: "Import Archive..." in Files
-  with a window that lists what will be added, skipped, given a new ID or
-  a new name; a project archive opens from the list of projects into a new
-  folder.
-- Tests (logic without the interface): the rows of the import window come
-  from the plan.
+  Project..." in the Project menu (unsaved changes are offered to be
+  saved first), both through the "Save as" dialog of the system
+  (`FileDialogs::showSaveDialog`, files filtered by extension).
+- Import: "Import Archive" on the toolbar of Files, in the menu of a
+  folder and of the empty space; the window lists every file with what
+  happens to it (`importStatusKey`: added, skipped, a new ID, a new name)
+  and imports on "Import"; the project resources are walked again.
+- The list of projects: "Open Archive" unpacks a project archive into a
+  new folder under the chosen location and opens it
+  (`ProjectManager::importArchive`).
+- Tests: the rows of the import window come from the plan; the list of
+  projects unpacks a project archive, refuses a taken folder and an
+  archive of resources.
 
 ### B.7 Loading in the background
 

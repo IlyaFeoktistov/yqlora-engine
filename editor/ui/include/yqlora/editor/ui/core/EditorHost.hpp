@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <string_view>
 
 namespace yqlora {
 class Application;
@@ -31,6 +32,12 @@ public:
     ) const;
     void showFileDialog(
         const std::filesystem::path& start,
+        std::function<void(std::optional<std::filesystem::path>)> callback,
+        std::string_view extension = {}
+    ) const;
+    void showSaveDialog(
+        const std::filesystem::path& start,
+        std::string_view extension,
         std::function<void(std::optional<std::filesystem::path>)> callback
     ) const;
 

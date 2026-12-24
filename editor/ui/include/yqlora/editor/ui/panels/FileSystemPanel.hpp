@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/editor/ui/core/EditorPanel.hpp"
+#include "yqlora/editor/ui/dialogs/ImportArchiveDialog.hpp"
 #include "yqlora/editor/ui/widgets/NameDialog.hpp"
 #include "yqlora/editor/ui/widgets/ReleaseClick.hpp"
 
@@ -83,6 +84,8 @@ private:
     // Узел из дерева сцены отпущен над папкой folder: окно имени префаба.
     void acceptBranchDrop(EditorSession& session, const std::filesystem::path& folder);
     void drawDeleteDialog(EditorSession& session);
+    // Выбор файла архива для экспорта и импорта (m_exportRequest, m_importFolder).
+    void handleArchiveRequests(EditorContext& context);
     // Папка, куда класть новые файлы: выбранная папка или папка выбранного файла.
     std::filesystem::path targetFolder() const;
     void startRename(const std::filesystem::path& path);
@@ -123,6 +126,11 @@ private:
     NameDialog m_createDialog;
     bool m_deleteRequested = false;
     std::filesystem::path m_deleting;
+    // Сцена или префаб, которые экспортировать, и папка, куда импортировать
+    // архив: выбор файла открывается в конце кадра, где известно приложение.
+    std::optional<std::filesystem::path> m_exportRequest;
+    std::optional<std::filesystem::path> m_importFolder;
+    ImportArchiveDialog m_importDialog;
 };
 
 } // namespace yqlora::editor

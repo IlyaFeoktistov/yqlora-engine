@@ -48,6 +48,9 @@ void registerEditorActions(ActionRegistry& registry, EditorSession& session, Edi
         .onRun([build = handlers.buildGame] {
             build(true);
         });
+    registry.add(actions::kExportProject, "editor.menu.exportProject")
+        .enabledWhen(canBuildGame)
+        .onRun(std::move(handlers.exportProject));
     registry.add(actions::kEditorSettings, "editor.menu.editorSettings").onRun(std::move(handlers.openEditorSettings));
     registry.add(actions::kQuit, "editor.menu.quit").onRun(std::move(handlers.quit));
 

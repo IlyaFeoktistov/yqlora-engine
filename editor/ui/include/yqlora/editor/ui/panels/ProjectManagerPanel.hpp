@@ -25,6 +25,8 @@ private:
     void drawList();
     void drawCreateDialog(const EditorHost& host);
     void drawImportDialog(const EditorHost& host);
+    // Архив проекта: где распаковать; проект после этого открывается.
+    void drawArchiveDialog(const EditorHost& host);
     void drawRemoveDialog();
     // Проект старого формата: спросить, переводить ли его на текущий.
     void drawUpgradeDialog();
@@ -41,6 +43,7 @@ private:
     // всплывающее окно на том же уровне стека, где оно рисуется.
     bool m_openCreate = false;
     bool m_openImport = false;
+    bool m_openArchive = false;
     bool m_openRemove = false;
     bool m_openUpgrade = false;
     bool m_openCannotOpen = false;
@@ -49,6 +52,7 @@ private:
     std::string m_newName;
     std::string m_location;
     std::string m_importPath;
+    std::string m_archivePath;
     bool m_deleteFolder = false;
     std::string m_error;
 };

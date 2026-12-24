@@ -88,6 +88,21 @@ struct Planned {
 
 } // namespace
 
+const char* importStatusKey(const ImportItem& item)
+{
+    if (item.skipped) {
+        return "editor.import.skipped";
+    }
+    if (item.renamed && item.newId) {
+        return "editor.import.renamedNewId";
+    }
+    if (item.renamed) {
+        return "editor.import.renamed";
+    }
+
+    return item.newId ? "editor.import.newId" : "editor.import.added";
+}
+
 std::optional<ImportPlan> planImport(
     const ExportArchive& archive,
     const Project& project,

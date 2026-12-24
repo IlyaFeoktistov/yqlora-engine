@@ -1,4 +1,5 @@
 #include "yqlora/editor/ui/panels/ProjectManagerPanel.hpp"
+#include "yqlora/editor/ProjectArchive.hpp"
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
@@ -79,6 +80,23 @@ std::optional<Project> ProjectManagerPanel::draw(const EditorHost& host)
             m_openImport = true;
         }
         ImGui::SameLine();
+        if (ImGui::Button((std::string(icons::kImportArchive) + "  " + tr("projects.openArchive")).c_str())) {
+            m_error.clear();
+            if (m_location.empty()) {
+                m_location = toUtf8(platform::documentsPath() / kOrganization);
+            }
+            host.showFileDialog(
+                platform::documentsPath(),
+                [this](std::optional<std::filesystem::path> file) {
+                    if (file) {
+                        m_archivePath = toUtf8(*file);
+                        m_openArchive = true;
+                    }
+                },
+                std::string_view(kExportExtension).substr(1)
+            );
+        }
+        ImGui::SameLine();
         const bool hasSelection = m_selected >= 0;
         const bool canOpen = hasSelection && !rows[static_cast<std::size_t>(m_selected)].missing;
         ImGui::BeginDisabled(!canOpen);
@@ -101,6 +119,7 @@ std::optional<Project> ProjectManagerPanel::draw(const EditorHost& host)
 
         drawCreateDialog(host);
         drawImportDialog(host);
+        drawArchiveDialog(host);
         drawRemoveDialog();
         drawUpgradeDialog();
         drawCannotOpenDialog();
@@ -197,6 +216,48 @@ void ProjectManagerPanel::drawCreateDialog(const EditorHost& host)
     if (ImGui::Button(tr("projects.create").c_str())) {
         if (auto project = m_manager.create(fromUtf8(m_location), m_newName, m_error)) {
             m_toOpen = std::move(project);
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("projects.cancel").c_str())) {
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
+void ProjectManagerPanel::drawArchiveDialog(const EditorHost& host)
+{
+    const std::string title = tr("projects.openArchive") + "###OpenArchive";
+    if (m_openArchive) {
+        ImGui::OpenPopup(title.c_str());
+        m_openArchive = false;
+    }
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    ImGui::TextUnformatted(m_archivePath.c_str());
+    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::InputText(tr("projects.location").c_str(), &m_location);
+    ImGui::SameLine();
+    if (ImGui::Button(tr("projects.browse").c_str())) {
+        host.showFolderDialog(fromUtf8(m_location), [this](std::optional<std::filesystem::path> folder) {
+            if (folder) {
+                m_location = toUtf8(*folder);
+            }
+        });
+    }
+    const std::filesystem::path archive = fromUtf8(m_archivePath);
+    ImGui::TextDisabled("%s", toUtf8(fromUtf8(m_location) / archive.stem()).c_str());
+    drawError(m_error, m_theme.colors());
+
+    ImGui::Separator();
+    if (ImGui::Button(tr("projects.unpack").c_str())) {
+        if (const auto directory = m_manager.importArchive(archive, fromUtf8(m_location), m_error)) {
+            const auto row = std::ranges::find(m_manager.rows(), *directory, &ProjectManager::Row::directory);
+            if (row != m_manager.rows().end()) {
+                open(static_cast<std::size_t>(row - m_manager.rows().begin()));
+            }
             ImGui::CloseCurrentPopup();
         }
     }

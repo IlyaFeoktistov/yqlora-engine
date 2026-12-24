@@ -125,6 +125,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/dialogs/BodyChainDialog.cpp
     ui/src/dialogs/ChainDialog.cpp
     ui/src/dialogs/GameBuildDialog.cpp
+    ui/src/dialogs/ImportArchiveDialog.cpp
     ui/src/dialogs/UnsavedChangesDialog.cpp
     ui/src/gizmos/AxisGizmo.cpp
     ui/src/gizmos/CameraGizmo.cpp

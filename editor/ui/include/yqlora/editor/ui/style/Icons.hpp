@@ -133,6 +133,8 @@ inline constexpr const char* kSave = "\uE14D";            // save
 inline constexpr const char* kSearch = "\uE151";          // search
 inline constexpr const char* kClear = "\uE28F";           // eraser
 inline constexpr const char* kCopy = "\uE09E";            // copy
+inline constexpr const char* kExportArchive = "\uE129";   // package
+inline constexpr const char* kImportArchive = "\uE2CC";   // package-open
 
 // Лог: панель и уровни сообщений.
 inline constexpr const char* kLog = "\uE45F";     // scroll-text

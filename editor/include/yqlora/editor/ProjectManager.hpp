@@ -66,6 +66,14 @@ public:
     // Добавляет в список существующий проект.
     bool import(const std::filesystem::path& directory, std::string& error);
 
+    // Распаковывает архив проекта (.yexport) в новую папку location/<имя
+    // архива> и добавляет проект в список. nullopt и ключ ошибки в error,
+    // если это не архив проекта, папка занята или не записалась.
+    std::optional<std::filesystem::path> importArchive(
+        const std::filesystem::path& archive,
+        const std::filesystem::path& location,
+        std::string& error
+    );
     // Убирает проект из списка, а с deleteFolder - и его папку с диска.
     bool remove(std::size_t row, bool deleteFolder, std::string& error);
 

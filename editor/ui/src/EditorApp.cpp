@@ -18,6 +18,7 @@
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
+#include "yqlora/editor/ProjectArchive.hpp"
 #include "yqlora/editor/ProjectSetup.hpp"
 #include "yqlora/i18n/Language.hpp"
 #include "yqlora/i18n/Translate.hpp"
@@ -162,6 +163,14 @@ void EditorApp::onStart()
                         buildGame(run);
                     });
                 },
+            .exportProject =
+                [this] {
+                    // В архив идут файлы с диска: несохранённое предлагается сохранить.
+                    m_session.refreshModified();
+                    m_unsaved.request(m_session.modified(), [this] {
+                        exportProject();
+                    });
+                },
 
         }
     );
@@ -274,6 +283,36 @@ std::optional<ScriptToolchain> EditorApp::toolchain() const
     applyOverrides(toolchain, m_settings->toolchain);
 
     return toolchain;
+}
+
+void EditorApp::exportProject()
+{
+    if (!m_session.project()) {
+        return;
+    }
+    const std::filesystem::path directory = m_session.project()->directory();
+    const std::filesystem::path start = directory.parent_path()
+                                        / fromUtf8(toUtf8(directory.filename()) + std::string(kExportExtension));
+    showSaveDialog(
+        start,
+        std::string_view(kExportExtension).substr(1),
+        [this](std::optional<std::filesystem::path> file) {
+            if (!file || !m_session.project()) {
+                return;
+            }
+            if (file->extension() != kExportExtension) {
+                *file += kExportExtension;
+            }
+            const Project& project = *m_session.project();
+            std::string error;
+            if (writeExport(*file, project.directory(), projectExport(project), error)) {
+                log::info("Project is exported to '{}'", toUtf8(*file));
+            } else {
+                log::error("Project is not exported: {}", error);
+                m_logPanel->reveal();
+            }
+        }
+    );
 }
 
 void EditorApp::buildGame(bool run)

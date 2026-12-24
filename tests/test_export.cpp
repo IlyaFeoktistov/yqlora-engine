@@ -8,6 +8,7 @@
 #include <yqlora/core/Utf8Path.hpp>
 #include <yqlora/editor/ArchiveImport.hpp>
 #include <yqlora/editor/ProjectArchive.hpp>
+#include <yqlora/editor/ProjectManager.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
@@ -210,7 +211,7 @@ TEST_CASE("Export: a scene imported into an empty project opens with the same re
     const auto again = planImport(*archive, *target.project, "imported", error);
     REQUIRE(again);
     CHECK(std::ranges::all_of(again->items, [](const ImportItem& item) {
-        return item.skipped && !item.renamed;
+        return item.skipped && !item.renamed && std::string_view(importStatusKey(item)) == "editor.import.skipped";
     }));
 }
 
@@ -236,6 +237,11 @@ TEST_CASE("Export: an ID taken by another file is replaced and references to it 
     REQUIRE(textureItem != second->items.end());
     CHECK(textureItem->newId);
     CHECK(textureItem->id != exported.texture);
+    // Строки окна импорта - из плана.
+    CHECK(std::string_view(importStatusKey(*textureItem)) == "editor.import.newId");
+    const auto doorItem = std::ranges::find(second->items, fs::path("scripts/Door.cpp"), &ImportItem::source);
+    REQUIRE(doorItem != second->items.end());
+    CHECK(std::string_view(importStatusKey(*doorItem)) == "editor.import.added");
     REQUIRE(applyImport(*archive, *second, *target.project, error));
     target.reopen();
 
@@ -269,6 +275,7 @@ TEST_CASE("Export: a different file at the same place gets a free name")
     REQUIRE(door != plan->items.end());
     CHECK(door->renamed);
     CHECK(door->target == fs::path("scripts/Door 2.cpp"));
+    CHECK(std::string_view(importStatusKey(*door)) == "editor.import.renamed");
 }
 
 TEST_CASE("Export: a project archive leaves out the cache and opens as a new project")
@@ -311,4 +318,26 @@ TEST_CASE("Export: a file that is not an export archive is refused")
     std::string error;
     CHECK_FALSE(ExportArchive::open(directory / "text.yexport", error));
     CHECK_FALSE(error.empty());
+}
+
+TEST_CASE("Export: the list of projects unpacks a project archive into a new folder and lists it")
+{
+    ProjectFixture source("list_source");
+    const Exported exported = exportRoom(source);
+    const fs::path projectArchive = source.directory.parent_path() / "Game.yexport";
+    std::string error;
+    REQUIRE(writeExport(projectArchive, source.directory, projectExport(*source.project), error));
+
+    const fs::path folder = test::freshDirectory(fs::path("export") / "list");
+    ProjectManager manager(folder / "projects.json", source.serializer);
+    const auto directory = manager.importArchive(projectArchive, folder / "unpacked", error);
+    REQUIRE(directory);
+    CHECK(*directory == folder / "unpacked" / "Game");
+    CHECK(std::ranges::any_of(manager.rows(), [&](const ProjectManager::Row& row) {
+        return row.directory == *directory;
+    }));
+    CHECK_FALSE(manager.importArchive(projectArchive, folder / "unpacked", error));
+    CHECK(error == "projects.error.folderTaken");
+    CHECK_FALSE(manager.importArchive(exported.archive, folder / "other", error));
+    CHECK(error == "projects.error.notProjectArchive");
 }

@@ -71,6 +71,8 @@ private:
     std::optional<ScriptToolchain> toolchain() const;
     // Сборка игры открытого проекта; run - запустить собранную.
     void buildGame(bool run);
+    // Архив всего проекта: файл выбирается в диалоге "Сохранить как".
+    void exportProject();
 
     EditorHost m_host{*this};
     // Лог для панели "Лог": подписка объявлена после буфера и уходит раньше него.

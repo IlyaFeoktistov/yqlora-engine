@@ -167,10 +167,20 @@ void Application::showFolderDialog(
 
 void Application::showFileDialog(
     const std::filesystem::path& start,
+    std::function<void(std::optional<std::filesystem::path>)> callback,
+    std::string_view extension
+)
+{
+    m_dialogs->showFileDialog(start, std::move(callback), extension);
+}
+
+void Application::showSaveDialog(
+    const std::filesystem::path& start,
+    std::string_view extension,
     std::function<void(std::optional<std::filesystem::path>)> callback
 )
 {
-    m_dialogs->showFileDialog(start, std::move(callback));
+    m_dialogs->showSaveDialog(start, extension, std::move(callback));
 }
 
 void Application::setMouseWrapping(bool wrapping)

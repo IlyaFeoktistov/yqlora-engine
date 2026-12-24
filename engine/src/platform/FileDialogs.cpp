@@ -16,7 +16,15 @@ struct FileDialogs::Dialog {
     std::mutex mutex;
     bool answered = false;
     std::optional<std::filesystem::path> path;
+    std::string filterPattern;
+    SDL_DialogFileFilter filter{};
 };
+
+void FileDialogs::setFilter(Dialog& dialog, std::string_view extension)
+{
+    dialog.filterPattern = extension;
+    dialog.filter = {dialog.filterPattern.c_str(), dialog.filterPattern.c_str()};
+}
 
 void FileDialogs::onAnswer(void* userdata, const char* const* files, int /*filter*/)
 {
@@ -70,15 +78,44 @@ void FileDialogs::showFolderDialog(const std::filesystem::path& start, PathCallb
     SDL_ShowOpenFolderDialog(onAnswer, dialog, m_window.sdlWindow(), startUtf8.c_str(), false);
 }
 
-void FileDialogs::showFileDialog(const std::filesystem::path& start, PathCallback callback)
+void FileDialogs::showFileDialog(const std::filesystem::path& start, PathCallback callback, std::string_view extension)
 {
     Dialog* dialog = begin(std::move(callback));
     if (!dialog) {
         return;
     }
-    // Без фильтров: у программ на Linux расширения нет.
+    // Без расширения - без фильтров: у программ на Linux расширения нет.
+    setFilter(*dialog, extension);
     const std::string startUtf8 = toUtf8(start);
-    SDL_ShowOpenFileDialog(onAnswer, dialog, m_window.sdlWindow(), nullptr, 0, startUtf8.c_str(), false);
+    const int filters = extension.empty() ? 0 : 1;
+    SDL_ShowOpenFileDialog(
+        onAnswer,
+        dialog,
+        m_window.sdlWindow(),
+        filters != 0 ? &dialog->filter : nullptr,
+        filters,
+        startUtf8.c_str(),
+        false
+    );
+}
+
+void FileDialogs::showSaveDialog(const std::filesystem::path& start, std::string_view extension, PathCallback callback)
+{
+    Dialog* dialog = begin(std::move(callback));
+    if (!dialog) {
+        return;
+    }
+    setFilter(*dialog, extension);
+    const std::string startUtf8 = toUtf8(start);
+    const int filters = extension.empty() ? 0 : 1;
+    SDL_ShowSaveFileDialog(
+        onAnswer,
+        dialog,
+        m_window.sdlWindow(),
+        filters != 0 ? &dialog->filter : nullptr,
+        filters,
+        startUtf8.c_str()
+    );
 }
 
 void FileDialogs::deliver()

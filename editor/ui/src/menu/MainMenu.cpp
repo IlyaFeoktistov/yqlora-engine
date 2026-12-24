@@ -210,6 +210,8 @@ void drawMainMenu(const MainMenuContext& context)
         ImGui::Separator();
         context.actions.menuItem(actions::kBuildGame);
         context.actions.menuItem(actions::kBuildAndRunGame);
+        ImGui::Separator();
+        context.actions.menuItem(actions::kExportProject);
         ImGui::EndMenu();
     }
     if (context.session.project() && ImGui::BeginMenu(tr("editor.menu.scripts").c_str())) {

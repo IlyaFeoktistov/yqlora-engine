@@ -1,4 +1,6 @@
 #include "yqlora/editor/ProjectManager.hpp"
+#include "yqlora/editor/ArchiveImport.hpp"
+#include "yqlora/editor/ProjectArchive.hpp"
 
 #include "yqlora/editor/ProjectSetup.hpp"
 
@@ -85,6 +87,40 @@ bool ProjectManager::import(const std::filesystem::path& directory, std::string&
     commit();
 
     return true;
+}
+
+std::optional<std::filesystem::path> ProjectManager::importArchive(
+    const std::filesystem::path& archive,
+    const std::filesystem::path& location,
+    std::string& error
+)
+{
+    std::string reason;
+    const auto opened = ExportArchive::open(archive, reason);
+    if (!opened || opened->manifest().kind != ExportKind::Project) {
+        log::warn("'{}' is not a project archive: {}", toUtf8(archive), reason);
+        error = "projects.error.notProjectArchive";
+
+        return std::nullopt;
+    }
+    const std::filesystem::path directory = location / archive.stem();
+    std::error_code ec;
+    if (std::filesystem::exists(directory, ec) && !std::filesystem::is_empty(directory, ec)) {
+        error = "projects.error.folderTaken";
+
+        return std::nullopt;
+    }
+    if (!extractProject(*opened, directory, reason)) {
+        log::error("Project archive '{}' is not unpacked: {}", toUtf8(archive), reason);
+        error = "projects.error.cannotUnpack";
+
+        return std::nullopt;
+    }
+    if (!import(directory, error)) {
+        return std::nullopt;
+    }
+
+    return directory;
 }
 
 bool ProjectManager::remove(std::size_t row, bool deleteFolder, std::string& error)

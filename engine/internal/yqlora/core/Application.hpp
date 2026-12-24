@@ -142,6 +142,13 @@ public:
     );
     void showFileDialog(
         const std::filesystem::path& start,
+        std::function<void(std::optional<std::filesystem::path>)> callback,
+        std::string_view extension = {}
+    );
+    // См. FileDialogs::showSaveDialog.
+    void showSaveDialog(
+        const std::filesystem::path& start,
+        std::string_view extension,
         std::function<void(std::optional<std::filesystem::path>)> callback
     );
 

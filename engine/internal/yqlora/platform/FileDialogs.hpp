@@ -6,6 +6,8 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
+#include <string_view>
 
 namespace yqlora {
 
@@ -25,8 +27,12 @@ public:
     // Пока открыт один диалог, второй не открывается.
     using PathCallback = std::function<void(std::optional<std::filesystem::path>)>;
     void showFolderDialog(const std::filesystem::path& start, PathCallback callback);
-    // start - папка или файл, с которого диалог начинает.
-    void showFileDialog(const std::filesystem::path& start, PathCallback callback);
+    // start - папка или файл, с которого диалог начинает. extension (без
+    // точки, например "yexport") - показывать только такие файлы; пусто - все.
+    void showFileDialog(const std::filesystem::path& start, PathCallback callback, std::string_view extension = {});
+    // Диалог "Сохранить как": start - предложенный файл (папка и имя),
+    // extension - как в showFileDialog.
+    void showSaveDialog(const std::filesystem::path& start, std::string_view extension, PathCallback callback);
 
     // Отдаёт готовый ответ диалога. Вызывается раз в кадр.
     void deliver();
@@ -35,6 +41,9 @@ private:
     // Диалог SDL может ответить из другого потока: ответ кладётся сюда,
     // а отдаётся в deliver().
     struct Dialog;
+
+    // Фильтр SDL по расширению живёт, пока диалог открыт: в Dialog.
+    static void setFilter(Dialog& dialog, std::string_view extension);
 
     // Место под ответ нового диалога; nullptr, если один уже открыт.
     Dialog* begin(PathCallback callback);
