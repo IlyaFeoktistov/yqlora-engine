@@ -24,6 +24,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/shadows.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/lighting.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/output.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/particles.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/sky.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/standard.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/uniforms.glsl
@@ -34,6 +35,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/panoramic_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/gradient_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blockout.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_unlit.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_lit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/march.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/transmittance.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/multiple_scattering.frag
@@ -302,6 +305,7 @@ add_library(yqlora SHARED
     src/render/ExtractDebugLines.cpp
     src/render/ExtractUi.cpp
     src/render/ExtractDrawItems.cpp
+    src/render/ExtractParticles.cpp
     src/render/ExtractEnvironment.cpp
     src/render/ExtractLights.cpp
     src/render/ExtractShadows.cpp
@@ -316,6 +320,7 @@ add_library(yqlora SHARED
     src/render/PipelineCache.cpp
     src/render/GraphicsBackend.cpp
     src/render/MeshPass.cpp
+    src/render/ParticlePass.cpp
     src/render/Prepare.cpp
     src/render/RenderGraph.cpp
     src/render/Renderer.cpp

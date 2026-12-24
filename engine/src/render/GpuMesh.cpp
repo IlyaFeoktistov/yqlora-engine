@@ -53,8 +53,13 @@ const GpuMesh& GpuMeshCache::get(const DrawItem& item)
 {
     // Старую копию можно отдать сразу, даже если ею уже рисовали в этом
     // кадре: освобождение ждёт конца кадров (см. rhi::Device).
-    return m_meshes.get(item.meshId, item.meshRevision, [&] {
-        return uploadMesh(m_device, *item.mesh);
+    return get(item.meshId, item.meshRevision, *item.mesh);
+}
+
+const GpuMesh& GpuMeshCache::get(ResourceId id, std::uint64_t revision, const MeshData& mesh)
+{
+    return m_meshes.get(id, revision, [&] {
+        return uploadMesh(m_device, mesh);
     });
 }
 

@@ -13,6 +13,7 @@ class AtmospherePass;
 class DebugLinePass;
 class EnvironmentLighting;
 class MeshPass;
+class ParticlePass;
 class OutputPass;
 class ShadowPass;
 class UiPass;
@@ -52,6 +53,7 @@ private:
     std::unique_ptr<DebugLinePass> m_debugLines;
     std::unique_ptr<EnvironmentLighting> m_environment;
     std::unique_ptr<MeshPass> m_meshPass;
+    std::unique_ptr<ParticlePass> m_particlePass;
     std::unique_ptr<OutputPass> m_outputPass;
     std::unique_ptr<ShadowPass> m_shadowPass;
     std::unique_ptr<UiPass> m_uiPass;

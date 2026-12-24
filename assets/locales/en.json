@@ -1783,6 +1783,13 @@
                 "subdivisions": "Thin lines inside a cell: how many parts it is split into; 1 - none.",
                 "projection": "World: by the world position, the cells of neighbouring blocks line up. UV: by the UV of the mesh (in metres on blockout meshes), the grid moves with the block.",
                 "roughness": "0 - a mirror, 1 - matte."
+            },
+            "particle": {
+                "color": "Multiplies the colour of each particle (sRGB); alpha is transparency.",
+                "intensity": "Brightness multiplier. With exposure weight 1 it is brightness in nits.",
+                "exposureWeight": "0 - always the given brightness on screen, whatever the camera exposure; 1 - glows physically, like a light.",
+                "roughness": "0 - shiny, 1 - matte (smoke, dust).",
+                "baseColorMap": "The picture of a particle (sRGB, alpha is transparency); frames of a sprite sheet as a grid."
             }
         },
         "CameraRig": {
@@ -2211,6 +2218,13 @@
             "world": "World",
             "uv": "UV",
             "roughness": "Roughness"
+        },
+        "particle": {
+            "color": "Colour",
+            "intensity": "Intensity",
+            "exposureWeight": "Exposure weight",
+            "roughness": "Roughness",
+            "baseColorMap": "Texture"
         }
     },
     "control": {

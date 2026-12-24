@@ -102,6 +102,12 @@ public:
     // Границы живых частиц в мире, по последнему шагу.
     const Bounds& bounds() const;
 
+    // Симуляция с её программой: для кода движка (отрисовка, предпросмотр).
+    const ParticleSimulation& simulation() const
+    {
+        return *m_simulation;
+    }
+
 protected:
     void onStart() override;
     void onStop() override;

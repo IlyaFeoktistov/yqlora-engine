@@ -63,8 +63,18 @@ ParticleProgram compileParticleEffect(const ParticleEffectData& effect)
         .loop = clean.loop,
         .maxParticles = clean.maxParticles,
         .space = clean.space,
+        .sheetGrid = Vec2(1.0f),
         .steps = {},
     };
+    for (const ParticleModule& module : clean.modules) {
+        if (module.enabled && module.type == SpriteSheetModule::kModuleName && module.unknownSource.empty()) {
+            const auto sheet = std::static_pointer_cast<const SpriteSheetModule>(
+                findParticleModuleType(module.type)->decode(module.fields)
+            );
+            program.sheetGrid = Vec2(std::max(sheet->columns, 1), std::max(sheet->rows, 1));
+            break;
+        }
+    }
     for (const ParticleModuleType& type : particleModuleTypes()) {
         for (const ParticleModule& module : clean.modules) {
             if (module.enabled && module.unknownSource.empty() && module.type == type.name) {

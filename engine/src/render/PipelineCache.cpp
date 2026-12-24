@@ -4,6 +4,7 @@
 #include "yqlora/render/GpuMesh.hpp"
 #include "yqlora/render/ShadowPass.hpp"
 
+#include <cstddef>
 #include <iterator>
 #include <map>
 #include <stdexcept>
@@ -23,6 +24,32 @@ PipelineCache::~PipelineCache()
 
 namespace {
 
+rhi::VertexLayout particleInstanceLayout()
+{
+    return {
+        .stride = sizeof(ParticleInstance),
+        .attributes = {
+            {kParticlePositionSizeLocation, rhi::VertexFormat::Float4, offsetof(ParticleInstance, positionSize)},
+            {kParticleColorLocation, rhi::VertexFormat::Float4, offsetof(ParticleInstance, color)},
+            {kParticleVelocityRotationLocation,
+             rhi::VertexFormat::Float4,
+             offsetof(ParticleInstance, velocityRotation)},
+            {kParticleFrameLifeLocation, rhi::VertexFormat::Float4, offsetof(ParticleInstance, frameLife)},
+        },
+    };
+}
+
+rhi::BlendMode rhiBlend(MaterialBlend blend)
+{
+    switch (blend) {
+    case MaterialBlend::Opaque: return rhi::BlendMode::Opaque;
+    case MaterialBlend::Transparent: return rhi::BlendMode::Alpha;
+    case MaterialBlend::Additive: return rhi::BlendMode::Additive;
+    }
+
+    return rhi::BlendMode::Opaque;
+}
+
 // Состояние конвейера по проходу и материалу.
 rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
 {
@@ -41,6 +68,20 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
             .cull = rhi::CullMode::None,
         };
     }
+    if (pass == MaterialPass::Particle || pass == MaterialPass::ParticleMesh) {
+        // Квадрат частицы виден с обеих сторон, отсечение - только у меша.
+        const bool mesh = pass == MaterialPass::ParticleMesh;
+        const bool over = blendsOver(material.data->blend);
+
+        return {
+            .vertexLayout = mesh ? meshVertexLayout() : rhi::VertexLayout{},
+            .instanceLayout = particleInstanceLayout(),
+            .depthTest = true,
+            .depthWrite = !over,
+            .cull = mesh && material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
+            .blend = rhiBlend(material.data->blend),
+        };
+    }
     if (pass == MaterialPass::Sky) {
         // Небо на глубине 1: проходит там, где после очистки ничего не нарисовано.
         return {
@@ -50,14 +91,14 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
             .cull = rhi::CullMode::None,
         };
     }
-    const bool transparent = material.data->blend == MaterialBlend::Transparent;
+    const bool transparent = blendsOver(material.data->blend);
 
     return {
         .vertexLayout = meshVertexLayout(),
         .depthTest = true,
         .depthWrite = !transparent,
         .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
-        .blend = transparent ? rhi::BlendMode::Alpha : rhi::BlendMode::Opaque,
+        .blend = rhiBlend(material.data->blend),
     };
 }
 
@@ -101,7 +142,9 @@ const rhi::Pipeline* PipelineCache::get(
     const rhi::Shader* shader = nullptr;
     switch (pass) {
     case MaterialPass::Surface:
-    case MaterialPass::Sky: shader = shaders.main.get(); break;
+    case MaterialPass::Sky:
+    case MaterialPass::Particle:
+    case MaterialPass::ParticleMesh: shader = shaders.main.get(); break;
     case MaterialPass::Capture: shader = shaders.capture.get(); break;
     case MaterialPass::ShadowDepth: shader = shaders.depth.get(); break;
     }

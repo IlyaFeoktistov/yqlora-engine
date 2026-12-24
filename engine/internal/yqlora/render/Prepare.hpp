@@ -42,4 +42,20 @@ struct PreparedView {
 YQLORA_API PreparedView
 prepareView(std::span<const DrawItem> items, std::span<const FrameMaterial> materials, const ViewData& view);
 
+// Эмиттеры частиц, которые рисует вид: сначала с непрозрачными
+// материалами, потом остальные сзади вперёд по центру их границ.
+struct PreparedParticles {
+    std::vector<const ParticleDrawItem*> items{};
+    std::size_t opaqueCount = 0;
+};
+
+// TODO: прозрачные эмиттеры рисуются после всех прозрачных мешей, а не
+// вперемешку с ними по расстоянию: дым за стеклом окажется перед ним.
+// Нужен общий список прозрачного из мешей и эмиттеров.
+YQLORA_API PreparedParticles prepareParticles(
+    std::span<const ParticleDrawItem> items,
+    std::span<const FrameMaterial> materials,
+    const ViewData& view
+);
+
 } // namespace yqlora

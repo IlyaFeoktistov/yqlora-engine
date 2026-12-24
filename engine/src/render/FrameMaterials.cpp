@@ -41,6 +41,23 @@ std::size_t FrameMaterials::surface(ResourceId id)
     return add(wanted, ShaderKind::Surface, std::move(*material));
 }
 
+std::size_t FrameMaterials::particle(ResourceId id)
+{
+    const ResourceId wanted = id != 0 ? id : builtin::kDefaultParticleMaterial;
+    if (const auto found = m_indices.find({wanted, ShaderKind::Particle}); found != m_indices.end()) {
+        return found->second;
+    }
+    std::optional<FrameMaterial> material = resolve(wanted);
+    if (!material || material->shader->kind != ShaderKind::Particle) {
+        // TODO: материал Error для частиц - свой пурпурный шейдер частиц;
+        // пока неподходящий материал рисуется встроенным, а ошибка видна в
+        // поле эффекта (оно принимает только материалы частиц).
+        material = resolve(builtin::kDefaultParticleMaterial);
+    }
+
+    return add(wanted, ShaderKind::Particle, std::move(*material));
+}
+
 std::optional<std::size_t> FrameMaterials::sky(ResourceId id, bool* misfit)
 {
     if (id == 0) {

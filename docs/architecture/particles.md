@@ -132,10 +132,34 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
 - RHI: instanced draws (`drawInstanced`, `drawIndexedInstanced`) and
   per-instance vertex inputs in the pipeline description; the OpenGL
   backend (`glDrawArraysInstanced`, `glVertexAttribDivisor`).
-- Extract copies the instance data of every visible emitter into a frame
-  buffer (`UniformRing` sized for streams); Prepare draws them with the
-  transparent items, sorted by emitter distance and inside an emitter by
-  particle distance.
+- A particle shader includes `<yqlora/particles.glsl>`: the `Particles`
+  block of the emitter (from the space of particles to the world, the grid
+  of a sprite sheet, `stretch`, the render mode), the instance inputs
+  (`ParticleInstance`: position and size, colour, velocity and rotation,
+  frame and the share of life, locations 4 to 7 after the mesh inputs) and
+  `particleVertex()`, which builds the quad from `gl_VertexIndex` or takes
+  the mesh vertices. Built in: `Particle Unlit` (colour, intensity, an
+  exposure weight 0 by default, so an effect is seen at once whatever the
+  camera exposure) and `Particle Lit` (lit by the lights and the sky with
+  shadows, the quad facing the camera); the materials `Particle` (alpha),
+  `Particle Additive` and `Particle Lit` with a soft circle. An effect
+  without a material uses `Particle`.
+- Materials get the blend `additive` beside `opaque` and `transparent`.
+- Extract copies the particles of every living emitter into
+  `FrameData::particleInstances` with a `ParticleDrawItem` per emitter;
+  Prepare culls emitters by their bounds and the layer mask, the opaque
+  ones are drawn after the opaque meshes, the others after the transparent
+  meshes, far emitters first. Inside an emitter with alpha blending the
+  particles are sorted back to front from each view's camera; additive and
+  opaque ones are not sorted. The instances go to the frame's vertex ring
+  and an emitter is one instanced draw.
+- `StretchedBillboard` is longer than its size by the speed times the
+  effect's `stretch` seconds; `HorizontalBillboard` lies in XZ turned by
+  its rotation; `Mesh` draws the effect's `mesh` per particle, turned around
+  Y and scaled by the size.
+- Transparent emitters are drawn after all transparent meshes, not mixed
+  with them by distance (a TODO in the code: one list of transparent items
+  for both).
 - Soft particles (fading near opaque surfaces) need the depth of the scene
   as a texture; they come with post-processing.
 
@@ -192,7 +216,7 @@ or of a template, not code of the engine.
   lifetime; `world` space keeps particles when the node moves, `local`
   moves them; a paused game moves nothing.
 
-### P.3 Drawing
+### P.3 Drawing [done]
 
 - `<yqlora/particles.glsl>`, `Particle Unlit` and `Particle Lit`, instance
   data in Extract, sorting, the four render modes.

@@ -32,6 +32,10 @@ YQLORA_API std::vector<LightData> extractLights(const RenderSystem& render, cons
 // DrawItem на подмеш, материалы слотов и их замены - в frame.
 YQLORA_API void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& frame);
 
+// Включённые ParticleEmitter с живыми частицами на пространственных узлах:
+// по ParticleDrawItem на эмиттер, частицы - в frame.particleInstances.
+YQLORA_API void extractParticles(const Scene& scene, FrameMaterials& materials, FrameData& frame);
+
 // Настройки теней проекта в их пределах (GraphicsSettings) с выбором игрока
 // поверх: тени вкл. или выкл. и качество (у High - как в проекте).
 YQLORA_API ShadowSettings

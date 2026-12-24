@@ -132,7 +132,7 @@ RenderGraph::TextureId ShadowPass::addMap(
         std::vector<Caster> tested;
         for (const DrawItem& item : frame.drawItems) {
             const FrameMaterial& material = frame.materials[item.material];
-            const bool opaque = material.data->blend != MaterialBlend::Transparent;
+            const bool opaque = !blendsOver(material.data->blend);
             if (!item.castShadows || !opaque || !intersects(frustum, item.bounds)) {
                 continue;
             }

@@ -26,10 +26,13 @@ enum class DefaultTexture : std::uint8_t {
 
 // Что рисует шейдер. Шейдер неба - тот, что подключает <yqlora/sky.glsl>:
 // его материал годится только в небо окружения, а слот меша с ним
-// рисуется материалом Error.
+// рисуется материалом Error. Шейдер частиц подключает
+// <yqlora/particles.glsl>: им рисует эмиттер, вершины он строит сам из
+// данных экземпляров.
 enum class ShaderKind : std::uint8_t {
     Surface,
     Sky,
+    Particle,
 };
 
 } // namespace yqlora

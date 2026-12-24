@@ -20,6 +20,22 @@ namespace {
 // Поля шейдера Blockout, которые задают встроенные материалы.
 constexpr char kBaseColorField[] = "baseColor";
 constexpr char kLineColorField[] = "lineColor";
+// Текстура шейдеров частиц, которую задают встроенные материалы частиц.
+constexpr char kParticleMapField[] = "baseColorMap";
+
+// Встроенный материал частиц: шейдер, смешивание и мягкий круг.
+struct ParticleMaterial {
+    ResourceId id;
+    std::string_view name;
+    ResourceId shader;
+    MaterialBlend blend;
+};
+
+constexpr ParticleMaterial kParticleMaterials[] = {
+    {builtin::kDefaultParticleMaterial, "Particle", builtin::kParticleUnlitShader, MaterialBlend::Transparent},
+    {builtin::kAdditiveParticleMaterial, "Particle Additive", builtin::kParticleUnlitShader, MaterialBlend::Additive},
+    {builtin::kLitParticleMaterial, "Particle Lit", builtin::kParticleLitShader, MaterialBlend::Transparent},
+};
 
 // Материал блокаута: цвет клеток и линий в sRGB.
 struct BlockoutColors {
@@ -96,6 +112,14 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
                      return std::shared_ptr<const void>(std::make_shared<const MaterialData>(grid));
                  }}
             );
+        }
+        for (const ParticleMaterial& particle : kParticleMaterials) {
+            entries.push_back({particle.id, MaterialData::kResourceKind, particle.name, [particle] {
+                                   MaterialData data{.shader = particle.shader, .blend = particle.blend};
+                                   data.textures[kParticleMapField] = builtin::kUiSoftCircleTexture;
+
+                                   return std::shared_ptr<const void>(std::make_shared<const MaterialData>(data));
+                               }});
         }
         for (const BuiltinTexture& texture : builtinTextures()) {
             entries.push_back({texture.id, TextureData::kResourceKind, texture.name, [make = texture.make] {

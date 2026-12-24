@@ -25,7 +25,17 @@ enum class MaterialBlend : std::uint8_t {
     // Смешивание по альфе в линейном RGB, тест глубины без записи; рисуется
     // после непрозрачного, сзади вперёд.
     Transparent,
+    // Цвет, умноженный на альфу, прибавляется к нарисованному (огонь,
+    // искры, свечение); тест глубины без записи, рисуется вместе с
+    // прозрачным.
+    Additive,
 };
+
+// Рисуется после непрозрачного, сзади вперёд, и не пишет глубину.
+constexpr bool blendsOver(MaterialBlend blend)
+{
+    return blend != MaterialBlend::Opaque;
+}
 
 // Какие грани не рисуются.
 enum class MaterialCull : std::uint8_t {
@@ -35,7 +45,7 @@ enum class MaterialCull : std::uint8_t {
 
 } // namespace yqlora
 
-YQLORA_ENUM_NAMES(yqlora::MaterialBlend, "opaque", "transparent")
+YQLORA_ENUM_NAMES(yqlora::MaterialBlend, "opaque", "transparent", "additive")
 YQLORA_ENUM_NAMES(yqlora::MaterialCull, "back", "none")
 
 namespace yqlora {

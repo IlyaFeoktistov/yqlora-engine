@@ -13,6 +13,9 @@
 #include <yqlora/physics/PhysicsSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/ObjectAccess.hpp>
+#include <yqlora/render/FrameExtract.hpp>
+#include <yqlora/render/FrameMaterials.hpp>
+#include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/resource/ResourceDatabase.hpp>
 #include <yqlora/resource/ResourceReferences.hpp>
@@ -455,4 +458,31 @@ TEST_CASE("ParticleEmitter: prewarm starts a looping effect already full, emit a
     CHECK(quiet.particleCount() == 0);
     REQUIRE(callMethod(quiet, "play", {}, fixture.registry).called);
     CHECK(quiet.isPlaying());
+}
+
+TEST_CASE("ParticleEmitter: Extract gives a frame item with its particles and the effect's material")
+{
+    Fixture fixture;
+    ParticleEffectData data = burstEffect(5, 10.0f);
+    data.material = {builtin::kAdditiveParticleMaterial};
+    data.render = ParticleRender::StretchedBillboard;
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("sparks", data));
+    fixture.scene.advance(kFrame);
+    REQUIRE(emitter.particleCount() == 5);
+
+    FrameData frame;
+    FrameMaterials materials(fixture.services.resources(), frame);
+    extractParticles(fixture.scene, materials, frame);
+    REQUIRE(frame.particles.size() == 1);
+    const ParticleDrawItem& item = frame.particles.front();
+    CHECK(item.instanceCount == 5);
+    CHECK(frame.particleInstances.size() == 5);
+    CHECK(item.render == ParticleRender::StretchedBillboard);
+    CHECK(frame.materials[item.material].id == builtin::kAdditiveParticleMaterial);
+
+    emitter.setEnabled(false);
+    FrameData off;
+    FrameMaterials offMaterials(fixture.services.resources(), off);
+    extractParticles(fixture.scene, offMaterials, off);
+    CHECK(off.particles.empty());
 }

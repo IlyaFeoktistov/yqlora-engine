@@ -104,6 +104,15 @@ struct alignas(16) ObjectUniforms {
     int receiveShadows = 1;
 };
 
+// Эмиттер частиц (particles.glsl): из пространства частиц в мир, сетка
+// кадров текстуры, вытягивание и режим отрисовки (ParticleRender).
+struct alignas(16) ParticleUniforms {
+    Mat4 model{1.0f};
+    Vec2 sheetGrid{1.0f};
+    float stretch = 0.0f;
+    int mode = 0;
+};
+
 // Тени вида (shadows.glsl): каскады солнца для его камеры и плитки атласа
 // точечных и прожекторов. Смещения - в текселях карты, переводятся в метры
 // по размеру текселя в точке.
@@ -245,6 +254,18 @@ inline const UniformLayout kObjectBlock{
     },
 };
 
+inline const UniformLayout kParticlesBlock{
+    "Particles",
+    {kObjectSet, 2},
+    sizeof(ParticleUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(ParticleUniforms, model),
+        YQLORA_UNIFORM_MEMBER(ParticleUniforms, sheetGrid),
+        YQLORA_UNIFORM_MEMBER(ParticleUniforms, stretch),
+        YQLORA_UNIFORM_MEMBER(ParticleUniforms, mode),
+    },
+};
+
 inline const UniformLayout kShadowBlock{
     "Shadows",
     {kViewSet, 3},
@@ -301,6 +322,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kObjectBlock,
     &kCaptureBlock,
     &kShadowBlock,
+    &kParticlesBlock,
 };
 
 } // namespace yqlora

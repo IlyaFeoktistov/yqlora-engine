@@ -403,7 +403,7 @@ TEST_CASE("Shaders: resources outside the profile are rejected")
     }
     SUBCASE("vertex input at an unknown location")
     {
-        files.files["a.vert"] = "#version 450\nlayout(location = 5) in vec3 aOther;\n"
+        files.files["a.vert"] = "#version 450\nlayout(location = 9) in vec3 aOther;\n"
                                 "void main() { gl_Position = vec4(aOther, 1.0); }\n";
         files.files["a.frag"] = kPlainFragment;
         ShaderCompiler compiler(files.reader());
@@ -412,7 +412,7 @@ TEST_CASE("Shaders: resources outside the profile are rejected")
             {.name = "a", .vertexPath = "a.vert", .fragmentPath = "a.frag"}
         );
         CHECK_FALSE(result.desc);
-        CHECK(hasError(result.errors, "location 5"));
+        CHECK(hasError(result.errors, "location 9"));
     }
 }
 

@@ -249,10 +249,11 @@ std::vector<std::string> checkShaderProfile(const rhi::ShaderReflection& reflect
         );
     }
     for (const rhi::VertexInput& input : reflection.vertexInputs) {
-        if (input.location > kTangentLocation) {
+        // Места 4..7 - данные экземпляра частицы (particles.glsl).
+        if (input.location > kParticleFrameLifeLocation) {
             errors.push_back(
                 "vertex input '" + input.name + "': location " + std::to_string(input.location)
-                + " is outside the shader profile (0 position, 1 normal, 2 uv0, 3 tangent)"
+                + " is outside the shader profile (0 position, 1 normal, 2 uv0, 3 tangent, 4..7 particle instance)"
             );
         }
     }

@@ -49,6 +49,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         frame.environment = extractEnvironment(own || !fallback ? *render : *fallback, materials);
     }
     extractDrawItems(scene, materials, frame);
+    extractParticles(scene, materials, frame);
 
     return frame;
 }

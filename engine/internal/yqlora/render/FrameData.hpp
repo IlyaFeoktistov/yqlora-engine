@@ -4,6 +4,7 @@
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/material/MaterialOverrides.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/render/Atmosphere.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/Light3D.hpp"
@@ -112,6 +113,39 @@ struct DrawItem {
     // MeshRenderer::castShadows и receiveShadows.
     bool castShadows = true;
     bool receiveShadows = true;
+};
+
+// Частица для шейдера (входы экземпляра particles.glsl): положение и
+// размер, линейный цвет с непрозрачностью, скорость и поворот в
+// радианах, номер кадра и доля прожитого. Положение и скорость - в
+// пространстве частиц эмиттера.
+struct ParticleInstance {
+    Vec4 positionSize{0.0f};
+    Vec4 color{1.0f};
+    Vec4 velocityRotation{0.0f};
+    Vec4 frameLife{0.0f};
+};
+
+// Эмиттер частиц в кадре: его частицы - диапазон FrameData::particleInstances.
+struct ParticleDrawItem {
+    // Индекс в FrameData::materials (материал с шейдером частиц).
+    std::size_t material = 0;
+    ParticleRender render = ParticleRender::Billboard;
+    // Меш частицы при render == Mesh; nullptr - эмиттер не рисуется.
+    const MeshData* mesh = nullptr;
+    ResourceId meshId = 0;
+    std::uint64_t meshRevision = 0;
+    // Из пространства частиц в мир.
+    Mat4 model{1.0f};
+    // Границы живых частиц в мире: по ним Prepare отсекает невидимое.
+    Bounds bounds{};
+    // Столбцы и строки кадров текстуры (SpriteSheet).
+    Vec2 sheetGrid{1.0f};
+    float stretch = 0.0f;
+    std::uint32_t firstInstance = 0;
+    std::uint32_t instanceCount = 0;
+    int layer = 0;
+    NodeId node = 0;
 };
 
 // Источник света в мире, готовый для шейдера.
@@ -248,6 +282,8 @@ struct FrameData {
     // Материалы, которыми рисуются drawItems, каждый один раз.
     std::vector<FrameMaterial> materials;
     std::vector<FrameOverrides> overrides;
+    std::vector<ParticleDrawItem> particles;
+    std::vector<ParticleInstance> particleInstances;
     // Не больше kMaxDirectionalLights направленных и kMaxPunctualLights
     // точечных и прожекторов вместе.
     std::vector<LightData> lights;

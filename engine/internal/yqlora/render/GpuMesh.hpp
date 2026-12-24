@@ -45,6 +45,7 @@ public:
     }
 
     const GpuMesh& get(const DrawItem& item);
+    const GpuMesh& get(ResourceId id, std::uint64_t revision, const MeshData& mesh);
 
     void endFrame()
     {

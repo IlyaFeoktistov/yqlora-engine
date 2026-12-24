@@ -79,7 +79,7 @@ PreparedView prepareView(
         const FrameMaterial& material = materials[item.material];
         const Vec3 offset = (item.bounds.min + item.bounds.max) * 0.5f - view.camera.position;
         const Visible visible{&item, &material, glm::dot(offset, offset)};
-        (material.data->blend == MaterialBlend::Transparent ? transparent : opaque).push_back(visible);
+        (blendsOver(material.data->blend) ? transparent : opaque).push_back(visible);
     }
     // Непрозрачное группами по конвейеру (шейдер, состояние) и материалу,
     // внутри группы спереди назад: тест глубины отбрасывает закрытое.
@@ -105,6 +105,39 @@ PreparedView prepareView(
         result.items.push_back(visible.item);
     }
     for (const Visible& visible : transparent) {
+        result.items.push_back(visible.item);
+    }
+
+    return result;
+}
+
+PreparedParticles prepareParticles(
+    std::span<const ParticleDrawItem> items,
+    std::span<const FrameMaterial> materials,
+    const ViewData& view
+)
+{
+    struct Visible {
+        const ParticleDrawItem* item;
+        float distance;
+    };
+    const Frustum frustum = frustumFromMatrix(view.camera.projection * view.camera.view);
+    std::vector<Visible> opaque;
+    std::vector<Visible> over;
+    for (const ParticleDrawItem& item : items) {
+        if (!inMask(view.mask, item.layer) || !intersects(frustum, item.bounds)) {
+            continue;
+        }
+        const Vec3 offset = (item.bounds.min + item.bounds.max) * 0.5f - view.camera.position;
+        const Visible visible{&item, glm::dot(offset, offset)};
+        (blendsOver(materials[item.material].data->blend) ? over : opaque).push_back(visible);
+    }
+    std::ranges::stable_sort(over, std::ranges::greater{}, &Visible::distance);
+    PreparedParticles result{.opaqueCount = opaque.size()};
+    for (const Visible& visible : opaque) {
+        result.items.push_back(visible.item);
+    }
+    for (const Visible& visible : over) {
         result.items.push_back(visible.item);
     }
 

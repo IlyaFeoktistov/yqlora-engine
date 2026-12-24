@@ -20,10 +20,12 @@
 #include <yqlora/ui/UiStyle.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace yqlora;
@@ -87,8 +89,17 @@ struct Gallery final : Component {
 
 // Сколько текстур у большого уровня: их чтение занимает не один кадр.
 constexpr int kPictures = 50;
-// Предел кадров ожидания загрузки в фоне: с запасом на медленную машину.
-constexpr int kMaxFrames = 10000;
+// Предел ожидания загрузки в фоне по часам, а не по кадрам: пустой кадр
+// длится микросекунды, и на занятой машине (сборка рядом) рабочий поток
+// не успевал за 10000 кадров.
+constexpr auto kLoadTimeout = std::chrono::seconds(30);
+
+bool beforeTimeout(std::chrono::steady_clock::time_point deadline)
+{
+    std::this_thread::yield();
+
+    return std::chrono::steady_clock::now() < deadline;
+}
 
 struct Fixture {
     Fixture()
@@ -358,17 +369,16 @@ TEST_CASE_FIXTURE(Fixture, "Scenes: loadAsync reads a level of 50 textures while
     CHECK(scenes().loading());
     CHECK(scenes().loadProgress() == 0.0f);
     std::vector<float> progress;
-    int frames = 0;
-    while (scenes().loading() && frames < kMaxFrames) {
+    const auto deadline = std::chrono::steady_clock::now() + kLoadTimeout;
+    while (scenes().loading() && beforeTimeout(deadline)) {
         // Пока читается, идёт прежний уровень.
         REQUIRE(scenes().current());
         CHECK(scenes().current()->name() == "First");
         game.advance(kFrame);
         progress.push_back(scenes().loadProgress());
-        ++frames;
     }
     CHECK_FALSE(scenes().loading());
-    CHECK(frames > 1);
+    CHECK(progress.size() > 1);
     CHECK(std::ranges::is_sorted(progress));
     CHECK(progress.back() == 1.0f);
     REQUIRE(scenes().current());
@@ -399,7 +409,8 @@ TEST_CASE_FIXTURE(Fixture, "Scenes: a switch during a background load cancels it
     CHECK(scenes().current()->name() == "Second");
     // Начатое чтение доходит и выкладывается, уровень не меняется.
     ResourceCache& cache = services.resources();
-    for (int frame = 0; frame < kMaxFrames && cache.loadsInFlight() != 0; ++frame) {
+    const auto deadline = std::chrono::steady_clock::now() + kLoadTimeout;
+    while (cache.loadsInFlight() != 0 && beforeTimeout(deadline)) {
         cache.publishLoaded();
         game.advance(kFrame);
     }

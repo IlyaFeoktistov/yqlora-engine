@@ -186,7 +186,8 @@ A material file `.ymat` (JSON, `FileFormat` version 1):
 - **Render state of the material**: `blend` and `cull` (back or none).
   `opaque`: depth test and write, no blending. `transparent`: alpha
   blending in linear RGB, depth test without depth write, drawn after the
-  opaque items. Pipelines are cached by shader revision, render state and
+  opaque items. `additive`: the colour times its alpha is added to what is
+  drawn (fire, sparks, glow), otherwise as `transparent`. Pipelines are cached by shader revision, render state and
   target formats.
 - **Writing** a `.ymat` is atomic: a temporary file next to it, then a
   replace (`platform::writeFileAtomically`), so a crash while saving does

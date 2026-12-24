@@ -25,6 +25,9 @@ inline constexpr ResourceId kPanoramicSkyShader = 0x104;
 inline constexpr ResourceId kGradientSkyShader = 0x105;
 // Сетка блокаута по метрам поверх освещённого цвета.
 inline constexpr ResourceId kBlockoutShader = 0x106;
+// Шейдеры частиц: без освещения (огонь, искры) и освещённые (дым, пыль).
+inline constexpr ResourceId kParticleUnlitShader = 0x107;
+inline constexpr ResourceId kParticleLitShader = 0x108;
 
 // Материал пустого слота: шейдер Standard, белый.
 inline constexpr ResourceId kDefaultMaterial = 0x201;
@@ -46,6 +49,11 @@ inline constexpr ResourceId kBlockoutOrangeMaterial = 0x209;
 inline constexpr ResourceId kBlockoutGreenMaterial = 0x20A;
 inline constexpr ResourceId kBlockoutBlueMaterial = 0x20B;
 inline constexpr ResourceId kBlockoutRedMaterial = 0x20C;
+// Материалы частиц с мягким кругом: эффект без материала (Particle Unlit,
+// по альфе), огонь и искры (Particle Unlit, сложением), дым (Particle Lit).
+inline constexpr ResourceId kDefaultParticleMaterial = 0x20D;
+inline constexpr ResourceId kAdditiveParticleMaterial = 0x20E;
+inline constexpr ResourceId kLitParticleMaterial = 0x20F;
 
 // Физический материал по умолчанию раздела Physics настроек проекта:
 // значения PhysicsMaterialData{}.

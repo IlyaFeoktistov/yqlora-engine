@@ -1,0 +1,34 @@
+#version 450
+
+// Частицы без освещения: огонь, искры, магия. Цвет частицы (Start,
+// ColorOverLifetime) умножается на цвет материала и текстуру; смешивание
+// (по альфе или сложением) - из материала.
+#include <yqlora/particles.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 color;           //@ color default(1, 1, 1, 1) label("shaderField.particle.color") tooltip("help.shader.particle.color")
+    // Множитель яркости; с весом экспозиции 1 - яркость в нитах.
+    float intensity;      //@ default(1) label("shaderField.particle.intensity") tooltip("help.shader.particle.intensity")
+    // 0 - на экране всегда заданной яркости, при любой экспозиции камеры
+    // (по умолчанию: эффект виден сразу); 1 - светится физически, как
+    // источник света.
+    float exposureWeight; //@ range(0, 1) default(0) label("shaderField.particle.exposureWeight") tooltip("help.shader.particle.exposureWeight")
+} material;
+
+// sRGB, альфа - прозрачность; кадры SpriteSheet - сеткой.
+layout(set = 2, binding = 1) uniform sampler2D baseColorMap; //@ default(white) label("shaderField.particle.baseColorMap") tooltip("help.shader.particle.baseColorMap")
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    particleVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    vec4 base = material.color * vColor * texture(baseColorMap, vUv0);
+    fragColor = shadeUnlit(vWorldPosition, base.rgb * material.intensity, material.exposureWeight, base.a);
+}
+#endif

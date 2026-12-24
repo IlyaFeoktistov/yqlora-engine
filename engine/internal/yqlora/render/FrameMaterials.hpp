@@ -28,6 +28,10 @@ public:
     // шейдер не неба (тогда *misfit = true, чтобы вызвавший сказал об этом).
     std::optional<std::size_t> sky(ResourceId id, bool* misfit = nullptr);
 
+    // Индекс материала эффекта частиц; пустая ссылка - встроенный материал
+    // частиц. Материал без шейдера частиц рисуется материалом Error частиц.
+    std::size_t particle(ResourceId id);
+
     // Замены слота поверх материала index: копия значений и текстуры; индекс
     // в FrameData::overrides.
     std::size_t addOverrides(std::size_t index, const MaterialOverrides& overrides);

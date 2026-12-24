@@ -7,6 +7,7 @@
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/OutputPass.hpp"
+#include "yqlora/render/ParticlePass.hpp"
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/ShadowPass.hpp"
@@ -57,6 +58,7 @@ SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& tr
     , m_debugLines(std::make_unique<DebugLinePass>(context))
     , m_environment(std::make_unique<EnvironmentLighting>(context))
     , m_meshPass(std::make_unique<MeshPass>(context))
+    , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
     , m_shadowPass(std::make_unique<ShadowPass>(context))
     , m_uiPass(std::make_unique<UiPass>(context))
@@ -130,12 +132,14 @@ void SceneRenderer::draw(
 
     // Ресурсы каждого вида: его блок View, таблицы атмосферы и тени.
     std::vector<PreparedView> prepared(frame.views.size());
+    std::vector<PreparedParticles> preparedParticles(frame.views.size());
     std::vector<UniformSlice> viewUniforms(frame.views.size());
     std::vector<EngineResources> viewResources(frame.views.size(), frameResources);
     std::vector<EngineTextureIds> viewTextures(frame.views.size());
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
         prepared[i] = prepareView(frame.drawItems, frame.materials, view);
+        preparedParticles[i] = prepareParticles(frame.particles, frame.materials, view);
         const Mat4 viewProjection = view.camera.projection * view.camera.view;
         viewUniforms[i] = m_context.uniforms.push(
             ViewUniforms{
@@ -176,17 +180,25 @@ void SceneRenderer::draw(
             .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
             .clearColor = view.clear == CameraClear::Sky ? kSkyClearColor : view.background,
             .reads = textures.reads(),
-            .record = [this, &frame, &view, &items = prepared[i], base = viewResources[i], textures, debugLines](
-                          rhi::CommandList& commands,
-                          const RenderGraph& passes
-                      ) {
+            .record = [this,
+                       &frame,
+                       &view,
+                       &items = prepared[i],
+                       &particles = preparedParticles[i],
+                       base = viewResources[i],
+                       textures,
+                       debugLines](rhi::CommandList& commands, const RenderGraph& passes) {
                 const EngineResources resources = withTextures(base, passes, textures);
                 const std::span<const DrawItem* const> all(items.items);
+                const std::span<const ParticleDrawItem* const> emitters(particles.items);
+                const Vec3& camera = view.camera.position;
                 m_meshPass->draw(commands, frame, all.first(items.opaqueCount), resources);
+                m_particlePass->draw(commands, frame, emitters.first(particles.opaqueCount), resources, camera);
                 if (view.clear == CameraClear::Sky) {
                     drawSky(commands, m_context, frame, resources);
                 }
                 m_meshPass->draw(commands, frame, all.subspan(items.opaqueCount), resources);
+                m_particlePass->draw(commands, frame, emitters.subspan(particles.opaqueCount), resources, camera);
                 m_debugLines->draw(commands, debugLines, base.view);
             },
         });

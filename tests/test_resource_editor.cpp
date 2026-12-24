@@ -577,7 +577,11 @@ TEST_CASE_FIXTURE(Fixture, "The sky field offers only sky materials, a mesh slot
     const auto surface = ids(uses::kSurfaceMaterial);
     CHECK(std::ranges::find(surface, wood) != surface.end());
     CHECK(std::ranges::find(surface, clouds) == surface.end());
-    CHECK(ids({}).size() == sky.size() + surface.size());
+    const auto particle = ids(uses::kParticleMaterial);
+    CHECK(std::ranges::find(particle, builtin::kDefaultParticleMaterial) != particle.end());
+    CHECK(std::ranges::find(particle, wood) == particle.end());
+    CHECK(std::ranges::find(surface, builtin::kAdditiveParticleMaterial) == surface.end());
+    CHECK(ids({}).size() == sky.size() + surface.size() + particle.size());
 
     CHECK(resourceForField(MaterialData::kResourceKind, uses::kSkyMaterial, clouds, &resources, cache) == clouds);
     CHECK_FALSE(resourceForField(MaterialData::kResourceKind, uses::kSkyMaterial, wood, &resources, cache));

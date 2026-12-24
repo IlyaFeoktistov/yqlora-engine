@@ -1,0 +1,33 @@
+#version 450
+
+// Освещённые частицы: дым, пыль, пар. Квадрат освещается как поверхность,
+// смотрящая на камеру (у меша частицы - своими нормалями), светом сцены и
+// неба, с тенями.
+#include <yqlora/particles.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 color;      //@ color default(1, 1, 1, 1) label("shaderField.particle.color") tooltip("help.shader.particle.color")
+    float roughness; //@ range(0, 1) default(1) label("shaderField.particle.roughness") tooltip("help.shader.particle.roughness")
+} material;
+
+// sRGB, альфа - прозрачность; кадры SpriteSheet - сеткой.
+layout(set = 2, binding = 1) uniform sampler2D baseColorMap; //@ default(white) label("shaderField.particle.baseColorMap") tooltip("help.shader.particle.baseColorMap")
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    particleVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    vec4 base = material.color * vColor * texture(baseColorMap, vUv0);
+    Surface surface = defaultSurface(vWorldPosition, normalize(vNormal));
+    surface.baseColor = base.rgb;
+    surface.alpha = base.a;
+    surface.roughness = material.roughness;
+    fragColor = shade(surface);
+}
+#endif

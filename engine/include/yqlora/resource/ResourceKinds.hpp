@@ -38,6 +38,8 @@ namespace yqlora::uses {
 inline constexpr std::string_view kSkyMaterial = "skyMaterial";
 // Материал с шейдером поверхности: слоты меша.
 inline constexpr std::string_view kSurfaceMaterial = "surfaceMaterial";
+// Материал с шейдером частиц: эффект частиц.
+inline constexpr std::string_view kParticleMaterial = "particleMaterial";
 
 } // namespace yqlora::uses
 

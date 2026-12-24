@@ -30,6 +30,8 @@ struct ParticleProgram {
     // 0 - эффекта нет: частицы не рождаются.
     int maxParticles = 0;
     ParticleSpace space = ParticleSpace::World;
+    // Сетка кадров текстуры первого включённого SpriteSheet; 1 x 1 без него.
+    Vec2 sheetGrid{1.0f};
     std::vector<Step> steps;
 };
 

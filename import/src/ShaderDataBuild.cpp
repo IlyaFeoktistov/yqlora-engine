@@ -68,7 +68,13 @@ ShaderDataResult buildShaderData(
     }
 
     ShaderData data;
-    if (std::ranges::find(result.includes, engineShaderPath(kSkyShaderInclude)) != result.includes.end()) {
+    const auto includes = [&](std::string_view file) {
+        return std::ranges::find(result.includes, engineShaderPath(file)) != result.includes.end();
+    };
+    if (includes(kParticlesShaderInclude)) {
+        // Частицы не отбрасывают теней: варианта глубины нет.
+        data.kind = ShaderKind::Particle;
+    } else if (includes(kSkyShaderInclude)) {
         data.kind = ShaderKind::Sky;
         ShaderBuildResult capture = buildShader(
             compiler,

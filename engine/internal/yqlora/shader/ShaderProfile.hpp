@@ -28,6 +28,12 @@ inline constexpr std::uint32_t kNormalLocation = 1;
 inline constexpr std::uint32_t kUv0Location = 2;
 // Как TANGENT в glTF: vec4, w - знак бинормали.
 inline constexpr std::uint32_t kTangentLocation = 3;
+// Входы экземпляра частицы (particles.glsl, ParticleInstance): после
+// входов вершин меша, ведь у частицы-меша есть и те и другие.
+inline constexpr std::uint32_t kParticlePositionSizeLocation = 4;
+inline constexpr std::uint32_t kParticleColorLocation = 5;
+inline constexpr std::uint32_t kParticleVelocityRotationLocation = 6;
+inline constexpr std::uint32_t kParticleFrameLifeLocation = 7;
 
 // Пределы OpenGL 3.3.
 inline constexpr std::size_t kMaxShaderTextures = 16;

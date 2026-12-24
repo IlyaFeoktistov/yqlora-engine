@@ -24,6 +24,7 @@ inline constexpr float kDefaultParticleDuration = 5.0f;
 inline constexpr float kMinParticleDuration = 0.05f;
 inline constexpr int kDefaultMaxParticles = 1000;
 inline constexpr int kMaxParticlesLimit = 1000000;
+inline constexpr float kDefaultParticleStretch = 0.1f;
 
 // Где живут частицы: World - остаются там, где родились, когда узел
 // движется (дым за машиной); Local - движутся вместе с узлом (огонь факела
@@ -71,6 +72,9 @@ struct ParticleEffectData {
     ParticleRender render = ParticleRender::Billboard;
     // Меш частицы при render == Mesh.
     Ref<MeshData> mesh;
+    // StretchedBillboard: частица длиннее своего размера на путь за stretch
+    // секунд при её скорости.
+    float stretch = kDefaultParticleStretch;
     // Модули по порядку в файле; работают они в порядке particleModuleTypes().
     std::vector<ParticleModule> modules;
 
@@ -148,7 +152,9 @@ YQLORA_RECORD(
     field("loop", &yqlora::ParticleEffectData::loop),
     field("maxParticles", &yqlora::ParticleEffectData::maxParticles).range(0.0f, yqlora::kMaxParticlesLimit),
     field("space", &yqlora::ParticleEffectData::space),
-    field("material", &yqlora::ParticleEffectData::material),
+    field("material", &yqlora::ParticleEffectData::material)
+        .resource(yqlora::kinds::kMaterial, yqlora::uses::kParticleMaterial),
     field("render", &yqlora::ParticleEffectData::render),
-    field("mesh", &yqlora::ParticleEffectData::mesh).shownWhen("render", {"Mesh"})
+    field("mesh", &yqlora::ParticleEffectData::mesh).shownWhen("render", {"Mesh"}),
+    field("stretch", &yqlora::ParticleEffectData::stretch).min(0.0f).shownWhen("render", {"StretchedBillboard"})
 )

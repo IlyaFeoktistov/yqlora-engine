@@ -1902,3 +1902,133 @@ TEST_CASE("OpenGL: 100 instances of a quad give 100 squares at their offsets")
     }
     CHECK(lit == kGrid * kGrid);
 }
+
+namespace {
+
+// Частицы кадра одним эмиттером материала material, камера camera; пиксели цели.
+std::vector<std::byte> drawParticles(
+    Renderer& renderer,
+    ResourceId material,
+    const std::vector<ParticleInstance>& instances,
+    const CameraData& camera,
+    ParticleRender render = ParticleRender::Billboard
+)
+{
+    ResourceCache cache;
+    FrameData frame;
+    frame.views.push_back({.camera = camera});
+    FrameMaterials materials(cache, frame);
+    frame.particleInstances = instances;
+    frame.particles.push_back({
+        .material = materials.particle(material),
+        .render = render,
+        .bounds = {Vec3(-10.0f), Vec3(10.0f)},
+        .instanceCount = static_cast<std::uint32_t>(instances.size()),
+    });
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    renderer.render(frame, *target);
+
+    return renderer.device().readPixels(target->color());
+}
+
+ParticleInstance particleAt(const Vec3& position, const Vec4& color, float size = 1.0f)
+{
+    return {.positionSize = Vec4(position, size), .color = color};
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: an emitter with one particle draws one quad facing the camera")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    const std::vector<ParticleInstance> one{particleAt(Vec3(0.0f), Vec4(1.0f))};
+    const auto front = drawParticles(*gl->renderer, builtin::kDefaultParticleMaterial, one, cameraAtZ(3.0f));
+    CHECK(int(pixelAt(front, kSize / 2, kSize / 2, kSize)[0]) > 200);
+    CHECK(int(pixelAt(front, 2, 2, kSize)[0]) == 0);
+    CHECK(int(pixelAt(front, kSize / 2, kSize / 2 - kSize / 10, kSize)[0]) > 0);
+
+    // С камеры сбоку квадрат в плоскости XY был бы ребром; частица - тот же круг.
+    const CameraData side{
+        .view = glm::lookAt(Vec3(3.0f, 0.0f, 0.0f), Vec3(0.0f), Vec3(0.0f, 1.0f, 0.0f)),
+        .projection = math::perspective(glm::radians(60.0f), 1.0f, 0.1f, 100.0f),
+        .position = Vec3(3.0f, 0.0f, 0.0f),
+    };
+    const auto fromSide = drawParticles(*gl->renderer, builtin::kDefaultParticleMaterial, one, side);
+    CHECK(int(pixelAt(fromSide, kSize / 2, kSize / 2, kSize)[0]) > 200);
+    // Квадрат со стороной 1 на расстоянии 3 при угле 60 - меньше трети кадра.
+    const int edge = kSize / 2 + kSize / 3;
+    CHECK(int(pixelAt(fromSide, edge, kSize / 2, kSize)[0]) == 0);
+}
+
+TEST_CASE("OpenGL: additive particles add up, alpha particles are drawn back to front")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    const Vec4 dim(0.25f, 0.25f, 0.25f, 1.0f);
+    const auto single = drawParticles(
+        *gl->renderer,
+        builtin::kAdditiveParticleMaterial,
+        {particleAt(Vec3(0.0f), dim)},
+        cameraAtZ(3.0f)
+    );
+    const auto twice = drawParticles(
+        *gl->renderer,
+        builtin::kAdditiveParticleMaterial,
+        {particleAt(Vec3(0.0f), dim), particleAt(Vec3(0.0f), dim)},
+        cameraAtZ(3.0f)
+    );
+    const float one = linearOf(pixelAt(single, kSize / 2, kSize / 2, kSize)[0]);
+    const float two = linearOf(pixelAt(twice, kSize / 2, kSize / 2, kSize)[0]);
+    CHECK(one > 0.1f);
+    CHECK(two == doctest::Approx(2.0f * one).epsilon(0.05));
+
+    // Ближняя красная идёт в данных первой: без сортировки дальняя зелёная
+    // легла бы поверх (прозрачное не пишет глубину).
+    const auto sorted = drawParticles(
+        *gl->renderer,
+        builtin::kDefaultParticleMaterial,
+        {particleAt(Vec3(0.0f, 0.0f, 1.0f), Vec4(1.0f, 0.0f, 0.0f, 1.0f)),
+         particleAt(Vec3(0.0f, 0.0f, -1.0f), Vec4(0.0f, 1.0f, 0.0f, 1.0f), 2.0f)},
+        cameraAtZ(3.0f)
+    );
+    const Pixel center = pixelAt(sorted, kSize / 2, kSize / 2, kSize);
+    CHECK(int(center[0]) > 200);
+    CHECK(int(center[1]) < 60);
+}
+
+TEST_CASE("OpenGL: a horizontal particle lies flat and is not seen edge on from the side")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    const std::vector<ParticleInstance> one{particleAt(Vec3(0.0f), Vec4(1.0f))};
+    const auto edgeOn = drawParticles(
+        *gl->renderer,
+        builtin::kDefaultParticleMaterial,
+        one,
+        cameraAtZ(3.0f),
+        ParticleRender::HorizontalBillboard
+    );
+    // Строка, где обычный квадрат лицом к камере был бы виден (его полуразмер
+    // - почти треть половины кадра), а лежащий - ребро в средней строке.
+    CHECK(int(pixelAt(edgeOn, kSize / 2, kSize / 2 - kSize / 10, kSize)[0]) == 0);
+    const CameraData above{
+        .view = glm::lookAt(Vec3(0.0f, 3.0f, 0.0f), Vec3(0.0f), Vec3(0.0f, 0.0f, -1.0f)),
+        .projection = math::perspective(glm::radians(60.0f), 1.0f, 0.1f, 100.0f),
+        .position = Vec3(0.0f, 3.0f, 0.0f),
+    };
+    const auto fromAbove = drawParticles(
+        *gl->renderer,
+        builtin::kDefaultParticleMaterial,
+        one,
+        above,
+        ParticleRender::HorizontalBillboard
+    );
+    CHECK(int(pixelAt(fromAbove, kSize / 2, kSize / 2, kSize)[0]) > 200);
+}

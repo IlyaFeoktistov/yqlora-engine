@@ -62,7 +62,7 @@ TEST_CASE("Material file: values by name, the state and textures go and come bac
 
     CHECK_FALSE(materialFromJson(Json::array(), error));
     Json badBlend = json;
-    badBlend["blend"] = "additive";
+    badBlend["blend"] = "glowing";
     CHECK_FALSE(materialFromJson(badBlend, error));
     CHECK(error.find("blend") != std::string::npos);
     Json newer = json;

@@ -41,6 +41,20 @@ struct Surface {
     float emissionExposureWeight;
 };
 
+// Множитель свечения: с весом 0 оно делится на экспозицию, которую потом
+// получит всё, и на экране остаётся его заданная яркость.
+float emissionScale(float exposureWeight)
+{
+    return mix(1.0 / max(view.exposure, YQLORA_MIN_EXPOSURE), 1.0, exposureWeight);
+}
+
+// Свечение без освещения (частицы, вывески): дымка по пути до камеры и
+// экспозиция вида, как у свечения в shade().
+vec4 shadeUnlit(vec3 position, vec3 emission, float exposureWeight, float alpha)
+{
+    return vec4(exposed(applyAerialPerspective(emission * emissionScale(exposureWeight), position)), alpha);
+}
+
 // Белая неметаллическая поверхность средней шероховатости.
 Surface defaultSurface(vec3 position, vec3 normal)
 {
@@ -172,10 +186,7 @@ vec4 shade(Surface surface)
         }
     }
 
-    // Свечение с весом 0 делится на экспозицию, которую потом получит всё:
-    // так на экране остаётся его заданная яркость.
-    float emissionScale = mix(1.0 / max(view.exposure, YQLORA_MIN_EXPOSURE), 1.0, surface.emissionExposureWeight);
-    color = applyAerialPerspective(color + surface.emission * emissionScale, surface.position);
+    color = applyAerialPerspective(color + surface.emission * emissionScale(surface.emissionExposureWeight), surface.position);
     color *= shadowCascadeTint(surface.position);
 
     return vec4(exposed(color), surface.alpha);
