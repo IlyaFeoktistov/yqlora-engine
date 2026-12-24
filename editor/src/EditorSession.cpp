@@ -11,6 +11,7 @@
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/ComponentRules.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/resource/ImportCache.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/NodeTree.hpp"
@@ -55,6 +56,12 @@ bool EditorSession::open(Project project, const std::filesystem::path& gameLibra
     close();
     m_project = std::move(project);
     m_services.setProject(&*m_project);
+    const std::size_t stale = removeStaleCookedFiles(
+        m_project->directory() / Project::buildDirectoryName() / kImportCacheFolder
+    );
+    if (stale != 0) {
+        log::info("Import cache: {} files unused for {} days are removed", stale, kCookedFileLifetime.count());
+    }
     m_services.saveData().setFolder(m_project->directory() / Project::buildDirectoryName() / kSavesFolderName);
     m_library.emplace(m_gameModule, m_project->directory());
     if (!gameLibrary.empty()) {

@@ -187,9 +187,8 @@ void Player::onStart()
     }
     services().setProject(&*m_project);
     setTitleDetail(m_project->settings().get<GeneralSettings>().gameName);
-    // Модуль - до сцены: в ней компоненты его типов.
-    // TODO: у собранной игры модуль лежит рядом с проигрывателем; искать его
-    // там вместе с папкой собранной игры (B.5).
+    // Модуль - до сцены: в ней компоненты его типов. У пакета модуль только
+    // указанный: собранной игре его называет builtGameOptions.
     const std::optional<fs::path> module = m_options.module || packaged ? m_options.module
                                                                         : findBuiltGameModule(m_project->directory());
     // Без модуля игра идёт, если скриптов у неё нет; модуль, который не

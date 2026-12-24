@@ -12,6 +12,7 @@
 #include "yqlora/scene/SceneSerializer.hpp"
 
 #include <algorithm>
+#include <set>
 
 namespace yqlora::editor {
 
@@ -110,6 +111,18 @@ std::optional<ResourceId> resourceForField(
     const auto nested = nestedOfKind(kind, use, id, *path, cache);
 
     return nested.empty() ? std::nullopt : std::optional(nested.front());
+}
+
+std::vector<std::string> resourceFolders(const ResourceDatabase& resources)
+{
+    std::set<std::string> folders;
+    for (const auto& [id, path] : resources.paths()) {
+        for (std::filesystem::path folder = path.parent_path(); !folder.empty(); folder = folder.parent_path()) {
+            folders.insert(toGenericUtf8(folder));
+        }
+    }
+
+    return {folders.begin(), folders.end()};
 }
 
 } // namespace yqlora::editor

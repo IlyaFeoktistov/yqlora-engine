@@ -52,6 +52,7 @@ add_library(yqlora_editor STATIC
     src/EditorSession.cpp
     src/EditorSettings.cpp
     src/EventTargets.cpp
+    src/ExecutableIcon.cpp
     src/GameBuild.cpp
     src/GameLibrary.cpp
     src/Inspection.cpp
@@ -121,6 +122,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/dialogs/TypePickerDialog.cpp
     ui/src/dialogs/BodyChainDialog.cpp
     ui/src/dialogs/ChainDialog.cpp
+    ui/src/dialogs/GameBuildDialog.cpp
     ui/src/dialogs/UnsavedChangesDialog.cpp
     ui/src/gizmos/AxisGizmo.cpp
     ui/src/gizmos/CameraGizmo.cpp

@@ -1,8 +1,10 @@
+#include "GltfBuilder.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineTypes.hpp>
+#include <yqlora/editor/ExecutableIcon.hpp>
 #include <yqlora/editor/GameBuild.hpp>
 #include <yqlora/editor/LogBuffer.hpp>
 #include <yqlora/editor/ProjectFiles.hpp>
@@ -10,18 +12,24 @@
 #include <yqlora/platform/Process.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/reflection/TypeRegistry.hpp>
-#include <yqlora/resource/ImportCache.hpp>
 #include <yqlora/runtime/Player.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
-#include <map>
 #include <optional>
 #include <string>
 #include <thread>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace yqlora;
 using namespace yqlora::editor;
@@ -88,21 +96,6 @@ struct GameFixture {
         });
     }
 
-    // Файлы кэша импорта и время их записи.
-    std::map<fs::path, fs::file_time_type> cookedFiles() const
-    {
-        std::map<fs::path, fs::file_time_type> files;
-        std::error_code ec;
-        const fs::path cache = project->directory() / Project::buildDirectoryName() / kImportCacheFolder;
-        for (const auto& entry : fs::recursive_directory_iterator(cache, ec)) {
-            if (entry.path().extension() == kCookedFileExtension) {
-                files[entry.path()] = entry.last_write_time();
-            }
-        }
-
-        return files;
-    }
-
     TypeRegistry registry;
     std::optional<Project> project;
     LogBuffer log;
@@ -149,10 +142,11 @@ TEST_CASE("Game build: the folder holds the player under the game name, the engi
     CHECK(fixture.logged("The game is built"));
 
     // Повторная сборка без изменений берёт подготовленное из кэша импорта.
-    const auto cooked = fixture.cookedFiles();
-    REQUIRE_FALSE(cooked.empty());
-    REQUIRE(fixture.buildNow().succeeded);
-    CHECK(fixture.cookedFiles() == cooked);
+    CHECK(result.cooked > 0);
+    const GameBuildResult again = fixture.buildNow();
+    REQUIRE(again.succeeded);
+    CHECK(again.cooked == 0);
+    CHECK(again.cached == result.cooked);
 
     if (test::hasScreen()) {
         const auto run = platform::runProcess(
@@ -230,4 +224,102 @@ TEST_CASE("Game build: a stopped build leaves nothing half written")
     CHECK(result->stopped);
     CHECK_FALSE(fs::exists(fixture.setup.output));
     CHECK_FALSE(fs::exists(fs::path(fixture.setup.output).concat(".building")));
+}
+
+TEST_CASE("Game build: the setup needs this system among the targets and the SDK for scripts")
+{
+    GameFixture fixture("game_build_setup");
+    const fs::path engine = fixture.setup.engineDirectory;
+    BuildSettings& build = fixture.project->settings().get<BuildSettings>();
+    std::string error;
+
+    build.targets = {currentGamePlatform() == GamePlatform::Linux ? GamePlatform::Windows : GamePlatform::Linux};
+    CHECK_FALSE(gameBuildSetup(*fixture.project, std::nullopt, engine, error));
+    CHECK(error.find(enumName(currentGamePlatform())) != std::string::npos);
+
+    build.targets = {currentGamePlatform()};
+    auto setup = gameBuildSetup(*fixture.project, std::nullopt, engine, error);
+    REQUIRE(setup);
+    CHECK_FALSE(setup->scripts);
+    CHECK(setup->output == gameBuildFolder(*fixture.project, currentGamePlatform()));
+    CHECK(setup->fileName == "MyGame");
+
+    ProjectFiles files(*fixture.project);
+    REQUIRE(files.createScript("scripts", "Spinner", YQLORA_SCRIPT_TEMPLATE_DIR));
+    CHECK_FALSE(gameBuildSetup(*fixture.project, std::nullopt, engine, error));
+    CHECK(error.find("SDK") != std::string::npos);
+    const auto toolchain = loadScriptToolchain(YQLORA_SDK_DIR);
+    REQUIRE(toolchain);
+    build.configuration = ScriptConfiguration::Debug;
+    setup = gameBuildSetup(*fixture.project, toolchain, engine, error);
+    REQUIRE(setup);
+    REQUIRE(setup->scripts);
+    CHECK(setup->scripts->configuration == "Debug");
+    CHECK(setup->compilerDirectory == toolchain->cxxCompiler.parent_path());
+}
+
+TEST_CASE("Game build: Build and Run starts the built game")
+{
+    GameFixture fixture("game_build_run");
+    fixture.setup.run = true;
+    fixture.setup.runArguments = {"--hidden", "--frames", std::string(kFrames)};
+    const GameBuildResult result = fixture.buildNow();
+    REQUIRE(result.succeeded);
+    CHECK(result.launched);
+}
+
+TEST_CASE("Executable icon: a picture is scaled by covered pixels, transparent ones do not tint")
+{
+    // Красные непрозрачные и зелёные прозрачные пиксели через один.
+    const IconPicture picture{2, 2, {255, 0, 0, 255, 0, 255, 0, 0, 255, 0, 0, 255, 0, 255, 0, 0}};
+    const IconPicture one = scaledIcon(picture, 1);
+    CHECK(one.pixels == std::vector<std::uint8_t>{255, 0, 0, 128});
+    const IconPicture large = scaledIcon(IconPicture{1, 1, {10, 20, 30, 255}}, 16);
+    CHECK(large.pixels.size() == 16 * 16 * 4);
+    CHECK(std::ranges::all_of(large.pixels, [&, i = 0](std::uint8_t value) mutable {
+        return value == std::array<std::uint8_t, 4>{10, 20, 30, 255}[i++ % 4];
+    }));
+}
+
+TEST_CASE("Executable icon: an image is BGRA from the bottom row with a mask, the group lists the images")
+{
+    // Верхняя строка красная, нижняя синяя.
+    const IconPicture square{2, 2, {255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255}};
+    const std::vector<std::uint8_t> image = iconResource(square);
+    constexpr std::size_t kHeader = 40;
+    // Маска: строка в 32 бита на каждую из двух строк.
+    CHECK(image.size() == kHeader + 2 * 2 * 4 + 2 * 4);
+    CHECK(image[8] == 4);
+    // Первая строка пикселей - нижняя, синяя: B = 255.
+    CHECK(image[kHeader] == 255);
+    CHECK(image[kHeader + 2] == 0);
+
+    const std::vector<std::size_t> sizes{100, 50, 30, 10};
+    const std::vector<std::uint8_t> group = iconGroupResource(sizes, 1);
+    CHECK(group.size() == 6 + 14 * sizes.size());
+    CHECK(group[4] == sizes.size());
+    // Сторона 256 записывается нулём, 48 - как есть.
+    CHECK(group[6] == 0);
+    CHECK(group[6 + 14] == 48);
+}
+
+TEST_CASE("Game build: the icon of the game goes into the program on Windows")
+{
+    GameFixture fixture("game_build_icon");
+    const std::vector<std::uint8_t> bytes = test::tga(4, 4, std::vector<test::Rgba>(16, test::Rgba{200, 50, 50, 255}));
+    test::writeFile(
+        fixture.project->directory() / "icon.tga",
+        std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())
+    );
+    fixture.project->settings().get<GeneralSettings>().icon = {fixture.project->resources().add("icon.tga")};
+    const GameBuildResult result = fixture.buildNow();
+    REQUIRE(result.succeeded);
+    CHECK_FALSE(fixture.logged("has no icon"));
+#if defined(_WIN32)
+    HMODULE program = LoadLibraryExW(result.executable.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE);
+    REQUIRE(program);
+    CHECK(FindResourceA(program, MAKEINTRESOURCEA(1), RT_GROUP_ICON) != nullptr);
+    CHECK(FindResourceA(program, MAKEINTRESOURCEA(1), RT_ICON) != nullptr);
+    FreeLibrary(program);
+#endif
 }

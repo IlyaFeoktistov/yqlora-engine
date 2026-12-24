@@ -33,6 +33,21 @@ void registerEditorActions(ActionRegistry& registry, EditorSession& session, Edi
     registry.add(actions::kProjectSettings, "editor.menu.projectSettings")
         .enabledWhen(hasProject)
         .onRun(std::move(handlers.openProjectSettings));
+    // Во время игры сцена в состоянии игры, а сборка берёт файлы и настройки.
+    const auto canBuildGame = [&session] {
+        return session.project() && !session.playing();
+    };
+    registry.add(actions::kBuildGame, "editor.menu.buildGame")
+        .enabledWhen(canBuildGame)
+        .onRun([build = handlers.buildGame] {
+            build(false);
+        });
+    registry.add(actions::kBuildAndRunGame, "editor.menu.buildAndRunGame")
+        .shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_B)
+        .enabledWhen(canBuildGame)
+        .onRun([build = handlers.buildGame] {
+            build(true);
+        });
     registry.add(actions::kEditorSettings, "editor.menu.editorSettings").onRun(std::move(handlers.openEditorSettings));
     registry.add(actions::kQuit, "editor.menu.quit").onRun(std::move(handlers.quit));
 

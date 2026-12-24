@@ -1,5 +1,6 @@
 #include "yqlora/editor/ui/widgets/ChoiceFields.hpp"
 
+#include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/input/InputSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -80,6 +81,28 @@ bool inputActionGroupField(std::string& value, std::span<const InputAction> acti
         for (const std::string& group : inputActionGroups(actions)) {
             if (ImGui::Selectable(group.c_str(), group == value)) {
                 value = group;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
+bool projectFolderField(std::string& value, const ResourceDatabase* resources)
+{
+    const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+    ImGui::SetNextItemWidth(resources ? -(ImGui::GetFrameHeight() + spacing) : -FLT_MIN);
+    bool changed = ImGui::InputText("##value", &value);
+    if (!resources) {
+        return changed;
+    }
+    ImGui::SameLine(0.0f, spacing);
+    if (ImGui::BeginCombo("##folders", nullptr, ImGuiComboFlags_NoPreview | ImGuiComboFlags_PopupAlignLeft)) {
+        for (const std::string& folder : resourceFolders(*resources)) {
+            if (ImGui::Selectable(folder.c_str(), folder == value)) {
+                value = folder;
                 changed = true;
             }
         }

@@ -154,6 +154,14 @@ void EditorApp::onStart()
                 [this] {
                     togglePlay();
                 },
+            .buildGame =
+                [this](bool run) {
+                    // Сборка берёт сцены с диска: несохранённое предлагается сохранить.
+                    m_session.refreshModified();
+                    m_unsaved.request(m_session.modified(), [this, run] {
+                        buildGame(run);
+                    });
+                },
 
         }
     );
@@ -246,17 +254,44 @@ std::optional<ScriptBuildSetup> EditorApp::scriptBuildSetup(const Project& proje
         return std::nullopt;
     }
     const ScriptConfiguration configuration = project.settings().get<ScriptsSettings>().configuration;
-    // Переопределения - каждый раз заново: их меняют в настройках редактора без перезапуска.
-    ScriptToolchain toolchain = *m_toolchain;
-    applyOverrides(toolchain, m_settings->toolchain);
 
     return ScriptBuildSetup{
         .projectDirectory = project.directory(),
         .sdkDirectory = sdkDirectory(),
-        .toolchain = std::move(toolchain),
+        .toolchain = *toolchain(),
         .configuration = std::string(enumName(configuration)),
         .quiet = quiet,
     };
+}
+
+std::optional<ScriptToolchain> EditorApp::toolchain() const
+{
+    if (!m_toolchain) {
+        return std::nullopt;
+    }
+    // Переопределения - каждый раз заново: их меняют в настройках редактора без перезапуска.
+    ScriptToolchain toolchain = *m_toolchain;
+    applyOverrides(toolchain, m_settings->toolchain);
+
+    return toolchain;
+}
+
+void EditorApp::buildGame(bool run)
+{
+    if (!m_session.project() || m_gameBuild.building()) {
+        return;
+    }
+    const Project& project = *m_session.project();
+    std::string error;
+    auto setup = gameBuildSetup(project, toolchain(), platform::executableDir(), error);
+    if (!setup) {
+        log::error("The game is not built: {}", error);
+        m_logPanel->reveal();
+
+        return;
+    }
+    setup->run = run;
+    m_gameBuild.start(std::move(*setup), project.snapshot(registry()), registry());
 }
 
 void EditorApp::onUpdate(float deltaSeconds)
@@ -266,11 +301,17 @@ void EditorApp::onUpdate(float deltaSeconds)
     // новая сборка до конца кадра не начнётся.
     const bool buildSettled = !m_scriptBuild.building();
     // Собранное только что, или собранное другой конфигурацией, чем загружено.
-    if (const auto built = m_scriptBuild.takeResult()) {
+    // Пока игра собирается, её поток читает реестр типов: модуль
+    // перезагружается после сборки, итог скриптов до тех пор ждёт.
+    const auto built = m_gameBuild.building() ? std::nullopt : m_scriptBuild.takeResult();
+    if (built) {
         m_scriptsFailed = !built->succeeded;
         if (built->succeeded && m_session.project() && (built->changed || built->library != m_session.gameLibrary())) {
             m_session.reloadGameModule(built->library);
         }
+    }
+    if (const auto game = m_gameBuild.takeResult(); game && !game->succeeded && !game->stopped) {
+        m_logPanel->reveal();
     }
     if (m_playAfterBuild && buildSettled) {
         m_playAfterBuild = false;
@@ -311,6 +352,7 @@ void EditorApp::onGui()
     });
 
     m_unsaved.draw(m_session);
+    m_gameBuildDialog.draw(m_gameBuild);
 
     if (!m_session.project()) {
         if (auto project = m_projectManager->draw(m_host)) {
@@ -383,6 +425,7 @@ void EditorApp::openProject(Project project)
 
 void EditorApp::closeProject()
 {
+    m_gameBuild.cancel();
     m_scriptBuild.cancel();
     m_scriptsFailed = false;
     m_playAfterBuild = false;

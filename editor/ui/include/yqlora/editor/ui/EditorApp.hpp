@@ -3,6 +3,7 @@
 #include "yqlora/editor/ui/core/Actions.hpp"
 #include "yqlora/editor/ui/core/EditorHost.hpp"
 #include "yqlora/editor/ui/core/EditorPanel.hpp"
+#include "yqlora/editor/ui/dialogs/GameBuildDialog.hpp"
 #include "yqlora/editor/ui/dialogs/UnsavedChangesDialog.hpp"
 #include "yqlora/editor/ui/panels/EditorSettingsPanel.hpp"
 #include "yqlora/editor/ui/panels/LogPanel.hpp"
@@ -13,6 +14,7 @@
 #include "yqlora/core/Application.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
+#include "yqlora/editor/GameBuild.hpp"
 #include "yqlora/editor/LogBuffer.hpp"
 #include "yqlora/editor/ProjectManager.hpp"
 #include "yqlora/editor/ScriptBuild.hpp"
@@ -65,6 +67,10 @@ private:
     void togglePlay();
     // Как собирать скрипты проекта; nullopt - нет SDK (в лог, если не quiet).
     std::optional<ScriptBuildSetup> scriptBuildSetup(const Project& project, bool quiet) const;
+    // Набор инструментов SDK с переопределениями из настроек редактора; nullopt - нет SDK.
+    std::optional<ScriptToolchain> toolchain() const;
+    // Сборка игры открытого проекта; run - запустить собранную.
+    void buildGame(bool run);
 
     EditorHost m_host{*this};
     // Лог для панели "Лог": подписка объявлена после буфера и уходит раньше него.
@@ -87,6 +93,10 @@ private:
     std::unique_ptr<ProjectManagerPanel> m_projectManager;
     GameModule m_gameModule{registry()};
     EditorSession m_session{services(), m_serializer, m_gameModule};
+    // Читает реестр типов и проект из своего потока: объявлена после модуля
+    // и сессии и уходит раньше них, остановив сборку.
+    GameBuild m_gameBuild{m_log};
+    GameBuildDialog m_gameBuildDialog;
     ActionRegistry m_actions;
     std::vector<std::unique_ptr<EditorPanel>> m_panels;
     // Лежит в m_panels; отдельно - чтобы открывать его из меню.

@@ -11,6 +11,7 @@
 
 #include <format>
 #include <optional>
+#include <vector>
 
 namespace yqlora {
 
@@ -77,6 +78,25 @@ DependencyStamp stampOf(const fs::path& file)
 
 } // namespace
 
+std::size_t removeStaleCookedFiles(const fs::path& cacheFolder, std::chrono::days lifetime)
+{
+    const auto oldest = fs::file_time_type::clock::now() - lifetime;
+    std::vector<fs::path> stale;
+    std::error_code ec;
+    for (auto it = fs::recursive_directory_iterator(cacheFolder, ec); !ec && it != fs::recursive_directory_iterator();
+         it.increment(ec)) {
+        if (it->path().extension() == kCookedFileExtension && it->last_write_time(ec) < oldest) {
+            stale.push_back(it->path());
+        }
+    }
+    std::size_t removed = 0;
+    for (const fs::path& file : stale) {
+        removed += fs::remove(file, ec) ? 1 : 0;
+    }
+
+    return removed;
+}
+
 ImportCache::ImportCache(const CookedFormats& formats)
     : m_formats(formats)
 {
@@ -139,6 +159,8 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
         }
         if (valid && in.finished()) {
             ++m_hits;
+            std::error_code ec;
+            fs::last_write_time(file, fs::file_time_type::clock::now(), ec);
 
             return cached;
         }

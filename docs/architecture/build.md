@@ -370,17 +370,29 @@ Two commits: the build itself first, then its window.
   section and the game with it runs; a failed module build stops with the
   compiler errors in the log; a stopped build leaves nothing half written.
 
-#### B.5b The build window
+#### B.5b The build window [done]
 
-- "Build" and "Build and Run" (Project menu) with progress, log and
-  cancel; unsaved scenes are offered to be saved first, the build uses the
-  files on disk and the current settings. A folder picker for "Always
-  include". The editor does not reload the game module while a build
-  reads the type registry. The icon of the game in the executable on
-  Windows. Cleaning of
-  the import cache (files of old versions of sources).
-- Tests (logic without the interface): Build and Run starts the built
-  game; the game module is not reloaded while a build runs.
+- Project menu: "Build Game" and "Build and Run" (Ctrl+Shift+B), not
+  during Play. Unsaved changes are offered to be saved first: the build
+  reads the scenes from disk and the current settings (`gameBuildSetup`:
+  this system must be among the targets, scripts need the SDK). A modal
+  window shows the step and its progress, "Cancel" asks the build to stop
+  without freezing the editor; a failed build opens the log. "Build and
+  Run" starts the built game from its folder (`GameBuildSetup::run`).
+- While a game is built its thread reads the type registry, so the result
+  of a script build waits and the game module is reloaded after it.
+- "Always include" entries are typed or picked from the folders that hold
+  resources (`PropertyHint::ProjectFolder`, `resourceFolders`).
+- The icon (General > Icon) goes into the program on Windows: 256, 48, 32
+  and 16 pixels, scaled by the covered pixels with their transparency
+  (`ExecutableIcon`), written as `RT_ICON` and `RT_GROUP_ICON` resources.
+- The import cache: a file read from it gets a new write time, and files
+  unused for 30 days are removed when a project opens.
+- Tests: the setup refuses a system that is not a target and scripts
+  without the SDK; Build and Run starts the game; the icon pictures and
+  resources are laid out right and the built program on Windows has them;
+  a file of the import cache that is read stays, an old one is removed;
+  the folders of resources are listed.
 
 ### B.6 Export and import
 

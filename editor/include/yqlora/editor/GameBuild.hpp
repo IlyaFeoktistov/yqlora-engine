@@ -4,12 +4,14 @@
 #include "yqlora/project/BuildSettings.hpp"
 #include "yqlora/project/Project.hpp"
 
+#include <cstddef>
 #include <filesystem>
 #include <mutex>
 #include <optional>
 #include <stop_token>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace yqlora {
 class TypeRegistry;
@@ -34,6 +36,9 @@ struct GameBuildSetup {
     std::filesystem::path output;
     // Имя игры в именах файлов: проигрыватель и пакет.
     std::string fileName;
+    // Запустить собранную игру ("Собрать и запустить") с этими аргументами.
+    bool run = false;
+    std::vector<std::string> runArguments{};
 };
 
 // Шаги сборки по порядку.
@@ -55,12 +60,29 @@ struct GameBuildResult {
     bool stopped = false;
     // Проигрыватель собранной игры: его запускает "Собрать и запустить".
     std::filesystem::path executable;
+    // Собранная игра запущена (GameBuildSetup::run).
+    bool launched = false;
+    // Файлы проекта, подготовленные заново и взятые из кэша импорта.
+    std::size_t cooked = 0;
+    std::size_t cached = 0;
 };
 
 // Папка собранной игры для системы platform: BuildSettings::output (от папки
 // проекта, если путь не полный; пусто - kDefaultBuildOutput в папке сборки
 // проекта) и в ней папка системы.
 std::filesystem::path gameBuildFolder(const Project& project, GamePlatform platform);
+
+// Сборка игры проекта для системы, на которой идёт редактор: папка и имя -
+// по проекту, модуль - если у проекта есть скрипты, набором toolchain (с
+// переопределениями редактора) в конфигурации раздела Build. engineDirectory
+// - папка редактора. nullopt с причиной в error, если эта система не среди
+// целей раздела или скрипты нечем собрать.
+std::optional<GameBuildSetup> gameBuildSetup(
+    const Project& project,
+    const std::optional<ScriptToolchain>& toolchain,
+    const std::filesystem::path& engineDirectory,
+    std::string& error
+);
 
 // Имя игры в именах файлов: латинские буквы, цифры, '-' и '_' из имени игры
 // (General), а если их нет - из имени проекта.
@@ -91,6 +113,10 @@ public:
 
     // Главный поток: итог законченной сборки, один раз.
     std::optional<GameBuildResult> takeResult();
+
+    // Просит сборку остановиться и не ждёт: она закончится сама с итогом
+    // "остановлена" (окно хода не замирает).
+    void requestStop();
 
     // Останавливает сборку и ждёт её; итог - остановленная сборка.
     void cancel();

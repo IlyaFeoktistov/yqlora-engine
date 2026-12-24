@@ -207,6 +207,9 @@ void drawMainMenu(const MainMenuContext& context)
     }
     if (context.session.project() && ImGui::BeginMenu(tr("editor.menu.project").c_str())) {
         context.actions.menuItem(actions::kProjectSettings);
+        ImGui::Separator();
+        context.actions.menuItem(actions::kBuildGame);
+        context.actions.menuItem(actions::kBuildAndRunGame);
         ImGui::EndMenu();
     }
     if (context.session.project() && ImGui::BeginMenu(tr("editor.menu.scripts").c_str())) {

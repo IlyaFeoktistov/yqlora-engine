@@ -1,16 +1,21 @@
 #include "yqlora/editor/GameBuild.hpp"
 
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/editor/ExecutableIcon.hpp"
 #include "yqlora/editor/LogBuffer.hpp"
 #include "yqlora/import/ImportLoaders.hpp"
 #include "yqlora/import/PackageBuild.hpp"
+#include "yqlora/platform/Process.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
+#include "yqlora/render/TextureData.hpp"
 #include "yqlora/resource/EngineLoaders.hpp"
+#include "yqlora/resource/ImportCache.hpp"
 #include "yqlora/resource/Package.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/runtime/Player.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <chrono>
@@ -75,6 +80,44 @@ fs::path gameBuildFolder(const Project& project, GamePlatform platform)
     }
 
     return (folder / std::string(enumName(platform))).lexically_normal();
+}
+
+std::optional<GameBuildSetup> gameBuildSetup(
+    const Project& project,
+    const std::optional<ScriptToolchain>& toolchain,
+    const fs::path& engineDirectory,
+    std::string& error
+)
+{
+    const BuildSettings& build = project.settings().get<BuildSettings>();
+    const GamePlatform platform = currentGamePlatform();
+    if (std::ranges::find(build.targets, platform) == build.targets.end()) {
+        error = std::format("{} is not among the target systems of the Build section", enumName(platform));
+
+        return std::nullopt;
+    }
+    GameBuildSetup setup;
+    setup.engineDirectory = engineDirectory;
+    setup.output = gameBuildFolder(project, platform);
+    setup.fileName = gameFileName(project);
+    if (toolchain) {
+        setup.compilerDirectory = toolchain->cxxCompiler.parent_path();
+    }
+    if (hasGameSources(project.directory())) {
+        if (!toolchain) {
+            error = "The engine SDK is missing: the scripts of the game cannot be built";
+
+            return std::nullopt;
+        }
+        setup.scripts = ScriptBuildSetup{
+            .projectDirectory = project.directory(),
+            .sdkDirectory = sdkDirectory(),
+            .toolchain = *toolchain,
+            .configuration = std::string(enumName(build.configuration)),
+        };
+    }
+
+    return setup;
 }
 
 std::string gameFileName(const Project& project)
@@ -142,6 +185,11 @@ std::optional<GameBuildResult> GameBuild::takeResult()
     return std::exchange(m_result, std::nullopt);
 }
 
+void GameBuild::requestStop()
+{
+    m_worker.request_stop();
+}
+
 void GameBuild::cancel()
 {
     if (m_worker.joinable()) {
@@ -192,6 +240,7 @@ void GameBuild::run(const GameBuildSetup& setup, Project& project, const TypeReg
     fs::create_directories(staging, ec);
 
     setProgress(GameBuildStep::Resources, 0.0f);
+    std::optional<IconPicture> icon;
     {
         // Свой кэш: правки в редакторе сборке не мешают, .meta не пишутся.
         ResourceCache cache;
@@ -207,6 +256,13 @@ void GameBuild::run(const GameBuildSetup& setup, Project& project, const TypeReg
         };
         const fs::path package = staging / fromUtf8(setup.fileName + std::string(kPackageExtension));
         const bool packed = buildPackage(cache, project, registry, package, errors, control);
+        // Значок программы - из иконки окна (General), пока кэш с ней жив.
+        const ResourceId iconId = project.settings().get<GeneralSettings>().icon.id;
+        if (const TextureData* texture = packed && iconId != 0 ? cache.find<TextureData>(iconId) : nullptr) {
+            icon = IconPicture{texture->width, texture->height, displayPixels(*texture)};
+        }
+        result.cooked = cache.importCache().cooked();
+        result.cached = cache.importCache().hits();
         cache.setProject(nullptr);
         if (!packed) {
             if (!stop.stop_requested()) {
@@ -234,6 +290,12 @@ void GameBuild::run(const GameBuildSetup& setup, Project& project, const TypeReg
                   )
                   && copyFile(m_log, assets / kShaderPackFile, staging / kAssetsFolder / kShaderPackFile)
                   && copyFile(m_log, setup.engineDirectory / kLicensesFile, staging / kLicensesFile);
+    if (copied && icon) {
+        std::string error;
+        if (!setExecutableIcon(staging / executable, *icon, error)) {
+            note(m_log, log::Level::Warning, "The game has no icon: " + error);
+        }
+    }
     if (copied && module) {
         copied = copyFile(m_log, *module, staging / fromUtf8(builtGameModuleFileName()));
     }
@@ -279,8 +341,23 @@ void GameBuild::run(const GameBuildSetup& setup, Project& project, const TypeReg
     note(
         m_log,
         log::Level::Info,
-        std::format("The game is built in {:.1f} s: '{}'", elapsed.count(), toUtf8(result.executable))
+        std::format(
+            "The game is built in {:.1f} s ({} files cooked, {} from the import cache): '{}'",
+            elapsed.count(),
+            result.cooked,
+            result.cached,
+            toUtf8(result.executable)
+        )
     );
+    if (setup.run) {
+        const platform::LaunchResult launch = platform::launchDetached(
+            {.program = result.executable, .arguments = setup.runArguments, .workingDirectory = setup.output}
+        );
+        result.launched = launch.started;
+        if (!launch.started) {
+            note(m_log, log::Level::Error, std::format("Cannot start the built game: {}", launch.error));
+        }
+    }
     setProgress(GameBuildStep::Folder, 1.0f);
     finish();
 }

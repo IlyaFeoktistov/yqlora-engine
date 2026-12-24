@@ -22,6 +22,7 @@
 #include <yqlora/scene/SceneBranches.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -247,4 +248,34 @@ TEST_CASE_FIXTURE(
     CHECK(resources.status(fresh)->state == ResourceState::Error);
     CHECK(resources.status(fresh)->message.find("yqlora_import") != std::string::npos);
     game.setProject(nullptr);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Import cache: files unused for a long time are removed, a read keeps a file")
+{
+    writeModel(directory / "box.glb");
+    const ResourceId file = project->resources().add("box.glb");
+    {
+        auto services = start();
+        REQUIRE(services->resources().find<ModelData>(file));
+        services->setProject(nullptr);
+    }
+    const auto cooked = cookedFiles();
+    REQUIRE(cooked.size() == 1);
+    const fs::path cacheFolder = directory / Project::buildDirectoryName() / kImportCacheFolder;
+    const auto old = fs::file_time_type::clock::now() - kCookedFileLifetime - std::chrono::days(1);
+    const fs::path stale = cacheFolder / "zz" / ("stale" + std::string(kCookedFileExtension));
+    writeFile(stale, "old");
+    fs::last_write_time(stale, old);
+    fs::last_write_time(cooked.front(), old);
+
+    // Чтение из кэша обновляет время файла.
+    {
+        auto services = start();
+        REQUIRE(services->resources().find<ModelData>(file));
+        CHECK(services->resources().importCache().hits() == 1);
+        services->setProject(nullptr);
+    }
+    CHECK(removeStaleCookedFiles(cacheFolder) == 1);
+    CHECK_FALSE(fs::exists(stale));
+    CHECK(fs::exists(cooked.front()));
 }

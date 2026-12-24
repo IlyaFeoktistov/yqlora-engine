@@ -338,6 +338,8 @@ void valueField(
         } else if (property.hint() == PropertyHint::InputActionGroup) {
             result.changed = inputActionGroupField(std::get<std::string>(value), context.inputActions)
                              || result.changed;
+        } else if (property.hint() == PropertyHint::ProjectFolder) {
+            result.changed = projectFolderField(std::get<std::string>(value), context.resources) || result.changed;
         } else if (property.hint() == PropertyHint::Multiline) {
             const ImVec2 size(-FLT_MIN, ImGui::GetTextLineHeight() * kMultilineRows);
             result.changed = ImGui::InputTextMultiline("##value", &std::get<std::string>(value), size)

@@ -730,3 +730,14 @@ TEST_CASE_FIXTURE(
     renderer = session.findNode(cubeId)->getComponent<MeshRenderer>();
     CHECK(renderer->materials().empty());
 }
+
+TEST_CASE("Resource folders: every folder with resources and the folders above it, sorted")
+{
+    const auto directory = test::freshDirectory("resource_folders");
+    for (const char* file : {"levels/forest/a.ymat", "levels/b.ymat", "ui/c.ymat", "root.ymat"}) {
+        test::writeFile(directory / file, "{}");
+    }
+    ResourceDatabase resources;
+    resources.scan(directory);
+    CHECK(resourceFolders(resources) == std::vector<std::string>{"levels", "levels/forest", "ui"});
+}

@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 
@@ -15,6 +16,17 @@ inline constexpr std::string_view kImportCacheFolder = "cache";
 // Расширение файла подготовленного в кэше импорта.
 inline constexpr std::string_view kCookedFileExtension = ".ycook";
 
+// Сколько файл кэша импорта лежит без обращений, прежде чем его удалят:
+// подготовленное от прежних версий исходников иначе копилось бы.
+inline constexpr std::chrono::days kCookedFileLifetime{30};
+
+// Удаляет файлы кэша в папке cacheFolder, к которым не обращались дольше
+// lifetime. Возвращает, сколько удалено.
+YQLORA_API std::size_t removeStaleCookedFiles(
+    const std::filesystem::path& cacheFolder,
+    std::chrono::days lifetime = kCookedFileLifetime
+);
+
 // Кэш импорта: каждый файл проекта переводится в форму для игры один раз,
 // результат лежит в папке кэша по ключу - хешу содержимого файла, его
 // настроек импорта и версии загрузчика. Подключения (шейдера) записаны со
@@ -25,8 +37,8 @@ inline constexpr std::string_view kCookedFileExtension = ".ycook";
 // Кэшируется только файл, у всех ресурсов которого есть двоичная форма
 // (CookedFormats); остальные читаются загрузчиком каждый раз. Испорченный
 // или старый файл кэша - промах, а не ошибка: файл готовится заново.
-// TODO: файлы кэша от прежних версий исходников не удаляются и копятся;
-// очистка кэша - в B.5b, вместе с окном сборки.
+// Взятый из кэша файл получает новое время записи: по нему видно, какие
+// файлы ещё нужны (removeStaleCookedFiles).
 class YQLORA_API ImportCache {
 public:
     explicit ImportCache(const CookedFormats& formats);

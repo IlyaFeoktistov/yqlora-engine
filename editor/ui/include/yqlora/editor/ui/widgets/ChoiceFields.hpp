@@ -6,6 +6,7 @@
 #include <string>
 
 namespace yqlora {
+class ResourceDatabase;
 class Scene;
 class TypeRegistry;
 struct InputAction;
@@ -30,5 +31,9 @@ bool inputActionCombo(std::string& value, std::span<const InputAction> actions);
 // или одна из групп действий проекта из списка рядом. Новая группа
 // появляется в списке, как только её получило хоть одно действие.
 bool inputActionGroupField(std::string& value, std::span<const InputAction> actions);
+
+// Папка проекта: путь вписывается или выбирается из папок с ресурсами
+// (resourceFolders). resources - nullptr без проекта: только ввод.
+bool projectFolderField(std::string& value, const ResourceDatabase* resources);
 
 } // namespace yqlora::editor

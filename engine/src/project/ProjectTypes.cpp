@@ -33,7 +33,7 @@ void registerProjectTypes(TypeRegistry& registry)
 
     registry.registerSettings<BuildSettings>("build")
         .property("scenes", &BuildSettings::scenes)
-        .property("alwaysInclude", &BuildSettings::alwaysInclude)
+        .property("alwaysInclude", &BuildSettings::alwaysInclude, PropertyHint::ProjectFolder)
         .property("targets", &BuildSettings::targets)
         .property("configuration", &BuildSettings::configuration)
         .property("output", &BuildSettings::output);

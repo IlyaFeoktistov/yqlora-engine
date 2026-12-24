@@ -399,6 +399,8 @@
             "redo": "Повторить",
             "project": "Проект",
             "projectSettings": "Настройки проекта",
+            "buildGame": "Собрать игру",
+            "buildAndRunGame": "Собрать и запустить",
             "maximizePanel": "Развернуть окно",
             "buildScripts": "Собрать скрипты",
             "scripts": "Скрипты",
@@ -407,6 +409,12 @@
             "reparentWorld": "Сохранять положение в мире",
             "reparentLocal": "Сохранять локальные значения",
             "editorSettings": "Настройки редактора"
+        },
+        "gameBuild": {
+            "title": "Сборка игры",
+            "scripts": "Сборка скриптов игры...",
+            "resources": "Упаковка ресурсов...",
+            "folder": "Сборка папки игры..."
         },
         "window": {
             "scene": "Сцена",

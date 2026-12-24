@@ -9,7 +9,8 @@ class EditorSession;
 
 // Что делают действия, которые знает только приложение: сохранение с записью
 // в лог, закрытие проекта и выход с вопросом о несохранённых изменениях,
-// окна настроек проекта и редактора, Play со сборкой скриптов перед ним.
+// окна настроек проекта и редактора, Play со сборкой скриптов перед ним,
+// сборка игры.
 struct EditorActionHandlers {
     std::function<void()> save;
     std::function<void()> closeProject;
@@ -20,6 +21,8 @@ struct EditorActionHandlers {
     std::function<void()> buildScripts;
     // Play или Stop, когда игра идёт.
     std::function<void()> togglePlay;
+    // Сборка игры; run - запустить собранную.
+    std::function<void(bool run)> buildGame;
 };
 
 // Все действия редактора (см. ActionIds.hpp): подписи, клавиши и доступность.

@@ -399,6 +399,8 @@
             "redo": "Redo",
             "project": "Project",
             "projectSettings": "Project Settings",
+            "buildGame": "Build Game",
+            "buildAndRunGame": "Build and Run",
             "maximizePanel": "Maximize window",
             "buildScripts": "Build scripts",
             "scripts": "Scripts",
@@ -407,6 +409,12 @@
             "reparentWorld": "Keep the world position",
             "reparentLocal": "Keep the local values",
             "editorSettings": "Editor settings"
+        },
+        "gameBuild": {
+            "title": "Building the game",
+            "scripts": "Building the scripts of the game...",
+            "resources": "Packing resources...",
+            "folder": "Putting the game folder together..."
         },
         "window": {
             "scene": "Scene",

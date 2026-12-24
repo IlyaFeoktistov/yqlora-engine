@@ -56,4 +56,8 @@ std::optional<ResourceId> resourceForField(
     ResourceCache& cache
 );
 
+// Папки проекта, в которых лежат его ресурсы, и все папки над ними: пути от
+// папки проекта, по алфавиту. Для полей с папкой проекта (PropertyHint::ProjectFolder).
+std::vector<std::string> resourceFolders(const ResourceDatabase& resources);
+
 } // namespace yqlora::editor
