@@ -3,8 +3,8 @@
 [Русская версия](navigation.ru.md)
 
 The map characters find paths on, and the player walking by a mouse
-click. Comes after the MVP: it
-builds on physics (step 6) and input actions.
+click. In the MVP together with characters' [AI](ai.md): it builds on
+physics (step 6) and input actions.
 
 Status marks: see [README](README.md).
 

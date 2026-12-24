@@ -7,7 +7,8 @@ anti-aliasing, depth of field, motion blur, colour grading, vignette and
 grain, and a game's own effects; changed smoothly by zones in the scene.
 This is the post-processing part of
 [photorealism by default](rendering.md#photorealism-by-default-planned-after-the-mvp);
-it comes in the MVP, after audio, and the rest of that stage after the MVP.
+it comes in the MVP, after audio and animation, and the rest of that stage
+after the MVP.
 Realistic is only the default: every effect has its parameters and its
 switch, and the stylised effects below give a cartoon or pixel look with no
 code of a game.

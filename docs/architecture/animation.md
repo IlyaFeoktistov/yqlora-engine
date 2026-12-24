@@ -157,10 +157,12 @@ A panel at the bottom, a tab next to Files and Log.
   lives in `editor/src` without ImGui; the panel in `editor/ui` only draws
   it.
 
-## Skeletons and IK [planned, after the MVP]
+## Skeletons and IK [planned]
 
-Right after the first version of animation: characters need bones before
-anything else of this file's "Later".
+Skeletons and blending of poses (SK.1, SK.2) are in the MVP right after the
+first version of animation: characters need bones before anything else of
+this file's "Later". IK and ragdolls (IK.1 to IK.3, RD.1) follow in the MVP after navigation
+and AI.
 
 - **Skins from glTF**: a model's skin becomes a skeleton (bones as nodes of
   the model's prefab, so a sword is attached by putting it under a hand
@@ -273,6 +275,19 @@ anything else of this file's "Later".
   limits; on a step one foot stands higher and the hips go down by the
   difference; on a slope the foot turns to the normal; standing still on
   stairs the feet do not move between frames.
+
+### RD.1 Ragdolls
+
+- A ragdoll from the skeleton of a model with one command (a capsule or
+  box body per bone, `SwingTwist` joints with limits between them, Jolt
+  `Ragdoll`), tuned in the inspector; motors that follow the animated pose
+  with a strength, so a character reacts to hits and stays on its feet;
+  turning them off (or blending from the animated pose) drops it limp; the
+  bones follow the bodies.
+- Tests: a ragdoll made from a test skeleton has a body per bone and a
+  joint per parent link within its limits; with motors off it falls and
+  comes to rest on a floor; with full motors it keeps the animated pose
+  within a tolerance; a hit with motors on moves it and it returns.
 
 ### IK.3 Documents
 

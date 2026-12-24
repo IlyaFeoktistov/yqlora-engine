@@ -7,7 +7,7 @@ road markings, posters on a wall, footprints, skid marks.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after the MVP]
+## Decisions [planned]
 
 - **Applied in the surface shader, before lighting.** The renderer is
   forward and OpenGL 3.3 has no compute shaders, so a decal is not painted

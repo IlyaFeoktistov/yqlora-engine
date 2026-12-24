@@ -7,7 +7,7 @@ with suspension and tyre grip, an engine with gears, steering and brakes.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after the MVP]
+## Decisions [planned]
 
 - **Jolt's vehicles, not our own.** Jolt has `VehicleConstraint` with
   wheeled (cars, motorcycles with leaning) and tracked controllers:

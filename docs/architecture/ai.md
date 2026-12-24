@@ -9,10 +9,10 @@ what to do there.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after the MVP]
+## Decisions [planned]
 
-After navigation (agents walk the navigation map) and after animation (an
-action may play an animation).
+In the MVP together with navigation (agents walk the navigation map),
+after animation (an action may play an animation).
 
 - **Behaviour trees, one way for all.** A tree is the resource `.ybehavior`
   (no scene in it); the `BehaviorAgent` component runs it on its node. A
