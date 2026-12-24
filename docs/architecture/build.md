@@ -445,12 +445,33 @@ Two commits: the archive and its logic first, then the windows.
   projects unpacks a project archive, refuses a taken folder and an
   archive of resources.
 
-### B.7 Loading in the background
+### B.7 Loading in the background [done]
 
-- `loadAsync`, loaders on worker threads, progress.
-- Tests: a scene with 50 textures loads while frames keep running; the
-  progress goes from 0 to 1; switching away during a load cancels it
-  without leaks (asan).
+- `ResourceCache::requestFile` reads a file on a worker thread
+  (`WorkerPool`, the cores but one): the bytes, the import cache and the
+  loader. `publishLoaded`, called by `Application` before every frame,
+  puts the results in on the main thread: the entries, the IDs from
+  `.meta`, the links of nested resources. A source reads nothing the main
+  thread changes (`PackageSource` keeps its own table of paths), and a
+  task holds its source, import cache and loader, so changing the project
+  during a load is safe. A loader with shared library state says
+  `threadSafe() == false` (the shader compiler) and its files load on the
+  main thread. Two threads may cook the same cache file: it is written
+  with a temporary name of its own (`writeSharedFileAtomically`).
+- `scenes().loadAsync(scene)`: between frames the references of what is
+  read are walked (`ResourceReferences`, as for the package) and their
+  files requested; a scene or a prefab is walked only when the prefabs of
+  its instances are, so expanding them loads nothing on the spot (a cycle
+  of prefabs is walked as it is when nothing else moves). When everything
+  is read the level is switched as by `load`. `loading()` and
+  `loadProgress()` (read files of the known ones, never decreasing) feed a
+  loading screen; `load`, another `loadAsync` or `start` cancel the wait,
+  what is read stays in the cache.
+- Tests: a level of 50 textures loads while frames run and the old level
+  keeps running, the progress grows to 1 and every texture is read before
+  the switch; a switch during a load cancels it and the started reads
+  finish without changing the level; a level already read switches after
+  one frame.
 
 ### B.8 The splash screen
 

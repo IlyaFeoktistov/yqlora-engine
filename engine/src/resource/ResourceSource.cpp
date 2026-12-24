@@ -1,12 +1,9 @@
 #include "yqlora/resource/ResourceSource.hpp"
 
 #include "yqlora/platform/Files.hpp"
-#include "yqlora/project/Project.hpp"
 #include "yqlora/resource/CookedFormat.hpp"
 #include "yqlora/resource/ImportCache.hpp"
 #include "yqlora/resource/Package.hpp"
-
-#include <cassert>
 
 namespace yqlora {
 
@@ -24,18 +21,18 @@ FileStamp diskStampOf(const fs::path& file)
     return stamp;
 }
 
-ProjectFolderSource::ProjectFolderSource(const Project& project, ImportCache& importCache)
-    : m_project(project)
-    , m_importCache(importCache)
+ProjectFolderSource::ProjectFolderSource(fs::path directory, std::shared_ptr<ImportCache> importCache)
+    : m_directory(std::move(directory))
+    , m_importCache(std::move(importCache))
 {
 }
 
 FileStamp ProjectFolderSource::stamp(const fs::path& file) const
 {
-    return diskStampOf(m_project.directory() / file);
+    return diskStampOf(m_directory / file);
 }
 
-LoadResult ProjectFolderSource::load(const ResourceLoader& loader, LoadRequest request)
+LoadResult ProjectFolderSource::load(const ResourceLoader& loader, LoadRequest request) const
 {
     const auto bytes = platform::readFile(request.file);
     if (!bytes) {
@@ -43,33 +40,35 @@ LoadResult ProjectFolderSource::load(const ResourceLoader& loader, LoadRequest r
     }
     request.bytes = *bytes;
 
-    return m_importCache.load(loader, request);
+    return m_importCache->load(loader, request);
 }
 
-PackageSource::PackageSource(const Project& project, const CookedFormats& formats)
-    : m_project(project)
+PackageSource::PackageSource(std::shared_ptr<const Package> package, const CookedFormats& formats)
+    : m_package(std::move(package))
     , m_formats(formats)
 {
-    assert(project.package() && "PackageSource: the project is not from a package");
+    for (const PackageFile& file : m_package->index().files) {
+        m_byPath[file.path.lexically_normal()] = &file;
+    }
 }
 
 FileStamp PackageSource::stamp(const fs::path& file) const
 {
-    return {m_project.package()->find(m_project.resources().id(file)) != nullptr, {}};
+    return {m_byPath.contains(file.lexically_normal()), {}};
 }
 
-LoadResult PackageSource::load(const ResourceLoader& loader, LoadRequest request)
+LoadResult PackageSource::load(const ResourceLoader& loader, LoadRequest request) const
 {
-    const Package& package = *m_project.package();
-    const PackageFile* entry = package.find(m_project.resources().id(request.relative));
-    if (!entry) {
+    const auto found = m_byPath.find(request.relative.lexically_normal());
+    if (found == m_byPath.end()) {
         return loadError("the file is not in the game package");
     }
-    const auto bytes = package.read(*entry);
+    const PackageFile& entry = *found->second;
+    const auto bytes = m_package->read(entry);
     if (!bytes) {
         return loadError("the package entry of the file is damaged");
     }
-    if (entry->storage == PackageStorage::Source) {
+    if (entry.storage == PackageStorage::Source) {
         request.bytes = std::string_view(reinterpret_cast<const char*>(bytes->bytes.data()), bytes->bytes.size());
 
         return loader.load(request);

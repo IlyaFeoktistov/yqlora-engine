@@ -233,6 +233,8 @@ public:
     {
         m_input.beginFrame();
         m_app.m_dialogs->deliver();
+        // Файлы, прочитанные в фоне, выкладываются до кадра: кадр видит их целиком.
+        m_app.m_services.resources().publishLoaded();
         m_app.m_window->pollEvents(m_events, m_input, *m_app.m_gamepads);
         const InputSettings& settings = inputSettingsOf(m_app.m_services);
         m_input.updateActions(settings);

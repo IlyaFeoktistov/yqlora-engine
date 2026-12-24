@@ -4,6 +4,7 @@
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/Text.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/core/WorkerPool.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/resource/BuiltinResourceTable.hpp"
 #include "yqlora/resource/BuiltinResources.hpp"
@@ -28,18 +29,22 @@ std::string lowerExtension(const fs::path& file)
 
 ResourceCache::ResourceCache()
     : m_cookedFormats(std::make_unique<CookedFormats>())
-    , m_importCache(std::make_unique<ImportCache>(*m_cookedFormats))
+    , m_importCache(std::make_shared<ImportCache>(*m_cookedFormats))
 {
     addEngineCookedFormats(*m_cookedFormats);
 }
 
-ResourceCache::~ResourceCache() = default;
+ResourceCache::~ResourceCache()
+{
+    // Потоки - до записей: начатое дочитывается и отбрасывается.
+    m_workers.reset();
+}
 
 void ResourceCache::addLoader(std::unique_ptr<ResourceLoader> loader)
 {
     // Тот же формат уже читается (заглушка игры, CookedOnlyLoader): новый
     // загрузчик его заменяет.
-    std::erase_if(m_loaders, [&](const std::unique_ptr<ResourceLoader>& known) {
+    std::erase_if(m_loaders, [&](const std::shared_ptr<const ResourceLoader>& known) {
         return std::ranges::any_of(known->extensions(), [&](std::string_view extension) {
             return std::ranges::find(loader->extensions(), extension) != loader->extensions().end();
         });
@@ -50,14 +55,18 @@ void ResourceCache::addLoader(std::unique_ptr<ResourceLoader> loader)
 void ResourceCache::setProject(Project* project)
 {
     m_project = project;
+    // Прочитанное в фоне для прежнего проекта не выкладывается; источник и
+    // кэш импорта - новые, прежние живут у ещё идущих задач.
+    ++m_generation;
+    m_inFlight.clear();
     m_source.reset();
-    m_importCache->setFolders({}, {});
+    m_importCache = std::make_shared<ImportCache>(*m_cookedFormats);
     if (project && project->package()) {
-        m_source = std::make_unique<PackageSource>(*project, *m_cookedFormats);
+        m_source = std::make_shared<PackageSource>(project->sharedPackage(), *m_cookedFormats);
     } else if (project) {
         const fs::path directory = project->directory();
         m_importCache->setFolders(directory, directory / Project::buildDirectoryName() / kImportCacheFolder);
-        m_source = std::make_unique<ProjectFolderSource>(*project, *m_importCache);
+        m_source = std::make_shared<ProjectFolderSource>(directory, m_importCache);
     }
     m_files.clear();
     std::erase_if(m_entries, [](const auto& entry) {
@@ -67,7 +76,7 @@ void ResourceCache::setProject(Project* project)
 
 std::string_view ResourceCache::kindOf(const fs::path& file) const
 {
-    const ResourceLoader* loader = loaderFor(file);
+    const auto loader = loaderFor(file);
 
     return loader ? loader->kind() : std::string_view();
 }
@@ -87,7 +96,7 @@ std::span<const ResourceId> ResourceCache::resourcesOf(ResourceId file)
 
 std::span<const std::string_view> ResourceCache::nestedKindsOf(const fs::path& file) const
 {
-    const ResourceLoader* loader = loaderFor(file);
+    const auto loader = loaderFor(file);
 
     return loader ? loader->nestedKinds() : std::span<const std::string_view>();
 }
@@ -298,9 +307,78 @@ std::vector<ResourceId> ResourceCache::nestedIds(ResourceId file, std::span<cons
 
 void ResourceCache::loadFile(const fs::path& file)
 {
+    const ResourceId own = m_project->resources().id(file);
+    ReadFile read{.generation = m_generation, .file = file, .stamp = m_source->stamp(file)};
+    const auto loader = loaderFor(file);
+    read.hasLoader = loader != nullptr;
+    if (read.stamp.existed && loader) {
+        read.result = m_source->load(*loader, request(own, file));
+    }
+    publishFile(std::move(read));
+}
+
+void ResourceCache::requestFile(const fs::path& file)
+{
+    if (!m_project || m_files.contains(file) || m_inFlight.contains(file)) {
+        return;
+    }
+    const auto loader = loaderFor(file);
+    const FileStamp stamp = m_source->stamp(file);
+    if (!loader || !loader->threadSafe() || !stamp.existed) {
+        loadFile(file);
+
+        return;
+    }
+    if (!m_workers) {
+        m_workers = std::make_unique<WorkerPool>();
+    }
+    m_inFlight.insert(file);
+    ReadFile read{.generation = m_generation, .file = file, .stamp = stamp, .hasLoader = true};
+    m_workers->post([this,
+                     source = m_source,
+                     loader,
+                     request = request(m_project->resources().id(file), file),
+                     read = std::move(read)]() mutable {
+        read.result = source->load(*loader, std::move(request));
+        const std::scoped_lock lock(m_readMutex);
+        m_read.push_back(std::move(read));
+    });
+}
+
+std::size_t ResourceCache::publishLoaded()
+{
+    std::vector<ReadFile> read;
+    {
+        const std::scoped_lock lock(m_readMutex);
+        read.swap(m_read);
+    }
+    std::size_t published = 0;
+    for (ReadFile& file : read) {
+        // Прочитанное для прежнего проекта или файл, который уже загрузили
+        // обращением к его ресурсу, - не выкладывается.
+        if (file.generation != m_generation || !m_inFlight.erase(file.file) || m_files.contains(file.file)) {
+            continue;
+        }
+        publishFile(std::move(file));
+        ++published;
+    }
+
+    return published;
+}
+
+void ResourceCache::publishFile(ReadFile read)
+{
     ResourceDatabase& database = m_project->resources();
+    const fs::path& file = read.file;
     const ResourceId own = database.id(file);
-    FileEntry loaded{.stamp = m_source->stamp(file)};
+    FileEntry loaded{.stamp = read.stamp};
+    LoadResult& result = read.result;
+    for (const fs::path& dependency : result.dependencies) {
+        loaded.dependencies.emplace_back(dependency, diskStampOf(dependency));
+    }
+    if (loaded.stamp.existed && read.hasLoader && m_metaPolicy == MetaPolicy::Import) {
+        updateImport(own, result.importUpdate);
+    }
 
     // Новые записи собираются целиком, прежние заменяются только потом;
     // order - порядок ресурсов в файле.
@@ -315,20 +393,9 @@ void ResourceCache::loadFile(const fs::path& file)
     const auto fail = [&](ResourceState state, std::string message) {
         put(own, {{}, nullptr, {state, 0, std::move(message)}});
     };
-    const ResourceLoader* loader = loaderFor(file);
-    LoadResult result;
-    if (loaded.stamp.existed && loader) {
-        result = m_source->load(*loader, request(own, file));
-        for (const fs::path& dependency : result.dependencies) {
-            loaded.dependencies.emplace_back(dependency, diskStampOf(dependency));
-        }
-        if (m_metaPolicy == MetaPolicy::Import) {
-            updateImport(own, result.importUpdate);
-        }
-    }
     if (!loaded.stamp.existed) {
         fail(ResourceState::Missing, "The file is missing");
-    } else if (!loader) {
+    } else if (!read.hasLoader) {
         fail(ResourceState::Error, "No loader for files " + lowerExtension(file));
     } else if (!result.error.empty()) {
         fail(ResourceState::Error, std::move(result.error));
@@ -406,12 +473,12 @@ LoadRequest ResourceCache::request(ResourceId file, const fs::path& relative) co
     return request;
 }
 
-const ResourceLoader* ResourceCache::loaderFor(const fs::path& file) const
+std::shared_ptr<const ResourceLoader> ResourceCache::loaderFor(const fs::path& file) const
 {
     const std::string extension = lowerExtension(file);
     for (const auto& loader : m_loaders) {
         if (std::ranges::find(loader->extensions(), extension) != loader->extensions().end()) {
-            return loader.get();
+            return loader;
         }
     }
 

@@ -8,7 +8,9 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <nlohmann/json.hpp>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -20,6 +22,7 @@ class CookedFormats;
 class ImportCache;
 class Project;
 class ResourceLoader;
+class WorkerPool;
 
 enum class ResourceState {
     Ready,
@@ -200,6 +203,30 @@ public:
     // если файла у ресурса нет.
     bool reload(ResourceId id);
 
+    // Загрузка в фоне. Файл file (путь от папки проекта) читается в рабочем
+    // потоке: байты, кэш импорта и загрузчик. Записи кэша, ID из .meta и
+    // ссылки на вложенные ставит publishLoaded в главном потоке. Файл, уже
+    // загруженный или уже ждущий, не ставится второй раз; загрузчик, который
+    // не threadSafe, читает файл сразу. Обращение к ресурсу, чей файл ещё в
+    // пути, загружает его как обычно; пришедшее потом отбрасывается.
+    void requestFile(const std::filesystem::path& file);
+
+    // Выкладывает файлы, прочитанные в фоне. Только из главного потока,
+    // каждый кадр (это делает Application до кадра). Возвращает, сколько выложено.
+    std::size_t publishLoaded();
+
+    // Файл уже прочитан (и выложен): обращения к его ресурсам ничего не грузят.
+    bool isLoaded(const std::filesystem::path& file) const
+    {
+        return m_files.contains(file);
+    }
+
+    // Сколько файлов ещё читается в фоне.
+    std::size_t loadsInFlight() const
+    {
+        return m_inFlight.size();
+    }
+
     // Перечитывает загруженные файлы, которые изменились, пропали или
     // появились с последней загрузки, и файлы, чьи зависимости (подключения
     // шейдера) изменились; ресурсы, которых не было, ищутся
@@ -240,22 +267,45 @@ private:
     void updateImport(ResourceId file, const nlohmann::json& update);
     // ID вложенных ресурсов по ключам; 0 - ключа нет в .meta (только при ReadOnly).
     std::vector<ResourceId> nestedIds(ResourceId file, std::span<const std::string> keys);
+    // Файл, прочитанный источником, - в фоне или сейчас.
+    struct ReadFile {
+        std::uint64_t generation = 0;
+        std::filesystem::path file;
+        FileStamp stamp{};
+        bool hasLoader = false;
+        LoadResult result{};
+    };
+
     // Читает файл (путь от папки проекта) и заменяет записи его ресурсов.
     void loadFile(const std::filesystem::path& file);
-    const ResourceLoader* loaderFor(const std::filesystem::path& file) const;
+    // Заменяет записи ресурсов файла прочитанным read. Главный поток.
+    void publishFile(ReadFile read);
+    std::shared_ptr<const ResourceLoader> loaderFor(const std::filesystem::path& file) const;
     LoadRequest request(ResourceId file, const std::filesystem::path& relative) const;
     void setEntry(ResourceId id, Entry entry);
 
-    std::vector<std::unique_ptr<ResourceLoader>> m_loaders;
+    // Загрузчики, источник и кэш импорта держит и задача в рабочем потоке:
+    // смена проекта во время загрузки их не уничтожает под ней.
+    std::vector<std::shared_ptr<const ResourceLoader>> m_loaders;
     std::unique_ptr<CookedFormats> m_cookedFormats;
-    std::unique_ptr<ImportCache> m_importCache;
-    std::unique_ptr<ResourceSource> m_source;
+    std::shared_ptr<ImportCache> m_importCache;
+    std::shared_ptr<ResourceSource> m_source;
+    // Растёт со сменой проекта: прочитанное для прежнего не выкладывается.
+    std::uint64_t m_generation = 0;
+    std::set<std::filesystem::path> m_inFlight;
+    // Прочитанное в фоне, ждёт publishLoaded; пишут рабочие потоки.
+    std::mutex m_readMutex;
+    std::vector<ReadFile> m_read;
+
     Project* m_project = nullptr;
     MetaPolicy m_metaPolicy = MetaPolicy::ReadOnly;
     std::map<ResourceId, Entry> m_entries;
     std::map<std::filesystem::path, FileEntry> m_files;
     std::uint64_t m_lastRevision = 0;
     ResourceId m_nextRuntime = kFirstRuntimeId;
+    // Создаётся при первой загрузке в фоне. Последним: потоки уходят первыми,
+    // пока очередь прочитанного ещё жива.
+    std::unique_ptr<WorkerPool> m_workers;
 };
 
 } // namespace yqlora

@@ -127,6 +127,7 @@ add_library(yqlora SHARED
     src/core/Text.cpp
     src/core/Settings.cpp
     src/core/Version.cpp
+    src/core/WorkerPool.cpp
     src/debug/DebugDraw.cpp
     src/debug/DebugLines.cpp
     src/debug/DebugTypes.cpp

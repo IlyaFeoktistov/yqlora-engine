@@ -18,6 +18,12 @@ public:
     ShaderLoader();
 
     LoadResult load(const LoadRequest& request) const override;
+
+    // glslang - одно общее состояние на процесс: шейдеры готовятся в главном потоке.
+    bool threadSafe() const override
+    {
+        return false;
+    }
 };
 
 } // namespace yqlora

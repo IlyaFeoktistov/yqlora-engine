@@ -197,7 +197,7 @@ LoadResult ImportCache::load(const ResourceLoader& loader, const LoadRequest& re
         std::vector<std::uint8_t> bytes = header.take();
         bytes.insert(bytes.end(), body.begin(), body.end());
         const fs::path target = fileOf(stored);
-        if (!platform::writeFileAtomically(
+        if (!platform::writeSharedFileAtomically(
                 target,
                 std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())
             )) {

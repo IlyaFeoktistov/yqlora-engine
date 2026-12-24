@@ -38,6 +38,7 @@ public:
     YQLORA_TYPE(SceneRequests, SceneSystem)
 
     explicit SceneRequests(Scene& scene);
+    ~SceneRequests() override;
 
     // Сменить уровень на scene после этого кадра. Несколько просьб за кадр -
     // действует последняя. Сцена, которая не загрузилась, оставляет прежний
@@ -46,6 +47,25 @@ public:
 
     // Загрузить текущий уровень заново из его файла (начать уровень сначала).
     void reload();
+
+    // Сменить уровень на scene, когда она и всё, на что она ссылается,
+    // прочитано в фоне: кадры тем временем идут (экран загрузки
+    // анимируется). Смена - после кадра, как у load. load, новая loadAsync
+    // или start отменяют ожидание; прочитанное остаётся в кэше ресурсов.
+    void loadAsync(const Ref<SceneFile>& scene);
+
+    // Идёт загрузка в фоне (loadAsync).
+    bool loading() const
+    {
+        return m_async != nullptr;
+    }
+
+    // Доля прочитанного последней loadAsync, от 0 до 1; не убывает. 1 - ничего
+    // не грузится.
+    float loadProgress() const
+    {
+        return m_progress;
+    }
 
     // Смена уже попрошена и ждёт конца кадра.
     bool pending() const
@@ -78,6 +98,13 @@ private:
     Node* gameRoot() const;
     void replaceLevel(std::unique_ptr<Node> level, Ref<SceneFile> file);
 
+    // Шаг загрузки в фоне: ставит файлы в очередь, обходит ссылки
+    // прочитанных, по окончании меняет уровень. Между кадрами.
+    void stepAsync();
+
+    struct AsyncLoad;
+    std::unique_ptr<AsyncLoad> m_async;
+    float m_progress = 1.0f;
     NodeId m_root = 0;
     NodeId m_level = 0;
     Ref<SceneFile> m_currentScene;

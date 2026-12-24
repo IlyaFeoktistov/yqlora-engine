@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
@@ -48,26 +49,28 @@ public:
     void setFolders(std::filesystem::path projectDirectory, std::filesystem::path cacheFolder);
 
     // Результат loader для request (с содержимым файла): из кэша, а если
-    // его там нет - от загрузчика, и тогда он записывается в кэш.
+    // его там нет - от загрузчика, и тогда он записывается в кэш. Из любого
+    // потока, если загрузчик threadSafe; папки меняются только без загрузок.
     LoadResult load(const ResourceLoader& loader, const LoadRequest& request);
 
     // Сколько файлов взято из кэша и сколько подготовлено загрузчиком.
     std::size_t hits() const
     {
-        return m_hits;
+        return m_hits.load();
     }
 
     std::size_t cooked() const
     {
-        return m_cooked;
+        return m_cooked.load();
     }
 
 private:
     const CookedFormats& m_formats;
     std::filesystem::path m_projectDirectory;
     std::filesystem::path m_folder;
-    std::size_t m_hits = 0;
-    std::size_t m_cooked = 0;
+    // Загрузка в фоне зовёт load из нескольких потоков сразу.
+    std::atomic<std::size_t> m_hits = 0;
+    std::atomic<std::size_t> m_cooked = 0;
 };
 
 } // namespace yqlora

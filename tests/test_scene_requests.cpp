@@ -1,18 +1,23 @@
 #include "EngineRegistry.hpp"
+#include "GltfBuilder.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/SaveData.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/Record.hpp>
+#include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneBranches.hpp>
 #include <yqlora/scene/SceneRequests.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/ui/UiStyle.hpp>
 
 #include <algorithm>
 #include <filesystem>
@@ -73,6 +78,18 @@ struct Switcher final : Component {
     bool requested = false;
 };
 
+// Галерея картинок: уровень, которому нужно много текстур.
+struct Gallery final : Component {
+    YQLORA_TYPE(Gallery, Component)
+
+    std::vector<Ref<TextureAsset>> pictures;
+};
+
+// Сколько текстур у большого уровня: их чтение занимает не один кадр.
+constexpr int kPictures = 50;
+// Предел кадров ожидания загрузки в фоне: с запасом на медленную машину.
+constexpr int kMaxFrames = 10000;
+
 struct Fixture {
     Fixture()
     {
@@ -80,6 +97,7 @@ struct Fixture {
         g_seen = {};
         registry.registerComponent<Probe>();
         registry.registerComponent<Switcher>();
+        registry.registerComponent<Gallery>().property("pictures", &Gallery::pictures);
         REQUIRE(Project::create(directory, "Game", registry));
         project = Project::open(directory, registry);
         REQUIRE(project);
@@ -97,6 +115,33 @@ struct Fixture {
         REQUIRE(serializer.save(scene, directory / file));
 
         return project->resources().add(file);
+    }
+
+    // Уровень Big с галереей из kPictures текстур; ID текстур - в pictures.
+    ResourceId writeGallery(std::vector<ResourceId>& pictures)
+    {
+        addImportLoaders(services.resources());
+        for (int i = 0; i < kPictures; ++i) {
+            const std::vector<std::uint8_t> bytes = test::tga(
+                4,
+                4,
+                std::vector<test::Rgba>(16, test::Rgba{static_cast<std::uint8_t>(i), 0, 0, 255})
+            );
+            const std::string file = "pictures/" + std::to_string(i) + ".tga";
+            test::writeFile(
+                directory / file,
+                std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())
+            );
+            pictures.push_back(project->resources().add(file));
+        }
+        Scene scene{services};
+        auto& gallery = scene.createRoot<Node3D>("Big").addComponent<Gallery>();
+        for (const ResourceId id : pictures) {
+            gallery.pictures.push_back({id});
+        }
+        REQUIRE(serializer.save(scene, directory / "Big.yscene"));
+
+        return project->resources().add("Big.yscene");
     }
 
     SceneRequests& scenes()
@@ -300,4 +345,78 @@ TEST_CASE("SaveData: an interrupted write leaves the old save")
     REQUIRE(kept);
     CHECK(kept->level == 2);
     CHECK(saves.slots() == std::vector<std::string>{"slot"});
+}
+
+TEST_CASE_FIXTURE(Fixture, "Scenes: loadAsync reads a level of 50 textures while frames run, the progress goes to 1")
+{
+    const ResourceId first = writeTree("First.yscene", "First");
+    std::vector<ResourceId> pictures;
+    const ResourceId big = writeGallery(pictures);
+    REQUIRE(scenes().start(Ref<SceneFile>{first}));
+
+    scenes().loadAsync(Ref<SceneFile>{big});
+    CHECK(scenes().loading());
+    CHECK(scenes().loadProgress() == 0.0f);
+    std::vector<float> progress;
+    int frames = 0;
+    while (scenes().loading() && frames < kMaxFrames) {
+        // Пока читается, идёт прежний уровень.
+        REQUIRE(scenes().current());
+        CHECK(scenes().current()->name() == "First");
+        game.advance(kFrame);
+        progress.push_back(scenes().loadProgress());
+        ++frames;
+    }
+    CHECK_FALSE(scenes().loading());
+    CHECK(frames > 1);
+    CHECK(std::ranges::is_sorted(progress));
+    CHECK(progress.back() == 1.0f);
+    REQUIRE(scenes().current());
+    CHECK(scenes().current()->name() == "Big");
+    CHECK(scenes().currentScene().id == big);
+    // Текстуры прочитаны до смены уровня.
+    ResourceCache& cache = services.resources();
+    CHECK(std::ranges::all_of(pictures, [&](ResourceId id) {
+        return cache.isLoaded(*project->resources().path(id));
+    }));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Scenes: a switch during a background load cancels it, the loaded files stay")
+{
+    const ResourceId first = writeTree("First.yscene", "First");
+    const ResourceId second = writeTree("Second.yscene", "Second");
+    std::vector<ResourceId> pictures;
+    const ResourceId big = writeGallery(pictures);
+    REQUIRE(scenes().start(Ref<SceneFile>{first}));
+
+    scenes().loadAsync(Ref<SceneFile>{big});
+    game.advance(kFrame);
+    scenes().load(Ref<SceneFile>{second});
+    CHECK_FALSE(scenes().loading());
+    CHECK(scenes().loadProgress() == 1.0f);
+    game.advance(kFrame);
+    REQUIRE(scenes().current());
+    CHECK(scenes().current()->name() == "Second");
+    // Начатое чтение доходит и выкладывается, уровень не меняется.
+    ResourceCache& cache = services.resources();
+    for (int frame = 0; frame < kMaxFrames && cache.loadsInFlight() != 0; ++frame) {
+        cache.publishLoaded();
+        game.advance(kFrame);
+    }
+    CHECK(cache.loadsInFlight() == 0);
+    CHECK(scenes().current()->name() == "Second");
+}
+
+TEST_CASE_FIXTURE(Fixture, "Scenes: loadAsync of a level whose resources are loaded switches after one frame")
+{
+    const ResourceId first = writeTree("First.yscene", "First");
+    const ResourceId second = writeTree("Second.yscene", "Second");
+    REQUIRE(scenes().start(Ref<SceneFile>{first}));
+    // Файл уже прочитан: ждать нечего.
+    REQUIRE(services.resources().find<SceneData>(second));
+    scenes().loadAsync(Ref<SceneFile>{second});
+    game.advance(kFrame);
+    CHECK_FALSE(scenes().loading());
+    REQUIRE(scenes().current());
+    CHECK(scenes().current()->name() == "Second");
 }

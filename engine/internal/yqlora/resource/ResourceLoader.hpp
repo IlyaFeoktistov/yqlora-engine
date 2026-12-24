@@ -127,6 +127,14 @@ public:
     }
 
     virtual LoadResult load(const LoadRequest& request) const = 0;
+
+    // load можно звать из рабочих потоков, и из нескольких сразу (загрузка
+    // в фоне). Загрузчик с общим состоянием библиотеки (компилятор шейдеров)
+    // отвечает false, и его файлы читаются в главном потоке.
+    virtual bool threadSafe() const
+    {
+        return true;
+    }
 };
 
 } // namespace yqlora

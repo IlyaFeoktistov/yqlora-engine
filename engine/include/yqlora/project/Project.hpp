@@ -105,6 +105,13 @@ public:
         return m_package.get();
     }
 
+    // Тот же пакет с долей во владении: для тех, кто читает его дольше
+    // жизни проекта (загрузка в фоне).
+    std::shared_ptr<const Package> sharedPackage() const
+    {
+        return m_package;
+    }
+
     std::filesystem::path projectFile() const
     {
         return m_directory / fileName();

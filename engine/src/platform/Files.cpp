@@ -1,8 +1,13 @@
 #include "yqlora/platform/Files.hpp"
 
+#include <atomic>
+#include <cstdint>
+#include <format>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <system_error>
+#include <thread>
 
 namespace yqlora::platform {
 
@@ -26,15 +31,15 @@ std::optional<std::string> readFile(const std::filesystem::path& file)
     return bytes;
 }
 
-bool writeFileAtomically(const std::filesystem::path& file, std::string_view bytes)
+namespace {
+
+bool writeThrough(const std::filesystem::path& file, std::string_view bytes, const std::filesystem::path& temporary)
 {
     namespace fs = std::filesystem;
     std::error_code ec;
     if (file.has_parent_path()) {
         fs::create_directories(file.parent_path(), ec);
     }
-    fs::path temporary = file;
-    temporary += kTemporarySuffix;
     bool written = false;
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
@@ -51,6 +56,30 @@ bool writeFileAtomically(const std::filesystem::path& file, std::string_view byt
     }
 
     return written;
+}
+
+} // namespace
+
+bool writeFileAtomically(const std::filesystem::path& file, std::string_view bytes)
+{
+    std::filesystem::path temporary = file;
+    temporary += kTemporarySuffix;
+
+    return writeThrough(file, bytes, temporary);
+}
+
+bool writeSharedFileAtomically(const std::filesystem::path& file, std::string_view bytes)
+{
+    static std::atomic<std::uint64_t> counter = 0;
+    std::filesystem::path temporary = file;
+    temporary += std::format(
+        "{}.{:x}.{}",
+        kTemporarySuffix,
+        std::hash<std::thread::id>{}(std::this_thread::get_id()),
+        counter.fetch_add(1)
+    );
+
+    return writeThrough(file, bytes, temporary);
 }
 
 } // namespace yqlora::platform
