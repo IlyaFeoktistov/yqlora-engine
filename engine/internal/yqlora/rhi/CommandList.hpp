@@ -82,6 +82,9 @@ public:
     // Вершины - с offset байт от начала буфера.
     virtual void setVertexBuffer(const Buffer& buffer, std::size_t offset = 0) = 0;
     virtual void setIndexBuffer(const Buffer& buffer) = 0;
+    // Данные экземпляров (PipelineDesc::instanceLayout) - с offset байт от
+    // начала буфера.
+    virtual void setInstanceBuffer(const Buffer& buffer, std::size_t offset = 0) = 0;
 
     // offset кратно DeviceLimits::uniformOffsetAlignment.
     virtual void setUniformBuffer(
@@ -107,6 +110,18 @@ public:
     // Треугольники.
     virtual void draw(std::uint32_t vertexCount, std::uint32_t firstVertex = 0) = 0;
     virtual void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex = 0) = 0;
+    // Те же треугольники instanceCount раз: экземпляр i берёт i-ю запись
+    // буфера экземпляров. Конвейеру с instanceLayout нужен setInstanceBuffer.
+    virtual void drawInstanced(
+        std::uint32_t vertexCount,
+        std::uint32_t instanceCount,
+        std::uint32_t firstVertex = 0
+    ) = 0;
+    virtual void drawIndexedInstanced(
+        std::uint32_t indexCount,
+        std::uint32_t instanceCount,
+        std::uint32_t firstIndex = 0
+    ) = 0;
 
 protected:
     virtual void recordTransition(Texture& texture, ResourceState from, ResourceState to) = 0;

@@ -44,6 +44,9 @@ public:
     void generateMipmaps(rhi::Texture& texture) override;
     void draw(std::uint32_t vertexCount, std::uint32_t firstVertex) override;
     void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) override;
+    void setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
+    void drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex) override;
+    void drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t firstIndex) override;
 
 protected:
     // Переходы в OpenGL делает драйвер.
@@ -58,6 +61,14 @@ private:
     unsigned int slot(std::uint32_t set, std::uint32_t binding) const;
     // Атрибуты вершин по раскладке конвейера из текущего вершинного буфера.
     void applyVertexLayout();
+    // Входы раскладки layout из buffer с offset; divisor 1 - по экземплярам.
+    // Возвращает маску включённых входов.
+    unsigned int applyAttributes(
+        const rhi::VertexLayout& layout,
+        const GlBuffer* buffer,
+        std::size_t offset,
+        unsigned int divisor
+    );
 
     GlDevice& m_device;
     unsigned int m_vertexArray = 0;
@@ -68,6 +79,8 @@ private:
     const rhi::Pipeline* m_pipeline = nullptr;
     const GlBuffer* m_vertexBuffer = nullptr;
     std::size_t m_vertexOffset = 0;
+    const GlBuffer* m_instanceBuffer = nullptr;
+    std::size_t m_instanceOffset = 0;
     bool m_layoutDirty = true;
     unsigned int m_enabledAttributes = 0;
 };

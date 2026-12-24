@@ -23,11 +23,14 @@ enum class CommandKind {
     BindPipeline,
     SetVertexBuffer,
     SetIndexBuffer,
+    SetInstanceBuffer,
     SetUniformBuffer,
     SetTexture,
     GenerateMipmaps,
     Draw,
     DrawIndexed,
+    DrawInstanced,
+    DrawIndexedInstanced,
     Present,
 };
 
@@ -40,6 +43,8 @@ struct Command {
     rhi::ScissorRect scissor{};
     // Шейдер конвейера у BindPipeline.
     std::string shader{};
+    // Число экземпляров у инстансных вызовов.
+    std::uint32_t instances = 0;
 };
 
 class RecordingBuffer final : public rhi::Buffer {
@@ -93,6 +98,9 @@ public:
     void generateMipmaps(rhi::Texture& texture) override;
     void draw(std::uint32_t vertexCount, std::uint32_t firstVertex) override;
     void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) override;
+    void setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
+    void drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex) override;
+    void drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t firstIndex) override;
 
     bool inPass() const
     {
@@ -115,6 +123,7 @@ private:
     const rhi::Pipeline* m_pipeline = nullptr;
     std::set<std::pair<std::uint32_t, std::uint32_t>> m_bound;
     bool m_hasVertexBuffer = false;
+    bool m_hasInstanceBuffer = false;
     bool m_hasIndexBuffer = false;
 };
 

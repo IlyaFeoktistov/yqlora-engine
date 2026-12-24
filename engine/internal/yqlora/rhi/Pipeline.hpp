@@ -79,6 +79,10 @@ struct DepthBias {
 struct PipelineDesc {
     const Shader* shader = nullptr;
     VertexLayout vertexLayout{};
+    // Входы, которые меняются не по вершинам, а по экземплярам
+    // (drawInstanced): данные экземпляра из буфера setInstanceBuffer. Номера
+    // входов не те же, что у vertexLayout.
+    VertexLayout instanceLayout{};
     bool depthTest = true;
     bool depthWrite = true;
     CompareOp depthCompare = CompareOp::Less;

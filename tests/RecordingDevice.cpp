@@ -116,6 +116,7 @@ void RecordingCommandList::bindPipeline(const rhi::Pipeline& pipeline)
     m_bound.clear();
     m_hasVertexBuffer = false;
     m_hasIndexBuffer = false;
+    m_hasInstanceBuffer = false;
     m_device.recorded.push_back({.kind = CommandKind::BindPipeline, .shader = pipeline.desc().shader->desc().name});
 }
 
@@ -196,6 +197,28 @@ void RecordingCommandList::drawIndexed(std::uint32_t indexCount, std::uint32_t)
     m_device.recorded.push_back({CommandKind::DrawIndexed, indexCount});
 }
 
+void RecordingCommandList::setInstanceBuffer(const rhi::Buffer& buffer, std::size_t /*offset*/)
+{
+    requireThat(buffer.desc().usage == rhi::BufferUsage::Vertex, "setInstanceBuffer: not a vertex buffer");
+    m_hasInstanceBuffer = true;
+    m_device.recorded.push_back({CommandKind::SetInstanceBuffer});
+}
+
+void RecordingCommandList::drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t)
+{
+    checkDrawable();
+    m_device.recorded.push_back({.kind = CommandKind::DrawInstanced, .value = vertexCount, .instances = instanceCount});
+}
+
+void RecordingCommandList::drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t)
+{
+    checkDrawable();
+    requireThat(m_hasIndexBuffer, "drawIndexedInstanced: no index buffer");
+    m_device.recorded.push_back(
+        {.kind = CommandKind::DrawIndexedInstanced, .value = indexCount, .instances = instanceCount}
+    );
+}
+
 void RecordingCommandList::recordTransition(rhi::Texture&, rhi::ResourceState, rhi::ResourceState to)
 {
     requireThat(!m_inPass, "transition: inside a render pass");
@@ -223,6 +246,10 @@ void RecordingCommandList::checkDrawable() const
         requireThat(m_bound.contains({entry.slot.set, entry.slot.binding}), "draw: a shader resource is not set");
     }
     requireThat(m_pipeline->desc().vertexLayout.attributes.empty() || m_hasVertexBuffer, "draw: no vertex buffer");
+    requireThat(
+        m_pipeline->desc().instanceLayout.attributes.empty() || m_hasInstanceBuffer,
+        "draw: no instance buffer"
+    );
 }
 
 RecordingDevice::RecordingDevice()

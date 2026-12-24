@@ -172,7 +172,9 @@ add_library(yqlora SHARED
     src/input/InputSettings.cpp
     src/input/InputBindings.cpp
     src/input/InputTypes.cpp
+    src/math/Curve.cpp
     src/math/Euler.cpp
+    src/math/Gradient.cpp
     src/math/Pose.cpp
     src/scene/ExecutionOrder.cpp
     src/scene/ExecutionOrderSettings.cpp

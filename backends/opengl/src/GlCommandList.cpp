@@ -87,6 +87,7 @@ void GlCommandList::beginRenderPass(const rhi::RenderPassDesc& desc)
     m_target = {color ? color->desc().format : rhi::Format::None, depth ? depth->desc().format : rhi::Format::None, 1};
     m_pipeline = nullptr;
     m_vertexBuffer = nullptr;
+    m_instanceBuffer = nullptr;
 }
 
 void GlCommandList::endRenderPass()
@@ -203,6 +204,72 @@ void GlCommandList::generateMipmaps(rhi::Texture& texture)
     glBindTexture(glTexture.target(), 0);
 }
 
+unsigned int GlCommandList::applyAttributes(
+    const rhi::VertexLayout& layout,
+    const GlBuffer* buffer,
+    std::size_t offset,
+    unsigned int divisor
+)
+{
+    unsigned int enabled = 0;
+    if (layout.attributes.empty()) {
+        return enabled;
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, buffer->id());
+    for (const rhi::VertexAttribute& attribute : layout.attributes) {
+        glEnableVertexAttribArray(attribute.location);
+        glVertexAttribPointer(
+            attribute.location,
+            componentCount(attribute.format),
+            GL_FLOAT,
+            GL_FALSE,
+            static_cast<GLsizei>(layout.stride),
+            reinterpret_cast<const void*>(offset + attribute.offset)
+        );
+        // Делитель - состояние входа: вход вершин после входа экземпляров
+        // с тем же номером вернул бы данные экземпляра.
+        glVertexAttribDivisor(attribute.location, divisor);
+        enabled |= 1U << attribute.location;
+    }
+
+    return enabled;
+}
+
+void GlCommandList::setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset)
+{
+    m_instanceBuffer = &static_cast<const GlBuffer&>(buffer);
+    m_instanceOffset = offset;
+    m_layoutDirty = true;
+}
+
+void GlCommandList::drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex)
+{
+    applyVertexLayout();
+    glDrawArraysInstanced(
+        primitiveMode(),
+        static_cast<GLint>(firstVertex),
+        static_cast<GLsizei>(vertexCount),
+        static_cast<GLsizei>(instanceCount)
+    );
+}
+
+void GlCommandList::drawIndexedInstanced(
+    std::uint32_t indexCount,
+    std::uint32_t instanceCount,
+    std::uint32_t firstIndex
+)
+{
+    applyVertexLayout();
+    const auto offset = static_cast<std::uintptr_t>(firstIndex) * sizeof(std::uint32_t);
+    glDrawElementsInstanced(
+        primitiveMode(),
+        static_cast<GLsizei>(indexCount),
+        GL_UNSIGNED_INT,
+        reinterpret_cast<const void*>(offset),
+        static_cast<GLsizei>(instanceCount)
+    );
+}
+
 void GlCommandList::draw(std::uint32_t vertexCount, std::uint32_t firstVertex)
 {
     applyVertexLayout();
@@ -252,25 +319,12 @@ void GlCommandList::applyVertexLayout()
     if (!m_layoutDirty) {
         return;
     }
-    const rhi::VertexLayout& layout = m_pipeline->desc().vertexLayout;
-    requireThat(layout.attributes.empty() || m_vertexBuffer != nullptr, "draw: no vertex buffer");
+    const rhi::PipelineDesc& desc = m_pipeline->desc();
+    requireThat(desc.vertexLayout.attributes.empty() || m_vertexBuffer != nullptr, "draw: no vertex buffer");
+    requireThat(desc.instanceLayout.attributes.empty() || m_instanceBuffer != nullptr, "draw: no instance buffer");
 
-    unsigned int enabled = 0;
-    if (!layout.attributes.empty()) {
-        glBindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer->id());
-        for (const rhi::VertexAttribute& attribute : layout.attributes) {
-            glEnableVertexAttribArray(attribute.location);
-            glVertexAttribPointer(
-                attribute.location,
-                componentCount(attribute.format),
-                GL_FLOAT,
-                GL_FALSE,
-                static_cast<GLsizei>(layout.stride),
-                reinterpret_cast<const void*>(m_vertexOffset + attribute.offset)
-            );
-            enabled |= 1U << attribute.location;
-        }
-    }
+    const unsigned int enabled = applyAttributes(desc.vertexLayout, m_vertexBuffer, m_vertexOffset, 0)
+                                 | applyAttributes(desc.instanceLayout, m_instanceBuffer, m_instanceOffset, 1);
     // Входы прошлой раскладки, которых в этой нет.
     for (unsigned int location = 0; (m_enabledAttributes >> location) != 0U; ++location) {
         if ((m_enabledAttributes & ~enabled & (1U << location)) != 0U) {

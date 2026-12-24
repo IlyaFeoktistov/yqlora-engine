@@ -71,8 +71,9 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   edge, a mesh surface), `Start` (lifetime, speed, size, rotation, colour),
   `Gravity`, `Drag`, `VelocityOverLifetime`, `ColorOverLifetime`,
   `SizeOverLifetime`, `RotationOverLifetime`, `Noise` (turbulence from a
-  [noise](noise.md) resource), `Collision` (with planes now, with the
-  physics world after step 6), `SubEmitter` (another effect on birth or
+  [noise](noise.md) resource), `Collision` (with planes and with the
+  colliders of the physics world, by layer mask, through ray casts),
+  `SubEmitter` (another effect on birth or
   death of a particle), `SpriteSheet` (frames of a texture over the
   lifetime).
 - `space`: `world` (particles stay where they were born when the emitter
@@ -120,14 +121,36 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   logic of editing keys in `editor/src`; the animation panel uses the same
   curve logic.
 
+## Where the engine ends and the game begins
+
+The engine simulates and draws particles and gives the modules, the
+emitter, the effect resource, the particle shaders and the editor of
+effects. The game makes the effects (fire, smoke, sparks, rain), decides
+when an emitter plays (`play`, `emit` from a script or an event) and may
+draw particles with its own `.yshader`. Ready effects are content of a game
+or of a template, not code of the engine.
+
 ## Phases (a commit per phase)
 
-### P.1 Curves, gradients, instancing
+### P.1 Curves, gradients, instancing [done]
 
-- `Curve`, `Gradient` as records with evaluation; RHI instancing and its
-  OpenGL backend; the test device records instanced draws.
-- **Tests**: curve values between keys; gradient colours in linear RGB;
-  on OpenGL: 100 instances of a quad give 100 squares at their offsets.
+- `Curve` (`math/Curve`): keys of time and value with tangents; a key
+  says how the curve leaves and enters it (`Auto` - smooth through the
+  neighbours, `Linear`, `Constant` - a step, `Free` - its own in and out
+  tangents); a segment is a cubic Hermite, outside the keys the curve
+  keeps the end values. `Gradient` (`math/Gradient`): colour keys (linear
+  RGB) and alpha keys apart, `Blend` or `Fixed` between keys. Both are
+  records, so the inspector and the files take them as they are.
+- RHI instancing: `PipelineDesc::instanceLayout` (inputs per instance),
+  `setInstanceBuffer`, `drawInstanced` and `drawIndexedInstanced`; the
+  OpenGL backend (`glVertexAttribDivisor`, `glDrawArraysInstanced`,
+  `glDrawElementsInstanced`); the test device records them and checks the
+  contract (an instance layout needs an instance buffer).
+- **Tests**: curve values between keys for every tangent mode, the ends,
+  one key and none; gradient colours in linear RGB and alpha apart,
+  `Fixed` steps; the test device refuses an instanced draw without its
+  buffer; on OpenGL: 100 instances of a quad give 100 squares at their
+  offsets.
 
 ### P.2 Simulation
 
@@ -150,6 +173,7 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
 ### P.4 Editor, sub emitters, documents
 
 - Creating effects, the inspector with modules, curve and gradient fields,
-  preview in the viewport; `SubEmitter`, `Collision` with planes.
+  preview in the viewport; `SubEmitter`, `Collision` with planes and the
+  physics world.
 - Documents: this file (marks [done]), rendering (instancing, the
   particle pass), project (the format), the guide "Fire and smoke", README.

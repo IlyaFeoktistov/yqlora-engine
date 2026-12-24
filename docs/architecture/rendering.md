@@ -227,8 +227,10 @@ Vulkan itself.
   (`transition`); the graph inserts them between passes. OpenGL ignores
   them, Vulkan and D3D12 turn them into barriers. Only these four states for
   now.
-- **Pipelines** are immutable after creation: shaders, vertex layout, depth
-  test and write, face culling, blending, formats of the targets, sample
+- **Pipelines** are immutable after creation: shaders, vertex layout and
+  the layout of per-instance inputs (`instanceLayout`, read from the buffer
+  of `setInstanceBuffer` by `drawInstanced` and `drawIndexedInstanced`;
+  OpenGL through `glVertexAttribDivisor`), depth test and write, face culling, blending, formats of the targets, sample
   count. A pipeline draws only into a target of the same formats and sample
   count; a mismatch is an error (checked by the test RHI and in debug
   builds). The window back buffer of every device has

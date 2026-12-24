@@ -503,3 +503,28 @@ TEST_CASE("EnvironmentLighting: frames with different skies in turn keep their o
     build(scene);
     CHECK(lighting.captures() == 3 + EnvironmentLighting::kSets);
 }
+
+TEST_CASE("RHI: an instanced draw needs the instance buffer of its pipeline and records its count")
+{
+    RecordingDevice device;
+    auto shader = device.createShader({.name = "instances"});
+    auto pipeline = device.createPipeline({
+        .shader = shader.get(),
+        .instanceLayout =
+            {.stride = sizeof(Vec2), .attributes = {{.location = 0, .format = rhi::VertexFormat::Float2}}},
+    });
+    auto instances = device.createBuffer({.size = 16, .usage = rhi::BufferUsage::Vertex}, {});
+
+    beginWindowPass(device);
+    rhi::CommandList& commands = device.commands();
+    commands.bindPipeline(*pipeline);
+    CHECK_THROWS_AS(commands.drawInstanced(6, 2), std::logic_error);
+    commands.setInstanceBuffer(*instances);
+    CHECK_NOTHROW(commands.drawInstanced(6, 2));
+    commands.endRenderPass();
+
+    const auto draw = std::ranges::find(device.recorded, CommandKind::DrawInstanced, &test::Command::kind);
+    REQUIRE(draw != device.recorded.end());
+    CHECK(draw->value == 6);
+    CHECK(draw->instances == 2);
+}

@@ -1825,3 +1825,80 @@ TEST_CASE("OpenGL: a scene drawn at half size and brought up by FSR 1 keeps a fl
         }
     }
 }
+
+TEST_CASE("OpenGL: 100 instances of a quad give 100 squares at their offsets")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    rhi::Device& device = gl->renderer->device();
+    constexpr int kTarget = 100;
+    constexpr int kGrid = 10;
+    // Квадрат 4 x 4 пикселя посередине своей клетки 10 x 10.
+    const std::string
+        vertex = "#version 450\n"
+                 "layout(location = 0) in vec2 offset;\n"
+                 "const vec2 kCorners[6] = vec2[](vec2(-1, -1), vec2(1, -1), vec2(1, 1),\n"
+                 "                               vec2(-1, -1), vec2(1, 1), vec2(-1, 1));\n"
+                 "void main() { gl_Position = vec4(offset + kCorners[gl_VertexIndex] * 0.04, 0.0, 1.0); }\n";
+    const std::string fragment = "#version 450\n"
+                                 "layout(location = 0) out vec4 fragColor;\n"
+                                 "void main() { fragColor = vec4(1.0); }\n";
+    ShaderCompiler compiler([&](const std::string& path) -> std::optional<std::string> {
+        if (path == "test/instance.vert") {
+            return vertex;
+        }
+        return path == "test/white.frag" ? std::optional(fragment) : std::nullopt;
+    });
+    auto shader = device.createShader(buildBuiltinShader(
+        compiler,
+        {.name = "instances", .vertexPath = "test/instance.vert", .fragmentPath = "test/white.frag"}
+    ));
+    auto pipeline = device.createPipeline({
+        .shader = shader.get(),
+        .instanceLayout =
+            {.stride = sizeof(Vec2), .attributes = {{.location = 0, .format = rhi::VertexFormat::Float2}}},
+        .depthTest = false,
+        .depthWrite = false,
+        .cull = rhi::CullMode::None,
+        .depthFormat = rhi::Format::None,
+    });
+    std::vector<Vec2> offsets;
+    const float cell = 2.0f / static_cast<float>(kGrid);
+    for (int y = 0; y < kGrid; ++y) {
+        for (int x = 0; x < kGrid; ++x) {
+            offsets.emplace_back(
+                -1.0f + cell * (static_cast<float>(x) + 0.5f),
+                -1.0f + cell * (static_cast<float>(y) + 0.5f)
+            );
+        }
+    }
+    auto instances = device.createBuffer(
+        {.size = offsets.size() * sizeof(Vec2), .usage = rhi::BufferUsage::Vertex},
+        std::as_bytes(std::span(offsets))
+    );
+    auto target = device.createTexture(
+        {.width = kTarget, .height = kTarget, .usage = rhi::kColorTarget | rhi::kSampled}
+    );
+
+    rhi::CommandList& commands = device.commands();
+    commands.beginRenderPass({.color = target.get()});
+    commands.bindPipeline(*pipeline);
+    commands.setInstanceBuffer(*instances);
+    commands.drawInstanced(6, static_cast<std::uint32_t>(offsets.size()));
+    commands.endRenderPass();
+
+    const std::vector<std::byte> pixels = device.readPixels(*target);
+    int lit = 0;
+    for (int y = 0; y < kGrid; ++y) {
+        for (int x = 0; x < kGrid; ++x) {
+            // Середина клетки закрашена, её угол - нет.
+            const int left = x * kTarget / kGrid;
+            const int top = y * kTarget / kGrid;
+            lit += pixelAt(pixels, left + 5, top + 5, kTarget)[0] == 255 ? 1 : 0;
+            CHECK(pixelAt(pixels, left + 1, top + 1, kTarget)[0] == 0);
+        }
+    }
+    CHECK(lit == kGrid * kGrid);
+}
