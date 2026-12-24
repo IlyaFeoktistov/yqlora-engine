@@ -192,11 +192,13 @@ needs is in the engine, what each game wants is in its prefabs.
   of the platform, so a settings menu only shows and sets values:
   - display: resolution, window mode, vsync (`display()`, see
     [building](build.md));
-  - graphics: shadows on or off, shadow quality, the render scale;
+  - graphics: shadows on or off, shadow quality, the render scale with
+    AMD FSR 1 and its sharpness (`graphics()`);
   - input: rebinding an action (`inputBindings().rebind(action, index)`
     waits for the next key or button and refuses one taken by another
     action of the same group), reset to the project defaults;
-  - language (see [localization](localization.md));
+  - language, with the game's own translations (`.ytr` resources, one per
+    language; `language()`, see [localization](localization.md));
   - audio: volumes of the buses (step 7).
 - **Templates**: Create in Files offers "Main menu", "Pause menu" and
   "Settings menu": prefabs from `assets/templates/ui/` wired to the APIs
@@ -324,8 +326,90 @@ interface and menus", README.
 
 ### UI.10 Settings and templates [next]
 
-- Run-time settings for graphics and input rebinding with their storage;
-  language; the three templates.
-- Tests: a rebound action fires on the new key after a restart of the
-  player; a key taken by another action is refused; the settings template
-  changes the resolution through `display()`.
+Five commits. Every choice of the player is a service with a script API
+and a revision, written by the owner of the window to one file
+(`settings.json` in the user data folder of the game) when the revision
+changes; the editor and Play keep theirs in `.build/` of the project, so
+testing never touches the choices of a released game.
+
+#### UI.10a Player choices and graphics
+
+- `settings.json` holds the choices by section (`display`, `graphics`,
+  `input`, `language`); each service writes and reads its own part
+  (`display.json` of B.1 moves into it). An unknown or wrong value is not
+  chosen, an unknown section is kept.
+- `graphics()` (`GraphicsChoice`, like `Display`): shadows on or off,
+  shadow quality (`Low`, `Medium`, `High`, `Ultra`: the map sizes, the
+  cascades and the samples of the Graphics section scaled down for the
+  lower ones, the section itself for `High`), render scale (0.5 to 1) and
+  sharpness (0 to 1); `reset()` returns to the project. Applied in Extract
+  (shadows) and in the renderer (scale), at once, in Play too.
+- Render scale below 1: the views render into a smaller HDR target, the
+  output pass tone maps into a target of that size, and AMD FSR 1 (EASU
+  upscaling, then RCAS sharpening, MIT) brings it to the window; the
+  player interface is drawn after it at full size. At 1 the path is the
+  same as now.
+- Tests: a choice goes to the file and back, a wrong value is not chosen;
+  the shadows off take the shadows from the frame; `Low` gives smaller
+  maps than `High`; at a scale of 0.5 the scene target has half the size
+  and the window target the full one; an upscaled flat colour stays the
+  same colour.
+
+#### UI.10b Rebinding input
+
+- `inputBindings()`: the bindings of an action as the game sees them (the
+  project with the choice of the player over it), `rebind(action, index)`
+  waits for the next key, mouse button or gamepad control of the kind the
+  binding has (a key for a key binding, a gamepad control for a gamepad
+  one; Escape cancels) and refuses one taken by another action of the
+  same group, telling which; `clear`, `reset(action)`, `resetAll()`.
+- The choices are written by action name and binding index, so a project
+  that adds an action keeps them; one for an action that no longer exists
+  is dropped. `InputFeeder` computes the actions from the bindings as the
+  game sees them.
+- `controlLabel(control)` gives the name of a control for a menu in the
+  current language ("Space", "Left mouse button", "A" or "Cross" by the
+  connected gamepad).
+- Tests: a rebound action fires on the new key and not on the old one; a
+  key taken by another action of the group is refused, one of another
+  group is accepted; after a restart of the player the new key still
+  works; reset returns to the project.
+
+#### UI.10c Translations of a game
+
+- The translation resource (`.ytr`, JSON: `version`, `language`, `texts`
+  by key), created in Files ("Translation") and lying anywhere in the
+  project; General > Translations lists them, so they go into the package.
+  The keys of the game win over the keys of the engine; a key missing in
+  the current language takes the English text of the game, then the key.
+- `language()`: the languages a game has (the codes of its translations,
+  English always), the current one, `set(code)`; the first start picks the
+  first language of the system the game has. Texts with `translate` and
+  `tr` in scripts change at once (`translationRevision`). Play uses the
+  language of the editor unless the Game window picks another.
+- Tests: a label with a key shows the text of the current language and
+  changes with it; a key missing in a language falls back to English; the
+  translation of the game wins over the engine; the choice survives a
+  restart; a translation is packed by its reference from General.
+
+#### UI.10d Templates
+
+- Ready components (the "Interface" shelf), which the templates use and a
+  game may use without them: `SettingsMenu` fills and applies the controls
+  of display, graphics, input, language and (with step 7) audio given by
+  references; `MenuActions` has methods for buttons: load a scene, push or
+  pop a screen, quit the game.
+- Create in Files: "Main menu", "Pause menu", "Settings menu": prefabs
+  from `assets/templates/ui/` copied into the project with new IDs, with
+  their theme.
+- Tests: each template opens in a game; the settings template changes the
+  resolution through `display()` and the shadows through `graphics()`; a
+  button of the main menu loads its scene.
+
+#### UI.10e Documents
+
+This file, input (rebinding), localization (translations of a game),
+rendering (render scale and FSR 1), project settings (General >
+Translations), scripting (`graphics()`, `inputBindings()`, `language()`),
+the guide "Game interface and menus" (settings menu, translations),
+README.
