@@ -1,5 +1,7 @@
 #pragma once
 
+#include "yqlora/core/Export.hpp"
+
 namespace yqlora {
 
 class ResourceCache;
@@ -7,6 +9,6 @@ class ResourceCache;
 // Загрузчики файлов, которые читает игра: JSON-ресурсы и шрифты, а модели,
 // картинки и шейдеры - только подготовленными (CookedOnlyLoader). Разбор
 // исходников добавляет библиотека импорта (addImportLoaders).
-void addEngineLoaders(ResourceCache& cache);
+YQLORA_API void addEngineLoaders(ResourceCache& cache);
 
 } // namespace yqlora

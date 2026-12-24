@@ -26,7 +26,8 @@ struct PlayerOptions {
     // Папка проекта, из исходных файлов которой идёт игра (--project).
     std::filesystem::path project;
     // Пакет собранной игры (--package), вместо папки проекта: всё
-    // подготовлено, библиотека импорта не подгружается.
+    // подготовлено, библиотека импорта не подгружается. Нет ни проекта, ни
+    // пакета - собранная игра рядом с проигрывателем (builtGameOptions).
     std::filesystem::path package;
     // Библиотека игры (--module); nullopt - последняя собранная в папке
     // сборки проекта, а если её нет - игра без своих скриптов.
@@ -52,6 +53,15 @@ YQLORA_API std::optional<PlayerOptions> parsePlayerOptions(
 // Последняя собранная библиотека игры в папке сборки проекта (по записям
 // yqlora_add_game_module, kGameModuleRecordFile); nullopt - ни одной.
 YQLORA_API std::optional<std::filesystem::path> findBuiltGameModule(const std::filesystem::path& projectDirectory);
+
+// Имя файла модуля игры в папке собранной игры: сборка кладёт его туда под
+// этим именем, проигрыватель ищет его там.
+YQLORA_API std::string builtGameModuleFileName();
+
+// Как запускается собранная игра (проигрыватель без --project и --package): пакет
+// <name>.ypak и модуль игры из папки directory, где лежит проигрыватель,
+// переименованный в name. Модуля может не быть: игра без своих скриптов.
+YQLORA_API PlayerOptions builtGameOptions(const std::filesystem::path& directory, std::string_view name);
 
 // Имя папки данных пользователя (лог, выбор экрана) для проекта с именем
 // projectName: латинские буквы и цифры из него, а если их нет - общее имя

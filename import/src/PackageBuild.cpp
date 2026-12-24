@@ -22,6 +22,8 @@ namespace {
 
 namespace fs = std::filesystem;
 
+constexpr std::string_view kStoppedMessage = "The build is stopped";
+
 // Ссылка, которую ещё предстоит пройти, и кто на неё ссылается (для сообщений).
 struct Pending {
     ResourceId id = 0;
@@ -30,10 +32,11 @@ struct Pending {
 
 class PackageWalk {
 public:
-    PackageWalk(ResourceCache& cache, const Project& project, const TypeRegistry& registry)
+    PackageWalk(ResourceCache& cache, const Project& project, const TypeRegistry& registry, std::stop_token stop)
         : m_cache(cache)
         , m_project(project)
         , m_context{cache, project.resources(), registry}
+        , m_stop(std::move(stop))
     {
         addEngineResourceReferences(m_references);
     }
@@ -42,7 +45,7 @@ public:
     {
         addSettings();
         addAlwaysIncluded();
-        while (!m_pending.empty()) {
+        while (!m_pending.empty() && !m_stop.stop_requested()) {
             const Pending next = std::move(m_pending.front());
             m_pending.pop_front();
             visit(next);
@@ -156,6 +159,7 @@ private:
     ResourceCache& m_cache;
     const Project& m_project;
     ReferenceContext m_context;
+    std::stop_token m_stop;
     ResourceReferences m_references;
     std::deque<Pending> m_pending;
     std::set<ResourceId> m_seen;
@@ -164,9 +168,14 @@ private:
 
 } // namespace
 
-PackageContents collectPackageFiles(ResourceCache& cache, const Project& project, const TypeRegistry& registry)
+PackageContents collectPackageFiles(
+    ResourceCache& cache,
+    const Project& project,
+    const TypeRegistry& registry,
+    std::stop_token stop
+)
 {
-    return PackageWalk(cache, project, registry).run();
+    return PackageWalk(cache, project, registry, std::move(stop)).run();
 }
 
 bool buildPackage(
@@ -174,18 +183,31 @@ bool buildPackage(
     const Project& project,
     const TypeRegistry& registry,
     const fs::path& output,
-    std::vector<std::string>& errors
+    std::vector<std::string>& errors,
+    const PackageBuildControl& control
 )
 {
-    PackageContents contents = collectPackageFiles(cache, project, registry);
+    const auto stopped = [&] {
+        if (control.stop.stop_requested()) {
+            errors.push_back(std::string(kStoppedMessage));
+
+            return true;
+        }
+
+        return false;
+    };
+    PackageContents contents = collectPackageFiles(cache, project, registry, control.stop);
     errors = std::move(contents.errors);
-    if (!errors.empty()) {
+    if (stopped() || !errors.empty()) {
         return false;
     }
     PackageWriter writer(output);
-    for (const ResourceId file : contents.files) {
+    for (std::size_t i = 0; i < contents.files.size(); ++i) {
+        if (stopped()) {
+            return false;
+        }
         std::string error;
-        auto entry = packageEntryOf(cache, project, file, error);
+        auto entry = packageEntryOf(cache, project, contents.files[i], error);
         if (!entry) {
             errors.push_back(std::move(error));
 
@@ -195,6 +217,9 @@ bool buildPackage(
             errors.push_back(writer.error());
 
             return false;
+        }
+        if (control.progress) {
+            control.progress(i + 1, contents.files.size());
         }
     }
     if (!writer.finish(project.name(), project.settings().values())) {

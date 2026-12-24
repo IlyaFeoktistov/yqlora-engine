@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string_view>
@@ -41,6 +42,17 @@ inline void rewriteFile(const std::filesystem::path& file, std::string_view cont
     const auto before = std::filesystem::last_write_time(file);
     writeFile(file, content);
     markRewritten(file, before);
+}
+
+// Окно открывается только там, где есть экран: на Linux без X11 и Wayland
+// (сервер сборки) запуск программ с окном пропускается.
+inline bool hasScreen()
+{
+#ifdef _WIN32
+    return true;
+#else
+    return std::getenv("DISPLAY") != nullptr || std::getenv("WAYLAND_DISPLAY") != nullptr;
+#endif
 }
 
 } // namespace yqlora::test

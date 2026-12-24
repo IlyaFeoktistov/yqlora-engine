@@ -26,7 +26,7 @@ inline constexpr std::string_view kCookedFileExtension = ".ycook";
 // (CookedFormats); остальные читаются загрузчиком каждый раз. Испорченный
 // или старый файл кэша - промах, а не ошибка: файл готовится заново.
 // TODO: файлы кэша от прежних версий исходников не удаляются и копятся;
-// очистку кэша сделать вместе со сборкой из редактора (B.5).
+// очистка кэша - в B.5b, вместе с окном сборки.
 class YQLORA_API ImportCache {
 public:
     explicit ImportCache(const CookedFormats& formats);

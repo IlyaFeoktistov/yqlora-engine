@@ -83,6 +83,12 @@ public:
 
     bool save() const;
 
+    // Копия для чтения в другом потоке (сборка игры): та же папка, ресурсы,
+    // как их знает проект сейчас, и текущие значения настроек, и не
+    // сохранённые. Копия ничего не пишет: ни настроек, ни .meta при
+    // загрузке (кэш ресурсов с MetaPolicy::ReadOnly).
+    Project snapshot(const TypeRegistry& registry) const;
+
     const std::string& name() const
     {
         return m_name;

@@ -114,9 +114,13 @@ platform; nothing here is new.
   (on by default) turns it off; the game may add its own splash screens
   after it (pictures with their durations), in the same section.
 - **The built folder**: the player renamed to the game, the game module,
-  the engine library, SDL, the package, `licenses.txt` (the engine and its
-  libraries) and, on Windows, the icon of the game in the executable.
-  Logs go to a file in the user data folder; a crash shows where it is.
+  the engine library (SDL is inside it), the package, the shader pack and
+  the translations of the engine, `licenses.txt` (the engine and its
+  libraries), on Windows the runtime libraries of MinGW and the icon of
+  the game in the executable. The player started with neither a project
+  nor a package runs the game next to it, so the folder is moved and
+  started as it is. Logs go to a file in the user data folder; a crash
+  shows where it is.
 
 ## Where the engine ends and the game begins
 
@@ -338,12 +342,45 @@ Two commits: the game reads a package first, then the editor builds one.
 
 ### B.5 Building from the editor
 
-- The Build section (target platforms, scenes of the build, output folder,
-  debug or release), the game module built in release, "Build" and "Build
-  and Run" with progress, log and cancel.
-- Tests (logic without the interface): the output folder has the expected
-  files; a second build with no change reuses the cache; a failed module
-  build stops with the compiler errors in the log.
+Two commits: the build itself first, then its window.
+
+#### B.5a The game build [done]
+
+- The Build section gets the target systems (`GamePlatform`; the game for
+  a system is built on it, the others are skipped with a note), the
+  configuration of the game module (Release by default) and the output
+  folder (empty: `.build/game` of the project, a folder per system).
+- `GameBuild` (editor logic, its own thread, one build at a time, progress
+  per step and cancel): the game module (`buildGameModule`, the same build
+  as the scripts of the editor, in the configuration of the section), the
+  package (`buildPackage` with its own resource cache over
+  `Project::snapshot`, so edits in the editor do not disturb it and no
+  `.meta` is written), then the folder. The folder is assembled next to
+  the old one and replaces it only when complete; a failed or stopped
+  build leaves the old game.
+- The player looks for the engine library next to itself (`$ORIGIN` on
+  Linux); `builtGameOptions` names the package and the module of a built
+  game, the player uses it when it gets neither `--project` nor
+  `--package`. `licenses.txt` is put together when the engine is
+  configured.
+- Tests: the folder holds the player under the game name, the engine, the
+  package, the shader pack and the licenses, and the built game runs; a
+  second build cooks nothing; a missing resource stops the build and the
+  previous game stays; the module is built in the configuration of the
+  section and the game with it runs; a failed module build stops with the
+  compiler errors in the log; a stopped build leaves nothing half written.
+
+#### B.5b The build window
+
+- "Build" and "Build and Run" (Project menu) with progress, log and
+  cancel; unsaved scenes are offered to be saved first, the build uses the
+  files on disk and the current settings. A folder picker for "Always
+  include". The editor does not reload the game module while a build
+  reads the type registry. The icon of the game in the executable on
+  Windows. Cleaning of
+  the import cache (files of old versions of sources).
+- Tests (logic without the interface): Build and Run starts the built
+  game; the game module is not reloaded while a build runs.
 
 ### B.6 Export and import
 

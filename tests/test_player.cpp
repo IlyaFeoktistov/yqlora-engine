@@ -37,17 +37,6 @@ std::optional<PlayerOptions> parse(std::vector<std::string_view> arguments, std:
     return parsePlayerOptions(arguments, error);
 }
 
-// Окно проигрывателя открывается только там, где есть экран: на Linux без
-// X11 и Wayland (сервер сборки) запуск пропускается.
-bool hasScreen()
-{
-#ifdef _WIN32
-    return true;
-#else
-    return std::getenv("DISPLAY") != nullptr || std::getenv("WAYLAND_DISPLAY") != nullptr;
-#endif
-}
-
 int runPlayer(std::vector<std::string> arguments)
 {
     const auto result = platform::runProcess(
@@ -91,7 +80,12 @@ TEST_CASE("Player options: project, module, frames and flags; mistakes are repor
     CHECK(packaged->package == fs::path("game.ypak"));
     CHECK(packaged->project.empty());
 
-    CHECK_FALSE(parse({}, error));
+    // Ни проекта, ни пакета - собранная игра рядом с проигрывателем.
+    const auto built = parse({"--hidden"}, error);
+    REQUIRE(built);
+    CHECK(built->project.empty());
+    CHECK(built->package.empty());
+
     CHECK_FALSE(parse({"--project"}, error));
     CHECK_FALSE(parse({"--package"}, error));
     CHECK_FALSE(parse({"--project", "game", "--package", "game.ypak"}, error));
@@ -99,6 +93,18 @@ TEST_CASE("Player options: project, module, frames and flags; mistakes are repor
     CHECK_FALSE(parse({"--project", "game", "--frames", "2x"}, error));
     CHECK_FALSE(parse({"--project", "game", "--unknown"}, error));
     CHECK(error.find("--unknown") != std::string::npos);
+}
+
+TEST_CASE("Player: a built game is the package and the module next to the player, named after it")
+{
+    const fs::path folder = test::freshDirectory("player_built");
+    PlayerOptions options = builtGameOptions(folder, "MyGame");
+    CHECK(options.package == folder / "MyGame.ypak");
+    CHECK_FALSE(options.module);
+
+    test::writeFile(folder / builtGameModuleFileName(), "");
+    options = builtGameOptions(folder, "MyGame");
+    CHECK(options.module == folder / builtGameModuleFileName());
 }
 
 TEST_CASE("Player: the newest built game module of the project is found by its records")
@@ -160,10 +166,12 @@ TEST_CASE("Display: the choice of the player wins over the project and goes to t
 
 TEST_CASE("Player: runs the startup scene of a project with its game module and exits with a code")
 {
-    CHECK(runPlayer({}) == kPlayerBadArguments);
+    CHECK(runPlayer({"--frames", "x"}) == kPlayerBadArguments);
+    // Рядом с проигрывателем нет пакета собранной игры.
+    CHECK(runPlayer({"--hidden"}) == kPlayerNoProject);
     const fs::path empty = test::freshDirectory("player_empty");
     CHECK(runPlayer({"--project", empty.string(), "--hidden"}) == kPlayerNoProject);
-    if (!hasScreen()) {
+    if (!test::hasScreen()) {
         MESSAGE("no screen: the player window is not opened");
 
         return;

@@ -71,7 +71,7 @@
             "description": "General information about the game: name, version, company, startup scene"
         },
         "BuildSettings": {
-            "description": "What goes into the built game: scenes no field refers to and folders included whole"
+            "description": "What goes into the built game and how it is built: systems, configuration, output folder, scenes no field refers to, folders included whole"
         },
         "SettingsSection": {
             "description": "Base of every project settings section."
@@ -835,6 +835,8 @@
         "globalNodes": "Global nodes",
         "scenes": "Scenes",
         "alwaysInclude": "Always include",
+        "targets": "Target systems",
+        "output": "Output folder",
         "active": "Active",
         "enabled": "Enabled",
         "duration": "Duration, s",
@@ -1225,6 +1227,8 @@
         "Nothing": "Nothing",
         "OpenGL": "OpenGL",
         "Release": "Release",
+        "Windows": "Windows",
+        "Linux": "Linux",
         "Sky": "Sky",
         "Soft": "Soft",
         "Vulkan": "Vulkan",
@@ -1327,7 +1331,10 @@
         },
         "BuildSettings": {
             "scenes": "Scenes of the game that no field refers to, because a script computes their ID. The startup scene and every scene a field refers to go into the game anyway.",
-            "alwaysInclude": "Folders of the project (paths from the project folder) that go into the game whole: resources a script finds by name."
+            "alwaysInclude": "Folders of the project (paths from the project folder) that go into the game whole: resources a script finds by name.",
+            "targets": "Systems the game is built for. The game module is C++ code, so a game for a system is built on that system; the others are skipped with a note.",
+            "configuration": "How the game module of the built game is compiled. Release: fast code for players. Debug: slower code that a debugger can step through. The editor keeps its own configuration (Scripts).",
+            "output": "Folder of the built games: a path from the project folder or a full path. Empty: a folder inside the build folder of the project. A game for each system goes into its own folder."
         },
         "InputSettings": {
             "actions": "Actions of the game (Move, Jump, Fire) and the keys, buttons and sticks bound to them. Scripts ask for an action by its name, so rebinding keys does not touch the code."

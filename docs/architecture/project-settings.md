@@ -58,7 +58,7 @@ never go into the project.
 | Physics | gravity, solver steps, the default physics material, the collision matrix of the layers (see [physics](physics.md)) | **[done]** |
 | Audio | the bus tree with volumes and effects, the voice limit (see [audio](audio.md)) | **[planned, step 7]** |
 | Display | resolution, fullscreen, resizable window | **[planned, step 9]** |
-| Build | scenes of the game that no field references (a script computes their ID), "Always include" folders: everything in them goes into the package (see [build](build.md)) **[done]**; target platforms (Windows, Linux), output folder, debug or release | **[planned, step 9]** |
+| Build | target systems (Windows, Linux; a game for a system is built on it), debug or release of the game module, output folder (empty: `.build/game` in the project), scenes of the game that no field references (a script computes their ID), "Always include" folders: everything in them goes into the package (see [build](build.md)) | **[done]** |
 
 The startup scene lives in General (`GeneralSettings::startupScene`);
 `project.yqlora` keeps only the project name and the engine version **[done]**.

@@ -32,6 +32,7 @@ option(YQLORA_BUILD_EXAMPLES "Build the example game modules" ON)
 include(cmake/Dependencies.cmake)
 include(cmake/CompilerWarnings.cmake)
 include(cmake/YqloraGameModule.cmake)
+include(cmake/Licenses.cmake)
 
 # Определения, без которых заголовки движка понимаются иначе: их получает и
 # всё, что подключает движок в дереве, и SDK.
@@ -70,6 +71,8 @@ add_dependencies(yqlora_app yqlora_shader_cook)
 add_dependencies(yqlora_player yqlora_shader_cook)
 # Проигрыватель подгружает библиотеку импорта сам (--project): она лежит рядом.
 add_dependencies(yqlora_player yqlora_import)
+# Сборка игры в редакторе копирует проигрыватель из своей папки.
+add_dependencies(yqlora_app yqlora_player)
 
 if(YQLORA_BUILD_EXAMPLES)
     add_subdirectory(examples)

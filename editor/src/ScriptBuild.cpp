@@ -298,7 +298,7 @@ void ScriptBuild::cancel()
 void ScriptBuild::run(ScriptBuildSetup setup, std::stop_token stop)
 {
     while (true) {
-        ScriptBuildResult result = buildOnce(setup, stop);
+        ScriptBuildResult result = buildGameModule(setup, m_log, stop);
         const std::scoped_lock lock(m_mutex);
         m_result = std::move(result);
         if (stop.stop_requested() || !m_pending) {
@@ -311,10 +311,10 @@ void ScriptBuild::run(ScriptBuildSetup setup, std::stop_token stop)
     }
 }
 
-ScriptBuildResult ScriptBuild::buildOnce(const ScriptBuildSetup& setup, std::stop_token stop)
+ScriptBuildResult buildGameModule(const ScriptBuildSetup& setup, LogBuffer& log, std::stop_token stop)
 {
     const auto started = std::chrono::steady_clock::now();
-    BuildMessages messages(m_log, setup);
+    BuildMessages messages(log, setup);
     ScriptBuildResult result;
     // vcvarsall.bat ставит окружение только в своём cmd: запуск CMake через
     // него ещё не сделан, поэтому движок, собранный MSVC, проекты пока не собирает.

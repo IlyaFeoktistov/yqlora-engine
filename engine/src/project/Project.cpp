@@ -172,6 +172,18 @@ bool Project::save() const
     return writeJsonFile(projectFile(), json);
 }
 
+Project Project::snapshot(const TypeRegistry& registry) const
+{
+    Project copy;
+    copy.m_name = m_name;
+    copy.m_directory = m_directory;
+    copy.m_settings.load(registry, m_settings.values());
+    copy.m_resources = m_resources;
+    copy.m_package = m_package;
+
+    return copy;
+}
+
 std::optional<std::filesystem::path> Project::startupScenePath() const
 {
     const auto* general = m_settings.find(typeNameOf<GeneralSettings>());

@@ -52,6 +52,7 @@ add_library(yqlora_editor STATIC
     src/EditorSession.cpp
     src/EditorSettings.cpp
     src/EventTargets.cpp
+    src/GameBuild.cpp
     src/GameLibrary.cpp
     src/Inspection.cpp
     src/LayerUsage.cpp
@@ -101,6 +102,12 @@ target_link_libraries(yqlora_editor
     PRIVATE nlohmann_json::nlohmann_json
 )
 yqlora_set_warnings(yqlora_editor)
+# Сборка игры копирует проигрыватель и библиотеку движка из папки редактора:
+# имена их файлов на этой системе и у этого компилятора знает только CMake.
+target_compile_definitions(yqlora_editor PRIVATE
+    YQLORA_PLAYER_FILE="$<TARGET_FILE_NAME:yqlora_player>"
+    YQLORA_ENGINE_LIBRARY_FILE="$<TARGET_FILE_NAME:yqlora>"
+)
 
 # Интерфейс редактора на ImGui: панели, диалоги, гизмо, тема. Только вызывает
 # логику выше. Программа с main лежит в apps/editor.

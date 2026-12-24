@@ -28,6 +28,8 @@ constexpr std::string_view kFramesArgument = "--frames";
 constexpr std::string_view kHiddenArgument = "--hidden";
 constexpr std::string_view kDebugArgument = "--debug";
 constexpr std::string_view kCookedArgument = "--cooked";
+// Имя модуля игры в папке собранной игры, без расширения системы.
+constexpr std::string_view kBuiltGameModuleName = "game";
 // Папка данных, если в имени проекта нет латинских букв и цифр.
 constexpr std::string_view kDefaultDataName = "YqloraPlayer";
 
@@ -88,8 +90,8 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
             return std::nullopt;
         }
     }
-    if (options.project.empty() == options.package.empty()) {
-        error = "the player needs either --project <folder> or --package <file>";
+    if (!options.project.empty() && !options.package.empty()) {
+        error = "the player runs either --project <folder> or --package <file>, not both";
 
         return std::nullopt;
     }
@@ -116,6 +118,24 @@ std::optional<fs::path> findBuiltGameModule(const fs::path& projectDirectory)
     }
 
     return newest;
+}
+
+std::string builtGameModuleFileName()
+{
+    return platform::sharedLibraryFileName(kBuiltGameModuleName);
+}
+
+PlayerOptions builtGameOptions(const fs::path& directory, std::string_view name)
+{
+    PlayerOptions options;
+    options.package = directory / fromUtf8(std::string(name) + std::string(kPackageExtension));
+    const fs::path module = directory / fromUtf8(builtGameModuleFileName());
+    std::error_code ec;
+    if (fs::exists(module, ec)) {
+        options.module = module;
+    }
+
+    return options;
 }
 
 std::string playerDataName(std::string_view projectName)
@@ -204,11 +224,17 @@ int runPlayer(int argc, char** argv)
 {
     std::vector<std::string_view> arguments(argv + 1, argv + argc);
     std::string error;
-    const auto options = parsePlayerOptions(arguments, error);
+    auto options = parsePlayerOptions(arguments, error);
     if (!options) {
         log::error("Player: {}", error);
 
         return kPlayerBadArguments;
+    }
+    // Ни проекта, ни пакета - собранная игра: всё лежит рядом с проигрывателем.
+    if (options->project.empty() && options->package.empty() && argc > 0) {
+        const PlayerOptions built = builtGameOptions(platform::executableDir(), toUtf8(fromUtf8(argv[0]).stem()));
+        options->package = built.package;
+        options->module = options->module ? options->module : built.module;
     }
     if (options->debug) {
         log::setMinimumLevel(log::Level::Info);

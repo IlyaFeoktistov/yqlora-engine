@@ -82,6 +82,7 @@ add_executable(yqlora_tests
     test_player.cpp
     test_scene_requests.cpp
     test_package.cpp
+    test_game_build.cpp
     test_physics.cpp
     test_physics_bodies.cpp
     test_physics_chains.cpp
@@ -115,6 +116,7 @@ target_compile_definitions(yqlora_tests PRIVATE
     YQLORA_TEST_GAME_MODULE="$<TARGET_FILE:yqlora_test_game>"
     YQLORA_THROWING_GAME_MODULE="$<TARGET_FILE:yqlora_throwing_game>"
     YQLORA_PLAYER="$<TARGET_FILE:yqlora_player>"
+    YQLORA_ENGINE_LIBRARY_FILE="$<TARGET_FILE_NAME:yqlora>"
 )
 # Тесты загружают модули и запускают проигрыватель сами, во время работы,
 # поэтому только зависимость сборки.

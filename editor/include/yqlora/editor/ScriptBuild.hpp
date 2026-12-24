@@ -44,6 +44,10 @@ bool hasGameSources(const std::filesystem::path& projectDirectory);
 // nullopt - её там ещё нет.
 std::optional<std::filesystem::path> builtGameLibrary(const ScriptBuildSetup& setup);
 
+// Одна сборка модуля игры в этом потоке, вывод - в log (см. ScriptBuild).
+// stop останавливает её; итог тогда неудачный.
+ScriptBuildResult buildGameModule(const ScriptBuildSetup& setup, LogBuffer& log, std::stop_token stop);
+
 // Сборка модуля игры в своём потоке: CMake настраивает папку сборки, только
 // когда её ещё нет, а что пересобирать, решает Ninja. Вывод сборки идёт в лог
 // с уровнями из CompilerDiagnostics.
@@ -73,7 +77,6 @@ public:
 
 private:
     void run(ScriptBuildSetup setup, std::stop_token stop);
-    ScriptBuildResult buildOnce(const ScriptBuildSetup& setup, std::stop_token stop);
 
     LogBuffer& m_log;
     mutable std::mutex m_mutex;
