@@ -2,6 +2,7 @@
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/matrix.hpp>
 
 #include <algorithm>
@@ -48,6 +49,12 @@ Vec3 gravityIn(ParticleSpace space, const ParticleFrame& frame)
     return glm::inverse(axes) * frame.gravity;
 }
 
+// Из пространства частиц в мир: единичная у World, мир узла у Local.
+Mat4 particlesToWorld(ParticleSpace space, const ParticleFrame& frame)
+{
+    return space == ParticleSpace::World ? Mat4(1.0f) : frame.nodeWorld;
+}
+
 float largestScale(const Mat4& matrix)
 {
     return std::max({glm::length(Vec3(matrix[0])), glm::length(Vec3(matrix[1])), glm::length(Vec3(matrix[2]))});
@@ -66,6 +73,11 @@ ParticleProgram compileParticleEffect(const ParticleEffectData& effect)
         .sheetGrid = Vec2(1.0f),
         .steps = {},
     };
+    for (const ParticleModule& module : clean.modules) {
+        if (module.enabled && module.type == SubEmitterModule::kModuleName && module.unknownSource.empty()) {
+            program.recordsEvents = true;
+        }
+    }
     for (const ParticleModule& module : clean.modules) {
         if (module.enabled && module.type == SpriteSheetModule::kModuleName && module.unknownSource.empty()) {
             const auto sheet = std::static_pointer_cast<const SpriteSheetModule>(
@@ -113,10 +125,33 @@ void ParticleSimulation::clear()
     m_particles.clear();
 }
 
+void ParticleSimulation::reset(std::uint64_t seed)
+{
+    m_random = Random(seed);
+    m_time = 0.0f;
+    m_emitting = false;
+    m_carries.assign(m_program.steps.size(), {});
+}
+
 void ParticleSimulation::emit(int count, const ParticleFrame& frame)
 {
+    m_events.clear();
     const float now = m_time / m_program.duration;
     spawn(count, {.effectFrom = now, .effectTo = now}, frame);
+    updateBounds(frame);
+}
+
+void ParticleSimulation::emitAt(int count, const Vec3& position, const Vec3& velocity, const ParticleFrame& frame)
+{
+    ParticleFrame at = frame;
+    at.nodeWorld = glm::translate(Mat4(1.0f), position);
+    const std::size_t first = m_particles.size();
+    const float now = m_time / m_program.duration;
+    spawn(count, {.effectFrom = now, .effectTo = now}, at);
+    const Vec3 added = m_program.space == ParticleSpace::World ? velocity : Vec3(0.0f);
+    for (std::size_t i = first; i < m_particles.size(); ++i) {
+        m_particles.velocities[i] += added;
+    }
     updateBounds(frame);
 }
 
@@ -125,10 +160,19 @@ void ParticleSimulation::step(float deltaSeconds, const ParticleFrame& frame)
     if (deltaSeconds <= 0.0f) {
         return;
     }
+    m_events.clear();
+    const Mat4 toWorld = particlesToWorld(m_program.space, frame);
     // С конца: на место умершей встаёт последняя, а она уже прошла.
     for (std::size_t i = m_particles.size(); i-- > 0;) {
         m_particles.ages[i] += deltaSeconds;
         if (m_particles.ages[i] >= m_particles.lifetimes[i]) {
+            if (m_program.recordsEvents) {
+                m_events.push_back({
+                    .kind = ParticleSubEvent::Death,
+                    .position = Vec3(toWorld * Vec4(m_particles.positions[i], 1.0f)),
+                    .velocity = glm::mat3(toWorld) * m_particles.velocities[i],
+                });
+            }
             m_particles.remove(i);
         }
     }
@@ -138,6 +182,9 @@ void ParticleSimulation::step(float deltaSeconds, const ParticleFrame& frame)
         .deltaSeconds = deltaSeconds,
         .gravity = gravityIn(m_program.space, frame),
         .extraVelocities = m_extraVelocities,
+        .toWorld = toWorld,
+        .raycast = frame.raycast ? &frame.raycast : nullptr,
+        .events = m_program.recordsEvents ? &m_events : nullptr,
     };
     for (const ParticleProgram::Step& programStep : m_program.steps) {
         if (programStep.type->update) {
@@ -271,6 +318,16 @@ void ParticleSimulation::spawn(int count, const Birth& birth, const ParticleFram
         m_particles.velocities[i] = velocity;
         // Родилась раньше конца шага - уже пролетела часть пути.
         m_particles.positions[i] += velocity * m_particles.ages[i];
+    }
+    if (m_program.recordsEvents) {
+        const Mat4 toWorld = particlesToWorld(m_program.space, frame);
+        for (std::size_t i = first; i < m_particles.size(); ++i) {
+            m_events.push_back({
+                .kind = ParticleSubEvent::Birth,
+                .position = Vec3(toWorld * Vec4(m_particles.positions[i], 1.0f)),
+                .velocity = glm::mat3(toWorld) * m_particles.velocities[i],
+            });
+        }
     }
 }
 

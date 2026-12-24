@@ -63,10 +63,14 @@ std::span<const ParticleModuleType> particleModuleTypes()
         moduleType<VelocityOverLifetimeModule>(),
         moduleType<GravityModule>(),
         moduleType<DragModule>(),
+        // После всех скоростей: удар видит итоговый путь частицы за шаг.
+        moduleType<CollisionModule>(),
         moduleType<ColorOverLifetimeModule>(),
         moduleType<SizeOverLifetimeModule>(),
         moduleType<RotationOverLifetimeModule>(),
         moduleType<SpriteSheetModule>(),
+        // Шагов нет: частицы вложенного эффекта рождает эмиттер по событиям.
+        moduleType<SubEmitterModule>(),
     };
 
     return kTypes;

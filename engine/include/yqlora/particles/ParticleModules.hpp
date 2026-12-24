@@ -3,11 +3,13 @@
 #include "yqlora/math/Curve.hpp"
 #include "yqlora/math/Gradient.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/particles/ParticleValues.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/Record.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/scene/Layers.hpp"
 
 #include <cstdint>
 #include <string_view>
@@ -189,7 +191,95 @@ struct SpriteSheetModule {
     bool operator==(const SpriteSheetModule&) const = default;
 };
 
+// С чем сталкиваются частицы: со своими плоскостями или с коллайдерами
+// физического мира (лучом по пути частицы за шаг).
+enum class ParticleCollisionMode : std::uint8_t {
+    Planes,
+    World,
+};
+
+// Плоскость в мире: точка на ней и нормаль, частицы - с её стороны.
+struct CollisionPlane {
+    Vec3 point{0.0f};
+    Vec3 normal{0.0f, 1.0f, 0.0f};
+
+    bool operator==(const CollisionPlane&) const = default;
+};
+
+inline constexpr float kDefaultParticleBounce = 0.5f;
+
+// Частицы отскакивают: скорость вдоль нормали отражается с долей bounce,
+// вдоль поверхности теряет долю dampen; каждый удар отнимает долю
+// lifetimeLoss всей жизни (1 - частица гаснет при ударе). Радиус частицы -
+// половина её размера, умноженная на radiusScale.
+struct CollisionModule {
+    static constexpr std::string_view kModuleName = "Collision";
+
+    ParticleCollisionMode mode = ParticleCollisionMode::World;
+    std::vector<CollisionPlane> planes{CollisionPlane{}};
+    LayerMask layers = kAllLayers;
+    float bounce = kDefaultParticleBounce;
+    float dampen = 0.0f;
+    float lifetimeLoss = 0.0f;
+    float radiusScale = 1.0f;
+
+    bool operator==(const CollisionModule&) const = default;
+};
+
+// Когда вложенный эмиттер рождает частицы.
+enum class ParticleSubEvent : std::uint8_t {
+    Birth,
+    Death,
+    Collision,
+};
+
+inline constexpr int kDefaultSubEmitterCount = 10;
+
+// Вложенный эмиттер: при рождении, смерти или ударе частицы - count частиц
+// эффекта effect в её точке (искры гаснущего фейерверка, брызги капли).
+// Частицы берут его фигуру, начальные значения и шаги, а не его рождение;
+// скорость частицы-родителя добавляется с долей inheritVelocity. Свои
+// вложенные эмиттеры эффекта effect не работают: один уровень.
+struct SubEmitterModule {
+    static constexpr std::string_view kModuleName = "SubEmitter";
+
+    Ref<ParticleEffectData> effect;
+    ParticleSubEvent event = ParticleSubEvent::Death;
+    int count = kDefaultSubEmitterCount;
+    float inheritVelocity = 0.0f;
+
+    bool operator==(const SubEmitterModule&) const = default;
+};
+
 } // namespace yqlora
+
+YQLORA_ENUM_NAMES(yqlora::ParticleCollisionMode, "Planes", "World")
+YQLORA_ENUM_NAMES(yqlora::ParticleSubEvent, "Birth", "Death", "Collision")
+
+YQLORA_RECORD(
+    yqlora::CollisionPlane,
+    field("point", &yqlora::CollisionPlane::point),
+    field("normal", &yqlora::CollisionPlane::normal)
+)
+
+YQLORA_RECORD(
+    yqlora::CollisionModule,
+    field("mode", &yqlora::CollisionModule::mode),
+    field("planes", &yqlora::CollisionModule::planes).shownWhen("mode", {"Planes"}),
+    field("layers", &yqlora::CollisionModule::layers, PropertyHint::Layers).shownWhen("mode", {"World"}),
+    field("bounce", &yqlora::CollisionModule::bounce).range(0.0f, 1.0f),
+    field("dampen", &yqlora::CollisionModule::dampen).range(0.0f, 1.0f),
+    field("lifetimeLoss", &yqlora::CollisionModule::lifetimeLoss).range(0.0f, 1.0f),
+    field("radiusScale", &yqlora::CollisionModule::radiusScale).min(0.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::SubEmitterModule,
+    field("effect", &yqlora::SubEmitterModule::effect),
+    field("event", &yqlora::SubEmitterModule::event),
+    field("count", &yqlora::SubEmitterModule::count).min(0.0f),
+    field("inheritVelocity", &yqlora::SubEmitterModule::inheritVelocity).range(0.0f, 1.0f)
+)
 
 YQLORA_ENUM_NAMES(yqlora::ParticleShape, "Point", "Sphere", "Hemisphere", "Cone", "Box", "Circle", "Edge", "Mesh")
 

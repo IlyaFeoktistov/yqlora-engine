@@ -95,6 +95,21 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   its type, `enabled` and the values of its record's fields, so the file,
   the inspector and the search for references of a build take the fields
   from the record's description.
+- `Collision` works on the path of a particle over a step, after all
+  velocities: against its own planes (a point and a normal in the world)
+  or against the colliders of the physics world by a ray
+  (`PhysicsWorld::raycast` by a layer mask; the simulation gets the ray
+  as a function in `ParticleFrame` and knows nothing about physics). The
+  velocity into the surface bounces back by `bounce`, along it loses
+  `dampen`, a hit takes `lifetimeLoss` of the whole life; the radius is
+  half the size times `radiusScale`. The cost is a ray per moving particle
+  per step in the `World` mode.
+- `SubEmitter` gives birth to `count` particles of another effect where a
+  particle is born, dies or hits (`Birth`, `Death`, `Collision`), with a
+  share of its velocity. The emitter keeps a simulation per sub emitter in
+  world space; its particles take the shape, start values and steps of
+  that effect, not its emission, and its own sub emitters do not run (one
+  level). They are drawn with the material of their effect.
 - Shapes are in the node's axes, their axis is +Y: a cone opens up, a
   circle lies in XZ.
 - `space`: `World` (particles stay where they were born when the emitter

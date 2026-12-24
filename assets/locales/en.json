@@ -1320,7 +1320,16 @@
         "tangent": "Tangent",
         "inSlope": "In slope",
         "outSlope": "Out slope",
-        "alpha": "Opacity"
+        "alpha": "Opacity",
+        "planes": "Planes",
+        "bounce": "Bounce",
+        "dampen": "Dampen",
+        "lifetimeLoss": "Lifetime loss",
+        "radiusScale": "Radius scale",
+        "normal": "Normal",
+        "point": "Point",
+        "event": "Event",
+        "inheritVelocity": "Inherit velocity"
     },
     "enum": {
         "Point": "Point",
@@ -2262,6 +2271,25 @@
             "color": "The colour (and the first of a range).",
             "colorMax": "The second colour of a range.",
             "gradient": "The colour over time."
+        },
+        "CollisionModule": {
+            "mode": "Planes - against your own planes (a floor, a wall), cheap. World - against the colliders of the physics world, by a ray along the path of each particle.",
+            "planes": "Planes in the world: a point on each and its normal; particles stay on the side of the normal.",
+            "layers": "Layers of colliders the particles hit.",
+            "bounce": "Share of speed into the surface that bounces back: 0 - sticks, 1 - a perfect bounce.",
+            "dampen": "Share of speed along the surface lost on a hit: friction.",
+            "lifetimeLoss": "Share of the whole life lost on each hit: 1 - a particle dies when it hits (rain drops).",
+            "radiusScale": "Multiplies the radius of a particle (half its size) for hits."
+        },
+        "CollisionPlane": {
+            "point": "A point on the plane, in the world.",
+            "normal": "The side the particles stay on."
+        },
+        "SubEmitterModule": {
+            "effect": "The effect whose particles are born.",
+            "event": "When: at the birth of a particle, at its death or when it hits something (Collision).",
+            "count": "Particles born each time.",
+            "inheritVelocity": "Share of the speed of the parent particle given to the new ones."
         }
     },
     "category": {
@@ -2485,6 +2513,8 @@
         "ColorOverLifetime": "Colour over lifetime",
         "SizeOverLifetime": "Size over lifetime",
         "RotationOverLifetime": "Rotation over lifetime",
-        "SpriteSheet": "Sprite sheet"
+        "SpriteSheet": "Sprite sheet",
+        "Collision": "Collision",
+        "SubEmitter": "Sub emitter"
     }
 }

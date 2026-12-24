@@ -10,6 +10,7 @@
 #include "yqlora/render/MeshData.hpp"
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace yqlora {
@@ -32,6 +33,9 @@ struct ParticleProgram {
     ParticleSpace space = ParticleSpace::World;
     // Сетка кадров текстуры первого включённого SpriteSheet; 1 x 1 без него.
     Vec2 sheetGrid{1.0f};
+    // Есть включённый SubEmitter: симуляция пишет события рождения, смерти
+    // и ударов (events).
+    bool recordsEvents = false;
     std::vector<Step> steps;
 };
 
@@ -43,6 +47,8 @@ struct ParticleFrame {
     Mat4 nodeWorld{1.0f};
     Vec3 gravity{0.0f};
     ResourceCache* resources = nullptr;
+    // Лучи в физический мир для Collision в режиме World; пусто - без мира.
+    ParticleRaycast raycast;
 };
 
 // Частицы одного эмиттера и его часы: рождение по модулям, шаг живых,
@@ -73,6 +79,20 @@ public:
 
     // count частиц сразу, в нынешнем положении узла.
     void emit(int count, const ParticleFrame& frame);
+
+    // count частиц сразу в точке position мира (узел - там, без поворота),
+    // к их скорости прибавляется velocity: так рождает вложенный эмиттер.
+    void emitAt(int count, const Vec3& position, const Vec3& velocity, const ParticleFrame& frame);
+
+    // Часы с начала и новое зерно, без рождения: симуляция вложенного
+    // эмиттера, которая рождает только по emitAt.
+    void reset(std::uint64_t seed);
+
+    // События последнего step или emit (только с recordsEvents).
+    std::span<const ParticleEvent> events() const
+    {
+        return m_events;
+    }
 
     void step(float deltaSeconds, const ParticleFrame& frame);
 
@@ -136,6 +156,7 @@ private:
     bool m_hasLastWorld = false;
     MeshSurfaces m_meshSurfaces;
     Bounds m_bounds;
+    std::vector<ParticleEvent> m_events;
 
     // Рабочие массивы шага, чтобы не выделять память каждый кадр.
     std::vector<Vec3> m_extraVelocities;

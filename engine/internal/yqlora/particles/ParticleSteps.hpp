@@ -4,7 +4,10 @@
 #include "yqlora/particles/ParticleModules.hpp"
 
 #include <cstddef>
+#include <functional>
+#include <optional>
 #include <span>
+#include <vector>
 
 namespace yqlora {
 
@@ -49,13 +52,35 @@ struct ParticleSpawn {
     MeshSurfaces& meshSurfaces;
 };
 
+// Попадание луча частицы в мир: точка и нормаль наружу.
+struct ParticleHit {
+    Vec3 point{0.0f};
+    Vec3 normal{0.0f, 1.0f, 0.0f};
+};
+
+// Первое попадание отрезка from-to (в мире) в коллайдеры слоёв mask;
+// симуляции его даёт тот, кто знает физику (эмиттер). Пусто - мира нет.
+using ParticleRaycast = std::function<std::optional<ParticleHit>(const Vec3& from, const Vec3& to, LayerMask mask)>;
+
+// Рождение, смерть или удар частицы - в мире, для вложенных эмиттеров.
+struct ParticleEvent {
+    ParticleSubEvent kind = ParticleSubEvent::Death;
+    Vec3 position{0.0f};
+    Vec3 velocity{0.0f};
+};
+
 // Шаг живых частиц. Тяготение - в пространстве эффекта; extraVelocities -
-// скорость поверх своей на этот шаг (VelocityOverLifetime), по номеру частицы.
+// скорость поверх своей на этот шаг (VelocityOverLifetime), по номеру
+// частицы; toWorld - из пространства частиц в мир; события ударов -
+// в events, если он задан.
 struct ParticleUpdate {
     ParticleBuffer& particles;
     float deltaSeconds = 0.0f;
     Vec3 gravity{0.0f};
     std::span<Vec3> extraVelocities;
+    Mat4 toWorld{1.0f};
+    const ParticleRaycast* raycast = nullptr;
+    std::vector<ParticleEvent>* events = nullptr;
 };
 
 // Шаги модулей движка: по функции на то, что модуль делает. Список типов
@@ -70,5 +95,6 @@ void updateParticles(const ColorOverLifetimeModule& module, ParticleUpdate& step
 void updateParticles(const SizeOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const RotationOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const SpriteSheetModule& module, ParticleUpdate& step);
+void updateParticles(const CollisionModule& module, ParticleUpdate& step);
 
 } // namespace yqlora

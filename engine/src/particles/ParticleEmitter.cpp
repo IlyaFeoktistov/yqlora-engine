@@ -8,7 +8,10 @@
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 
+#include <glm/geometric.hpp>
+
 #include <algorithm>
+#include <optional>
 #include <random>
 
 namespace yqlora {
@@ -27,7 +30,21 @@ ParticleSystem* systemOf(const Component& component)
     return scene ? scene->system<ParticleSystem>() : nullptr;
 }
 
+// Зерно вложенного эмиттера index от зерна основного: свои числа у каждого,
+// одни и те же при одном зерне.
+std::uint64_t subSeed(std::uint64_t seed, std::size_t index)
+{
+    return seed + index + 1;
+}
+
 } // namespace
+
+struct ParticleEmitter::SubEmitter {
+    SubEmitterModule module;
+    ResourceId effect = 0;
+    std::uint64_t revision = 0;
+    ParticleSimulation simulation;
+};
 
 ParticleEmitter::ParticleEmitter()
     : m_simulation(std::make_unique<ParticleSimulation>())
@@ -51,6 +68,23 @@ ParticleFrame ParticleEmitter::frame() const
         const PhysicsWorld* physics = scene->system<PhysicsWorld>();
         result.gravity = physics ? physics->gravity() : physicsSettingsOf(scene->services()).gravity();
         result.resources = &scene->services().resources();
+        if (PhysicsWorld* world = scene->system<PhysicsWorld>()) {
+            result.raycast = [world](const Vec3& from, const Vec3& to, LayerMask mask) -> std::optional<ParticleHit> {
+                const Vec3 path = to - from;
+                const float length = glm::length(path);
+                if (length <= 0.0f) {
+                    return std::nullopt;
+                }
+                QueryFilter filter;
+                filter.mask = mask;
+                const auto hit = world->raycast(from, path, length, filter);
+                if (!hit) {
+                    return std::nullopt;
+                }
+
+                return ParticleHit{.point = hit->point, .normal = hit->normal};
+            };
+        }
     }
 
     return result;
@@ -62,6 +96,7 @@ void ParticleEmitter::refreshProgram()
     const LoadedData<ParticleEffectData> data = scene && m_effect.id != 0
                                                     ? scene->services().resources().get<ParticleEffectData>(m_effect.id)
                                                     : LoadedData<ParticleEffectData>{};
+    refreshSubEmitters(data.data);
     if (m_effect.id == m_programEffect && data.revision == m_programRevision) {
         return;
     }
@@ -70,11 +105,79 @@ void ParticleEmitter::refreshProgram()
     m_simulation->setProgram(data ? compileParticleEffect(*data.data) : ParticleProgram{});
 }
 
+void ParticleEmitter::refreshSubEmitters(const ParticleEffectData* effect)
+{
+    std::vector<SubEmitterModule> modules;
+    if (effect) {
+        for (const ParticleModule& module : effect->modules) {
+            if (module.enabled && module.type == SubEmitterModule::kModuleName && module.unknownSource.empty()
+                && module.fields.fields.size() == recordProperty<SubEmitterModule>().fields().size()) {
+                modules.push_back(PropertyStorage<SubEmitterModule>::load(module.fields));
+            }
+        }
+    }
+    m_subEmitters.resize(modules.size());
+    Scene* scene = sceneOf(*this);
+    for (std::size_t i = 0; i < modules.size(); ++i) {
+        if (!m_subEmitters[i]) {
+            m_subEmitters[i] = std::make_unique<SubEmitter>();
+            m_subEmitters[i]->simulation.reset(subSeed(m_seedUsed, i));
+        }
+        SubEmitter& sub = *m_subEmitters[i];
+        sub.module = modules[i];
+        const LoadedData<ParticleEffectData> data = scene && sub.module.effect.id != 0
+                                                        ? scene->services().resources().get<ParticleEffectData>(
+                                                              sub.module.effect.id
+                                                          )
+                                                        : LoadedData<ParticleEffectData>{};
+        if (sub.effect == sub.module.effect.id && sub.revision == data.revision) {
+            continue;
+        }
+        sub.effect = sub.module.effect.id;
+        sub.revision = data.revision;
+        ParticleProgram program = data ? compileParticleEffect(*data.data) : ParticleProgram{};
+        // Частицы рождаются в точках мира; свои вложенные эмиттеры
+        // вложенного эффекта не работают (один уровень).
+        program.space = ParticleSpace::World;
+        program.recordsEvents = false;
+        sub.simulation.setProgram(std::move(program));
+    }
+}
+
+void ParticleEmitter::advanceSubEmitters(float deltaSeconds, const ParticleFrame& frame)
+{
+    ParticleFrame world = frame;
+    world.nodeWorld = Mat4(1.0f);
+    for (const std::unique_ptr<SubEmitter>& sub : m_subEmitters) {
+        sub->simulation.step(deltaSeconds, world);
+        for (const ParticleEvent& event : m_simulation->events()) {
+            if (event.kind == sub->module.event) {
+                sub->simulation
+                    .emitAt(sub->module.count, event.position, event.velocity * sub->module.inheritVelocity, world);
+            }
+        }
+    }
+}
+
+std::vector<ParticleEmitter::SubParticles> ParticleEmitter::subParticles() const
+{
+    std::vector<SubParticles> result;
+    for (const std::unique_ptr<SubEmitter>& sub : m_subEmitters) {
+        result.push_back({.effect = sub->effect, .simulation = &sub->simulation});
+    }
+
+    return result;
+}
+
 void ParticleEmitter::play()
 {
     refreshProgram();
     const std::uint64_t seed = m_seed != 0 ? static_cast<std::uint64_t>(static_cast<std::uint32_t>(m_seed))
                                            : std::random_device{}();
+    m_seedUsed = seed;
+    for (std::size_t i = 0; i < m_subEmitters.size(); ++i) {
+        m_subEmitters[i]->simulation.reset(subSeed(seed, i));
+    }
     m_simulation->play(seed, m_prewarm, frame());
 }
 
@@ -86,6 +189,9 @@ void ParticleEmitter::stop()
 void ParticleEmitter::clear()
 {
     m_simulation->clear();
+    for (const std::unique_ptr<SubEmitter>& sub : m_subEmitters) {
+        sub->simulation.clear();
+    }
 }
 
 void ParticleEmitter::emit(int count)
@@ -101,7 +207,9 @@ bool ParticleEmitter::isPlaying() const
 
 bool ParticleEmitter::isAlive() const
 {
-    return m_simulation->alive();
+    return m_simulation->alive() || std::ranges::any_of(m_subEmitters, [](const std::unique_ptr<SubEmitter>& sub) {
+               return sub->simulation.alive();
+           });
 }
 
 int ParticleEmitter::particleCount() const
@@ -132,7 +240,10 @@ const Bounds& ParticleEmitter::bounds() const
 void ParticleEmitter::advance(float deltaSeconds)
 {
     refreshProgram();
-    m_simulation->step(deltaSeconds * m_simulationSpeed, frame());
+    const ParticleFrame current = frame();
+    const float step = deltaSeconds * m_simulationSpeed;
+    m_simulation->step(step, current);
+    advanceSubEmitters(step, current);
 }
 
 void ParticleEmitter::onStart()
@@ -145,7 +256,7 @@ void ParticleEmitter::onStart()
 void ParticleEmitter::onStop()
 {
     m_simulation->stop();
-    m_simulation->clear();
+    clear();
 }
 
 void ParticleEmitter::onEnterScene()

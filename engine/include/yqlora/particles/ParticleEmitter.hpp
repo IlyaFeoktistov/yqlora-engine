@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace yqlora {
 
@@ -112,6 +113,15 @@ public:
         return *m_simulation;
     }
 
+    // Частицы вложенного эмиттера (SubEmitter): его эффект и симуляция,
+    // частицы - в мире.
+    struct SubParticles {
+        ResourceId effect = 0;
+        const ParticleSimulation* simulation = nullptr;
+    };
+
+    std::vector<SubParticles> subParticles() const;
+
 protected:
     void onStart() override;
     void onStop() override;
@@ -119,8 +129,12 @@ protected:
     void onExitScene() override;
 
 private:
-    // Программа из нынешней ревизии эффекта.
+    // Программа из нынешней ревизии эффекта и вложенные эмиттеры по его
+    // модулям SubEmitter.
     void refreshProgram();
+    void refreshSubEmitters(const ParticleEffectData* effect);
+    // Шаг вложенных эмиттеров и рождение их частиц по событиям основной симуляции.
+    void advanceSubEmitters(float deltaSeconds, const ParticleFrame& frame);
     ParticleFrame frame() const;
 
     Ref<ParticleEffectData> m_effect;
@@ -130,6 +144,11 @@ private:
     bool m_prewarm = false;
 
     std::unique_ptr<ParticleSimulation> m_simulation;
+    // Симуляции модулей SubEmitter эффекта, по порядку модулей.
+    struct SubEmitter;
+    std::vector<std::unique_ptr<SubEmitter>> m_subEmitters;
+    // Зерно последнего play: от него зёрна вложенных эмиттеров.
+    std::uint64_t m_seedUsed = 0;
     ResourceId m_programEffect = 0;
     std::uint64_t m_programRevision = 0;
 };

@@ -11,6 +11,8 @@
 #include <yqlora/particles/ParticleEffectFile.hpp>
 #include <yqlora/particles/ParticleEmitter.hpp>
 #include <yqlora/particles/ParticleModules.hpp>
+#include <yqlora/particles/ParticleSimulation.hpp>
+#include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/PhysicsSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/ObjectAccess.hpp>
@@ -532,4 +534,134 @@ TEST_CASE("Particle materials: the built-in ones draw the default particle, a wh
         REQUIRE(material);
         CHECK(material->textures.at(std::string(kParticleTextureSlot)) == builtin::kDefaultParticleTexture);
     }
+}
+
+namespace {
+
+// Одна частица в начале координат без скорости, падает под тяготением.
+ParticleEffectData fallingEffect(const CollisionModule& collision, float lifetime = 10.0f)
+{
+    ParticleEffectData data = burstEffect(1, lifetime);
+    StartModule start;
+    start.lifetime = constantValue(lifetime);
+    start.speed = constantValue(0.0f);
+    start.size = constantValue(0.2f);
+    data.modules[1] = makeParticleModule(start);
+    data.modules.push_back(makeParticleModule(GravityModule{}));
+    data.modules.push_back(makeParticleModule(collision));
+
+    return data;
+}
+
+CollisionModule floorAt(float height, ParticleCollisionMode mode)
+{
+    CollisionModule collision;
+    collision.mode = mode;
+    collision.planes = {{.point = Vec3(0.0f, height, 0.0f)}};
+
+    return collision;
+}
+
+} // namespace
+
+TEST_CASE("Particle collision: a particle bounces on a plane and never goes through it")
+{
+    Fixture fixture;
+    ParticleEmitter& emitter = fixture.emitter(
+        fixture.effect("bouncy", fallingEffect(floorAt(-1.0f, ParticleCollisionMode::Planes)))
+    );
+    float lowest = 0.0f;
+    bool rose = false;
+    for (int i = 0; i < 2 * kFramesPerSecond; ++i) {
+        fixture.scene.advance(kFrame);
+        if (emitter.particleCount() == 1) {
+            lowest = std::min(lowest, emitter.particles().positions[0].y);
+            rose = rose || emitter.particles().velocities[0].y > 0.0f;
+        }
+    }
+    // Радиус частицы - половина размера 0.2.
+    CHECK(lowest >= -1.0f + 0.1f - 1e-3f);
+    CHECK(rose);
+}
+
+TEST_CASE("Particle collision: a lifetime loss of 1 kills a particle at its hit, the world's colliders are hit too")
+{
+    Fixture fixture;
+    CollisionModule deadly = floorAt(-1.0f, ParticleCollisionMode::Planes);
+    deadly.lifetimeLoss = 1.0f;
+    ParticleEmitter& drop = fixture.emitter(fixture.effect("drop", fallingEffect(deadly)), kSeed, "Drop");
+
+    auto& floor = fixture.scene.root()->addChild<Node3D>("Floor");
+    floor.transform().setPosition({0.0f, -2.5f, 0.0f});
+    floor.addComponent<BoxCollider>().setSize({20.0f, 1.0f, 20.0f});
+    ParticleEmitter& ball = fixture.emitter(
+        fixture.effect("ball", fallingEffect(floorAt(0.0f, ParticleCollisionMode::World))),
+        kSeed,
+        "Ball"
+    );
+    float lowest = 0.0f;
+    for (int i = 0; i < 3 * kFramesPerSecond; ++i) {
+        fixture.scene.advance(kFrame);
+        if (ball.particleCount() == 1) {
+            lowest = std::min(lowest, ball.particles().positions[0].y);
+        }
+    }
+    CHECK(drop.particleCount() == 0);
+    REQUIRE(ball.particleCount() == 1);
+    // Верх коробки - на -2, радиус частицы 0.1.
+    CHECK(lowest >= -2.0f + 0.1f - 0.02f);
+    CHECK(lowest < -1.5f);
+}
+
+TEST_CASE("Sub emitters: particles of another effect are born at birth, death and hits, and are drawn")
+{
+    Fixture fixture;
+    ParticleEffectData sparks = burstEffect(0, 10.0f);
+    const ResourceId sparksId = fixture.effect("sparks", sparks);
+
+    ParticleEffectData dying = burstEffect(3, 0.1f);
+    SubEmitterModule onDeath;
+    onDeath.effect = {sparksId};
+    onDeath.count = 4;
+    dying.modules.push_back(makeParticleModule(onDeath));
+    ParticleEmitter& fireworks = fixture.emitter(fixture.effect("fireworks", dying), kSeed, "Fireworks");
+
+    ParticleEffectData born = burstEffect(5, 10.0f);
+    SubEmitterModule onBirth = onDeath;
+    onBirth.event = ParticleSubEvent::Birth;
+    onBirth.count = 2;
+    born.modules.push_back(makeParticleModule(onBirth));
+    ParticleEmitter& trail = fixture.emitter(fixture.effect("trail", born), kSeed, "Trail");
+
+    CollisionModule deadly = floorAt(-1.0f, ParticleCollisionMode::Planes);
+    deadly.lifetimeLoss = 1.0f;
+    ParticleEffectData rain = fallingEffect(deadly);
+    SubEmitterModule onHit = onDeath;
+    onHit.event = ParticleSubEvent::Collision;
+    onHit.count = 3;
+    rain.modules.push_back(makeParticleModule(onHit));
+    ParticleEmitter& drop = fixture.emitter(fixture.effect("rain", rain), kSeed, "Drop");
+
+    fixture.run(1.0f);
+    const auto subCount = [](const ParticleEmitter& emitter) {
+        std::size_t count = 0;
+        for (const auto& sub : emitter.subParticles()) {
+            count += sub.simulation->particles().size();
+        }
+
+        return count;
+    };
+    CHECK(fireworks.particleCount() == 0);
+    CHECK(subCount(fireworks) == 12);
+    CHECK(fireworks.isAlive());
+    CHECK(subCount(trail) == 10);
+    CHECK(drop.particleCount() == 0);
+    CHECK(subCount(drop) == 3);
+
+    FrameData frame;
+    FrameMaterials materials(fixture.services.resources(), frame);
+    extractParticles(fixture.scene, materials, frame);
+    // Фейерверк: только искры; след: свои и вложенные; капля: только брызги.
+    CHECK(frame.particles.size() == 4);
+    CHECK(frame.particleInstances.size() == 12 + 5 + 10 + 3);
 }

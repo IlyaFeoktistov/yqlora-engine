@@ -182,6 +182,7 @@ add_library(yqlora SHARED
     src/math/Random.cpp
     src/particles/MeshSurfaces.cpp
     src/particles/ParticleBuffer.cpp
+    src/particles/ParticleCollision.cpp
     src/particles/ParticleEffect.cpp
     src/particles/ParticleEffectFile.cpp
     src/particles/ParticleEmission.cpp
