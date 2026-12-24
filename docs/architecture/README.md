@@ -74,9 +74,9 @@ The rest of the MVP, in this order; each stage has its plan with phases
    [input contexts](input.md#input-contexts-done) (IC.1), GM.3 (health and respawning) and GM.4 (interaction); GM.5 (the on-screen
    hint) is in step 8, GM.6 ("Make it mine") comes after Luau.
 6. **Blockout** **[done]**: [blockout](blockout.md), the guide [blockout](../guide/blockout.md).
-7. **The game interface** (step 8) **[done]**, except settings at run time and the templates (UI.10, **[next]**): [game interface](ui.md).
+7. **The game interface** (step 8) **[done]**, with settings at run time and the menu templates (UI.10): [game interface](ui.md), the guide [player interface and menus](../guide/ui.md).
 8. **Running a game without the editor** (step 9) **[done]**: [building](build.md), the guide [building a game](../guide/build.md).
-9. **Particles**: [particles](particles.md), without the module `Noise`:
+9. **Particles** **[next]**: [particles](particles.md), without the module `Noise`:
    it comes with noise after the MVP.
 10. **Audio** (step 7): [audio](audio.md).
 11. **Performance and debugging**: [performance and debugging](performance.md).

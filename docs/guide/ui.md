@@ -97,3 +97,65 @@ it does not set comes from above and from the default theme.
 Add an `InteractionPrompt` to the canvas: when the `Interactor` of the
 player chose an item, it shows "[E] Open" with the key of the current
 binding and a hold circle (see [ready gameplay components](gameplay.md)).
+
+## 9. Ready menus
+
+In Files: **Create > Main Menu**, **Pause Menu** or **Settings Menu**. Each
+is a prefab built on ready components, drawn by the default theme; put a
+theme of your game on it to restyle it.
+
+- **Main Menu**: put it into the scene of the menu. Select the **Play**
+  button and set `targetScene` of its `MenuActions` to the first level
+  (`inBackground` reads it while the menu stays alive). Settings and Quit
+  work as they are.
+- **Pause Menu**: put it into every level (or into a global node, see
+  [building a game](build.md)). It opens on the `Pause` action (Escape,
+  Start on a gamepad), stops the game and shows the cursor; Escape again
+  closes it. Set `targetScene` of **Main menu** to the scene of your menu.
+- **Settings Menu**: the settings screen alone; open it from your own
+  button with `MenuActions` (`screen` = this prefab, `onPressed` calls
+  `openScreen`).
+
+`MenuActions` and `SettingsMenu` are ordinary components of the
+"Interface" shelf, so a menu of your own design uses them too: a button
+gets `MenuActions` with the field it needs, its `onPressed` calls
+`loadScene`, `openScreen`, `closeScreen` or `quitGame`. `SettingsMenu`
+takes references to your Dropdowns, CheckBoxes and the Slider, fills them
+and applies a change at once; for `bindings` it builds a row per action
+with a button per key, which waits for the new key.
+
+## 10. Settings of the player from code
+
+Everything the settings menu does is also open to scripts, and every
+choice is kept between runs (`settings.json` in the user data folder; in
+Play - in `.build/` of the project):
+
+```cpp
+display().setWindowMode(yqlora::WindowMode::Borderless);
+graphics().setShadowQuality(yqlora::ShadowQuality::Medium);
+graphics().setRenderScale(0.75f);    // drawn smaller, brought up by AMD FSR 1
+inputBindings().rebind("Jump", 0);   // waits for the next key
+language().set("ru");
+```
+
+- `inputBindings().result()` tells how the last rebinding ended: bound,
+  refused (the key is taken by `conflict` of the same group) or
+  cancelled by Escape. `yqlora::controlLabel(control, input().gamepadStyle())`
+  names a key for a menu: "Space", "Cross" on a PlayStation gamepad.
+- `scenes().quit()` closes the game (stops Play in the editor).
+
+## 11. Texts in several languages
+
+1. In Files: **Create > Translation**, one per language. In the inspector
+   set `language` (`en`, `ru`, `de`) and add keys with texts:
+   `menu.title` - "My Game". The key `language.name` names the language
+   in the language menu ("Deutsch").
+2. **Project > Project Settings > General > Translations**: add the files.
+3. A Label or a Button with `translate` on shows the text of its key in
+   the language of the player; in code `tr("hud.score")`.
+
+A key missing in a language takes the English text of the game, then the
+text of the engine (the ready menus have English and Russian), else the
+key itself. The first start picks the language of the system if the game
+has it. In Play the language of the editor is used; the Game window has a
+list to try the others.

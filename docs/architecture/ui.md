@@ -188,7 +188,7 @@ needs is in the engine, what each game wants is in its prefabs.
   pointer as a popup (`UiInputSystem::openPopup`); `Tabs` shows one child
   page under a bar of their names; `Dialog` is a modal screen with a
   title, a text and its own row of buttons.
-- **Settings at run time**, each a script API kept in the user data folder
+- **Settings at run time** **[done]**, each a script API kept in the user data folder
   of the platform, so a settings menu only shows and sets values:
   - display: resolution, window mode, vsync (`display()`, see
     [building](build.md));
@@ -200,7 +200,7 @@ needs is in the engine, what each game wants is in its prefabs.
   - language, with the game's own translations (`.ytr` resources, one per
     language; `language()`, see [localization](localization.md));
   - audio: volumes of the buses (step 7).
-- **Templates**: Create in Files offers "Main menu", "Pause menu" and
+- **Templates** **[done]**: Create in Files offers "Main menu", "Pause menu" and
   "Settings menu": prefabs from `assets/templates/ui/` wired to the APIs
   above, ready to restyle with a theme. They are game content made with
   the engine, not code of the engine.
@@ -324,7 +324,7 @@ This file, scene (control nodes), rendering (`UiPass`), input (UI actions,
 consumed input, rebinding), resources (fonts, themes), the guide "Game
 interface and menus", README.
 
-### UI.10 Settings and templates [next]
+### UI.10 Settings and templates [done]
 
 Six commits. Every choice of the player is a service with a script API
 and a revision, written by the owner of the window to one file
@@ -444,7 +444,7 @@ testing never touches the choices of a released game.
   resolution through `display()` and the shadows through `graphics()`; a
   button of the main menu loads its scene.
 
-#### UI.10e Documents
+#### UI.10e Documents [done]
 
 This file, input (rebinding), localization (translations of a game),
 rendering (render scale and FSR 1), project settings (General >

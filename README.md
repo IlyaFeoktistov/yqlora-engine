@@ -29,7 +29,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Ready gameplay components: walking, moving along a path, health and respawning, interaction, input contexts ([ready gameplay components](docs/guide/gameplay.md))
 - [x] Blockout: shapes drawn and pulled in the scene view, grid materials, saving as a model ([blockout](docs/guide/blockout.md))
 - [ ] Audio
-- [x] Player interface: canvases, layout, text, buttons and fields, menus and pause, themes, a 2D view in the editor ([player interface and menus](docs/guide/ui.md)); settings at run time come with running without the editor
+- [x] Player interface: canvases, layout, text, buttons and fields, menus and pause, themes, a 2D view in the editor, settings of the player (display, graphics with AMD FSR 1, key rebinding, language), translations of a game, ready main, pause and settings menus ([player interface and menus](docs/guide/ui.md))
 - [x] Running a game without the editor: a built folder with the player and a package, scene changes and loading in the background, saves, the game window, a splash screen, export and import of projects and scenes ([building a game](docs/guide/build.md))
 - [ ] Documentation: public API, engine internals, editor user guide
 
