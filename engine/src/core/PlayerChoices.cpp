@@ -3,7 +3,9 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/JsonFile.hpp"
 
+#include <charconv>
 #include <string>
+#include <system_error>
 
 namespace yqlora {
 
@@ -11,6 +13,7 @@ namespace {
 
 constexpr const char* kDisplaySection = "display";
 constexpr const char* kGraphicsSection = "graphics";
+constexpr const char* kInputSection = "input";
 
 constexpr const char* kWidthKey = "width";
 constexpr const char* kHeightKey = "height";
@@ -125,6 +128,42 @@ void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json)
     }
 }
 
+nlohmann::json inputChoicesToJson(const InputBindings::Choices& choices)
+{
+    nlohmann::json json = nlohmann::json::object();
+    for (const auto& [action, bindings] : choices) {
+        nlohmann::json& entry = json[action];
+        entry = nlohmann::json::object();
+        for (const auto& [index, control] : bindings) {
+            entry[std::to_string(index)] = control;
+        }
+    }
+
+    return json;
+}
+
+InputBindings::Choices inputChoicesFromJson(const nlohmann::json& json)
+{
+    InputBindings::Choices choices;
+    if (!json.is_object()) {
+        return choices;
+    }
+    for (const auto& [action, bindings] : json.items()) {
+        if (!bindings.is_object()) {
+            continue;
+        }
+        for (const auto& [key, control] : bindings.items()) {
+            std::size_t index = 0;
+            const auto [end, error] = std::from_chars(key.data(), key.data() + key.size(), index);
+            if (error == std::errc{} && end == key.data() + key.size() && control.is_string()) {
+                choices[action][index] = control.get<std::string>();
+            }
+        }
+    }
+
+    return choices;
+}
+
 void readPlayerChoices(EngineServices& services, const std::filesystem::path& file)
 {
     const nlohmann::json json = readJsonFile(file).value_or(nlohmann::json::object());
@@ -133,6 +172,8 @@ void readPlayerChoices(EngineServices& services, const std::filesystem::path& fi
     const nlohmann::json* graphics = member(json, kGraphicsSection);
     readDisplayChoice(services.display(), display ? *display : none);
     readGraphicsChoice(services.graphics(), graphics ? *graphics : none);
+    const nlohmann::json* input = member(json, kInputSection);
+    services.inputBindings().setChoices(inputChoicesFromJson(input ? *input : none));
 }
 
 bool writePlayerChoices(const EngineServices& services, const std::filesystem::path& file)
@@ -144,13 +185,14 @@ bool writePlayerChoices(const EngineServices& services, const std::filesystem::p
     }
     json[kDisplaySection] = displayChoiceToJson(services.display());
     json[kGraphicsSection] = graphicsChoiceToJson(services.graphics());
+    json[kInputSection] = inputChoicesToJson(services.inputBindings().choices());
 
     return writeJsonFile(file, json);
 }
 
 std::uint64_t playerChoicesRevision(const EngineServices& services)
 {
-    return services.display().revision() + services.graphics().revision();
+    return services.display().revision() + services.graphics().revision() + services.inputBindings().revision();
 }
 
 } // namespace yqlora

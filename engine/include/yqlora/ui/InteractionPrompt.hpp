@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/input/Key.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/ui/Control.hpp"
 
@@ -58,13 +59,14 @@ private:
 };
 
 // Текст подсказки: "[клавиша] перевод prompt" для действия action по
-// привязкам settings; gamepad - взять кнопку геймпада, а не клавишу.
-// Действие без подходящей привязки - только текст.
+// привязкам settings; gamepad - взять кнопку геймпада (подписанную по style),
+// а не клавишу. Действие без подходящей привязки - только текст.
 YQLORA_API std::string interactionPromptText(
     const InputSettings& settings,
     std::string_view action,
     std::string_view prompt,
-    bool gamepad
+    bool gamepad,
+    GamepadStyle style = GamepadStyle::Xbox
 );
 
 } // namespace yqlora

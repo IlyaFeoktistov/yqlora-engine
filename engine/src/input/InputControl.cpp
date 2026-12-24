@@ -1,6 +1,8 @@
 #include "yqlora/input/InputControl.hpp"
 
+#include "yqlora/i18n/Translate.hpp"
 #include "yqlora/input/Input.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +13,9 @@ namespace {
 
 // Ось геймпада, отклонённая дальше этого, задаёт привязку нажатием.
 constexpr float kActivationThreshold = 0.5f;
+// Подписи элементов в переводах: control.<имя>, у геймпада не Xbox -
+// сначала control.<подписи>.<имя>.
+constexpr std::string_view kLabelPrefix = "control.";
 
 template <typename Enum, std::size_t Count>
 std::optional<Enum> findName(const std::array<std::string_view, Count>& names, std::string_view name)
@@ -124,6 +129,25 @@ float controlValue(const Input& input, const InputControl& control)
 bool isUnbounded(const InputControl& control)
 {
     return std::holds_alternative<MouseAxis>(control);
+}
+
+bool isGamepadControl(const InputControl& control)
+{
+    return std::holds_alternative<GamepadButton>(control) || std::holds_alternative<GamepadAxis>(control);
+}
+
+std::string controlLabel(std::string_view control, GamepadStyle style)
+{
+    const std::string generic = std::string(kLabelPrefix) + std::string(control);
+    const auto parsed = controlFromName(control);
+    if (parsed && isGamepadControl(*parsed) && style != GamepadStyle::Xbox) {
+        const std::string styled = std::string(kLabelPrefix) + std::string(enumName(style)) + "."
+                                   + std::string(control);
+
+        return trOr(styled, trOr(generic, control));
+    }
+
+    return trOr(generic, control);
 }
 
 bool wasControlActivated(const Input& input, const InputControl& control)

@@ -356,7 +356,7 @@ testing never touches the choices of a released game.
   and the window target the full one; an upscaled flat colour stays the
   same colour.
 
-#### UI.10b Rebinding input
+#### UI.10b Rebinding input [done]
 
 - `inputBindings()`: the bindings of an action as the game sees them (the
   project with the choice of the player over it), `rebind(action, index)`
@@ -366,11 +366,14 @@ testing never touches the choices of a released game.
   same group, telling which; `clear`, `reset(action)`, `resetAll()`.
 - The choices are written by action name and binding index, so a project
   that adds an action keeps them; one for an action that no longer exists
-  is dropped. `InputFeeder` computes the actions from the bindings as the
-  game sees them.
+  is kept but does nothing (the file is read before the project opens).
+  The actions of the frame are computed from `InputBindings::actions()`;
+  the caught control is taken from the game until it is released, so
+  binding a key never fires its action.
 - `controlLabel(control)` gives the name of a control for a menu in the
   current language ("Space", "Left mouse button", "A" or "Cross" by the
-  connected gamepad).
+  connected gamepad: `Input::gamepadStyle()` from the type SDL reports);
+  the interaction prompt uses it too.
 - Tests: a rebound action fires on the new key and not on the old one; a
   key taken by another action of the group is refused, one of another
   group is accepted; after a restart of the player the new key still

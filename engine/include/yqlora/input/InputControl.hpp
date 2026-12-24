@@ -4,6 +4,7 @@
 #include "yqlora/input/Key.hpp"
 
 #include <optional>
+#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -32,6 +33,14 @@ YQLORA_API float controlValue(const Input& input, const InputControl& control);
 
 // Ось мыши - сдвиг за кадр, а не положение: её значение не ограничено.
 YQLORA_API bool isUnbounded(const InputControl& control);
+
+// Кнопка или ось геймпада, а не клавиатура и мышь.
+YQLORA_API bool isGamepadControl(const InputControl& control);
+
+// Имя элемента для игрока на текущем языке: "Пробел", "Левая кнопка мыши",
+// у кнопок геймпада - по его подписям ("A" или "Крест"). Неизвестное имя
+// показывается как есть.
+YQLORA_API std::string controlLabel(std::string_view control, GamepadStyle style = GamepadStyle::Xbox);
 
 // Задан ли элемент в этом кадре: нажатие клавиши или кнопки, отклонение оси
 // геймпада дальше половины. Сдвиг мыши не считается: мышь двигают, чтобы

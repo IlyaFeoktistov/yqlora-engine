@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Display.hpp"
 #include "yqlora/core/Export.hpp"
+#include "yqlora/input/InputBindings.hpp"
 #include "yqlora/render/GraphicsChoice.hpp"
 
 #include <nlohmann/json.hpp>
@@ -20,7 +21,7 @@ class EngineServices;
 inline constexpr std::string_view kUserSettingsFile = "settings.json";
 
 // Выбор игрока по разделам одного файла (settings.json в папке данных
-// пользователя игры): display, graphics; язык пишет Language в тот же файл.
+// пользователя игры): display, graphics, input; язык пишет Language в тот же файл.
 // Чего в файле нет или что в нём неверно - не выбрано; чужие ключи файла
 // остаются при записи.
 
@@ -29,6 +30,10 @@ YQLORA_API void readDisplayChoice(Display& display, const nlohmann::json& json);
 
 YQLORA_API nlohmann::json graphicsChoiceToJson(const GraphicsChoice& graphics);
 YQLORA_API void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json);
+
+// Переназначения: {"Jump": {"0": "Space"}} - элемент по номеру привязки.
+YQLORA_API nlohmann::json inputChoicesToJson(const InputBindings::Choices& choices);
+YQLORA_API InputBindings::Choices inputChoicesFromJson(const nlohmann::json& json);
 
 // Все разделы выбора служб services из файла file; файла нет - ничего не выбрано.
 YQLORA_API void readPlayerChoices(EngineServices& services, const std::filesystem::path& file);

@@ -59,6 +59,12 @@ public:
         return m_gamepadConnected;
     }
 
+    // Как подписаны кнопки этого геймпада (для подсказок и меню).
+    GamepadStyle gamepadStyle() const
+    {
+        return m_gamepadStyle;
+    }
+
     bool isGamepadButtonDown(GamepadButton button) const;
     bool wasGamepadButtonPressed(GamepadButton button) const;
     bool wasGamepadButtonReleased(GamepadButton button) const;
@@ -106,6 +112,7 @@ private:
     float m_wheelDelta = 0.0f;
     std::string m_text;
     bool m_gamepadConnected = false;
+    GamepadStyle m_gamepadStyle = GamepadStyle::Xbox;
     std::array<bool, kGamepadButtonCount> m_gamepadDown{};
     std::array<bool, kGamepadButtonCount> m_gamepadPressed{};
     std::array<bool, kGamepadButtonCount> m_gamepadReleased{};

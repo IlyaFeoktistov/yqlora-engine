@@ -281,6 +281,10 @@ bindings without extra work.
   their quality (`Low` to `Ultra`), the render scale and the sharpness
   over the Graphics section; kept between runs like the display, see
   [game interface](ui.md#ui10a-player-choices-and-graphics-done).
+- **Rebinding** **[done]** (UI.10b): `inputBindings()` lists the bindings
+  of an action as the game sees them, `rebind`, `clear`, `reset`, and
+  `controlLabel` names a control for a menu, see
+  [input](input.md#rebinding-by-the-player-done).
 - **Audio and the game interface**: steps 7 and 8.
 - **Luau**: after the MVP (below).
 

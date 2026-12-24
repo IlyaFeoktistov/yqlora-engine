@@ -9,6 +9,7 @@ namespace yqlora {
 class Cursor;
 class Display;
 class GraphicsChoice;
+class InputBindings;
 class FontCache;
 class Input;
 class InputContexts;
@@ -100,6 +101,13 @@ public:
         return *m_graphics;
     }
 
+    // Привязки ввода игры: раздел Input с переназначением игрока поверх, см.
+    // InputBindings. Свои у каждых служб, как экран.
+    InputBindings& inputBindings() const
+    {
+        return *m_inputBindings;
+    }
+
     // Открытые шрифты и атлас глифов текста интерфейса игрока; общие с
     // копией Play, как и кэш ресурсов, из которого они читаются.
     FontCache& fonts() const
@@ -127,6 +135,7 @@ private:
     std::shared_ptr<Cursor> m_cursor;
     std::shared_ptr<Display> m_display;
     std::shared_ptr<GraphicsChoice> m_graphics;
+    std::shared_ptr<InputBindings> m_inputBindings;
     std::shared_ptr<InputContexts> m_inputContexts;
     std::shared_ptr<ResourceCache> m_resources;
     std::shared_ptr<PrefabBases> m_prefabBases;

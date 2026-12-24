@@ -168,6 +168,7 @@ add_library(yqlora SHARED
     src/input/InputContext.cpp
     src/input/InputContexts.cpp
     src/input/InputSettings.cpp
+    src/input/InputBindings.cpp
     src/input/InputTypes.cpp
     src/math/Euler.cpp
     src/math/Pose.cpp

@@ -4,6 +4,7 @@
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/input/Cursor.hpp"
 #include "yqlora/input/Input.hpp"
+#include "yqlora/input/InputBindings.hpp"
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/physics/PhysicsRuntime.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -21,6 +22,7 @@ EngineServices::EngineServices(const Input& input, const TypeRegistry& registry)
     , m_cursor(std::make_shared<Cursor>())
     , m_display(std::make_shared<Display>())
     , m_graphics(std::make_shared<GraphicsChoice>())
+    , m_inputBindings(std::make_shared<InputBindings>(*this))
     , m_inputContexts(std::make_shared<InputContexts>())
     , m_resources(std::make_shared<ResourceCache>())
     , m_prefabBases(std::make_shared<PrefabBases>())
@@ -38,6 +40,7 @@ EngineServices::EngineServices(const Input& input, const EngineServices& shared)
     , m_cursor(std::make_shared<Cursor>())
     , m_display(std::make_shared<Display>())
     , m_graphics(std::make_shared<GraphicsChoice>())
+    , m_inputBindings(std::make_shared<InputBindings>(*this))
     , m_inputContexts(std::make_shared<InputContexts>())
     , m_resources(shared.m_resources)
     , m_prefabBases(shared.m_prefabBases)

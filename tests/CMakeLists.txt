@@ -83,6 +83,7 @@ add_executable(yqlora_tests
     test_scene_requests.cpp
     test_splash.cpp
     test_graphics_choice.cpp
+    test_input_bindings.cpp
     test_package.cpp
     test_game_build.cpp
     test_export.cpp

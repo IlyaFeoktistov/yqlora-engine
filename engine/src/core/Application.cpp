@@ -13,6 +13,7 @@
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/i18n/Language.hpp"
+#include "yqlora/input/InputBindings.hpp"
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/input/InputSettings.hpp"
 #include "yqlora/platform/FileDialogs.hpp"
@@ -237,7 +238,9 @@ public:
         // Файлы, прочитанные в фоне, выкладываются до кадра: кадр видит их целиком.
         m_app.m_services.resources().publishLoaded();
         m_app.m_window->pollEvents(m_events, m_input, *m_app.m_gamepads);
-        const InputSettings& settings = inputSettingsOf(m_app.m_services);
+        InputBindings& bindings = m_app.m_services.inputBindings();
+        bindings.update(m_input);
+        const InputSettings& settings = bindings.actions();
         m_input.updateActions(settings);
         m_app.m_services.inputContexts().apply(m_app.m_input, m_app.m_services.cursor(), settings);
 
@@ -268,7 +271,8 @@ public:
         const Vec2 points = m_app.windowSize();
         const Vec2 pixels = m_app.windowPixels();
         const Vec2 scale = points.x > 0.0f && points.y > 0.0f ? pixels / points : Vec2(1.0f);
-        m_app.m_game->handleUiInput(m_input, inputSettingsOf(m_app.m_services), m_app.m_input.mousePosition() * scale);
+        m_app.m_game
+            ->handleUiInput(m_input, m_app.m_services.inputBindings().actions(), m_app.m_input.mousePosition() * scale);
 
         return running;
     }

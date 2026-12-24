@@ -45,7 +45,7 @@ public:
     }
 
     // Геймпад игрока подключили или отключили; при отключении всё отпускается.
-    void gamepadConnected(bool connected);
+    void gamepadConnected(bool connected, GamepadStyle style = GamepadStyle::Xbox);
     void gamepadButtonDown(GamepadButton button);
     void gamepadButtonUp(GamepadButton button);
     // value - как есть от устройства: стик от -1 до 1 (вверх и вправо - плюс),

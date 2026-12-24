@@ -56,6 +56,11 @@ GraphicsChoice& Script::graphics() const
     return scene().services().graphics();
 }
 
+InputBindings& Script::inputBindings() const
+{
+    return scene().services().inputBindings();
+}
+
 SceneRequests& Script::scenes() const
 {
     SceneRequests* requests = scene().system<SceneRequests>();

@@ -1,7 +1,10 @@
 #pragma once
 
+#include "yqlora/reflection/EnumNames.hpp"
+
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 // Список клавиш и кнопок мыши задан один раз: ENTRY - макрос, который
@@ -143,6 +146,14 @@ enum class GamepadAxis {
     Count,
 };
 
+// Как подписаны кнопки подключённого геймпада: буквы Xbox (и почти всех
+// остальных), фигуры PlayStation, буквы Nintendo на других местах.
+enum class GamepadStyle : std::uint8_t {
+    Xbox,
+    PlayStation,
+    Nintendo,
+};
+
 // Имена по порядку перечислений: "Space", "A"; у мыши и геймпада - с
 // приставкой: "MouseLeft", "MouseX", "GamepadSouth", "GamepadLeftStickX".
 inline constexpr std::array<std::string_view, static_cast<std::size_t>(Key::Count)> kKeyNames{
@@ -172,3 +183,5 @@ inline constexpr std::array<std::string_view, static_cast<std::size_t>(GamepadAx
 #undef YQLORA_MOUSE_NAME
 
 } // namespace yqlora
+
+YQLORA_ENUM_NAMES(yqlora::GamepadStyle, "Xbox", "PlayStation", "Nintendo")

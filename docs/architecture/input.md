@@ -200,6 +200,18 @@ back (`defaultInputActions`).
 - Sticks give -1..1 with up and right positive (like `W` and `D`), triggers
   0..1. A dead zone (0.2 for sticks, 0.1 for triggers) gives exactly 0 at
   rest; past it the value grows from 0 without a jump.
+- `Input::gamepadStyle()`: how the buttons of the connected gamepad are
+  labelled (Xbox, PlayStation, Nintendo), for prompts and menus
+  (`controlLabel`).
+
+## Rebinding by the player [done]
+
+The project sets the bindings, a player may change them in a settings menu
+of the game: `inputBindings()` keeps the choice of the player over the
+Input section, catches the next control for `rebind(action, index)`,
+refuses a control taken in the same group and stores the choice between
+runs. The actions of every frame are computed from these bindings. See
+[game interface](ui.md#ui10b-rebinding-input-done).
 
 ## Phases (a commit per phase)
 

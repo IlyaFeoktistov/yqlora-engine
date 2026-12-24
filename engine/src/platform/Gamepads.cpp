@@ -50,6 +50,20 @@ std::optional<GamepadAxis> toAxis(Uint8 axis)
     }
 }
 
+GamepadStyle styleOf(SDL_Gamepad* gamepad)
+{
+    switch (SDL_GetGamepadType(gamepad)) {
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4:
+    case SDL_GAMEPAD_TYPE_PS5: return GamepadStyle::PlayStation;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return GamepadStyle::Nintendo;
+    default: return GamepadStyle::Xbox;
+    }
+}
+
 // SDL считает ось Y стика вниз, движок - вверх, как клавишу W.
 float axisValue(GamepadAxis axis, Sint16 raw)
 {
@@ -121,7 +135,7 @@ void Gamepads::connected(std::uint32_t id, InputFeeder& input)
     m_open.push_back(id);
     if (m_active == 0) {
         m_active = id;
-        input.gamepadConnected(true);
+        input.gamepadConnected(true, styleOf(gamepad));
     }
 }
 
@@ -137,7 +151,7 @@ void Gamepads::disconnected(std::uint32_t id, InputFeeder& input)
     input.gamepadConnected(false);
     m_active = m_open.empty() ? 0 : m_open.front();
     if (m_active != 0) {
-        input.gamepadConnected(true);
+        input.gamepadConnected(true, styleOf(SDL_GetGamepadFromID(m_active)));
     }
 }
 

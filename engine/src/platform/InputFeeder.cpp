@@ -150,8 +150,9 @@ void InputFeeder::takeText()
     m_input.m_textTaken = true;
 }
 
-void InputFeeder::gamepadConnected(bool connected)
+void InputFeeder::gamepadConnected(bool connected, GamepadStyle style)
 {
+    m_input.m_gamepadStyle = style;
     if (!connected) {
         for (std::size_t i = 0; i < m_input.m_gamepadDown.size(); ++i) {
             gamepadButtonUp(static_cast<GamepadButton>(i));

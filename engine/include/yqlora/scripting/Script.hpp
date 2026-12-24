@@ -15,6 +15,7 @@ class GameTime;
 class Cursor;
 class Display;
 class GraphicsChoice;
+class InputBindings;
 class Input;
 class DebugDraw;
 class PhysicsWorld;
@@ -76,6 +77,8 @@ protected:
     Display& display() const;
     // Графика игры: тени, их качество, масштаб рендера (меню настроек).
     GraphicsChoice& graphics() const;
+    // Переназначение клавиш и кнопок действий ввода (меню настроек).
+    InputBindings& inputBindings() const;
     // Смена сцен: scenes().load(level) - после этого кадра; текущий уровень.
     SceneRequests& scenes() const;
     // Сохранения игры по слотам.

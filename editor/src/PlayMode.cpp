@@ -3,6 +3,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/PlayerChoices.hpp"
+#include "yqlora/input/InputBindings.hpp"
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/input/InputSettings.hpp"
 #include "yqlora/platform/InputFeeder.hpp"
@@ -109,9 +110,14 @@ void PlayMode::update(float deltaSeconds, const Input& input)
     m_input = m_inputFocused ? input : Input{};
     // Ввод копируется каждый кадр, поэтому стек копии глушит его заново.
     if (playing()) {
-        const InputSettings& settings = inputSettingsOf(*m_services);
-        m_services->inputContexts().apply(m_input, m_services->cursor(), settings);
         InputFeeder feeder(m_input);
+        InputBindings& bindings = m_services->inputBindings();
+        bindings.update(feeder);
+        const InputSettings& settings = bindings.actions();
+        // Действия окна посчитаны по привязкам редактора: у игры - свои,
+        // с переназначением игрока.
+        feeder.refreshActions(settings);
+        m_services->inputContexts().apply(m_input, m_services->cursor(), settings);
         std::optional<Vec2> pointer;
         if (m_view) {
             const Vec2 local = m_input.mousePosition() - m_view->origin;
