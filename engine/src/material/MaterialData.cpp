@@ -1,5 +1,6 @@
 #include "yqlora/material/MaterialData.hpp"
 
+#include "yqlora/resource/ResourceReferences.hpp"
 #include "yqlora/shader/ShaderData.hpp"
 
 namespace yqlora {
@@ -21,6 +22,15 @@ ResourceId materialTexture(const MaterialData& material, const MaterialTexture& 
     const auto found = material.textures.find(texture.name);
 
     return found != material.textures.end() ? found->second : 0;
+}
+
+void materialReferences(const void* data, const ReferenceContext& /*context*/, std::vector<ResourceId>& out)
+{
+    const auto& material = *static_cast<const MaterialData*>(data);
+    out.push_back(material.shader);
+    for (const auto& [name, texture] : material.textures) {
+        out.push_back(texture);
+    }
 }
 
 } // namespace yqlora

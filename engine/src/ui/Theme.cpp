@@ -1,5 +1,7 @@
 #include "yqlora/ui/Theme.hpp"
 
+#include "yqlora/resource/ResourceReferences.hpp"
+
 namespace yqlora {
 
 UiTheme overlaidTheme(const UiTheme& base, const ThemeData& over)
@@ -16,6 +18,11 @@ UiTheme overlaidTheme(const UiTheme& base, const ThemeData& over)
     }
 
     return theme;
+}
+
+void themeReferences(const void* data, const ReferenceContext& /*context*/, std::vector<ResourceId>& out)
+{
+    collectResourceIds(PropertyStorage<ThemeData>::store(*static_cast<const ThemeData*>(data)), out);
 }
 
 } // namespace yqlora

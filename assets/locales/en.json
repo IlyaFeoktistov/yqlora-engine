@@ -70,6 +70,9 @@
         "GeneralSettings": {
             "description": "General information about the game: name, version, company, startup scene"
         },
+        "BuildSettings": {
+            "description": "What goes into the built game: scenes no field refers to and folders included whole"
+        },
         "SettingsSection": {
             "description": "Base of every project settings section."
         },
@@ -631,6 +634,7 @@
         "settings": {
             "nothing": "Open a project to change its settings",
             "GeneralSettings": "General",
+            "BuildSettings": "Build",
             "projectVersion": "Project version:",
             "projectVersionHint": "Version of the project file format. It changes only when the project is upgraded to a newer engine, never by hand.",
             "TimeSettings": "Time",
@@ -829,6 +833,8 @@
         "startupScene": "Startup scene",
         "icon": "Icon",
         "globalNodes": "Global nodes",
+        "scenes": "Scenes",
+        "alwaysInclude": "Always include",
         "active": "Active",
         "enabled": "Enabled",
         "duration": "Duration, s",
@@ -1318,6 +1324,10 @@
             "startupScene": "The scene that opens with the project and that the built game starts with.",
             "icon": "A texture of the project shown as the icon of the game window.",
             "globalNodes": "Prefabs placed once when the game starts and kept through every change of scene: a game manager, music, a pause menu."
+        },
+        "BuildSettings": {
+            "scenes": "Scenes of the game that no field refers to, because a script computes their ID. The startup scene and every scene a field refers to go into the game anyway.",
+            "alwaysInclude": "Folders of the project (paths from the project folder) that go into the game whole: resources a script finds by name."
         },
         "InputSettings": {
             "actions": "Actions of the game (Move, Jump, Fire) and the keys, buttons and sticks bound to them. Scripts ask for an action by its name, so rebinding keys does not touch the code."

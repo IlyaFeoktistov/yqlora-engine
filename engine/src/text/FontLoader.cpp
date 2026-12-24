@@ -2,6 +2,7 @@
 
 #include "yqlora/core/JsonId.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/resource/ResourceReferences.hpp"
 #include "yqlora/text/FontData.hpp"
 
 #include <ft2build.h>
@@ -103,6 +104,12 @@ nlohmann::json fontImportToJson(std::span<const ResourceId> fallbacks)
     }
 
     return json;
+}
+
+void fontReferences(const void* data, const ReferenceContext& /*context*/, std::vector<ResourceId>& out)
+{
+    const auto& font = *static_cast<const FontData*>(data);
+    out.insert(out.end(), font.fallbacks.begin(), font.fallbacks.end());
 }
 
 } // namespace yqlora

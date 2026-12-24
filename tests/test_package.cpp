@@ -1,18 +1,21 @@
 #include "EngineRegistry.hpp"
 #include "GltfBuilder.hpp"
-#include "ProjectPackage.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
+#include <yqlora/import/PackageBuild.hpp>
+#include <yqlora/import/PackageEntry.hpp>
 #include <yqlora/import/PackageWriter.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
+#include <yqlora/material/MaterialFile.hpp>
 #include <yqlora/model/ModelData.hpp>
 #include <yqlora/physics/PhysicsMaterialData.hpp>
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
+#include <yqlora/project/BuildSettings.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/MeshData.hpp>
@@ -23,12 +26,15 @@
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/SceneBranches.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/ui/UiStyle.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <optional>
 #include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -105,6 +111,120 @@ void writeModel(const fs::path& file)
     gltf.json["nodes"] = {{{"name", "Root"}, {"mesh", 0}}};
     gltf.writeGlb(file);
 }
+
+// Пакет из всех файлов проекта, без обхода зависимостей: проверка чтения
+// не зависит от того, что выбирает сборка.
+void writeProjectPackage(ResourceCache& cache, const Project& project, const fs::path& file)
+{
+    PackageWriter writer(file);
+    for (const auto& [id, path] : project.resources().paths()) {
+        std::string error;
+        auto entry = packageEntryOf(cache, project, id, error);
+        INFO(error);
+        REQUIRE(entry);
+        REQUIRE(writer.add(std::move(entry->file), entry->bytes));
+    }
+    INFO(writer.error());
+    REQUIRE(writer.finish(project.name(), project.settings().values()));
+}
+
+// Компонент игры со ссылками на ресурсы.
+struct Holder final : Component {
+    YQLORA_TYPE(Holder, Component)
+
+    Ref<MaterialData> material;
+    Ref<TextureAsset> texture;
+};
+
+// Проект для сборки: службы редактора с загрузчиками импорта.
+struct BuildFixture {
+    BuildFixture()
+    {
+        registry.registerComponent<Holder>()
+            .property("material", &Holder::material)
+            .property("texture", &Holder::texture);
+        REQUIRE(Project::create(directory, "Game", registry));
+        project = Project::open(directory, registry);
+        REQUIRE(project);
+        addImportLoaders(services.resources());
+        services.resources().setMetaPolicy(MetaPolicy::Import);
+        services.setProject(&*project);
+    }
+
+    ~BuildFixture()
+    {
+        services.setProject(nullptr);
+    }
+
+    ResourceId texture(const std::string& path)
+    {
+        const std::vector<std::uint8_t> bytes = tga(1, 1, {{10, 20, 30, 255}});
+        writeFile(directory / path, std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+
+        return project->resources().add(path);
+    }
+
+    ResourceId material(const std::string& path, ResourceId albedo)
+    {
+        MaterialData data;
+        if (albedo != 0) {
+            data.textures["albedo"] = albedo;
+        }
+        fs::create_directories((directory / path).parent_path());
+        REQUIRE(writeMaterialFile(directory / path, data));
+
+        return project->resources().add(path);
+    }
+
+    // Префаб или сцена: корень name с Holder, у которого ссылки material и texture.
+    ResourceId tree(const std::string& path, ResourceId materialId, ResourceId textureId, ResourceId instanceOf = 0)
+    {
+        Scene scene{services};
+        auto& root = scene.createRoot<Node3D>("Root");
+        auto& holder = root.addComponent<Holder>();
+        holder.material = {materialId};
+        holder.texture = {textureId};
+        if (instanceOf != 0) {
+            Node* instance = scene.instantiate(Ref<Prefab>{instanceOf}, root);
+            REQUIRE(instance);
+            return save(scene, path, instance);
+        }
+        REQUIRE(serializer.save(scene, directory / path));
+
+        return project->resources().add(path);
+    }
+
+    ResourceId save(Scene& scene, const std::string& path, Node* instance)
+    {
+        // Переопределение экземпляра: его ссылка видна только в развёрнутом дереве.
+        instance->getComponent<Holder>()->material = {overrideMaterial};
+        REQUIRE(serializer.save(scene, directory / path));
+
+        return project->resources().add(path);
+    }
+
+    std::set<ResourceId> packedFiles(const fs::path& file) const
+    {
+        std::string error;
+        const auto package = Package::open(file, error);
+        REQUIRE(package);
+        std::set<ResourceId> ids;
+        for (const PackageFile& entry : package->index().files) {
+            ids.insert(entry.meta.id);
+        }
+
+        return ids;
+    }
+
+    fs::path directory = freshDirectory("package_build/Game");
+    fs::path output = freshDirectory("package_build/out") / "game.ypak";
+    EngineRegistry registry;
+    Input input;
+    std::optional<Project> project;
+    EngineServices services{input, registry};
+    SceneSerializer serializer{registry};
+    ResourceId overrideMaterial = 0;
+};
 
 } // namespace
 
@@ -272,4 +392,62 @@ TEST_CASE("Package: a project loads from its package with no project folder pres
     // Ничего из пакета не пишется на диск.
     CHECK_FALSE(fs::exists(directory));
     game.setProject(nullptr);
+}
+
+TEST_CASE_FIXTURE(BuildFixture, "Package build: exactly the reachable resources, global nodes and Always include")
+{
+    const ResourceId used = texture("textures/used.tga");
+    const ResourceId unused = texture("textures/unused.tga");
+    const ResourceId globalTexture = texture("textures/global.tga");
+    const ResourceId hint = texture("extra/hint.tga");
+    const ResourceId paint = material("materials/paint.ymat", used);
+    overrideMaterial = material("materials/override.ymat", 0);
+    const ResourceId crate = tree("crate.yprefab", 0, 0);
+    const ResourceId level = tree("level.yscene", paint, 0, crate);
+    const ResourceId global = tree("global.yprefab", 0, globalTexture);
+    auto& general = project->settings().get<GeneralSettings>();
+    general.startupScene = {level};
+    general.globalNodes = {Ref<Prefab>{global}};
+    project->settings().get<BuildSettings>().alwaysInclude = {"extra"};
+
+    const PackageContents contents = collectPackageFiles(services.resources(), *project, registry);
+    const std::string firstError = contents.errors.empty() ? std::string() : contents.errors.front();
+    INFO(firstError);
+    CHECK(contents.errors.empty());
+    const std::set<ResourceId> expected{level, paint, used, crate, overrideMaterial, global, globalTexture, hint};
+    CHECK(std::set<ResourceId>(contents.files.begin(), contents.files.end()) == expected);
+    CHECK(contents.files.size() == expected.size());
+    CHECK(std::ranges::find(contents.files, unused) == contents.files.end());
+
+    std::vector<std::string> errors;
+    REQUIRE(buildPackage(services.resources(), *project, registry, output, errors));
+    CHECK(packedFiles(output) == expected);
+}
+
+TEST_CASE_FIXTURE(BuildFixture, "Package build: a missing resource fails the build with its name and who uses it")
+{
+    std::vector<std::string> errors;
+    CHECK_FALSE(buildPackage(services.resources(), *project, registry, output, errors));
+    REQUIRE(errors.size() == 1);
+    CHECK(errors.front().find("no startup scene") != std::string::npos);
+
+    const ResourceId lost = texture("textures/lost.tga");
+    const ResourceId paint = material("materials/paint.ymat", lost);
+    constexpr ResourceId kNowhere = 0x0123456789ABCDEFull;
+    const ResourceId level = tree("level.yscene", paint, kNowhere);
+    project->settings().get<GeneralSettings>().startupScene = {level};
+    project->settings().get<BuildSettings>().alwaysInclude = {"no/such/folder"};
+    fs::remove(directory / "textures/lost.tga");
+
+    CHECK_FALSE(buildPackage(services.resources(), *project, registry, output, errors));
+    CHECK_FALSE(fs::exists(output));
+    const auto mentions = [&](std::string_view first, std::string_view second) {
+        return std::ranges::any_of(errors, [&](const std::string& error) {
+            return error.find(first) != std::string::npos && error.find(second) != std::string::npos;
+        });
+    };
+    CHECK(mentions("0123456789abcdef", "'level.yscene'"));
+    CHECK(mentions("'textures/lost.tga'", "'materials/paint.ymat'"));
+    CHECK(mentions("no/such/folder", "not a folder"));
+    CHECK(errors.size() == 3);
 }

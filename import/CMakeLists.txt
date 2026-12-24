@@ -20,6 +20,7 @@ add_library(yqlora_import SHARED
     src/MaterialAnnotations.cpp
     src/MeshTangents.cpp
     src/OrmPacking.cpp
+    src/PackageBuild.cpp
     src/PackageEntry.cpp
     src/PackageWriter.cpp
     src/ShaderAnnotations.cpp

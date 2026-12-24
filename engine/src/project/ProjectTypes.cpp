@@ -1,5 +1,6 @@
 #include "yqlora/project/ProjectTypes.hpp"
 
+#include "yqlora/project/BuildSettings.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -20,6 +21,10 @@ void registerProjectTypes(TypeRegistry& registry)
         .property("icon", &GeneralSettings::icon)
         .resource(TextureData::kResourceKind)
         .property("globalNodes", &GeneralSettings::globalNodes);
+
+    registry.registerSettings<BuildSettings>("build")
+        .property("scenes", &BuildSettings::scenes)
+        .property("alwaysInclude", &BuildSettings::alwaysInclude);
 }
 
 } // namespace yqlora

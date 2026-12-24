@@ -1,5 +1,4 @@
 #include "EngineRegistry.hpp"
-#include "ProjectPackage.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -10,6 +9,7 @@
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
+#include <yqlora/import/PackageBuild.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/platform/Files.hpp>
 #include <yqlora/platform/Process.hpp>
@@ -200,7 +200,8 @@ TEST_CASE("Player: runs the startup scene of a project with its game module and 
         EngineServices editor(input, registry);
         addImportLoaders(editor.resources());
         editor.setProject(&*project);
-        test::writeProjectPackage(editor.resources(), *project, package);
+        std::vector<std::string> errors;
+        CHECK(buildPackage(editor.resources(), *project, registry, package, errors));
         editor.setProject(nullptr);
     }
     CHECK(runPlayer({"--package", package.string(), "--hidden", "--debug", "--frames", std::string(kFrames)}) == 0);

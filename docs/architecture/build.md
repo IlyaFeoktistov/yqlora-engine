@@ -311,13 +311,30 @@ Two commits: the game reads a package first, then the editor builds one.
   deleted, with the links between nested resources intact; the player runs
   a package.
 
-#### B.4b Building a package
+#### B.4b Building a package [done]
 
-- The dependency walk, "Always include", the build of a package from the
-  scenes of the build and the global nodes.
-- Tests: a built package holds exactly the reachable resources; a
-  resource referenced only from a global node is included; a missing one
-  fails the build with its name.
+- `ResourceReferences`: the resources the data of a resource refers to,
+  per kind, each function next to its data: scenes and prefabs (instances
+  expanded as on loading, so the references of overrides are seen; the
+  properties of nodes and components are read through the registry, the
+  types of the game module included), materials (shader and textures),
+  themes (through their record), fonts (fallbacks). `collectResourceIds`
+  finds the references in any property value, lists and records included.
+- The Build section (`BuildSettings`): scenes no field references and the
+  "Always include" folders; the rest of the section comes with B.5.
+- `collectPackageFiles` (the import library) walks from the references of
+  all settings sections (the startup scene, the global nodes, the icon,
+  the scenes of the build) and the files of the "Always include" folders;
+  a file goes in whole, with the references of all its resources. Built-in
+  and runtime IDs are skipped. A resource that is missing or not loaded is
+  an error naming it and who refers to it, as is a project without a
+  startup scene or an "Always include" entry that is not a folder.
+  `buildPackage` writes the package only when nothing is missing.
+- Tests: a built package holds exactly the reachable resources, the ones
+  referenced only from a global node, from an override of a prefab
+  instance and from an "Always include" folder too; a missing resource, a
+  deleted file and a wrong folder fail the build with their names and the
+  package is not written; the player runs a built package.
 
 ### B.5 Building from the editor
 
