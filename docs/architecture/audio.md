@@ -55,6 +55,61 @@ its documentation recommends. Nothing here is new.
   output to the new default device; sounds keep playing.
 - **Events**: `AudioSource.onFinished` (see [events](events.md)).
 
+## Sound in a world [planned, step 7]
+
+What makes sound real beyond volume by distance: a sound behind a wall is
+muffled, a far one loses its highs and comes late, a cave echoes, a sound
+comes around a corner through a door, and headphones tell above from
+below. This is acoustics, and it is a ready library, not engine code of
+its own: **Steam Audio** (Valve, Apache 2.0, open source, with a
+miniaudio integration), the same for every source and switchable per
+source and in the project.
+
+- **Binaural sound (HRTF)**: with headphones a sound is placed in all
+  directions, above, below and behind, not only left and right; with
+  speakers the usual panning. A player choice (headphones or speakers),
+  on by default for headphones.
+- **Distance**: besides the rolloff, air absorbs high frequencies by
+  distance (three bands, by Steam Audio's air model), so a far shot is a
+  dull thud; an optional delay by the speed of sound (343 m/s, a switch
+  per source) for thunder and far explosions; doppler from velocities.
+  The rolloff may also be a `Curve` of the source.
+- **Occlusion and transmission**: rays from the source to the listener
+  through the physics world (the same colliders, by an `acoustics` layer
+  mask) decide how much of the source is blocked; several rays over the
+  source's radius give a soft edge when it goes behind a corner. What gets
+  through a wall depends on its material: the physics material gets
+  acoustic fields (absorption and transmission in three bands, presets
+  `Wood`, `Stone`, `Glass`, `Metal`, `Fabric`, `Earth`), so a voice
+  through a wooden wall is muffled and through stone almost gone. One
+  source of truth: a surface has one material for physics and sound.
+- **Reflections and reverb from the geometry**: early reflections and the
+  reverb tail are computed from the scene around the listener (static
+  colliders and meshes marked `acoustic`, sent to Steam Audio as a scene
+  when they change), on a worker thread, a few times a second, and applied
+  by convolution: a small wooden room sounds dry and close, a stone hall
+  rings, a canyon gives an echo, with no zones placed by hand. For speed a
+  scene can bake them into probes in the editor (a grid of points; the
+  listener takes the nearest) instead of computing them live.
+- **Reverb zones by hand** for full control or a stylised sound:
+  `ReverbZone` (a shape, a blend distance, a priority and a preset: room
+  size, decay, damping, early and late levels, echo delay and feedback) on
+  top of or instead of the computed reverb, blended like post-processing
+  volumes; a source has a reverb send level.
+- **Propagation around obstacles**: a sound in another room comes through
+  the door, not through the wall: paths found over baked probes (Steam
+  Audio pathing) give the direction and the muffling of the indirect
+  sound. Baked in the editor with the probes; without a bake only direct
+  occlusion works.
+- **Cost under control**: the acoustics of a source are recomputed at a
+  rate by its priority and distance, a budget of rays per frame (Audio
+  section), and far or quiet sources fall back to distance only.
+  Everything has a switch: the project can turn off reflections or
+  pathing for weak machines, and a player choice lowers the quality.
+- **Ambience**: an `AmbientZone` plays a looped bed of sound inside a shape
+  with a blend distance (wind in a field, a stream, crickets at night),
+  crossfading between zones as the listener walks.
+
 ## From code
 
 Every property is set in the inspector and from code with one setter; on
@@ -115,14 +170,50 @@ settings menu shows.
   silences all; a pause stops `Effects` and not `Interface`; a low-pass
   cuts a high tone; the player's volume survives a restart.
 
-### AU.5 Editor
+### AU.5 Spatial sound with Steam Audio
+
+- Steam Audio in the build, HRTF with the player choice, air absorption by
+  distance, the delay by the speed of sound, the rolloff curve.
+- Tests (frames from the null device): a source above the listener differs
+  from one below with HRTF and not with panning; the high band of a far
+  source is quieter than of a near one at the same loudness; with the
+  delay on, a source 343 m away starts one second late.
+
+### AU.6 Occlusion and transmission
+
+- Rays through the physics world by the `acoustics` mask, soft edges, the
+  acoustic fields and presets of physics materials, rates and the ray
+  budget.
+- Tests: a wall between the source and the listener lowers the high band;
+  a `Stone` wall lets less through than `Wood`; a source half behind a
+  corner is between open and closed; the ray budget is never exceeded.
+
+### AU.7 Reflections, reverb and zones
+
+- The acoustic scene from static geometry, reflections and reverb by
+  convolution on a worker thread, baked probes, `ReverbZone`, the reverb
+  send, `AmbientZone`.
+- Tests: the reverb tail in a large stone box is longer than in a small
+  one; a box of `Fabric` rings shorter than one of `Stone`; a reverb zone
+  blends by its distance; an ambient zone fades in as the listener enters.
+
+### AU.8 Propagation around obstacles
+
+- Baking pathing probes in the editor, indirect paths for sources, the
+  project and player switches of quality.
+- Tests: a source in a room behind a wall with a door is heard from the
+  direction of the door; closing the door (its collider enabled) muffles
+  it; with pathing off only direct occlusion applies.
+
+### AU.9 Editor
 
 - The clip inspector with the waveform and preview, gizmos of sources, the
   bus tree in the settings.
 - Tests (logic without the interface): the waveform summary of a known
   clip; a change of a bus volume is one edit of the settings file.
 
-### AU.6 Documents
+### AU.10 Documents
 
-This file, scene (audio components), project settings (Audio), scripting
-(`audio()`), the guide "Sound and music", README.
+This file, scene (audio components), physics (acoustic fields of physics
+materials), project settings (Audio), scripting (`audio()`), the guide
+"Sound and music" with a cave, a house and a forest, README.

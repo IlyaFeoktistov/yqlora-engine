@@ -96,18 +96,20 @@ The rest of the MVP, in this order; each stage has its plan with phases
    SK.1, SK.2): without it a prototype has no characters.
 12. **Post-processing**: [post-processing](post-processing.md), realistic
    by default, stylised (cartoon, pixels) by its parameters.
-13. **Navigation and characters' AI**: [navigation](navigation.md),
+13. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
+   and the moon, nights; the weather itself comes after the MVP.
+14. **Navigation and characters' AI**: [navigation](navigation.md),
    [AI](ai.md); AI walks the navigation map, so they come together.
-14. **IK and ragdolls**: [animation](animation.md) (IK.1 to IK.3, RD.1).
-15. **Vehicles**: [vehicles](vehicles.md).
-16. **Decals**: [decals](decals.md).
-17. **Splines**: [splines](splines.md).
-18. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
-19. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
-20. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
-21. **Checking the whole MVP**: every step tried in the live editor and
+15. **IK and ragdolls**: [animation](animation.md) (IK.1 to IK.3, RD.1).
+16. **Vehicles**: [vehicles](vehicles.md).
+17. **Decals**: [decals](decals.md).
+18. **Splines**: [splines](splines.md).
+19. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
+20. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
+21. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
+22. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-22. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+23. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP, by importance; each later item waits for what it builds on:
 
@@ -116,7 +118,7 @@ After the MVP, by importance; each later item waits for what it builds on:
    animation and audio.
 3. **Accessibility and subtitles**: [accessibility](accessibility.md).
 4. **World streaming**: [world streaming](streaming.md).
-5. **Noise, wind, time of day and weather, water**: [noise](noise.md)
+5. **Noise, wind, weather, water**: [noise](noise.md)
    (and the module `Noise` of particles), [wind](wind.md),
    [weather](weather.md), [water](water.md); weather needs wind and
    particles.

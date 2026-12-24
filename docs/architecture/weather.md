@@ -8,10 +8,12 @@ looks, smoothly from one state to another.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after the MVP]
+## Decisions [planned]
 
-After wind (rain and snow fall with it, clouds move with it) and
-post-processing; rain and snow are [particles](particles.md).
+The time of day (WE.1) is in the MVP right after post-processing: the
+clock, the sun, the moon and nights need nothing else. The weather (WE.2
+to WE.4) comes after the MVP, after wind (rain and snow fall with it,
+clouds move with it); rain and snow are [particles](particles.md).
 
 - **Two parts, each on its own**: `TimeOfDay` (the clock and the sky
   bodies) and `Weather` (the state of the air). A game may use one without
