@@ -332,12 +332,13 @@ and a revision, written by the owner of the window to one file
 changes; the editor and Play keep theirs in `.build/` of the project, so
 testing never touches the choices of a released game.
 
-#### UI.10a Player choices and graphics
+#### UI.10a Player choices and graphics [done]
 
 - `settings.json` holds the choices by section (`display`, `graphics`,
   `input`, `language`); each service writes and reads its own part
-  (`display.json` of B.1 moves into it). An unknown or wrong value is not
-  chosen, an unknown section is kept.
+  (`display.json` of B.1 moves into it, `PlayerChoices`). An unknown or
+  wrong value is not chosen, an unknown key is kept. Play in the editor
+  reads and writes `.build/settings.json` of the project.
 - `graphics()` (`GraphicsChoice`, like `Display`): shadows on or off,
   shadow quality (`Low`, `Medium`, `High`, `Ultra`: the map sizes, the
   cascades and the samples of the Graphics section scaled down for the

@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/debug/DebugChannels.hpp"
 #include "yqlora/render/FrameData.hpp"
+#include "yqlora/render/GraphicsChoice.hpp"
 
 #include <vector>
 
@@ -31,8 +32,10 @@ YQLORA_API std::vector<LightData> extractLights(const RenderSystem& render, cons
 // DrawItem на подмеш, материалы слотов и их замены - в frame.
 YQLORA_API void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& frame);
 
-// Настройки теней проекта в их пределах (GraphicsSettings).
-YQLORA_API ShadowSettings shadowSettings(const GraphicsSettings& settings);
+// Настройки теней проекта в их пределах (GraphicsSettings) с выбором игрока
+// поверх: тени вкл. или выкл. и качество (у High - как в проекте).
+YQLORA_API ShadowSettings
+shadowSettings(const GraphicsSettings& settings, const GraphicsChoice& choice = GraphicsChoice{});
 
 // Плитки атласа теней: точечным и прожекторам с тенями из frame.lights, от
 // ближайших к camera, пока хватает места (точечному - kPointShadowFaces

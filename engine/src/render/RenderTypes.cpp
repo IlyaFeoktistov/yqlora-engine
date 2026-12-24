@@ -165,7 +165,11 @@ void registerRenderTypes(TypeRegistry& registry)
         .group("group.shadows")
         .property("shadowMaxPenumbra", &GraphicsSettings::shadowMaxPenumbra)
         .range(kMinShadowPenumbra, kMaxShadowPenumbra)
-        .group("group.shadows");
+        .group("group.shadows")
+        .property("renderScale", &GraphicsSettings::renderScale)
+        .range(kMinRenderScale, kMaxRenderScale)
+        .property("sharpness", &GraphicsSettings::sharpness)
+        .range(0.0f, 1.0f);
 }
 
 } // namespace yqlora

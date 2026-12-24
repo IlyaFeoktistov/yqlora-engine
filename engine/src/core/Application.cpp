@@ -5,12 +5,11 @@
 #include "yqlora/resource/ResourceCache.hpp"
 
 #include "yqlora/core/AppPaths.hpp"
-#include "yqlora/core/DisplayFile.hpp"
 #include "yqlora/core/EngineTypes.hpp"
 #include "yqlora/core/FrameLoop.hpp"
-#include "yqlora/core/JsonFile.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/LogSettings.hpp"
+#include "yqlora/core/PlayerChoices.hpp"
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/i18n/Language.hpp"
@@ -49,10 +48,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr const char* kSettingsFile = "settings.json";
 constexpr const char* kUiLayoutFile = "imgui.ini";
-// Выбор экрана игроком (Display) поверх раздела Display проекта.
-constexpr const char* kDisplayFile = "display.json";
 constexpr const char* kCrashTitle = "Yqlora";
 constexpr const char* kLocalesFolder = "locales";
 // Пока окно ещё не нарисовано интерфейсом.
@@ -84,7 +80,7 @@ int Application::run()
 
     int exitCode = 0;
     try {
-        m_language = std::make_unique<Language>(assetsDirectory() / kLocalesFolder, userData / kSettingsFile);
+        m_language = std::make_unique<Language>(assetsDirectory() / kLocalesFolder, userData / kUserSettingsFile);
         prepareWindowForApi(m_config.api);
         m_window = std::make_unique<Window>(WindowDesc{
             .title = tr(m_config.titleKey),
@@ -101,7 +97,7 @@ int Application::run()
         } else {
             m_game = std::make_unique<GameRuntime>(m_services);
             m_services.saveData().setFolder(userData / kSavesFolderName);
-            loadDisplayChoice();
+            loadPlayerChoices();
         }
         updateTitle();
 
@@ -393,24 +389,17 @@ void Application::applyDisplay()
         m_appliedDisplay = wanted;
         display.setResolutions(m_window->displayResolutions());
     }
-    if (display.revision() != m_displayRevision) {
-        m_displayRevision = display.revision();
-        saveDisplayChoice();
+    if (const std::uint64_t revision = playerChoicesRevision(m_services); revision != m_choicesRevision) {
+        m_choicesRevision = revision;
+        writePlayerChoices(m_services, userDataFolder() / kUserSettingsFile);
     }
 }
 
-void Application::loadDisplayChoice()
+void Application::loadPlayerChoices()
 {
-    if (const auto json = readJsonFile(userDataFolder() / kDisplayFile)) {
-        readDisplayChoice(m_services.display(), *json);
-    }
+    readPlayerChoices(m_services, userDataFolder() / kUserSettingsFile);
     // Прочитанное - не изменение игрока: записывать незачем.
-    m_displayRevision = m_services.display().revision();
-}
-
-void Application::saveDisplayChoice() const
-{
-    writeJsonFile(userDataFolder() / kDisplayFile, displayChoiceToJson(m_services.display()));
+    m_choicesRevision = playerChoicesRevision(m_services);
 }
 
 void Application::applyGameIcon()

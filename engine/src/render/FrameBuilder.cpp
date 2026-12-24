@@ -25,7 +25,11 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
 {
     FrameData frame;
     FrameMaterials materials(scene.services().resources(), frame);
-    frame.shadows = shadowSettings(graphicsSettingsOf(scene.services()));
+    const GraphicsSettings& graphics = graphicsSettingsOf(scene.services());
+    const GraphicsChoice& choice = scene.services().graphics();
+    frame.shadows = shadowSettings(graphics, choice);
+    frame.renderScale = choice.renderScale(graphics);
+    frame.sharpness = choice.sharpness(graphics);
     const RenderSystem* fallback = lighting ? lighting->system<RenderSystem>() : nullptr;
     if (const RenderSystem* render = scene.system<RenderSystem>()) {
         frame.views = extractViews(*render, aspect);

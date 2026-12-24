@@ -938,6 +938,8 @@
         "shadowDistance": "Shadow distance, m",
         "shadowFilterSamples": "Filter samples",
         "shadowMaxPenumbra": "Max penumbra, m",
+        "renderScale": "Render scale",
+        "sharpness": "Sharpness",
         "shadowNormalBias": "Normal bias, texels",
         "shadowSoftness": "Softness",
         "shadowStrength": "Strength",
@@ -1502,7 +1504,9 @@
             "shadowAtlasSize": "The side of the shared shadow map of point and spot lights in texels: bigger is sharper shadows of more lights.",
             "shadowBlockerSamples": "Samples for finding what casts a soft shadow: more is a more stable penumbra, but costs more. 16 is usual.",
             "shadowFilterSamples": "Samples for smoothing soft shadows: more is a smoother penumbra, but costs more. 32 is usual.",
-            "shadowMaxPenumbra": "The widest penumbra of soft shadows, in metres: limits the softness of far shadows. 3 is usual."
+            "shadowMaxPenumbra": "The widest penumbra of soft shadows, in metres: limits the softness of far shadows. 3 is usual.",
+            "renderScale": "The share of the window size the scene is drawn at: 1 is full size, 0.5 draws a quarter of the pixels and is much faster. AMD FSR 1 brings the picture to the window; the player interface stays sharp. A player may change it in the settings menu of the game.",
+            "sharpness": "How much the picture is sharpened after it is brought to the window, from 0 to 1; only below a render scale of 1. 0.8 is usual."
         },
         "RigidBody": {
             "motion": "Static: never moves (a wall, the floor). Kinematic: moved only by code and carries what stands on it (a platform, a door). Dynamic: moved by forces and collisions (a crate, a ball).",

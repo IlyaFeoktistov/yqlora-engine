@@ -277,6 +277,10 @@ bindings without extra work.
   resolution, the window mode and vsync over the Display section and lists
   the resolutions of the screen; the choice is kept between runs, see
   [build](build.md).
+- **Graphics** **[done]** (UI.10a): `graphics()` sets shadows on or off,
+  their quality (`Low` to `Ultra`), the render scale and the sharpness
+  over the Graphics section; kept between runs like the display, see
+  [game interface](ui.md#ui10a-player-choices-and-graphics-done).
 - **Audio and the game interface**: steps 7 and 8.
 - **Luau**: after the MVP (below).
 

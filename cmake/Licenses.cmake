@@ -17,6 +17,7 @@ set(YQLORA_GAME_LICENSES
     "xxHash|${xxhash_SOURCE_DIR}/LICENSE"
     "bc7enc_rdo (decoders)|${bc7enc_SOURCE_DIR}/LICENSE"
     "SPIRV-Cross|${spirv_cross_SOURCE_DIR}/LICENSE"
+    "AMD FidelityFX FSR 1|${ffx_fsr_SOURCE_DIR}/license.txt"
 )
 set(YQLORA_LICENSES_FILE ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/licenses.txt)
 set(licenses_text "")

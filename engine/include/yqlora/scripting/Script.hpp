@@ -14,6 +14,7 @@ namespace yqlora {
 class GameTime;
 class Cursor;
 class Display;
+class GraphicsChoice;
 class Input;
 class DebugDraw;
 class PhysicsWorld;
@@ -73,6 +74,8 @@ protected:
     const Cursor& cursor() const;
     // Экран игры: разрешение, режим окна, vsync (меню настроек).
     Display& display() const;
+    // Графика игры: тени, их качество, масштаб рендера (меню настроек).
+    GraphicsChoice& graphics() const;
     // Смена сцен: scenes().load(level) - после этого кадра; текущий уровень.
     SceneRequests& scenes() const;
     // Сохранения игры по слотам.

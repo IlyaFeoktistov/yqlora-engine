@@ -1794,3 +1794,34 @@ TEST_CASE("OpenGL: a label is drawn from the distance field, solid inside its gl
     CHECK(pixelAt(pixels, 0, 0, kSize)[0] == 0);
     CHECK(pixelAt(pixels, kSize - 1, kSize - 1, kSize)[0] == 0);
 }
+
+TEST_CASE("OpenGL: a scene drawn at half size and brought up by FSR 1 keeps a flat colour and the frame size")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    const auto drawAt = [&](float scale) {
+        FrameData frame;
+        frame.views.push_back({.camera = cameraAtZ(3.0f), .background = Vec4(0.2f, 0.4f, 0.6f, 1.0f)});
+        frame.renderScale = scale;
+        frame.sharpness = 1.0f;
+        auto target = renderer.createRenderTarget(kSize, kSize);
+        renderer.render(frame, *target);
+
+        return renderer.device().readPixels(target->color());
+    };
+    const std::vector<std::byte> full = drawAt(1.0f);
+    const std::vector<std::byte> half = drawAt(0.5f);
+    REQUIRE(half.size() == full.size());
+    // Растягивание и резкость ровного цвета не меняют: ни краёв, ни звона.
+    constexpr int kTolerance = 1;
+    for (const auto& [x, y] : {std::pair{0, 0}, {kSize / 2, kSize / 2}, {kSize - 1, kSize - 1}, {3, kSize - 2}}) {
+        const Pixel expected = pixelAt(full, x, y, kSize);
+        const Pixel actual = pixelAt(half, x, y, kSize);
+        for (std::size_t channel = 0; channel < 3; ++channel) {
+            CHECK(std::abs(static_cast<int>(expected[channel]) - static_cast<int>(actual[channel])) <= kTolerance);
+        }
+    }
+}

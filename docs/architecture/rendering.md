@@ -368,6 +368,20 @@ profile below are checked on every target API when its backend arrives.
   `editor/render` with their shaders in `editor/shaders`, embedded into the
   editor library (paths `editor/...`); the outline mask is a transient
   texture of the graph, and only visible selected items are outlined.
+- **Render scale** **[done]**: below 1 (`FrameData::renderScale`, the
+  Graphics section with the choice of the player over it, `graphics()`)
+  the views draw into an HDR target and a depth of that share of the
+  final size, the output pass tone maps into a target of the same size,
+  and `UpscalePass` brings it to the final target with AMD FSR 1: EASU
+  (edge adaptive upscaling) into a transient target of the final size,
+  then RCAS (sharpening, `FrameData::sharpness` 0 to 1 is 2 to 0 stops of
+  softening). Both work on the sRGB encoded picture, as FSR expects. The
+  headers of FSR (`ffx_a.h`, `ffx_fsr1.h`, MIT) are embedded with the
+  engine shaders under `include/ffx/`; OpenGL 3.3 has no `textureGather`,
+  so EASU reads its four pixels with `texelFetch`, once per quad. The
+  player interface is drawn after it at full size. A frame with owner
+  passes (the Scene window of the editor) is drawn at full size: they test
+  against the depth of the final target.
 
 ### Phases (a commit per phase)
 

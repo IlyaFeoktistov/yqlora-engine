@@ -34,6 +34,22 @@ constexpr float kMinSpotHalfFovDegrees = 0.5f;
 // Почти вертикальный прожектор берёт другой верх, иначе lookAt вырождается.
 constexpr float kVerticalCosine = 0.99f;
 
+// Во сколько раз качество теней меняет карты и отсчёты раздела Graphics и
+// сколько каскадов оставляет; по значениям ShadowQuality.
+struct QualityScale {
+    float maps = 1.0f;
+    float samples = 1.0f;
+    int maxCascades = kMaxShadowCascades;
+};
+
+constexpr std::array<QualityScale, 4> kQualityScales{{
+    {.maps = 0.25f, .samples = 0.25f, .maxCascades = 2},
+    {.maps = 0.5f, .samples = 0.5f, .maxCascades = 3},
+    {},
+    {.maps = 2.0f, .samples = 2.0f},
+}};
+static_assert(kQualityScales.size() == std::size(EnumNames<ShadowQuality>::names));
+
 int tilesOf(const LightData& light)
 {
     return light.kind == LightKind::Point ? kPointShadowFaces : 1;
@@ -41,20 +57,25 @@ int tilesOf(const LightData& light)
 
 } // namespace
 
-ShadowSettings shadowSettings(const GraphicsSettings& settings)
+ShadowSettings shadowSettings(const GraphicsSettings& settings, const GraphicsChoice& choice)
 {
     constexpr float kMinDistance = 1.0f;
     constexpr int kMinMapSize = 256;
     constexpr int kMaxMapSize = 8192;
 
+    const QualityScale scale = kQualityScales.at(static_cast<std::size_t>(choice.shadowQuality()));
+    const auto scaled = [](int value, float factor) {
+        return static_cast<int>(std::lround(static_cast<float>(value) * factor));
+    };
+
     return {
-        .enabled = settings.shadows,
+        .enabled = choice.shadows(settings),
         .distance = std::max(settings.shadowDistance, kMinDistance),
-        .cascades = std::clamp(settings.shadowCascades, 1, kMaxShadowCascades),
-        .cascadeSize = std::clamp(settings.shadowCascadeSize, kMinMapSize, kMaxMapSize),
-        .atlasSize = std::clamp(settings.shadowAtlasSize, kMinMapSize, kMaxMapSize),
-        .blockerSamples = std::clamp(settings.shadowBlockerSamples, 1, kMaxShadowSamples),
-        .filterSamples = std::clamp(settings.shadowFilterSamples, 1, kMaxShadowSamples),
+        .cascades = std::clamp(std::min(settings.shadowCascades, scale.maxCascades), 1, kMaxShadowCascades),
+        .cascadeSize = std::clamp(scaled(settings.shadowCascadeSize, scale.maps), kMinMapSize, kMaxMapSize),
+        .atlasSize = std::clamp(scaled(settings.shadowAtlasSize, scale.maps), kMinMapSize, kMaxMapSize),
+        .blockerSamples = std::clamp(scaled(settings.shadowBlockerSamples, scale.samples), 1, kMaxShadowSamples),
+        .filterSamples = std::clamp(scaled(settings.shadowFilterSamples, scale.samples), 1, kMaxShadowSamples),
         .maxPenumbra = std::clamp(settings.shadowMaxPenumbra, kMinShadowPenumbra, kMaxShadowPenumbra),
     };
 }

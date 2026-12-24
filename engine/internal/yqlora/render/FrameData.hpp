@@ -253,6 +253,12 @@ struct FrameData {
     std::vector<LightData> lights;
     EnvironmentData environment;
     ShadowSettings shadows{};
+    // Доля размера цели, в которой рисуется сцена (GraphicsChoice), и
+    // резкость после растягивания FSR 1. Кадр с проходами владельца вида
+    // (окно сцены в редакторе) рисуется в полном размере: их глубина -
+    // глубина итоговой цели.
+    float renderScale = 1.0f;
+    float sharpness = 0.0f;
     // Не больше kMaxShadowTiles; плитка i - место i атласа (по строкам).
     std::vector<ShadowTile> shadowTiles;
     // Пусто, пока кадр не попросил отладку (extractDebugLines).

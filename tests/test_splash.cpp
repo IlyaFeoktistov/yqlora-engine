@@ -110,7 +110,12 @@ TEST_CASE("Splash: the last splash stays while the startup scene is still loadin
 
 TEST_CASE("Splash: a built game and --splash show it, a project folder does not")
 {
-    CHECK(playerShowsSplash(PlayerOptions{.package = "game.ypak"}));
-    CHECK_FALSE(playerShowsSplash(PlayerOptions{.project = "game"}));
-    CHECK(playerShowsSplash(PlayerOptions{.project = "game", .splash = true}));
+    PlayerOptions packaged;
+    packaged.package = "game.ypak";
+    CHECK(playerShowsSplash(packaged));
+    PlayerOptions folder;
+    folder.project = "game";
+    CHECK_FALSE(playerShowsSplash(folder));
+    folder.splash = true;
+    CHECK(playerShowsSplash(folder));
 }

@@ -240,8 +240,18 @@ FetchContent_Declare(msdfgen
     SOURCE_SUBDIR do-not-build
 )
 
+# AMD FidelityFX FSR 1: растягивание кадра (EASU) и резкость (RCAS) при
+# масштабе рендера меньше 1. Только два заголовка GLSL, их вшивает в
+# библиотеку движка список шейдеров.
+FetchContent_Declare(ffx_fsr
+    GIT_REPOSITORY https://github.com/GPUOpen-Effects/FidelityFX-FSR.git
+    GIT_TAG v1.0.2
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen ffx_fsr
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)

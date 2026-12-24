@@ -5,8 +5,8 @@
 
 #include <yqlora/core/AppPaths.hpp>
 #include <yqlora/core/Display.hpp>
-#include <yqlora/core/DisplayFile.hpp>
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/core/PlayerChoices.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/import/PackageBuild.hpp>

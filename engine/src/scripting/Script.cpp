@@ -51,6 +51,11 @@ Display& Script::display() const
     return scene().services().display();
 }
 
+GraphicsChoice& Script::graphics() const
+{
+    return scene().services().graphics();
+}
+
 SceneRequests& Script::scenes() const
 {
     SceneRequests* requests = scene().system<SceneRequests>();

@@ -50,10 +50,23 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/debug/line.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/ui/ui.vert
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/ui/ui.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upscale/upscale.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upscale/easu.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upscale/rcas.frag
 )
+# Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
+# include/ffx/ рядом с шейдерами движка.
+set(YQLORA_FFX_SHADERS
+    "include/ffx/ffx_a.h|${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_a.h"
+    "include/ffx/ffx_fsr1.h|${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_fsr1.h"
+)
+set(YQLORA_FFX_SHADER_FILES ${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_a.h ${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_fsr1.h)
 set(YQLORA_ENGINE_SHADERS_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedShaders.hpp)
 # Список через "|": точку с запятой в команде разрезала бы оболочка.
 string(REPLACE ";" "|" YQLORA_ENGINE_SHADERS_ARG "${YQLORA_ENGINE_SHADERS}")
+# У чужих - путь и файл через ">", пары через "|".
+string(REPLACE "|" ">" YQLORA_FFX_SHADERS_PAIRS "${YQLORA_FFX_SHADERS}")
+string(REPLACE ";" "|" YQLORA_FFX_SHADERS_ARG "${YQLORA_FFX_SHADERS_PAIRS}")
 add_custom_command(
     OUTPUT ${YQLORA_ENGINE_SHADERS_HEADER}
     COMMAND ${CMAKE_COMMAND}
@@ -61,8 +74,9 @@ add_custom_command(
         -DROOT=${CMAKE_CURRENT_SOURCE_DIR}/shaders
         -DNAMESPACE=yqlora::shaders
         -DSHADERS=${YQLORA_ENGINE_SHADERS_ARG}
+        -DNAMED_SHADERS=${YQLORA_FFX_SHADERS_ARG}
         -P ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
-    DEPENDS ${YQLORA_ENGINE_SHADERS} ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
+    DEPENDS ${YQLORA_ENGINE_SHADERS} ${YQLORA_FFX_SHADER_FILES} ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
     COMMENT "Embedding engine shaders"
     VERBATIM
 )
@@ -118,7 +132,7 @@ add_library(yqlora SHARED
     src/core/EngineServices.cpp
     src/core/Display.cpp
     src/core/SaveData.cpp
-    src/core/DisplayFile.cpp
+    src/core/PlayerChoices.cpp
     src/core/EngineTypes.cpp
     src/core/FileFormat.cpp
     src/core/FrameClock.cpp
@@ -253,6 +267,7 @@ add_library(yqlora SHARED
     src/render/Environment.cpp
     src/render/OutputPass.cpp
     src/render/UiPass.cpp
+    src/render/UpscalePass.cpp
     src/render/PointLight3D.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp
@@ -287,6 +302,7 @@ add_library(yqlora SHARED
     src/render/TextureData.cpp
     src/render/TextureSampler.cpp
     src/render/GraphicsSettings.cpp
+    src/render/GraphicsChoice.cpp
     src/render/BufferRing.cpp
     src/render/BuiltinMeshes.cpp
     src/material/MaterialCooked.cpp

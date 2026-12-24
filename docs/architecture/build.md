@@ -144,7 +144,8 @@ what a save holds and when it is written, what its settings menu offers.
   failure is written to the log first.
 - The user data folder is named by the latin letters and digits of the
   project name (the game is renamed, the saves stay). It holds the log
-  and `display.json`, the choice of the player.
+  and `settings.json`, the choices of the player (see
+  [game interface](ui.md#ui10a-player-choices-and-graphics-done)).
 - The Display section (width, height, window mode, resizable) is the
   default of the window. `Script::display()` sets resolution, window
   mode and vsync over it; the application applies them when the revision

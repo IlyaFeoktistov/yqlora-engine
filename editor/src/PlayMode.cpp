@@ -2,9 +2,11 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/core/PlayerChoices.hpp"
 #include "yqlora/input/InputContexts.hpp"
 #include "yqlora/input/InputSettings.hpp"
 #include "yqlora/platform/InputFeeder.hpp"
+#include "yqlora/project/Project.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/PrefabExpansion.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -27,6 +29,13 @@ bool PlayMode::start(const Scene& source, ResourceId file)
     }
     m_input = Input{};
     m_services = std::make_unique<EngineServices>(m_input, source.services());
+    const Project* project = m_services->project();
+    m_choicesFile = project ? project->directory() / Project::buildDirectoryName() / kUserSettingsFile
+                            : std::filesystem::path();
+    if (!m_choicesFile.empty()) {
+        readPlayerChoices(*m_services, m_choicesFile);
+    }
+    m_choicesRevision = playerChoicesRevision(*m_services);
     auto copy = std::make_unique<Scene>(*m_services);
     copy->setPlaying(true);
     // Копия через формат файла: в ней те же ID узлов, и выделение остаётся на месте.
@@ -130,6 +139,16 @@ void PlayMode::update(float deltaSeconds, const Input& input)
     if (playing()) {
         // На паузе узлы тоже двигают: в инспекторе и манипулятором.
         m_scene->updateTransforms();
+        saveChoices();
+    }
+}
+
+void PlayMode::saveChoices()
+{
+    const std::uint64_t revision = playerChoicesRevision(*m_services);
+    if (revision != m_choicesRevision && !m_choicesFile.empty()) {
+        m_choicesRevision = revision;
+        writePlayerChoices(*m_services, m_choicesFile);
     }
 }
 

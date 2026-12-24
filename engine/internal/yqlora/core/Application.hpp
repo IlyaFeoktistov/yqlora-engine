@@ -214,10 +214,9 @@ private:
     // Только в режиме игры: иконка окна из раздела General. У редактора своя.
     void applyGameIcon();
     // Режим игры: размер и режим окна по Display, список разрешений экрана и
-    // хранение выбора игрока.
+    // хранение выбора игрока (экран, графика) в settings.json.
     void applyDisplay();
-    void loadDisplayChoice();
-    void saveDisplayChoice() const;
+    void loadPlayerChoices();
     // Пересоздаёт только рендер: окно (если API нужны другие флаги окна),
     // рендерер и отрисовку интерфейса. Сцены, проект и интерфейс остаются.
     void rebuildRenderer(GraphicsApi api);
@@ -240,8 +239,9 @@ private:
     std::unique_ptr<GameRuntime> m_game;
     bool m_running = false;
     int m_exitCode = 0;
-    // Режим игры: что из экрана (Display) уже применено к окну.
-    std::uint64_t m_displayRevision = 0;
+    // Режим игры: ревизия выбора игрока, уже записанная в файл, и что из
+    // экрана (Display) уже применено к окну.
+    std::uint64_t m_choicesRevision = 0;
     std::optional<std::tuple<Resolution, WindowMode, bool>> m_appliedDisplay;
     // Какой vsync уже включён; nullopt - ещё не включали у этого рендерера.
     std::optional<bool> m_vsync;

@@ -256,6 +256,7 @@ std::unique_ptr<rhi::Texture> RecordingDevice::createTexture(
 {
     requireThat(desc.format != rhi::Format::None, "createTexture: no format");
     requireThat(pixels.empty() || hasUsage(desc, rhi::kSampled), "createTexture: pixels for a texture not sampled");
+    createdTextures.push_back(desc);
 
     return std::make_unique<RecordingTexture>(desc);
 }

@@ -36,6 +36,8 @@ inline constexpr std::string_view kAerialPerspective = "atmosphere/aerial_perspe
 inline constexpr std::string_view kHarmonics = "environment/harmonics.frag";
 inline constexpr std::string_view kPrefilter = "environment/prefilter.frag";
 inline constexpr std::string_view kBrdf = "environment/brdf.frag";
+inline constexpr std::string_view kEasu = "upscale/easu.frag";
+inline constexpr std::string_view kRcas = "upscale/rcas.frag";
 
 // Вывод кадра с компрессией toneMapping: своя программа на каждую.
 YQLORA_API std::string output(ToneMapping toneMapping);

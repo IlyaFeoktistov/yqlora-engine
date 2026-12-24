@@ -13,8 +13,11 @@
 #include "yqlora/render/SkyPass.hpp"
 #include "yqlora/render/UiPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
+#include "yqlora/render/UpscalePass.hpp"
 #include "yqlora/render/ViewPass.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <span>
 #include <string>
 #include <vector>
@@ -39,6 +42,12 @@ rhi::LoadOp depthLoad(CameraClear clear)
     return clear == CameraClear::Nothing ? rhi::LoadOp::Load : rhi::LoadOp::Clear;
 }
 
+// Сторона цели сцены при масштабе рендера scale.
+int scaledSide(int side, float scale)
+{
+    return std::max(1, static_cast<int>(std::lround(static_cast<float>(side) * scale)));
+}
+
 } // namespace
 
 SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& transients)
@@ -51,6 +60,7 @@ SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& tr
     , m_outputPass(std::make_unique<OutputPass>(context))
     , m_shadowPass(std::make_unique<ShadowPass>(context))
     , m_uiPass(std::make_unique<UiPass>(context))
+    , m_upscalePass(std::make_unique<UpscalePass>(context))
 {
 }
 
@@ -80,13 +90,29 @@ void SceneRenderer::draw(
     }
 
     // Свет и смешивание прозрачного считаются в линейном RGB, поэтому сцена
-    // идёт в HDR-цель с глубиной итоговой цели.
+    // идёт в HDR-цель с глубиной итоговой цели. При масштабе рендера меньше 1
+    // у сцены свои цели меньшего размера, а до итоговой кадр растягивает
+    // UpscalePass; проходам владельца вида нужна глубина итоговой цели, и
+    // такой кадр рисуется в полном размере.
+    const bool ownerPasses = std::ranges::any_of(frame.views, [](const ViewData& view) {
+        return !view.passes.empty();
+    });
+    const bool scaled = frame.renderScale < 1.0f && !ownerPasses;
+    const int width = scaled ? scaledSide(color.desc().width, frame.renderScale) : color.desc().width;
+    const int height = scaled ? scaledSide(color.desc().height, frame.renderScale) : color.desc().height;
     const RenderGraph::TextureId hdrId = graph.create({
-        .width = color.desc().width,
-        .height = color.desc().height,
+        .width = width,
+        .height = height,
         .format = kHdrColorFormat,
         .usage = rhi::kColorTarget | rhi::kSampled,
     });
+    const RenderGraph::TextureId sceneDepthId = scaled ? graph.create({
+                                                             .width = width,
+                                                             .height = height,
+                                                             .format = depth.desc().format,
+                                                             .usage = rhi::kDepthTarget,
+                                                         })
+                                                       : depthId;
     const AtmosphereUniforms atmosphere = atmosphereUniforms(frame.environment.atmosphere);
     FrameUniforms uniforms = frameUniforms(frame);
     uniforms.environmentMaxMip = EnvironmentLighting::kMaxSpecularMip;
@@ -147,7 +173,7 @@ void SceneRenderer::draw(
         graph.addPass({
             .name = "view " + std::to_string(i),
             .color = {hdrId, colorLoad(view.clear)},
-            .depth = RenderGraph::Target{depthId, depthLoad(view.clear)},
+            .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
             .clearColor = view.clear == CameraClear::Sky ? kSkyClearColor : view.background,
             .reads = textures.reads(),
             .record = [this, &frame, &view, &items = prepared[i], base = viewResources[i], textures, debugLines](
@@ -165,7 +191,19 @@ void SceneRenderer::draw(
             },
         });
     }
-    m_outputPass->addTo(graph, hdrId, colorId, frame.views.front().exposure.toneMapping);
+    const ToneMapping toneMapping = frame.views.front().exposure.toneMapping;
+    if (scaled) {
+        const RenderGraph::TextureId toneMapped = graph.create({
+            .width = width,
+            .height = height,
+            .format = kOutputColorFormat,
+            .usage = rhi::kColorTarget | rhi::kSampled,
+        });
+        m_outputPass->addTo(graph, hdrId, toneMapped, toneMapping);
+        m_upscalePass->addTo(graph, toneMapped, colorId, frame.sharpness);
+    } else {
+        m_outputPass->addTo(graph, hdrId, colorId, toneMapping);
+    }
     // Проходы владельцев видов рисуют поверх итогового кадра, в sRGB, и
     // проверяют глубину сцены. В кадре из нескольких видов глубина - уже
     // общая, поэтому проходы владельца ставят виду, который рисуется один

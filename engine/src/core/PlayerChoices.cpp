@@ -1,0 +1,156 @@
+#include "yqlora/core/PlayerChoices.hpp"
+
+#include "yqlora/core/EngineServices.hpp"
+#include "yqlora/core/JsonFile.hpp"
+
+#include <string>
+
+namespace yqlora {
+
+namespace {
+
+constexpr const char* kDisplaySection = "display";
+constexpr const char* kGraphicsSection = "graphics";
+
+constexpr const char* kWidthKey = "width";
+constexpr const char* kHeightKey = "height";
+constexpr const char* kWindowModeKey = "windowMode";
+constexpr const char* kVsyncKey = "vsync";
+
+constexpr const char* kShadowsKey = "shadows";
+constexpr const char* kShadowQualityKey = "shadowQuality";
+constexpr const char* kRenderScaleKey = "renderScale";
+constexpr const char* kSharpnessKey = "sharpness";
+
+const nlohmann::json* member(const nlohmann::json& json, const char* key)
+{
+    if (!json.is_object()) {
+        return nullptr;
+    }
+    const auto it = json.find(key);
+
+    return it != json.end() ? &*it : nullptr;
+}
+
+template <typename Enum>
+std::optional<Enum> enumMember(const nlohmann::json& json, const char* key)
+{
+    const nlohmann::json* value = member(json, key);
+
+    return value && value->is_string() ? enumFromName<Enum>(value->get<std::string>()) : std::nullopt;
+}
+
+std::optional<bool> boolMember(const nlohmann::json& json, const char* key)
+{
+    const nlohmann::json* value = member(json, key);
+
+    return value && value->is_boolean() ? std::optional(value->get<bool>()) : std::nullopt;
+}
+
+std::optional<float> floatMember(const nlohmann::json& json, const char* key)
+{
+    const nlohmann::json* value = member(json, key);
+
+    return value && value->is_number() ? std::optional(value->get<float>()) : std::nullopt;
+}
+
+} // namespace
+
+nlohmann::json displayChoiceToJson(const Display& display)
+{
+    nlohmann::json json = nlohmann::json::object();
+    if (const auto& resolution = display.chosenResolution()) {
+        json[kWidthKey] = resolution->width;
+        json[kHeightKey] = resolution->height;
+    }
+    if (const auto& mode = display.chosenWindowMode()) {
+        json[kWindowModeKey] = enumName(*mode);
+    }
+    if (const auto& vsync = display.chosenVsync()) {
+        json[kVsyncKey] = *vsync;
+    }
+
+    return json;
+}
+
+void readDisplayChoice(Display& display, const nlohmann::json& json)
+{
+    display.reset();
+    const nlohmann::json* width = member(json, kWidthKey);
+    const nlohmann::json* height = member(json, kHeightKey);
+    if (width && height && width->is_number_integer() && height->is_number_integer()) {
+        display.setResolution({width->get<int>(), height->get<int>()});
+    }
+    if (const auto mode = enumMember<WindowMode>(json, kWindowModeKey)) {
+        display.setWindowMode(*mode);
+    }
+    if (const auto vsync = boolMember(json, kVsyncKey)) {
+        display.setVsync(*vsync);
+    }
+}
+
+nlohmann::json graphicsChoiceToJson(const GraphicsChoice& graphics)
+{
+    nlohmann::json json = nlohmann::json::object();
+    if (const auto& shadows = graphics.chosenShadows()) {
+        json[kShadowsKey] = *shadows;
+    }
+    if (const auto& quality = graphics.chosenShadowQuality()) {
+        json[kShadowQualityKey] = enumName(*quality);
+    }
+    if (const auto& scale = graphics.chosenRenderScale()) {
+        json[kRenderScaleKey] = *scale;
+    }
+    if (const auto& sharpness = graphics.chosenSharpness()) {
+        json[kSharpnessKey] = *sharpness;
+    }
+
+    return json;
+}
+
+void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json)
+{
+    graphics.reset();
+    if (const auto shadows = boolMember(json, kShadowsKey)) {
+        graphics.setShadows(*shadows);
+    }
+    if (const auto quality = enumMember<ShadowQuality>(json, kShadowQualityKey)) {
+        graphics.setShadowQuality(*quality);
+    }
+    if (const auto scale = floatMember(json, kRenderScaleKey)) {
+        graphics.setRenderScale(*scale);
+    }
+    if (const auto sharpness = floatMember(json, kSharpnessKey)) {
+        graphics.setSharpness(*sharpness);
+    }
+}
+
+void readPlayerChoices(EngineServices& services, const std::filesystem::path& file)
+{
+    const nlohmann::json json = readJsonFile(file).value_or(nlohmann::json::object());
+    const nlohmann::json none = nlohmann::json::object();
+    const nlohmann::json* display = member(json, kDisplaySection);
+    const nlohmann::json* graphics = member(json, kGraphicsSection);
+    readDisplayChoice(services.display(), display ? *display : none);
+    readGraphicsChoice(services.graphics(), graphics ? *graphics : none);
+}
+
+bool writePlayerChoices(const EngineServices& services, const std::filesystem::path& file)
+{
+    // Читаем файл заново: в нём язык и ключи, о которых этот код не знает.
+    nlohmann::json json = readJsonFile(file).value_or(nlohmann::json::object());
+    if (!json.is_object()) {
+        json = nlohmann::json::object();
+    }
+    json[kDisplaySection] = displayChoiceToJson(services.display());
+    json[kGraphicsSection] = graphicsChoiceToJson(services.graphics());
+
+    return writeJsonFile(file, json);
+}
+
+std::uint64_t playerChoicesRevision(const EngineServices& services)
+{
+    return services.display().revision() + services.graphics().revision();
+}
+
+} // namespace yqlora

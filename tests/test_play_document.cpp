@@ -5,6 +5,7 @@
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/EngineTypes.hpp>
+#include <yqlora/core/PlayerChoices.hpp>
 #include <yqlora/editor/PlayMode.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/editor/SceneDocument.hpp>
@@ -14,6 +15,7 @@
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/TypeRegistry.hpp>
+#include <yqlora/render/GraphicsChoice.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -138,4 +140,32 @@ TEST_CASE_FIXTURE(Fixture, "SceneDocument: a scene that cannot be read leaves th
     document.reset(0);
     CHECK(documentScene.empty());
     CHECK(document.path(project).empty());
+}
+
+TEST_CASE_FIXTURE(Fixture, "PlayMode: the choices of the player are kept in the build folder of the project")
+{
+    std::string error;
+    auto project = editor::createProject(test::freshDirectory("play_choices"), "Game", serializer, error);
+    REQUIRE(project);
+    services.setProject(&*project);
+    scene.createRoot<Node3D>("Root");
+    const auto file = project->directory() / Project::buildDirectoryName() / std::string(kUserSettingsFile);
+    {
+        PlayMode play;
+        REQUIRE(play.start(scene, 0));
+        // У копии свой выбор: Play не меняет вида редактора.
+        GraphicsChoice& choice = play.scene()->services().graphics();
+        CHECK(&choice != &services.graphics());
+        choice.setRenderScale(0.5f);
+        play.update(0.0f, input);
+        play.stop();
+    }
+    CHECK(std::filesystem::exists(file));
+    CHECK_FALSE(services.graphics().chosenRenderScale());
+
+    PlayMode again;
+    REQUIRE(again.start(scene, 0));
+    CHECK(again.scene()->services().graphics().chosenRenderScale() == doctest::Approx(0.5f));
+    again.stop();
+    services.setProject(nullptr);
 }

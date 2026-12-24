@@ -173,6 +173,8 @@ public:
 
     // Записанные команды всех кадров.
     std::vector<Command> recorded;
+    // Описания всех созданных текстур по порядку.
+    std::vector<rhi::TextureDesc> createdTextures;
 
     std::vector<CommandKind> kinds() const;
 

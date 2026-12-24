@@ -8,6 +8,12 @@ namespace yqlora {
 
 class EngineServices;
 
+// Пределы масштаба рендера: меньше половины FSR 1 уже не вытягивает.
+inline constexpr float kMinRenderScale = 0.5f;
+inline constexpr float kMaxRenderScale = 1.0f;
+// Резкость RCAS по умолчанию: заметно чётче растянутого кадра без звона на краях.
+inline constexpr float kDefaultSharpness = 0.8f;
+
 // Раздел Graphics настроек проекта. Применяется сразу: смена API пересоздаёт
 // только рендер (окно, если API нужно другое, рендерер, отрисовку
 // интерфейса), а не всё приложение; vsync переключается без пересоздания.
@@ -40,6 +46,13 @@ public:
     // поиска заслоняющих. В метрах, а не в текселях: вид тени не зависит от
     // размера карт и каскада, цену задают только числа отсчётов.
     float shadowMaxPenumbra = 3.0f;
+
+    // Доля размера окна, в которой рисуется сцена (kMinRenderScale..1):
+    // меньше - быстрее; до окна кадр растягивает AMD FSR 1. Интерфейс игрока
+    // всегда в полном размере.
+    float renderScale = 1.0f;
+    // Резкость после растягивания (0..1), только при renderScale меньше 1.
+    float sharpness = kDefaultSharpness;
 
     // API для системы, на которой работает программа.
     GraphicsApi currentPlatformApi() const;

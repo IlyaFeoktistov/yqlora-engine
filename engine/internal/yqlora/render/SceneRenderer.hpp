@@ -16,6 +16,7 @@ class MeshPass;
 class OutputPass;
 class ShadowPass;
 class UiPass;
+class UpscalePass;
 class TransientTextures;
 struct RenderContext;
 
@@ -54,6 +55,7 @@ private:
     std::unique_ptr<OutputPass> m_outputPass;
     std::unique_ptr<ShadowPass> m_shadowPass;
     std::unique_ptr<UiPass> m_uiPass;
+    std::unique_ptr<UpscalePass> m_upscalePass;
 };
 
 } // namespace yqlora

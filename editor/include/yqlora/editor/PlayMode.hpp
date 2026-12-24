@@ -4,6 +4,8 @@
 #include "yqlora/input/Input.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
+#include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 
@@ -98,12 +100,19 @@ public:
     }
 
 private:
+    // Записывает выбор игрока копии, если он изменился.
+    void saveChoices();
+
     // Что видит игра: ввод приложения или, без фокуса, ничего не нажато.
     Input m_input;
     // Службы копии: как у редактируемой сцены, но со своим вводом. Живут
     // дольше сцены, она хранит ссылку на них.
     std::unique_ptr<EngineServices> m_services;
     std::unique_ptr<Scene> m_scene;
+    // Выбор игрока копии (экран, графика) и его ревизия в файле: пусто - без
+    // проекта, хранить негде.
+    std::filesystem::path m_choicesFile;
+    std::uint64_t m_choicesRevision = 0;
     bool m_paused = false;
     bool m_inputFocused = false;
     bool m_cursorReleased = false;

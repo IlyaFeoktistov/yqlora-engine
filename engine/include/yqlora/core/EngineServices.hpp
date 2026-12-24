@@ -8,6 +8,7 @@ namespace yqlora {
 
 class Cursor;
 class Display;
+class GraphicsChoice;
 class FontCache;
 class Input;
 class InputContexts;
@@ -92,6 +93,13 @@ public:
         return *m_display;
     }
 
+    // Графика игры: выбор игрока поверх раздела Graphics, см. GraphicsChoice.
+    // Своя у каждых служб: копия Play не меняет вид редактора.
+    GraphicsChoice& graphics() const
+    {
+        return *m_graphics;
+    }
+
     // Открытые шрифты и атлас глифов текста интерфейса игрока; общие с
     // копией Play, как и кэш ресурсов, из которого они читаются.
     FontCache& fonts() const
@@ -118,6 +126,7 @@ private:
     Project* m_project = nullptr;
     std::shared_ptr<Cursor> m_cursor;
     std::shared_ptr<Display> m_display;
+    std::shared_ptr<GraphicsChoice> m_graphics;
     std::shared_ptr<InputContexts> m_inputContexts;
     std::shared_ptr<ResourceCache> m_resources;
     std::shared_ptr<PrefabBases> m_prefabBases;
