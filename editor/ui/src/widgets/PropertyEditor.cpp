@@ -4,6 +4,7 @@
 #include "yqlora/editor/ui/style/Theme.hpp"
 #include "yqlora/editor/ui/widgets/Checkbox.hpp"
 #include "yqlora/editor/ui/widgets/ChoiceFields.hpp"
+#include "yqlora/editor/ui/widgets/CurveFields.hpp"
 #include "yqlora/editor/ui/widgets/DragDrop.hpp"
 #include "yqlora/editor/ui/widgets/EventTargetsField.hpp"
 #include "yqlora/editor/ui/widgets/HelpTooltip.hpp"
@@ -16,6 +17,7 @@
 #include "yqlora/editor/EventTargets.hpp"
 #include "yqlora/editor/ReferenceFields.hpp"
 
+#include "yqlora/editor/CurveEditing.hpp"
 #include "yqlora/editor/PropertyHelp.hpp"
 #include "yqlora/editor/PropertyValues.hpp"
 #include "yqlora/editor/ResourceLabel.hpp"
@@ -127,6 +129,24 @@ void valueField(
     PropertyResult& result
 );
 
+// Запись типа T своим виджетом (кривая, градиент): значение туда и обратно
+// через саму структуру.
+template <Record T>
+bool typedRecordField(RecordValue& record, bool (*field)(T&))
+{
+    // Запись не по описанию (не то число полей) прочиталась бы мимо.
+    if (record.fields.size() != recordProperty<T>().fields().size()) {
+        return false;
+    }
+    T value = PropertyStorage<T>::load(record);
+    if (!field(value)) {
+        return false;
+    }
+    record = PropertyStorage<T>::store(value);
+
+    return true;
+}
+
 // Поля записи таблицей, как свойства в инспекторе. Описание полей - у свойства
 // (Property::fields): и у самой записи, и у списка записей.
 void recordField(
@@ -143,6 +163,9 @@ void recordField(
     ImGui::TableSetupColumn("label", ImGuiTableColumnFlags_WidthFixed);
     ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
     for (std::size_t i = 0; i < fields.size(); ++i) {
+        if (!recordFieldShown(property, record, i)) {
+            continue;
+        }
         ImGui::PushID(static_cast<int>(i));
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
@@ -390,7 +413,15 @@ void valueField(
         }
         break;
     case PropertyType::List: listField(property, std::get<ListValue>(value), context, result); break;
-    case PropertyType::Record: recordField(property, std::get<RecordValue>(value), context, result); break;
+    case PropertyType::Record:
+        if (isCurveProperty(property)) {
+            result.changed = typedRecordField<Curve>(std::get<RecordValue>(value), curveField) || result.changed;
+        } else if (isGradientProperty(property)) {
+            result.changed = typedRecordField<Gradient>(std::get<RecordValue>(value), gradientField) || result.changed;
+        } else {
+            recordField(property, std::get<RecordValue>(value), context, result);
+        }
+        break;
     }
     if (result.changed) {
         clampToRange(property, value);
@@ -664,6 +695,9 @@ PropertyResult drawRecordFields(const Property& record, const RecordValue& value
     RecordValue edited = value;
     const auto& fields = record.fields();
     for (std::size_t i = 0; i < fields.size() && i < edited.fields.size(); ++i) {
+        if (!recordFieldShown(record, edited, i)) {
+            continue;
+        }
         ImGui::PushID(static_cast<int>(i));
         ImGui::TableNextRow();
         ImGui::TableNextColumn();

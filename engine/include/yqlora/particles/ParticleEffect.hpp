@@ -25,6 +25,8 @@ inline constexpr float kMinParticleDuration = 0.05f;
 inline constexpr int kDefaultMaxParticles = 1000;
 inline constexpr int kMaxParticlesLimit = 1000000;
 inline constexpr float kDefaultParticleStretch = 0.1f;
+// Поле текстуры шейдеров частиц движка (и шаблона): его заменяет texture эффекта.
+inline constexpr std::string_view kParticleTextureSlot = "baseColorMap";
 
 // Где живут частицы: World - остаются там, где родились, когда узел
 // движется (дым за машиной); Local - движутся вместе с узлом (огонь факела
@@ -69,6 +71,10 @@ struct ParticleEffectData {
     int maxParticles = kDefaultMaxParticles;
     ParticleSpace space = ParticleSpace::World;
     Ref<MaterialAsset> material;
+    // Картинка частицы поверх текстуры материала: достаточно её, чтобы
+    // частицы стали своими (искры, дым, листья), без своего материала.
+    // Пусто - текстура материала.
+    Ref<TextureAsset> texture;
     ParticleRender render = ParticleRender::Billboard;
     // Меш частицы при render == Mesh.
     Ref<MeshData> mesh;
@@ -83,6 +89,11 @@ struct ParticleEffectData {
 
 // duration не меньше kMinParticleDuration, maxParticles в [0, kMaxParticlesLimit].
 YQLORA_API ParticleEffectData sanitized(ParticleEffectData effect);
+
+// С чего начинается новый эффект ("Создать > Эффект частиц"): рождение,
+// конус, начальные значения и затухание к концу жизни - сразу видно, что
+// частицы летят.
+YQLORA_API ParticleEffectData newParticleEffect();
 
 struct ParticleEmit;
 struct ParticleSpawn;
@@ -154,6 +165,7 @@ YQLORA_RECORD(
     field("space", &yqlora::ParticleEffectData::space),
     field("material", &yqlora::ParticleEffectData::material)
         .resource(yqlora::kinds::kMaterial, yqlora::uses::kParticleMaterial),
+    field("texture", &yqlora::ParticleEffectData::texture),
     field("render", &yqlora::ParticleEffectData::render),
     field("mesh", &yqlora::ParticleEffectData::mesh).shownWhen("render", {"Mesh"}),
     field("stretch", &yqlora::ParticleEffectData::stretch).min(0.0f).shownWhen("render", {"StretchedBillboard"})

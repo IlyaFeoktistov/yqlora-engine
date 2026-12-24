@@ -78,7 +78,9 @@ void ParticlePass::draw(
         }
         commands.bindPipeline(*pipeline);
         bindEngineResources(commands, *pipeline->desc().shader, resources);
-        bindMaterial(commands, m_context, *pipeline->desc().shader, material, nullptr);
+        const FrameOverrides* overrides = item->overrides < frame.overrides.size() ? &frame.overrides[item->overrides]
+                                                                                   : nullptr;
+        bindMaterial(commands, m_context, *pipeline->desc().shader, material, overrides);
         const ParticleUniforms particles{
             .model = item->model,
             .sheetGrid = item->sheetGrid,

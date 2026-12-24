@@ -1,6 +1,7 @@
 #include "yqlora/editor/ResourceEditing.hpp"
 
 #include "yqlora/i18n/TranslationFile.hpp"
+#include "yqlora/particles/ParticleEffectFile.hpp"
 #include "yqlora/ui/ThemeFile.hpp"
 
 #include "yqlora/core/Log.hpp"
@@ -37,6 +38,7 @@ const ResourceWriter kWriters[] = {
     {PhysicsMaterialData::kResourceKind, writeAs<PhysicsMaterialData, writePhysicsMaterialFile>},
     {ThemeData::kResourceKind, writeAs<ThemeData, writeThemeFile>},
     {TranslationData::kResourceKind, writeAs<TranslationData, writeTranslationFile>},
+    {ParticleEffectData::kResourceKind, writeAs<ParticleEffectData, writeParticleEffectFile>},
 };
 
 const ResourceWriter* writerOf(std::string_view kind)

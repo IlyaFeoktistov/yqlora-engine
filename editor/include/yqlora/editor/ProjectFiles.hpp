@@ -15,6 +15,7 @@
 
 namespace yqlora {
 
+struct ParticleEffectData;
 struct ThemeData;
 struct TranslationData;
 
@@ -33,6 +34,8 @@ inline constexpr std::string_view kFolderKind = "folder";
 inline constexpr std::string_view kCppScriptKind = "cppScript";
 // Шейдер неба: файл - обычный шейдер, другой только шаблон.
 inline constexpr std::string_view kSkyShaderKind = "skyShader";
+// Шейдер частиц: тоже обычный шейдер со своим шаблоном.
+inline constexpr std::string_view kParticleShaderKind = "particleShader";
 // Меню из шаблонов: файл - обычный префаб, другой только шаблон.
 inline constexpr std::string_view kMainMenuKind = "mainMenu";
 inline constexpr std::string_view kPauseMenuKind = "pauseMenu";
@@ -230,6 +233,14 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const TranslationData& data
+    );
+
+    // Эффект частиц name.yparticles в папке folder. nullopt, если имя не
+    // годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createParticleEffect(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const ParticleEffectData& data
     );
 
     // Переименовывает файл или папку в той же папке. Возвращает новый путь;

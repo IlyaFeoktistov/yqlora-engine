@@ -467,3 +467,26 @@ TEST_CASE_FIXTURE(ProjectFixture, "ProjectFiles: the sky shader template compile
         CHECK(ru.has(field.tooltip));
     }
 }
+
+TEST_CASE_FIXTURE(ProjectFixture, "ProjectFiles: the particle shader template compiles into a particle shader")
+{
+    editor::ProjectFiles files(*project);
+    const auto created = files.createShader(
+        {},
+        "Embers",
+        editor::shaderTemplateFile(YQLORA_ASSETS_DIR, ShaderKind::Particle)
+    );
+    REQUIRE(created);
+    const ShaderData* shader = cache.find<ShaderData>(project->resources().id(*created));
+    REQUIRE(shader);
+    CHECK(shader->kind == ShaderKind::Particle);
+    CHECK_FALSE(shader->depthDesc);
+    CHECK(shader->findField("intensity"));
+    Localization ru(YQLORA_LOCALES_DIR);
+    REQUIRE(ru.load("ru"));
+    for (const MaterialField& field : shader->fields) {
+        CAPTURE(field.name);
+        CHECK(ru.has(field.label));
+        CHECK(ru.has(field.tooltip));
+    }
+}

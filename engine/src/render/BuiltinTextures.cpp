@@ -91,6 +91,7 @@ std::span<const BuiltinTexture> builtinTextures()
         {builtin::kUiArrowTexture, "UI Arrow", &makeArrowSprite},
         {builtin::kUiSoftCircleTexture, "UI Soft Circle", &makeSoftCircleSprite},
         {builtin::kEngineLogoTexture, "Engine Logo", &makeEngineLogoSprite},
+        {builtin::kDefaultParticleTexture, "Default Particle", &makeParticleSprite},
     };
 
     return textures;

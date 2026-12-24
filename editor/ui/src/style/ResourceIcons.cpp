@@ -6,6 +6,7 @@
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
+#include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -32,6 +33,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {TextureData::kResourceKind, icons::kImageFile},
     {ShaderData::kResourceKind, icons::kShaderFile},
     {kSkyShaderKind, icons::kSkyShader},
+    {kParticleShaderKind, icons::kParticleEffectFile},
     {kMainMenuKind, icons::kPrefab},
     {kPauseMenuKind, icons::kPrefab},
     {kSettingsMenuKind, icons::kPrefab},
@@ -40,6 +42,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {FontData::kResourceKind, icons::kFontFile},
     {ThemeData::kResourceKind, icons::kThemeFile},
     {TranslationData::kResourceKind, icons::kTranslationFile},
+    {ParticleEffectData::kResourceKind, icons::kParticleEffectFile},
 };
 
 } // namespace

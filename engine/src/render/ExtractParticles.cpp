@@ -34,6 +34,11 @@ void extractParticles(const Scene& scene, FrameMaterials& materials, FrameData& 
             .layer = node->layer(),
             .node = node->id(),
         };
+        if (effect.data->texture.id != 0) {
+            MaterialOverrides picture;
+            picture.setTexture(kParticleTextureSlot, {effect.data->texture.id});
+            item.overrides = materials.addOverrides(item.material, picture);
+        }
         if (item.render == ParticleRender::Mesh) {
             const LoadedData<MeshData> mesh = resources.get<MeshData>(effect.data->mesh.id);
             if (!mesh) {

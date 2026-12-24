@@ -50,6 +50,8 @@ add_library(yqlora_editor STATIC
     src/TypeCatalog.cpp
     src/TypeTexts.cpp
     src/PropertyValues.cpp
+    src/CurveEditing.cpp
+    src/ParticleEffectEditing.cpp
     src/EditorSession.cpp
     src/EditorSettings.cpp
     src/EventTargets.cpp
@@ -143,6 +145,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/ManipulatorGizmo.cpp
     ui/src/gizmos/SelectionGizmo.cpp
     ui/src/inspectors/MaterialInspector.cpp
+    ui/src/inspectors/ParticleEffectInspector.cpp
     ui/src/inspectors/PhysicsMaterialInspector.cpp
     ui/src/inspectors/TranslationInspector.cpp
     ui/src/inspectors/ThemeInspector.cpp
@@ -167,6 +170,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/style/ResourceIcons.cpp
     ui/src/style/Theme.cpp
     ui/src/widgets/Checkbox.cpp
+    ui/src/widgets/CurveFields.cpp
     ui/src/widgets/ChoiceFields.cpp
     ui/src/widgets/EventTargetsField.cpp
     ui/src/widgets/IconButton.cpp

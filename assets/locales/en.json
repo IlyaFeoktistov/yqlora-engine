@@ -666,7 +666,9 @@
             "newTranslation": "Translation",
             "export": "Export...",
             "importArchive": "Import Archive",
-            "importArchiveMenu": "Import Archive Here..."
+            "importArchiveMenu": "Import Archive Here...",
+            "newParticleEffect": "Particle Effect",
+            "newParticleShader": "Particle Shader"
         },
         "play": {
             "play": "Play",
@@ -816,6 +818,14 @@
         },
         "ui": {
             "anchors": "Anchors"
+        },
+        "particles": {
+            "modules": "Modules",
+            "addModule": "Add module",
+            "unknownModule": "Unknown module {}: kept in the file, skipped"
+        },
+        "curve": {
+            "deleteKey": "Delete key"
         }
     },
     "projects": {
@@ -1274,7 +1284,38 @@
         "playOnStart": "Play on start",
         "seed": "Seed",
         "simulationSpeed": "Simulation speed",
-        "prewarm": "Prewarm"
+        "prewarm": "Prewarm",
+        "loop": "Loop",
+        "maxParticles": "Max particles",
+        "render": "Render",
+        "stretch": "Stretch",
+        "rate": "Rate",
+        "ratePerMeter": "Rate per metre",
+        "bursts": "Bursts",
+        "shape": "Shape",
+        "radiusThickness": "Radius thickness",
+        "angle": "Angle",
+        "arc": "Arc",
+        "boxSize": "Box size",
+        "randomDirection": "Random direction",
+        "lifetime": "Lifetime",
+        "drag": "Drag",
+        "gradient": "Gradient",
+        "rows": "Rows",
+        "frame": "Frame",
+        "cycles": "Cycles",
+        "time": "Time",
+        "count": "Count",
+        "interval": "Interval",
+        "constant": "Value",
+        "colorMax": "Second colour",
+        "keys": "Keys",
+        "colors": "Colours",
+        "alphas": "Opacity",
+        "tangent": "Tangent",
+        "inSlope": "In slope",
+        "outSlope": "Out slope",
+        "alpha": "Opacity"
     },
     "enum": {
         "Point": "Point",
@@ -2138,6 +2179,84 @@
             "language": "A Dropdown of the languages of the game.",
             "bindings": "A container (VBox) the menu fills with a row per action: its name and a button per binding that waits for a new key.",
             "status": "A Label for messages: press a key, the key is taken by another action."
+        },
+        "ParticleEffectData": {
+            "duration": "Seconds of one cycle of the effect: start values and bursts follow it.",
+            "loop": "Start the cycle again when it ends; off - the effect plays once.",
+            "maxParticles": "More living particles than this are never born: a limit for slow machines.",
+            "space": "World: particles stay where they were born when the node moves (smoke behind a car). Local: they move with the node (a torch in a hand).",
+            "material": "A material with a particle shader. Empty - the built-in soft circle.",
+            "render": "Billboard faces the camera, StretchedBillboard is long along the velocity (sparks, rain), HorizontalBillboard lies flat (ripples), Mesh draws a mesh per particle.",
+            "mesh": "The mesh drawn per particle in the Mesh mode.",
+            "stretch": "A stretched particle is longer by the distance it flies in this many seconds.",
+            "texture": "The picture of a particle: put a texture here and the particles take it, no material needed. It replaces the texture of the material; empty - the material's own (a soft circle by default)."
+        },
+        "EmissionModule": {
+            "rate": "Particles per second; a curve follows the share of the cycle.",
+            "ratePerMeter": "Particles per metre the node moves: a trail behind a moving object.",
+            "bursts": "Many particles at once at a time of the cycle, optionally repeated."
+        },
+        "ParticleBurst": {
+            "time": "Seconds from the start of the cycle.",
+            "count": "Particles at once.",
+            "cycles": "How many times the burst happens.",
+            "interval": "Seconds between repeats."
+        },
+        "ShapeModule": {
+            "shape": "Where particles come from, in the axes of the node; the axis is +Y.",
+            "radius": "Radius of the shape, m.",
+            "radiusThickness": "1 - from the whole volume, 0 - only from the surface.",
+            "angle": "How far particles spread from the axis, degrees.",
+            "arc": "The part of the circle used, degrees.",
+            "boxSize": "Size of the box, m.",
+            "mesh": "Particles come from the surface of this mesh, along its normals.",
+            "randomDirection": "0 - along the shape, 1 - in any direction."
+        },
+        "StartModule": {
+            "lifetime": "Seconds a particle lives.",
+            "speed": "Metres per second along the direction of the shape.",
+            "size": "Side of the particle quad, m.",
+            "rotation": "Turn on the screen, degrees.",
+            "color": "Colour and opacity at birth."
+        },
+        "GravityModule": {
+            "scale": "Multiplier of the gravity of the world: 0.3 for smoke, 1 for sparks, -0.1 rises."
+        },
+        "DragModule": {
+            "drag": "Share of speed lost per second: particles slow down."
+        },
+        "VelocityOverLifetimeModule": {
+            "x": "Extra speed along X, m/s.",
+            "y": "Extra speed along Y, m/s.",
+            "z": "Extra speed along Z, m/s."
+        },
+        "ColorOverLifetimeModule": {
+            "gradient": "Multiplies the start colour by the share of life: fade out, cool from yellow to red."
+        },
+        "SizeOverLifetimeModule": {
+            "curve": "Multiplies the start size by the share of life."
+        },
+        "RotationOverLifetimeModule": {
+            "speed": "Degrees per second."
+        },
+        "SpriteSheetModule": {
+            "columns": "Frames across the texture.",
+            "rows": "Frames down the texture.",
+            "frame": "Share of all frames by the share of life.",
+            "cycles": "How many times the frames play over a life."
+        },
+        "ParticleFloat": {
+            "mode": "Constant - one value, Range - random between two, Curve - by a curve.",
+            "constant": "The value.",
+            "min": "The smallest random value.",
+            "max": "The largest random value.",
+            "curve": "The value over time."
+        },
+        "ParticleColor": {
+            "mode": "Constant - one colour, Range - random between two, Gradient - by a gradient.",
+            "color": "The colour (and the first of a range).",
+            "colorMax": "The second colour of a range.",
+            "gradient": "The colour over time."
         }
     },
     "category": {
@@ -2350,5 +2469,17 @@
         "resume": "Resume",
         "mainMenu": "Main menu",
         "paused": "Paused"
+    },
+    "particleModule": {
+        "Emission": "Emission",
+        "Shape": "Shape",
+        "Start": "Start values",
+        "Gravity": "Gravity",
+        "Drag": "Drag",
+        "VelocityOverLifetime": "Velocity over lifetime",
+        "ColorOverLifetime": "Colour over lifetime",
+        "SizeOverLifetime": "Size over lifetime",
+        "RotationOverLifetime": "Rotation over lifetime",
+        "SpriteSheet": "Sprite sheet"
     }
 }

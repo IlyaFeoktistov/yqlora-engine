@@ -50,6 +50,10 @@ bool propertyShown(
     const Property& property
 );
 
+// Поле index записи видно: shown и условие shownWhen по полю-перечислению
+// той же записи со значениями value.
+bool recordFieldShown(const Property& record, const RecordValue& value, std::size_t index);
+
 // Кто во время работы подменяет значение свойства у этого компонента (имя
 // типа компонента): поле показывается только для чтения. Пусто - никто.
 // Сейчас это меш рендерера, заданный кодом (MeshRenderer::setRuntimeMesh).

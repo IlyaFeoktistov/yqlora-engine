@@ -1,6 +1,7 @@
 #include "yqlora/editor/ProjectFiles.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
+#include "yqlora/particles/ParticleEffectFile.hpp"
 
 #include "yqlora/ui/ThemeFile.hpp"
 
@@ -41,6 +42,7 @@ constexpr const char* kTemplatesFolder = "templates";
 constexpr const char* kCppScriptTemplate = "cpp-script";
 constexpr const char* kShaderTemplate = "shader/Shader.yshader";
 constexpr const char* kSkyShaderTemplate = "sky/Sky.yshader";
+constexpr const char* kParticleShaderTemplate = "particle/Particle.yshader";
 // Шаблоны меню по значениям UiTemplate.
 constexpr std::array<const char*, 3> kUiTemplates{
     "ui/Main Menu.yprefab",
@@ -111,6 +113,14 @@ const NewResourceType kNewResourceTypes[] = {
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
          return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Sky));
      }},
+    {kParticleShaderKind,
+     "editor.files.newParticleShader",
+     "New Particle Shader",
+     kShaderFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Particle));
+     }},
     {kMainMenuKind,
      "editor.files.newMainMenu",
      "Main Menu",
@@ -158,6 +168,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createTheme(folder, name, ThemeData{});
+     }},
+    {ParticleEffectData::kResourceKind,
+     "editor.files.newParticleEffect",
+     "New Particles",
+     kParticleEffectFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createParticleEffect(folder, name, newParticleEffect());
      }},
     {TranslationData::kResourceKind,
      "editor.files.newTranslation",
@@ -222,7 +240,13 @@ fs::path cppScriptTemplateDirectory(const fs::path& assets)
 
 fs::path shaderTemplateFile(const fs::path& assets, ShaderKind kind)
 {
-    return assets / kTemplatesFolder / (kind == ShaderKind::Sky ? kSkyShaderTemplate : kShaderTemplate);
+    switch (kind) {
+    case ShaderKind::Sky: return assets / kTemplatesFolder / kSkyShaderTemplate;
+    case ShaderKind::Particle: return assets / kTemplatesFolder / kParticleShaderTemplate;
+    case ShaderKind::Surface: break;
+    }
+
+    return assets / kTemplatesFolder / kShaderTemplate;
 }
 
 fs::path uiTemplateFile(const fs::path& assets, UiTemplate kind)
@@ -537,6 +561,17 @@ std::optional<fs::path> ProjectFiles::createTranslation(
 {
     return createFile(TranslationData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writeTranslationFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createParticleEffect(
+    const fs::path& folder,
+    std::string_view name,
+    const ParticleEffectData& data
+)
+{
+    return createFile(ParticleEffectData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeParticleEffectFile(file, data);
     });
 }
 

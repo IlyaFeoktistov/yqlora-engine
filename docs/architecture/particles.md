@@ -99,6 +99,11 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   circle lies in XZ.
 - `space`: `World` (particles stay where they were born when the emitter
   moves) or `Local` (they move with the node).
+- `texture`: the picture of a particle over the texture of the material
+  (its `baseColorMap`): putting a texture here is enough to get sparks,
+  smoke or leaves, no material of one's own. `material` is for the look
+  itself: the built-in `Particle` (alpha), `Particle Additive`, `Particle
+  Lit`, or a material of a game's particle shader.
 - `render`: `Billboard` (faces the camera), `StretchedBillboard` (along
   the velocity), `HorizontalBillboard`, `Mesh` (an instanced mesh per
   particle).
@@ -142,7 +147,8 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   exposure weight 0 by default, so an effect is seen at once whatever the
   camera exposure) and `Particle Lit` (lit by the lights and the sky with
   shadows, the quad facing the camera); the materials `Particle` (alpha),
-  `Particle Additive` and `Particle Lit` with a soft circle. An effect
+  `Particle Additive` and `Particle Lit` with the built-in texture `Default
+  Particle`, a white circle with soft edges. An effect
   without a material uses `Particle`.
 - Materials get the blend `additive` beside `opaque` and `transparent`.
 - Extract copies the particles of every living emitter into
@@ -165,9 +171,15 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
 
 ## Editor
 
-- "Create resource > Particle effect" in Files; the inspector of the effect
-  shows the modules, a module menu to add one, and edits go straight into
-  the file, as with materials.
+- "Create resource > Particle effect" in Files makes the starting effect
+  (`newParticleEffect`: emission, a cone, start values, fading out);
+  "Create resource > Particle shader" makes a shader from the template.
+  The inspector of the effect shows its fields, then the modules: each
+  with its checkbox, a fold with its fields and a delete button, and "Add
+  module" with the modules the effect does not have yet. Edits go into
+  the resource at once and into the file when finished, as with
+  materials. Fields inside records follow their `shownWhen` too (a
+  `ParticleFloat` shows only what its mode uses).
 - An emitter selected in the scene plays in the viewport with a small
   panel: restart, pause, speed, particle count. Its bounds are drawn as a
   gizmo.

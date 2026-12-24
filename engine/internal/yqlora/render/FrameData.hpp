@@ -130,6 +130,8 @@ struct ParticleInstance {
 struct ParticleDrawItem {
     // Индекс в FrameData::materials (материал с шейдером частиц).
     std::size_t material = 0;
+    // Индекс в FrameData::overrides (картинка эффекта) или DrawItem::kNoOverrides.
+    std::size_t overrides = DrawItem::kNoOverrides;
     ParticleRender render = ParticleRender::Billboard;
     // Меш частицы при render == Mesh; nullptr - эмиттер не рисуется.
     const MeshData* mesh = nullptr;

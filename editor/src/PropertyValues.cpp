@@ -13,6 +13,23 @@ namespace yqlora::editor {
 
 namespace {
 
+// Условие shownWhen по перечислению condition со значением value; без
+// перечисления или с неизвестным значением не скрывает.
+bool shownByCondition(const PropertyAttributes& attributes, const Property* condition, const PropertyValue& value)
+{
+    if (!condition || condition->type() != PropertyType::Enum) {
+        return true;
+    }
+    const auto* chosen = std::get_if<EnumValue>(&value);
+    const auto& names = condition->enumNames();
+    if (!chosen || chosen->value < 0 || static_cast<std::size_t>(chosen->value) >= names.size()) {
+        return true;
+    }
+
+    return std::ranges::find(attributes.shownWhen->values, names[static_cast<std::size_t>(chosen->value)])
+           != attributes.shownWhen->values.end();
+}
+
 template <typename Object>
 bool shownOn(const TypeRegistry& registry, const TypeInfo& type, const Object& object, const Property& property)
 {
@@ -25,21 +42,36 @@ bool shownOn(const TypeRegistry& registry, const TypeInfo& type, const Object& o
     }
     const auto properties = registry.properties(type);
     const auto it = std::ranges::find(properties, attributes.shownWhen->property, &Property::name);
-    if (it == properties.end() || (*it)->type() != PropertyType::Enum) {
-        return true;
-    }
-    const PropertyValue value = (*it)->get(object);
-    const auto* chosen = std::get_if<EnumValue>(&value);
-    const auto& names = (*it)->enumNames();
-    if (!chosen || chosen->value < 0 || static_cast<std::size_t>(chosen->value) >= names.size()) {
+    if (it == properties.end()) {
         return true;
     }
 
-    return std::ranges::find(attributes.shownWhen->values, names[static_cast<std::size_t>(chosen->value)])
-           != attributes.shownWhen->values.end();
+    return shownByCondition(attributes, *it, (*it)->get(object));
 }
 
 } // namespace
+
+bool recordFieldShown(const Property& record, const RecordValue& value, std::size_t index)
+{
+    const auto& fields = record.fields();
+    if (index >= fields.size()) {
+        return false;
+    }
+    const PropertyAttributes& attributes = fields[index].attributes();
+    if (!attributes.shown) {
+        return false;
+    }
+    if (!attributes.shownWhen) {
+        return true;
+    }
+    const auto it = std::ranges::find(fields, attributes.shownWhen->property, &Property::name);
+    const auto at = static_cast<std::size_t>(it - fields.begin());
+    if (it == fields.end() || at >= value.fields.size()) {
+        return true;
+    }
+
+    return shownByCondition(attributes, &*it, value.fields[at]);
+}
 
 bool propertyShown(const TypeRegistry& registry, const TypeInfo& type, const Node& node, const Property& property)
 {

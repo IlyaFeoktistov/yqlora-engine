@@ -28,6 +28,8 @@ constexpr int kFieldSlice = 6;
 
 // Значки: сторона и толщина линии.
 constexpr int kIconSize = 64;
+// Картинка частицы крупнее значков: частица бывает и на полэкрана.
+constexpr int kParticleSpriteSize = 256;
 constexpr float kCheckmarkWidth = 7.0f;
 constexpr float kKnobMargin = 2.0f;
 constexpr int kArrowSize = 32;
@@ -74,6 +76,22 @@ TextureData rasterize(int size, const Coverage& coverage, bool mipmaps)
     }
 
     return texture;
+}
+
+// Не форма с краем, а спад: 1 в середине, 0 у края, плавно (1 - r^2)^2.
+TextureData softCircle(int size)
+{
+    const float radius = static_cast<float>(size) * kHalf;
+
+    return rasterize(
+        size,
+        [&](const Vec2& point) {
+            const float r = std::min(glm::length(point - Vec2(radius)) / radius, 1.0f);
+
+            return (1.0f - r * r) * (1.0f - r * r);
+        },
+        true
+    );
 }
 
 // Прямоугольник от 0 до size со скруглёнными углами радиуса radius.
@@ -177,18 +195,12 @@ TextureData makeArrowSprite()
 
 TextureData makeSoftCircleSprite()
 {
-    const float radius = static_cast<float>(kIconSize) * kHalf;
+    return softCircle(kIconSize);
+}
 
-    // Не форма с краем, а спад: 1 в середине, 0 у края, плавно (1 - r^2)^2.
-    return rasterize(
-        kIconSize,
-        [&](const Vec2& point) {
-            const float r = std::min(glm::length(point - Vec2(radius)) / radius, 1.0f);
-
-            return (1.0f - r * r) * (1.0f - r * r);
-        },
-        true
-    );
+TextureData makeParticleSprite()
+{
+    return softCircle(kParticleSpriteSize);
 }
 
 TextureData makeEngineLogoSprite()

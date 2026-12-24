@@ -4,6 +4,7 @@
 #include "yqlora/editor/ui/inspectors/FontInspector.hpp"
 #include "yqlora/editor/ui/inspectors/MaterialInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ModelInspector.hpp"
+#include "yqlora/editor/ui/inspectors/ParticleEffectInspector.hpp"
 #include "yqlora/editor/ui/inspectors/PhysicsMaterialInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ShaderInspector.hpp"
 #include "yqlora/editor/ui/inspectors/TextureInspector.hpp"
@@ -17,6 +18,7 @@
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
+#include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/shader/ShaderData.hpp"
@@ -39,6 +41,7 @@ ResourceInspector::ResourceInspector()
     m_inspectors.emplace(FontData::kResourceKind, std::make_unique<FontInspector>());
     m_inspectors.emplace(ThemeData::kResourceKind, std::make_unique<ThemeInspector>());
     m_inspectors.emplace(TranslationData::kResourceKind, std::make_unique<TranslationInspector>());
+    m_inspectors.emplace(ParticleEffectData::kResourceKind, std::make_unique<ParticleEffectInspector>());
 }
 
 ResourceInspector::~ResourceInspector() = default;

@@ -5,6 +5,7 @@
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/material/MaterialData.hpp>
 #include <yqlora/math/Random.hpp>
 #include <yqlora/particles/ParticleEffect.hpp>
 #include <yqlora/particles/ParticleEffectFile.hpp>
@@ -15,6 +16,7 @@
 #include <yqlora/reflection/ObjectAccess.hpp>
 #include <yqlora/render/FrameExtract.hpp>
 #include <yqlora/render/FrameMaterials.hpp>
+#include <yqlora/render/TextureData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/resource/ResourceDatabase.hpp>
@@ -37,6 +39,8 @@ namespace {
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr int kFramesPerSecond = 60;
 constexpr int kSeed = 1234;
+constexpr int kRgbaChannels = 4;
+constexpr int kAlphaChannel = 3;
 
 // Эффект без непрерывного рождения: частицы появляются только вспышками и emit.
 ParticleEffectData quietEffect()
@@ -479,10 +483,53 @@ TEST_CASE("ParticleEmitter: Extract gives a frame item with its particles and th
     CHECK(frame.particleInstances.size() == 5);
     CHECK(item.render == ParticleRender::StretchedBillboard);
     CHECK(frame.materials[item.material].id == builtin::kAdditiveParticleMaterial);
+    CHECK(item.overrides == DrawItem::kNoOverrides);
 
     emitter.setEnabled(false);
     FrameData off;
     FrameMaterials offMaterials(fixture.services.resources(), off);
     extractParticles(fixture.scene, offMaterials, off);
     CHECK(off.particles.empty());
+}
+
+TEST_CASE("ParticleEmitter: the texture of an effect replaces the picture of its material")
+{
+    Fixture fixture;
+    ParticleEffectData data = burstEffect(1, 10.0f);
+    data.texture = {builtin::kGrid1mTexture};
+    fixture.emitter(fixture.effect("leaves", data));
+    fixture.scene.advance(kFrame);
+
+    FrameData frame;
+    FrameMaterials materials(fixture.services.resources(), frame);
+    extractParticles(fixture.scene, materials, frame);
+    REQUIRE(frame.particles.size() == 1);
+    const ParticleDrawItem& item = frame.particles.front();
+    CHECK(frame.materials[item.material].id == builtin::kDefaultParticleMaterial);
+    REQUIRE(item.overrides < frame.overrides.size());
+    const auto textures = frame.overrides[item.overrides].textures;
+    CHECK(std::ranges::any_of(textures, [](const FrameTexture& texture) {
+        return texture.id == builtin::kGrid1mTexture;
+    }));
+}
+
+TEST_CASE("Particle materials: the built-in ones draw the default particle, a white soft circle")
+{
+    ResourceCache cache;
+    const TextureData* picture = cache.find<TextureData>(builtin::kDefaultParticleTexture);
+    REQUIRE(picture);
+    const auto alphaAt = [&](int x, int y) {
+        return int(picture->pixels[static_cast<std::size_t>((y * picture->width + x) * kRgbaChannels + kAlphaChannel)]);
+    };
+    const int middle = picture->width / 2;
+    CHECK(alphaAt(middle, middle) > 250);
+    CHECK(alphaAt(middle + picture->width / 4, middle) > 50);
+    CHECK(alphaAt(middle + picture->width / 4, middle) < 250);
+    CHECK(alphaAt(0, 0) == 0);
+    for (const ResourceId id :
+         {builtin::kDefaultParticleMaterial, builtin::kAdditiveParticleMaterial, builtin::kLitParticleMaterial}) {
+        const MaterialData* material = cache.find<MaterialData>(id);
+        REQUIRE(material);
+        CHECK(material->textures.at(std::string(kParticleTextureSlot)) == builtin::kDefaultParticleTexture);
+    }
 }

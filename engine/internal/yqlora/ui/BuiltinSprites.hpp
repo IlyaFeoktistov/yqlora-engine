@@ -14,6 +14,9 @@ YQLORA_API TextureData makeCheckmarkSprite();
 YQLORA_API TextureData makeKnobSprite();
 YQLORA_API TextureData makeArrowSprite();
 YQLORA_API TextureData makeSoftCircleSprite();
+// Картинка частицы по умолчанию (builtin::kDefaultParticleTexture): белый
+// круг с мягким спадом к краю, крупнее kUiSoftCircleTexture.
+YQLORA_API TextureData makeParticleSprite();
 // Логотип движка для его заставки (builtin::kEngineLogoTexture).
 YQLORA_API TextureData makeEngineLogoSprite();
 

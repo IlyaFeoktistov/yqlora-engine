@@ -1,6 +1,7 @@
 #include "yqlora/resource/BuiltinResourceTable.hpp"
 
 #include "yqlora/material/MaterialData.hpp"
+#include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/BuiltinMeshes.hpp"
 #include "yqlora/render/BuiltinTextures.hpp"
@@ -20,8 +21,6 @@ namespace {
 // Поля шейдера Blockout, которые задают встроенные материалы.
 constexpr char kBaseColorField[] = "baseColor";
 constexpr char kLineColorField[] = "lineColor";
-// Текстура шейдеров частиц, которую задают встроенные материалы частиц.
-constexpr char kParticleMapField[] = "baseColorMap";
 
 // Встроенный материал частиц: шейдер, смешивание и мягкий круг.
 struct ParticleMaterial {
@@ -116,7 +115,7 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
         for (const ParticleMaterial& particle : kParticleMaterials) {
             entries.push_back({particle.id, MaterialData::kResourceKind, particle.name, [particle] {
                                    MaterialData data{.shader = particle.shader, .blend = particle.blend};
-                                   data.textures[kParticleMapField] = builtin::kUiSoftCircleTexture;
+                                   data.textures[std::string(kParticleTextureSlot)] = builtin::kDefaultParticleTexture;
 
                                    return std::shared_ptr<const void>(std::make_shared<const MaterialData>(data));
                                }});

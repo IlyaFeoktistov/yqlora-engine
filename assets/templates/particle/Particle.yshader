@@ -1,0 +1,35 @@
+#version 450
+
+// Шейдер частиц: частица - квадрат лицом к камере (или меш эффекта), её цвет
+// (vColor) задают модули эффекта, доля прожитого - vLife (0..1). Материал с
+// этим шейдером ставится в поле material эффекта частиц; поля блока
+// Material видны в инспекторе материала. label и tooltip - подпись и
+// подсказка поля: ключ перевода редактора или сам текст, для своих полей
+// пишите текст.
+#include <yqlora/particles.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 color;           //@ color default(1, 1, 1, 1) label("shaderField.particle.color") tooltip("help.shader.particle.color")
+    float intensity;      //@ default(1) label("shaderField.particle.intensity") tooltip("help.shader.particle.intensity")
+    // 0 - на экране всегда заданной яркости; 1 - светится физически.
+    float exposureWeight; //@ range(0, 1) default(0) label("shaderField.particle.exposureWeight") tooltip("help.shader.particle.exposureWeight")
+} material;
+
+layout(set = 2, binding = 1) uniform sampler2D baseColorMap; //@ default(white) label("shaderField.particle.baseColorMap") tooltip("help.shader.particle.baseColorMap")
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    particleVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    vec4 base = material.color * vColor * texture(baseColorMap, vUv0);
+    // Пример своего вида: частица белеет к концу жизни.
+    base.rgb = mix(base.rgb, vec3(1.0), vLife * 0.5);
+    fragColor = shadeUnlit(vWorldPosition, base.rgb * material.intensity, material.exposureWeight, base.a);
+}
+#endif
