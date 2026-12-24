@@ -144,9 +144,15 @@ Game                 root from the engine
   tree, so a global pause menu pauses the level and takes its input. The
   time scale is not reset by a change of level: a menu that loads another
   scene closes its screens itself.
+- `scenes().loadAsync(scene)` reads the files of the scene and of
+  everything it refers to on worker threads while frames run with the old
+  level (`ScenePreload`); `loading()` and `loadProgress()` feed a loading
+  screen, and the level is switched as by `load` when everything is read.
 - The player starts the tree with the startup scene, the Play copy in the
   editor with a copy of the edited scene, both through
-  `SceneRequests::start`.
+  `SceneRequests::start`. A built game shows its splash screens first,
+  while the startup scene and the global nodes are read in the background,
+  and builds the tree when they end.
 
 ## Frame pipeline
 

@@ -287,3 +287,28 @@ The formats and the rules of values are in
 - **Built-in** shaders (`Standard`, `Error`, the sky shaders) and materials
   (default, error, the default sky and the gradient sky) are rows of
   `builtinResourceTable()` like the meshes, made on first use.
+
+## Cooking, the package and archives [done]
+
+How resources leave the project folder; the details and the phases are in
+[build](build.md).
+
+- **The import cache**: a loaded file is written in its runtime form to
+  `.build/cache/`, keyed by the hash of its bytes, its import settings and
+  the version of its loader; the editor, the player and the build read it
+  from there, so a model or a texture is converted once. Textures are
+  compressed for the GPU, shaders are kept as SPIR-V.
+- **Sources**: `ResourceCache` reads through a `ResourceSource`: the
+  project folder with the import cache, or the package of a built game.
+  The loaders get bytes, not paths, and everything above them does not
+  know which source it is.
+- **The package** (`.ypak`): every resource reachable from the settings
+  (the startup scene, the global nodes, the scenes and the "Always
+  include" folders of the Build section), with the IDs and the project
+  settings baked in. A missing resource stops the build.
+- **Loading in the background**: `requestFile` reads a file on a worker
+  thread, `publishLoaded` puts it in on the main thread before a frame.
+- **Archives** (`.yexport`): a project, or a scene or a prefab with
+  everything it reaches and the scripts of its components, for moving
+  between projects; importing keeps the IDs and gives a new one only to an
+  ID already taken.

@@ -8,7 +8,7 @@ module, the engine library and one package of resources.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, step 9]
+## Decisions [done]
 
 The design is the established one for shipping a game from an editor:
 resources are cooked into runtime formats through an import cache, packed
@@ -176,7 +176,7 @@ what a save holds and when it is written, what its settings menu offers.
   two switches; a save written and read back; an interrupted write leaves
   the old save.
 
-### B.3 Cooking and the import cache
+### B.3 Cooking and the import cache [done]
 
 Four commits: the game library can drop the importers only when everything
 it reads is cooked.
@@ -280,7 +280,7 @@ it reads is cooked.
   is not cooked says that `yqlora_import` is missing; the player runs a
   project with `--cooked`.
 
-### B.4 The package
+### B.4 The package [done]
 
 Two commits: the game reads a package first, then the editor builds one.
 
@@ -340,7 +340,7 @@ Two commits: the game reads a package first, then the editor builds one.
   deleted file and a wrong folder fail the build with their names and the
   package is not written; the player runs a built package.
 
-### B.5 Building from the editor
+### B.5 Building from the editor [done]
 
 Two commits: the build itself first, then its window.
 
@@ -394,7 +394,7 @@ Two commits: the build itself first, then its window.
   a file of the import cache that is read stays, an old one is removed;
   the folders of resources are listed.
 
-### B.6 Export and import
+### B.6 Export and import [done]
 
 Two commits: the archive and its logic first, then the windows.
 
@@ -500,12 +500,12 @@ Two commits: the archive and its logic first, then the windows.
   loading; Play and `--project` never show it; the game's own pictures
   follow it in order.
 
-### B.9 Documents
+### B.9 Documents [done]
 
 This file, frame (scene changes, global nodes), resources (cooking, the
 cache, the package, export and import), project (the cache folder), project settings
 (Display, Build), scripting (`scenes()`, `saveData()`, `display()`), the
-guide "Building a game", README.
+guide [building a game](../guide/build.md), README.
 
 ## Protecting a game [planned, after the MVP]
 

@@ -269,6 +269,14 @@ bindings without extra work.
   text written atomically into the folder of user data of the platform, by slot
   name; the editor and Play use a folder of their own inside the project
   cache so tests of a game never touch saves of a released one.
+- **Changing scenes** **[done]** (step 9): `scenes().load(scene)` between
+  frames, `loadAsync(scene)` with `loading()` and `loadProgress()` for a
+  loading screen, `reload()`, `current()`; see
+  [frame](frame.md#scenes-of-a-game-done).
+- **The game window** **[done]** (step 9): `display()` sets the
+  resolution, the window mode and vsync over the Display section and lists
+  the resolutions of the screen; the choice is kept between runs, see
+  [build](build.md).
 - **Audio and the game interface**: steps 7 and 8.
 - **Luau**: after the MVP (below).
 

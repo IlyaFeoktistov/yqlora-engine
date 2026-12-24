@@ -32,7 +32,10 @@ MyGame/
 |   `-- water.yshader       shaders of the project
 `-- .build/                 build output, not in git
     |-- Debug-<fingerprint>/   CMake build folder of the game module
-    `-- reload/             copies of the module the editor has loaded
+    |-- reload/             copies of the module the editor has loaded
+    |-- cache/              the import cache: cooked resources by hash
+    |-- saves/              saves of the game in the editor and Play
+    `-- game/               built games, a folder per system
 ```
 
 - `project.yqlora` and `settings/` are not resources: the resource scan
@@ -46,9 +49,14 @@ MyGame/
 - Hidden files and folders (starting with a dot) are skipped too, so the
   build output in `.build/` (`Project::buildDirectoryName`) is never a
   resource. The editor builds the game module there and loads a copy of it
-  from `.build/reload/` (see [scripts](scripting.md)).
+  from `.build/reload/` (see [scripts](scripting.md)). Resources are
+  cooked into `.build/cache/` once and read from there by the editor, the
+  player and the build; files of the cache unused for 30 days are removed
+  when the project opens (see [build](build.md)). Deleting `.build/` loses
+  nothing but time: everything in it is made again.
 - The project is `Project` in the engine: it is needed by the editor and by
-  the game runtime (step 9). Creating, importing and deleting a project folder
+  the player, which opens it from the folder or from the package of a
+  built game (`Project::openPackage`). Creating, importing and deleting a project folder
   is the editor's job (`ProjectSetup`, `ProjectManager`).
 
 ## Files [done]
@@ -143,8 +151,9 @@ overrides (the format is in [prefabs](prefabs.md#format)).
 - 64-bit IDs (nodes, components, resources) are written as strings of 16 hex digits:
   many tools read JSON numbers only up to 2^53 and would spoil them silently.
 - Enumerations are written by name, so the order of values in C++ can change.
-- A binary scene format for the built game comes with step 9; JSON stays the
-  source format for the editor and version control **[planned, step 9]**.
+- JSON is the source format for the editor and version control; the
+  player reads scenes in their cooked binary form, from the import cache
+  or the package (see [build](build.md)) **[done]**.
 
 ## Format versions [done]
 

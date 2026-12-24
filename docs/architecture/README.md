@@ -29,7 +29,7 @@ documents keep only how the engine works.
 | [Game interface](ui.md) | controls, layout, text, themes, focus and input, menus and run-time settings (step 8) |
 | [Audio](audio.md) | clips, sources and the listener, buses and effects, voices (step 7) |
 | [Documentation and the release](documentation.md) | API reference, the site, the editor guide, the tutorial, release 0.1.0 (step 10) |
-| [Building](build.md) | the player, cooking and the import cache, the package, scene changes, saves (step 9) |
+| [Building](build.md) | the player, cooking and the import cache, the package, scene changes and loading in the background, saves, the game window, the splash screen, export and import (step 9) |
 | [Physics](physics.md) | rigid bodies, colliders, contacts and triggers, queries, the character controller, joints (step 6) |
 | [Cameras](cameras.md) | camera rigs: flight, first and third person, following, transitions between shots (after step 6) |
 | [Ready-made gameplay components](gameplay.md) | player walking, moving along a path, health and respawning, interaction - add and it works (after cameras) |
@@ -74,8 +74,8 @@ The rest of the MVP, in this order; each stage has its plan with phases
    [input contexts](input.md#input-contexts-done) (IC.1), GM.3 (health and respawning) and GM.4 (interaction); GM.5 (the on-screen
    hint) is in step 8, GM.6 ("Make it mine") comes after Luau.
 6. **Blockout** **[done]**: [blockout](blockout.md), the guide [blockout](../guide/blockout.md).
-7. **The game interface** (step 8) **[done]**, except settings at run time and the templates (UI.10, after step 9): [game interface](ui.md).
-8. **Running a game without the editor** (step 9) **[next]**: [building](build.md).
+7. **The game interface** (step 8) **[done]**, except settings at run time and the templates (UI.10, **[next]**): [game interface](ui.md).
+8. **Running a game without the editor** (step 9) **[done]**: [building](build.md), the guide [building a game](../guide/build.md).
 9. **Audio** (step 7): [audio](audio.md).
 10. **Particles**: [particles](particles.md), without the module `Noise`:
    it comes with noise after the MVP.

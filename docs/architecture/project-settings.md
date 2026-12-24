@@ -48,7 +48,7 @@ never go into the project.
 
 | Section | Contents | When |
 |---|---|---|
-| General | game name, version, company, startup scene, icon (a texture of the project; the game window takes it, the editor keeps its own) | **[done]** |
+| General | game name, version, company, startup scene, icon (a texture of the project; the game window and the program on Windows take it, the editor keeps its own), global nodes (prefabs living through every change of scene), the engine splash (on by default) and the game's own splash pictures with their seconds (see [build](build.md)) | **[done]** |
 | Time | fixed time step, longest frame; read every frame by the scene and the frame loop, so an edit applies at once, in Play too | **[done]** |
 | Input | actions and axes, their bindings to keys, the mouse and gamepads; see [input](input.md) | **[done]** |
 | Execution Order | order of component types inside every lifecycle phase, overriding the default from code (see [scene](scene.md)); a type is picked from the registered components that use the frame phases, rows of unloaded types are kept. An edit applies from the next frame, in Play too: every write of a section raises `ProjectSettings::revision`, and the phase lists re-sort when it changes | **[done]** |
@@ -57,7 +57,7 @@ never go into the project.
 | Scripts | C++ build configuration (Debug, Release), used as `CMAKE_BUILD_TYPE`; each configuration has its own build folder. The toolchain is per machine: it comes from `sdk/toolchain.json`, overrides go to the editor settings (`editor.json`, `toolchain`), see [scripts](scripting.md); Luau later | **[done]** |
 | Physics | gravity, solver steps, the default physics material, the collision matrix of the layers (see [physics](physics.md)) | **[done]** |
 | Audio | the bus tree with volumes and effects, the voice limit (see [audio](audio.md)) | **[planned, step 7]** |
-| Display | resolution, fullscreen, resizable window | **[planned, step 9]** |
+| Display | the window of the game until the player picks another: width and height, window mode (windowed, borderless at the desktop resolution, exclusive full screen), resizable; the choice of the player (`display()`) is kept in the user data folder over it; the editor window does not follow it (see [build](build.md)) | **[done]** |
 | Build | target systems (Windows, Linux; a game for a system is built on it), debug or release of the game module, output folder (empty: `.build/game` in the project), scenes of the game that no field references (a script computes their ID), "Always include" folders: everything in them goes into the package (see [build](build.md)) | **[done]** |
 
 The startup scene lives in General (`GeneralSettings::startupScene`);
@@ -90,8 +90,9 @@ holds the format version and the values under `values`, so a property named
   is never touched, so a module that failed to load does not lose its
   settings **[done]**.
 - A system reads its section from the project it runs with:
-  `project.settings().get<PhysicsSettings>()` **[done]**. The runtime
-  (step 9) loads the same files.
+  `project.settings().get<PhysicsSettings>()` **[done]**. The player
+  reads the same files from the project folder, and a built game the
+  same values from its package.
 - A game module registers only scripts, so it has no sections, and its
   reload leaves the settings alone **[done]**. Sections of a reloaded plugin
   module are in [plugins](plugins.md).

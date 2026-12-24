@@ -322,7 +322,7 @@ This file, scene (control nodes), rendering (`UiPass`), input (UI actions,
 consumed input, rebinding), resources (fonts, themes), the guide "Game
 interface and menus", README.
 
-### UI.10 Settings and templates (after step 9)
+### UI.10 Settings and templates [next]
 
 - Run-time settings for graphics and input rebinding with their storage;
   language; the three templates.
