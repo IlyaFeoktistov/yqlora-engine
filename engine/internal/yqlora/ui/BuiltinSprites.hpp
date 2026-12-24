@@ -14,5 +14,7 @@ YQLORA_API TextureData makeCheckmarkSprite();
 YQLORA_API TextureData makeKnobSprite();
 YQLORA_API TextureData makeArrowSprite();
 YQLORA_API TextureData makeSoftCircleSprite();
+// Логотип движка для его заставки (builtin::kEngineLogoTexture).
+YQLORA_API TextureData makeEngineLogoSprite();
 
 } // namespace yqlora

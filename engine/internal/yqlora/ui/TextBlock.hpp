@@ -12,6 +12,7 @@
 
 namespace yqlora {
 
+class FontCache;
 class Node;
 class UiDrawList;
 struct UiTheme;
@@ -64,6 +65,15 @@ private:
 YQLORA_API void drawText(
     UiDrawList& list,
     const Node& node,
+    const TextLayout& layout,
+    const Rect& rect,
+    const Vec2& align
+);
+
+// То же с глифами из атласа fonts: текст вне сцены.
+YQLORA_API void drawText(
+    UiDrawList& list,
+    FontCache& fonts,
     const TextLayout& layout,
     const Rect& rect,
     const Vec2& align

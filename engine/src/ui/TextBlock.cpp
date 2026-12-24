@@ -57,10 +57,16 @@ float lineLeft(const TextLayout& layout, std::size_t line, const Rect& rect, flo
 
 void drawText(UiDrawList& list, const Node& node, const TextLayout& layout, const Rect& rect, const Vec2& align)
 {
-    if (layout.glyphs.empty() || !node.scene()) {
+    if (node.scene()) {
+        drawText(list, node.scene()->services().fonts(), layout, rect, align);
+    }
+}
+
+void drawText(UiDrawList& list, FontCache& fonts, const TextLayout& layout, const Rect& rect, const Vec2& align)
+{
+    if (layout.glyphs.empty()) {
         return;
     }
-    FontCache& fonts = node.scene()->services().fonts();
     const ResourceId atlas = fonts.atlasTexture();
     const float top = rect.position.y + (rect.size.y - layout.size.y) * align.y;
     for (const PlacedGlyph& placed : layout.glyphs) {

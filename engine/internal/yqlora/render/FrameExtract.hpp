@@ -11,7 +11,9 @@ namespace yqlora {
 class FrameMaterials;
 class GraphicsSettings;
 class RenderSystem;
+class ResourceCache;
 class Scene;
+class UiDrawList;
 
 // Части Extract (extractFrame) по тому, что они снимают со сцены. Каждая
 // читает только своё; extractFrame собирает из них FrameData.
@@ -60,5 +62,9 @@ YQLORA_API void extractDebugLines(Scene& scene, const DebugChannels& channels, F
 // Интерфейс игрока сцены (UiSystem) в frame.ui: раскладывает, если
 // раскладка устарела, и собирает пакеты с текстурами из ресурсов сцены.
 YQLORA_API void extractUi(Scene& scene, FrameData& frame);
+
+// Пакеты list поверх того, что уже в ui, с текстурами из resources:
+// рисуется после него. Размер экрана ui - тот, в пикселях которого list.
+YQLORA_API void appendUi(const UiDrawList& list, ResourceCache& resources, UiFrameData& ui);
 
 } // namespace yqlora

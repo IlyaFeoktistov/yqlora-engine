@@ -14,6 +14,7 @@
 #include <yqlora/platform/Files.hpp>
 #include <yqlora/platform/Process.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
+#include <yqlora/project/Project.hpp>
 #include <yqlora/runtime/Player.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
 #include <yqlora/scripting/GameModule.hpp>
@@ -31,6 +32,8 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr std::string_view kFrames = "3";
+// Строка лога проигрывателя, когда он показывает заставки.
+constexpr std::string_view kSplashLine = "splash screen(s) while the startup scene loads";
 
 std::optional<PlayerOptions> parse(std::vector<std::string_view> arguments, std::string& error)
 {
@@ -55,6 +58,20 @@ int runPlayer(std::vector<std::string> arguments)
 std::string playerLog(std::string_view projectName)
 {
     return platform::readFile(userDataDirectory(playerDataName(projectName)) / "yqlora.log").value_or("");
+}
+
+// Пакет собранной игры из project, как его собирает редактор.
+bool buildGamePackage(Project& project, test::EngineRegistry& registry, const fs::path& package)
+{
+    Input input;
+    EngineServices editor(input, registry);
+    addImportLoaders(editor.resources());
+    editor.setProject(&project);
+    std::vector<std::string> errors;
+    const bool built = buildPackage(editor.resources(), project, registry, package, errors);
+    editor.setProject(nullptr);
+
+    return built;
 }
 
 } // namespace
@@ -203,18 +220,26 @@ TEST_CASE("Player: runs the startup scene of a project with its game module and 
 
     // Собранная игра: всё из пакета, папка проекта не нужна.
     const fs::path package = test::freshDirectory("player_package") / "game.ypak";
-    {
-        Input input;
-        EngineServices editor(input, registry);
-        addImportLoaders(editor.resources());
-        editor.setProject(&*project);
-        std::vector<std::string> errors;
-        CHECK(buildPackage(editor.resources(), *project, registry, package, errors));
-        editor.setProject(nullptr);
-    }
+    CHECK(buildGamePackage(*project, registry, package));
     CHECK(runPlayer({"--package", package.string(), "--hidden", "--debug", "--frames", std::string(kFrames)}) == 0);
     CHECK(playerLog(project->name()).find("read from the game package") != std::string::npos);
+    CHECK(playerLog(project->name()).find(kSplashLine) != std::string::npos);
     CHECK(runPlayer({"--package", (package.parent_path() / "missing.ypak").string(), "--hidden"}) == kPlayerNoProject);
+
+    // Игра из папки проекта начинается сразу со сцены, с --splash - с заставки.
+    // Строки лога о заставке пишутся только с --debug.
+    CHECK(runPlayer({"--project", folder, "--hidden", "--debug", "--frames", std::string(kFrames)}) == 0);
+    CHECK(playerLog(project->name()).find("the importer is loaded") != std::string::npos);
+    CHECK(playerLog(project->name()).find(kSplashLine) == std::string::npos);
+    CHECK(runPlayer({"--project", folder, "--hidden", "--debug", "--splash", "--frames", std::string(kFrames)}) == 0);
+    CHECK(playerLog(project->name()).find(kSplashLine) != std::string::npos);
+
+    // Заставка выключена в General: собранная игра сразу со сцены.
+    project->settings().get<GeneralSettings>().engineSplash = false;
+    CHECK(buildGamePackage(*project, registry, package));
+    CHECK(runPlayer({"--package", package.string(), "--hidden", "--debug", "--frames", std::string(kFrames)}) == 0);
+    CHECK(playerLog(project->name()).find("read from the game package") != std::string::npos);
+    CHECK(playerLog(project->name()).find(kSplashLine) == std::string::npos);
 
     const ResourceId startup = project->settings().get<GeneralSettings>().startupScene.id;
     fs::remove(project->directory() / *project->resources().path(startup));

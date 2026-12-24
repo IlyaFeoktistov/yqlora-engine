@@ -7,12 +7,16 @@
 #include "yqlora/scripting/GameModule.hpp"
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 
 namespace yqlora {
+
+class ScenePreload;
+class SplashSequence;
 
 // Коды выхода проигрывателя, кроме 0 (всё хорошо) и 1 (падение).
 inline constexpr int kPlayerBadArguments = 2;
@@ -41,6 +45,8 @@ struct PlayerOptions {
     // Только подготовленное (--cooked): библиотека импорта не подгружается,
     // как у собранной игры, поэтому видно, что в кэше импорта чего-то нет.
     bool cooked = false;
+    // Заставки и с --project (--splash): посмотреть их, не собирая игру.
+    bool splash = false;
 };
 
 // Аргументы командной строки без имени программы; nullopt и причина в
@@ -49,6 +55,10 @@ YQLORA_API std::optional<PlayerOptions> parsePlayerOptions(
     std::span<const std::string_view> arguments,
     std::string& error
 );
+
+// Показывает ли проигрыватель заставки (General): собранная игра (пакет) и
+// --splash. Игра из папки проекта начинается сразу со сцены.
+YQLORA_API bool playerShowsSplash(const PlayerOptions& options);
 
 // Последняя собранная библиотека игры в папке сборки проекта (по записям
 // yqlora_add_game_module, kGameModuleRecordFile); nullopt - ни одной.
@@ -71,7 +81,9 @@ YQLORA_API std::string playerDataName(std::string_view projectName);
 
 // Проигрыватель: движок в режиме игры без редактора. Открывает проект (из
 // папки или из пакета), загружает модуль игры и стартовую сцену и крутит её, пока окно не
-// закроют (или frames кадров).
+// закроют (или frames кадров). Собранная игра сначала показывает заставки,
+// а стартовая сцена тем временем читается в фоне; дерево игры строится,
+// когда заставки кончились.
 class YQLORA_API Player final : public Application {
 public:
     // importer - вход библиотеки импорта, если она подгружена: разбирать
@@ -83,14 +95,23 @@ public:
 protected:
     void onStart() override;
     void onUpdate(float deltaSeconds) override;
+    void onFrameExtracted(FrameData& frame) override;
     void onShutdown() override;
 
 private:
+    // Дерево игры со стартовой сценой; не загрузилась - выход с кодом.
+    void startGame();
+    // Показанную заставку можно показывать: её картинка прочитана.
+    bool splashReady();
+
     PlayerOptions m_options;
     ImportEntry m_importer = nullptr;
     std::optional<Project> m_project;
     GameModule m_module;
     int m_framesLeft = 0;
+    // Пока идут заставки: они и чтение стартовой сцены с глобальными узлами.
+    std::unique_ptr<SplashSequence> m_splash;
+    std::unique_ptr<ScenePreload> m_preload;
 };
 
 // main проигрывателя: разбирает аргументы и запускает Player.

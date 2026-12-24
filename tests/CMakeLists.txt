@@ -81,6 +81,7 @@ add_executable(yqlora_tests
     test_shader_cooked.cpp
     test_player.cpp
     test_scene_requests.cpp
+    test_splash.cpp
     test_package.cpp
     test_game_build.cpp
     test_export.cpp

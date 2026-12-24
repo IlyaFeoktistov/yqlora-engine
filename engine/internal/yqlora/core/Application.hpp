@@ -21,6 +21,7 @@
 namespace yqlora {
 
 class FileDialogs;
+struct FrameData;
 class Gamepads;
 class GameRuntime;
 class Language;
@@ -128,6 +129,9 @@ public:
     // Размер окна в тех же единицах, что положение мыши.
     Vec2 windowSize() const;
 
+    // Размер окна в пикселях: в них экран интерфейса игрока.
+    Vec2 windowPixels() const;
+
     // Ширина к высоте области вывода: нужна, чтобы построить проекцию своей камеры.
     float aspectRatio() const;
 
@@ -158,6 +162,12 @@ protected:
     }
 
     virtual void onUpdate(float /*deltaSeconds*/)
+    {
+    }
+
+    // Только в режиме игры: кадр снят со сцены и сейчас будет нарисован;
+    // приложение может добавить в него своё (заставку поверх интерфейса).
+    virtual void onFrameExtracted(FrameData& /*frame*/)
     {
     }
 

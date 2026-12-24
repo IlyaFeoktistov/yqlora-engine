@@ -180,6 +180,7 @@ add_library(yqlora SHARED
     src/scene/SceneSystem.cpp
     src/scene/SceneSystems.cpp
     src/scene/SceneReferences.cpp
+    src/scene/ScenePreload.cpp
     src/scene/SceneRequests.cpp
     src/scene/SceneCooked.cpp
     src/scene/TransformSystem3D.cpp
@@ -362,6 +363,7 @@ add_library(yqlora SHARED
     src/resource/ResourceLoader.cpp
     src/runtime/GameRuntime.cpp
     src/runtime/Player.cpp
+    src/runtime/Splash.cpp
     src/shader/BuiltinShaders.cpp
     src/shader/EngineShaders.cpp
     src/shader/ShaderCooked.cpp

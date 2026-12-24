@@ -61,6 +61,22 @@ bool Input::wasMouseButtonPressed(MouseButton button) const
     return m_buttonsPressed[index(button)] && !m_buttonsTaken[index(button)];
 }
 
+bool Input::wasAnythingPressed() const
+{
+    const auto pressed = [](std::span<const bool> state, std::span<const bool> taken) {
+        for (std::size_t i = 0; i < state.size(); ++i) {
+            if (state[i] && !taken[i]) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    return pressed(m_keysPressed, m_keysTaken) || pressed(m_buttonsPressed, m_buttonsTaken)
+           || pressed(m_gamepadPressed, m_gamepadTaken);
+}
+
 bool Input::wasMouseButtonReleased(MouseButton button) const
 {
     return m_buttonsReleased[index(button)] && !m_buttonsTaken[index(button)];

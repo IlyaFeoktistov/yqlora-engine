@@ -23,10 +23,14 @@ void extractUi(Scene& scene, FrameData& frame)
     drawUi(*ui, list);
     // Надписи могли добавить глифы в атлас: кэш ресурсов получает его новые пиксели.
     scene.services().fonts().atlasTexture();
-    ResourceCache& resources = scene.services().resources();
-    UiFrameData& data = frame.ui;
-    data.screenSize = ui->screenSize();
-    data.vertices.assign(list.vertices().begin(), list.vertices().end());
+    frame.ui.screenSize = ui->screenSize();
+    appendUi(list, scene.services().resources(), frame.ui);
+}
+
+void appendUi(const UiDrawList& list, ResourceCache& resources, UiFrameData& ui)
+{
+    const auto offset = static_cast<std::uint32_t>(ui.vertices.size());
+    ui.vertices.insert(ui.vertices.end(), list.vertices().begin(), list.vertices().end());
     for (const UiDrawBatch& batch : list.batches()) {
         FrameTexture texture{.id = batch.texture, .fallback = DefaultTexture::White};
         if (batch.texture != 0) {
@@ -34,11 +38,11 @@ void extractUi(Scene& scene, FrameData& frame)
             texture.data = loaded.data;
             texture.revision = loaded.revision;
         }
-        data.batches.push_back({
+        ui.batches.push_back({
             .texture = texture,
             .clip = batch.clip,
             .distanceField = batch.distanceField,
-            .firstVertex = batch.firstVertex,
+            .firstVertex = offset + batch.firstVertex,
             .vertexCount = batch.vertexCount,
         });
     }

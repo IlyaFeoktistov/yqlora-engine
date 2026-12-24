@@ -33,6 +33,15 @@ constexpr float kKnobMargin = 2.0f;
 constexpr int kArrowSize = 32;
 constexpr float kArrowWidth = 4.0f;
 
+// Логотип движка: кольцо и буква Y в нём, размеры в долях стороны.
+constexpr int kLogoSize = 256;
+constexpr float kLogoRingRadius = 0.44f;
+constexpr float kLogoRingWidth = 0.045f;
+constexpr float kLogoStrokeWidth = 0.08f;
+constexpr Vec2 kLogoFork{0.5f, 0.53f};
+constexpr std::array<Vec2, 3> kLogoArms{{{0.3f, 0.27f}, kLogoFork, {0.7f, 0.27f}}};
+constexpr std::array<Vec2, 2> kLogoStem{{kLogoFork, {0.5f, 0.78f}}};
+
 // Ломаные значков в долях стороны: галочка и стрелка вниз.
 constexpr std::array<Vec2, 3> kCheckmarkPoints{{{0.2f, 0.53f}, {0.42f, 0.74f}, {0.8f, 0.28f}}};
 constexpr std::array<Vec2, 3> kArrowPoints{{{0.25f, 0.38f}, {0.5f, 0.63f}, {0.75f, 0.38f}}};
@@ -177,6 +186,28 @@ TextureData makeSoftCircleSprite()
             const float r = std::min(glm::length(point - Vec2(radius)) / radius, 1.0f);
 
             return (1.0f - r * r) * (1.0f - r * r);
+        },
+        true
+    );
+}
+
+TextureData makeEngineLogoSprite()
+{
+    const auto size = static_cast<float>(kLogoSize);
+    const float ringRadius = kLogoRingRadius * size;
+    const float ringWidth = kLogoRingWidth * size;
+    const float stroke = kLogoStrokeWidth * size;
+
+    return rasterize(
+        kLogoSize,
+        [&](const Vec2& point) {
+            const float ring = std::abs(glm::length(point - Vec2(size * kHalf)) - ringRadius) - ringWidth * kHalf;
+            const float letter = std::min(
+                polylineDistance(point, kLogoArms, size, stroke),
+                polylineDistance(point, kLogoStem, size, stroke)
+            );
+
+            return edge(std::min(ring, letter));
         },
         true
     );

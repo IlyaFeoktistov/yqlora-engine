@@ -32,6 +32,26 @@ TEST_CASE("Input: pressed and released last one frame, down lasts while held")
     CHECK_FALSE(input.wasKeyReleased(Key::W));
 }
 
+TEST_CASE("Input: anything pressed counts keys, mouse and gamepad buttons for one frame")
+{
+    Input input;
+    InputFeeder feeder(input);
+    feeder.beginFrame();
+    CHECK_FALSE(input.wasAnythingPressed());
+    feeder.keyDown(Key::Space);
+    CHECK(input.wasAnythingPressed());
+    feeder.beginFrame();
+    // Зажатая с прошлого кадра - уже не нажатие.
+    CHECK_FALSE(input.wasAnythingPressed());
+
+    feeder.mouseButtonDown(MouseButton::Left);
+    CHECK(input.wasAnythingPressed());
+    feeder.beginFrame();
+    feeder.gamepadConnected(true);
+    feeder.gamepadButtonDown(GamepadButton::South);
+    CHECK(input.wasAnythingPressed());
+}
+
 TEST_CASE("Input: mouse movement and wheel add up within a frame")
 {
     Input input;

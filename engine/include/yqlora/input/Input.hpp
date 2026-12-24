@@ -33,6 +33,10 @@ public:
     bool wasMouseButtonPressed(MouseButton button) const;
     bool wasMouseButtonReleased(MouseButton button) const;
 
+    // В этом кадре нажата любая клавиша, кнопка мыши или кнопка геймпада:
+    // "нажмите что угодно", пропуск заставки.
+    bool wasAnythingPressed() const;
+
     // Текст, набранный за кадр (UTF-8): с раскладкой и IME, чего по клавишам
     // не узнать. Приходит, только пока окно принимает ввод текста.
     const std::string& text() const;

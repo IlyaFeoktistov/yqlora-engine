@@ -203,6 +203,11 @@ Vec2 Application::windowSize() const
     return m_window->sizeInPoints();
 }
 
+Vec2 Application::windowPixels() const
+{
+    return {static_cast<float>(m_window->widthInPixels()), static_cast<float>(m_window->heightInPixels())};
+}
+
 float Application::aspectRatio() const
 {
     const int width = m_window->widthInPixels();
@@ -265,10 +270,7 @@ public:
         const bool running = Stages::input();
         // Курсор окна - в точках, экран интерфейса - в пикселях окна.
         const Vec2 points = m_app.windowSize();
-        const Vec2 pixels(
-            static_cast<float>(m_app.m_window->widthInPixels()),
-            static_cast<float>(m_app.m_window->heightInPixels())
-        );
+        const Vec2 pixels = m_app.windowPixels();
         const Vec2 scale = points.x > 0.0f && points.y > 0.0f ? pixels / points : Vec2(1.0f);
         m_app.m_game->handleUiInput(m_input, inputSettingsOf(m_app.m_services), m_app.m_input.mousePosition() * scale);
 
@@ -277,10 +279,7 @@ public:
 
     void simulate(float deltaSeconds) override
     {
-        m_app.m_game->setScreenSize(Vec2(
-            static_cast<float>(m_app.m_window->widthInPixels()),
-            static_cast<float>(m_app.m_window->heightInPixels())
-        ));
+        m_app.m_game->setScreenSize(m_app.windowPixels());
         m_app.m_game->simulate(deltaSeconds);
         m_app.onUpdate(deltaSeconds);
         m_app.setCursorMode(m_app.m_services.cursor().mode());
@@ -295,6 +294,7 @@ public:
     void extract() override
     {
         m_frame = m_app.m_game->extract(m_app.aspectRatio());
+        m_app.onFrameExtracted(m_frame);
     }
 
     void render() override

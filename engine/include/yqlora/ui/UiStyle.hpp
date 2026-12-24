@@ -33,16 +33,6 @@ enum class UiState : std::uint8_t {
 
 inline constexpr std::size_t kUiStateCount = 5;
 
-// Вид ресурса для полей Ref<TextureAsset> и Ref<FontAsset> в открытых
-// типах: сами данные текстур и шрифтов - внутренние типы движка.
-struct TextureAsset {
-    static constexpr std::string_view kResourceKind = kinds::kTexture;
-};
-
-struct FontAsset {
-    static constexpr std::string_view kResourceKind = kinds::kFont;
-};
-
 // Вид поверхности элемента в одном состоянии: заливка, скругление и рамка
 // (или текстура из девяти частей вместо них), цвет текста и отступы
 // содержимого от краёв (левый, верхний, правый, нижний).

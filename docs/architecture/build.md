@@ -473,12 +473,27 @@ Two commits: the archive and its logic first, then the windows.
   finish without changing the level; a level already read switches after
   one frame.
 
-### B.8 The splash screen
+### B.8 The splash screen [done]
 
-- The animated splash in the player interface renderer, the logo as an
-  engine resource, skipping, waiting for the background loading of the
-  startup scene, General > "Engine splash" and the game's own splash
-  screens, `--splash` of the player.
+- `SplashSequence` (`runtime/Splash`) runs the splashes in order: the
+  engine one (General > "Engine splash", on by default), then the
+  pictures of General > "Splash screens" (`SplashPicture`: a texture and
+  its seconds, 0.5 to 10). Each fades in, holds and fades out; a key, a
+  click or a gamepad button (`Input::wasAnythingPressed`) starts the fade
+  out after the first second; the last one stays until the startup scene
+  is read.
+- The player draws them in `onFrameExtracted`: a `UiDrawList` over the
+  dark background is added to the interface of the frame (`appendUi`),
+  so the interface renderer draws them and the game tree does not exist
+  yet. The logo is the built-in texture `kEngineLogoTexture` drawn by
+  code like the other sprites; it grows in, the name rises under it,
+  text through the font cache without a scene (`drawText` with a
+  `FontCache`). A picture is fitted into the screen with its proportions.
+- Meanwhile `ScenePreload` (the walk of `loadAsync`, taken out of
+  `SceneRequests`) reads the startup scene, the global nodes and the
+  pictures on worker threads; when the splashes end the game tree is
+  built from the cache. Only a built game shows them; a project folder
+  starts with the scene, `--splash` shows them there too.
 - Tests: a built game shows the splash before the startup scene, a game
   with the setting off goes straight to the scene; a key skips the splash
   only after the first second; the splash stays while the scene is still

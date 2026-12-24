@@ -67,6 +67,8 @@ inline constexpr ResourceId kUiCheckmarkTexture = 0x385;
 inline constexpr ResourceId kUiKnobTexture = 0x386;
 inline constexpr ResourceId kUiArrowTexture = 0x387;
 inline constexpr ResourceId kUiSoftCircleTexture = 0x388;
+// Логотип движка, белый на прозрачном: его рисует заставка собранной игры.
+inline constexpr ResourceId kEngineLogoTexture = 0x389;
 
 // Шрифт по умолчанию текста интерфейса игрока (Noto Sans: латиница,
 // кириллица, греческий) и последний запасной у любого шрифта.

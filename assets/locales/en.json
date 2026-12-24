@@ -863,6 +863,9 @@
         "startupScene": "Startup scene",
         "icon": "Icon",
         "globalNodes": "Global nodes",
+        "engineSplash": "Engine splash",
+        "splashScreens": "Splash screens",
+        "picture": "Picture",
         "scenes": "Scenes",
         "alwaysInclude": "Always include",
         "targets": "Target systems",
@@ -1357,7 +1360,13 @@
             "company": "Who makes the game: you or your studio.",
             "startupScene": "The scene that opens with the project and that the built game starts with.",
             "icon": "A texture of the project shown as the icon of the game window.",
-            "globalNodes": "Prefabs placed once when the game starts and kept through every change of scene: a game manager, music, a pause menu."
+            "globalNodes": "Prefabs placed once when the game starts and kept through every change of scene: a game manager, music, a pause menu.",
+            "engineSplash": "The animated engine logo at the start of the built game, while the startup scene loads. Play in the editor never shows it.",
+            "splashScreens": "Pictures of the game shown after the engine splash, in order: the studio, the publisher. A key, a click or a gamepad button skips each after the first second."
+        },
+        "SplashPicture": {
+            "picture": "The picture, fitted into the screen with its proportions over a dark background.",
+            "seconds": "How long the picture is shown, with its fade in and fade out."
         },
         "BuildSettings": {
             "scenes": "Scenes of the game that no field refers to, because a script computes their ID. The startup scene and every scene a field refers to go into the game anyway.",

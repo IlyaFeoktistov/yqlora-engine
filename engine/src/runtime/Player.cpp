@@ -8,10 +8,16 @@
 #include "yqlora/platform/SharedLibrary.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/render/FrameExtract.hpp"
 #include "yqlora/resource/Package.hpp"
+#include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/runtime/GameRuntime.hpp"
+#include "yqlora/runtime/Splash.hpp"
+#include "yqlora/scene/ScenePreload.hpp"
 #include "yqlora/scene/SceneRequests.hpp"
 #include "yqlora/scripting/GameModule.hpp"
+#include "yqlora/text/FontCache.hpp"
+#include "yqlora/ui/UiDrawList.hpp"
 
 #include <cctype>
 #include <charconv>
@@ -28,6 +34,7 @@ constexpr std::string_view kFramesArgument = "--frames";
 constexpr std::string_view kHiddenArgument = "--hidden";
 constexpr std::string_view kDebugArgument = "--debug";
 constexpr std::string_view kCookedArgument = "--cooked";
+constexpr std::string_view kSplashArgument = "--splash";
 // Имя модуля игры в папке собранной игры, без расширения системы.
 constexpr std::string_view kBuiltGameModuleName = "game";
 // Папка данных, если в имени проекта нет латинских букв и цифр.
@@ -62,6 +69,8 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
             options.debug = true;
         } else if (argument == kCookedArgument) {
             options.cooked = true;
+        } else if (argument == kSplashArgument) {
+            options.splash = true;
         } else if (
             (argument == kProjectArgument || argument == kPackageArgument || argument == kModuleArgument
              || argument == kFramesArgument)
@@ -97,6 +106,11 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
     }
 
     return options;
+}
+
+bool playerShowsSplash(const PlayerOptions& options)
+{
+    return !options.package.empty() || options.splash;
 }
 
 std::optional<fs::path> findBuiltGameModule(const fs::path& projectDirectory)
@@ -199,6 +213,34 @@ void Player::onStart()
 
         return;
     }
+    const GeneralSettings& general = m_project->settings().get<GeneralSettings>();
+    std::vector<SplashItem> splashes = playerShowsSplash(m_options) ? splashItems(general) : std::vector<SplashItem>{};
+    if (splashes.empty()) {
+        startGame();
+
+        return;
+    }
+    // Без стартовой сцены заставку показывать незачем: игра всё равно не начнётся.
+    if (!m_project->resources().path(general.startupScene.id)) {
+        log::error("Player: project '{}' has no startup scene (General > Startup scene)", m_project->name());
+        quit(kPlayerNoStartupScene);
+
+        return;
+    }
+    m_preload = std::make_unique<ScenePreload>(services());
+    m_preload->add(general.startupScene.id);
+    for (const Ref<Prefab>& global : general.globalNodes) {
+        m_preload->add(global.id);
+    }
+    for (const SplashItem& splash : splashes) {
+        m_preload->add(splash.picture);
+    }
+    log::info("Player: {} splash screen(s) while the startup scene loads", splashes.size());
+    m_splash = std::make_unique<SplashSequence>(std::move(splashes));
+}
+
+void Player::startGame()
+{
     const ResourceId startup = m_project->settings().get<GeneralSettings>().startupScene.id;
     SceneRequests* scenes = game()->scene().system<SceneRequests>();
     if (!scenes || !scenes->start(Ref<SceneFile>{startup})) {
@@ -207,11 +249,45 @@ void Player::onStart()
     }
 }
 
-void Player::onUpdate(float /*deltaSeconds*/)
+bool Player::splashReady()
 {
+    const SplashItem* item = m_splash->current();
+    if (!item || item->picture == 0 || m_preload->done()) {
+        return true;
+    }
+    const auto path = m_project->resources().path(item->picture);
+
+    return !path || services().resources().isLoaded(*path);
+}
+
+void Player::onUpdate(float deltaSeconds)
+{
+    if (m_splash) {
+        const bool loaded = m_preload->step();
+        // Картинка, чей файл ещё читается, ждёт его, не тратя своего времени.
+        m_splash->advance(splashReady() ? deltaSeconds : 0.0f, input().wasAnythingPressed(), loaded);
+        if (m_splash->finished()) {
+            m_splash.reset();
+            m_preload.reset();
+            startGame();
+        }
+    }
     if (m_options.frames > 0 && --m_framesLeft <= 0) {
         quit(0);
     }
+}
+
+void Player::onFrameExtracted(FrameData& frame)
+{
+    if (!m_splash) {
+        return;
+    }
+    const Vec2 screen = windowPixels();
+    UiDrawList list;
+    drawSplash(*m_splash, screen, services().fonts(), services().resources(), list);
+    // Под заставкой дерева игры ещё нет, и интерфейса в кадре тоже.
+    frame.ui.screenSize = screen;
+    appendUi(list, services().resources(), frame.ui);
 }
 
 void Player::onShutdown()

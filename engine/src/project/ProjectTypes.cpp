@@ -29,7 +29,9 @@ void registerProjectTypes(TypeRegistry& registry)
         .resource(SceneSerializer::kResourceKind)
         .property("icon", &GeneralSettings::icon)
         .resource(TextureData::kResourceKind)
-        .property("globalNodes", &GeneralSettings::globalNodes);
+        .property("globalNodes", &GeneralSettings::globalNodes)
+        .property("engineSplash", &GeneralSettings::engineSplash)
+        .property("splashScreens", &GeneralSettings::splashScreens);
 
     registry.registerSettings<BuildSettings>("build")
         .property("scenes", &BuildSettings::scenes)

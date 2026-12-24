@@ -38,3 +38,17 @@ inline constexpr std::string_view kSkyMaterial = "skyMaterial";
 inline constexpr std::string_view kSurfaceMaterial = "surfaceMaterial";
 
 } // namespace yqlora::uses
+
+namespace yqlora {
+
+// Вид ресурса для полей Ref<TextureAsset> и Ref<FontAsset> в открытых
+// типах: сами данные текстур и шрифтов - внутренние типы движка.
+struct TextureAsset {
+    static constexpr std::string_view kResourceKind = kinds::kTexture;
+};
+
+struct FontAsset {
+    static constexpr std::string_view kResourceKind = kinds::kFont;
+};
+
+} // namespace yqlora
