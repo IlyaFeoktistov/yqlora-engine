@@ -1,0 +1,263 @@
+#pragma once
+
+#include "yqlora/math/Curve.hpp"
+#include "yqlora/math/Gradient.hpp"
+#include "yqlora/math/Math.hpp"
+#include "yqlora/particles/ParticleValues.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
+#include "yqlora/reflection/Property.hpp"
+#include "yqlora/reflection/Record.hpp"
+#include "yqlora/render/MeshData.hpp"
+
+#include <cstdint>
+#include <string_view>
+#include <vector>
+
+// Модули эффекта частиц: каждый - запись со своими полями и именем типа
+// в файле (kModuleName). Что модуль делает с частицами - его функция в
+// движке (ParticleSteps.hpp), а список типов - particleModuleTypes():
+// новый модуль - новая запись, функция и строка в этом списке.
+
+namespace yqlora {
+
+// Начальные значения частицы, когда эффект их не задаёт (нет модуля Start).
+inline constexpr float kDefaultParticleLifetime = 5.0f;
+inline constexpr float kDefaultParticleSpeed = 5.0f;
+inline constexpr float kDefaultParticleSize = 1.0f;
+inline constexpr float kDefaultEmissionRate = 10.0f;
+inline constexpr int kDefaultBurstCount = 10;
+inline constexpr float kDefaultShapeRadius = 1.0f;
+inline constexpr float kDefaultConeAngle = 25.0f;
+inline constexpr float kMaxConeAngle = 90.0f;
+inline constexpr float kFullArc = 360.0f;
+inline constexpr float kDefaultSpinSpeed = 45.0f;
+
+// Вспышка: count частиц сразу в миг time (секунды от начала цикла
+// эффекта), и ещё cycles - 1 раз через interval секунд.
+struct ParticleBurst {
+    float time = 0.0f;
+    int count = kDefaultBurstCount;
+    int cycles = 1;
+    float interval = 0.0f;
+
+    bool operator==(const ParticleBurst&) const = default;
+};
+
+// Сколько частиц рождается: rate в секунду (кривая - по доле длительности
+// эффекта), ratePerMeter на метр, пройденный узлом (след за движущимся
+// предметом), и вспышки.
+struct EmissionModule {
+    static constexpr std::string_view kModuleName = "Emission";
+
+    ParticleFloat rate = constantValue(kDefaultEmissionRate);
+    float ratePerMeter = 0.0f;
+    std::vector<ParticleBurst> bursts;
+
+    bool operator==(const EmissionModule&) const = default;
+};
+
+// Фигура, из которой вылетают частицы, в осях узла. Ось фигуры - +Y.
+enum class ParticleShape : std::uint8_t {
+    // Из центра вдоль оси.
+    Point,
+    // Из шара, от центра наружу.
+    Sphere,
+    // Из верхней половины шара, наружу.
+    Hemisphere,
+    // Из круга radius в плоскости XZ, расходясь на угол angle от оси.
+    Cone,
+    // Из коробки boxSize вдоль оси.
+    Box,
+    // Из круга в плоскости XZ, от центра наружу.
+    Circle,
+    // С отрезка длиной 2 * radius вдоль X, вдоль оси.
+    Edge,
+    // С поверхности меша mesh, вдоль нормали.
+    Mesh,
+};
+
+struct ShapeModule {
+    static constexpr std::string_view kModuleName = "Shape";
+
+    ParticleShape shape = ParticleShape::Cone;
+    float radius = kDefaultShapeRadius;
+    // Доля радиуса, из которой вылетают: 1 - весь объём, 0 - только поверхность.
+    float radiusThickness = 1.0f;
+    // Градусы.
+    float angle = kDefaultConeAngle;
+    // Часть круга, градусы: 360 - весь.
+    float arc = kFullArc;
+    Vec3 boxSize{1.0f};
+    Ref<MeshData> mesh;
+    // Насколько направление случайное: 0 - по фигуре, 1 - в любую сторону.
+    float randomDirection = 0.0f;
+
+    bool operator==(const ShapeModule&) const = default;
+};
+
+// Начальные значения частицы; время кривых - доля длительности эффекта.
+struct StartModule {
+    static constexpr std::string_view kModuleName = "Start";
+
+    // Секунды.
+    ParticleFloat lifetime = constantValue(kDefaultParticleLifetime);
+    // М/с вдоль направления фигуры.
+    ParticleFloat speed = constantValue(kDefaultParticleSpeed);
+    // Сторона квадрата частицы, м.
+    ParticleFloat size = constantValue(kDefaultParticleSize);
+    // Поворот в плоскости экрана, градусы.
+    ParticleFloat rotation = constantValue(0.0f);
+    ParticleColor color;
+
+    bool operator==(const StartModule&) const = default;
+};
+
+// Тяготение мира (PhysicsWorld::gravity), умноженное на scale.
+struct GravityModule {
+    static constexpr std::string_view kModuleName = "Gravity";
+
+    float scale = 1.0f;
+
+    bool operator==(const GravityModule&) const = default;
+};
+
+// Сопротивление: скорость теряет долю drag в секунду (затухание по
+// экспоненте, от длины кадра не зависит).
+struct DragModule {
+    static constexpr std::string_view kModuleName = "Drag";
+
+    float drag = 1.0f;
+
+    bool operator==(const DragModule&) const = default;
+};
+
+// Скорость поверх своей скорости частицы, м/с по осям пространства эффекта;
+// время кривых - доля прожитого.
+struct VelocityOverLifetimeModule {
+    static constexpr std::string_view kModuleName = "VelocityOverLifetime";
+
+    ParticleFloat x;
+    ParticleFloat y;
+    ParticleFloat z;
+
+    bool operator==(const VelocityOverLifetimeModule&) const = default;
+};
+
+// Цвет частицы - начальный, умноженный на градиент по доле прожитого.
+struct ColorOverLifetimeModule {
+    static constexpr std::string_view kModuleName = "ColorOverLifetime";
+
+    Gradient gradient;
+
+    bool operator==(const ColorOverLifetimeModule&) const = default;
+};
+
+// Размер частицы - начальный, умноженный на кривую по доле прожитого.
+struct SizeOverLifetimeModule {
+    static constexpr std::string_view kModuleName = "SizeOverLifetime";
+
+    Curve curve = constantCurve(1.0f);
+
+    bool operator==(const SizeOverLifetimeModule&) const = default;
+};
+
+// Вращение в плоскости экрана, градусы в секунду; время кривой - доля прожитого.
+struct RotationOverLifetimeModule {
+    static constexpr std::string_view kModuleName = "RotationOverLifetime";
+
+    ParticleFloat speed = constantValue(kDefaultSpinSpeed);
+
+    bool operator==(const RotationOverLifetimeModule&) const = default;
+};
+
+// Кадры текстуры по сетке columns x rows (слева направо, сверху вниз) за
+// время жизни: frame - доля всех кадров по доле прожитого, cycles - сколько
+// раз кадры проходятся за жизнь.
+struct SpriteSheetModule {
+    static constexpr std::string_view kModuleName = "SpriteSheet";
+
+    int columns = 1;
+    int rows = 1;
+    ParticleFloat frame = curveValue(
+        Curve{
+            {{.time = 0.0f, .value = 0.0f, .tangent = CurveTangent::Linear},
+             {.time = 1.0f, .value = 1.0f, .tangent = CurveTangent::Linear}}
+        }
+    );
+    float cycles = 1.0f;
+
+    bool operator==(const SpriteSheetModule&) const = default;
+};
+
+} // namespace yqlora
+
+YQLORA_ENUM_NAMES(yqlora::ParticleShape, "Point", "Sphere", "Hemisphere", "Cone", "Box", "Circle", "Edge", "Mesh")
+
+YQLORA_RECORD(
+    yqlora::ParticleBurst,
+    field("time", &yqlora::ParticleBurst::time).min(0.0f),
+    field("count", &yqlora::ParticleBurst::count).min(0.0f),
+    field("cycles", &yqlora::ParticleBurst::cycles).min(1.0f),
+    field("interval", &yqlora::ParticleBurst::interval).min(0.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::EmissionModule,
+    field("rate", &yqlora::EmissionModule::rate),
+    field("ratePerMeter", &yqlora::EmissionModule::ratePerMeter).min(0.0f),
+    field("bursts", &yqlora::EmissionModule::bursts)
+)
+
+YQLORA_RECORD(
+    yqlora::ShapeModule,
+    field("shape", &yqlora::ShapeModule::shape),
+    field("radius", &yqlora::ShapeModule::radius)
+        .min(0.0f)
+        .shownWhen("shape", {"Sphere", "Hemisphere", "Cone", "Circle", "Edge"}),
+    field("radiusThickness", &yqlora::ShapeModule::radiusThickness)
+        .range(0.0f, 1.0f)
+        .shownWhen("shape", {"Sphere", "Hemisphere", "Cone", "Circle"}),
+    field("angle", &yqlora::ShapeModule::angle, PropertyHint::Angle)
+        .range(0.0f, yqlora::kMaxConeAngle)
+        .shownWhen("shape", {"Cone"}),
+    field("arc", &yqlora::ShapeModule::arc, PropertyHint::Angle)
+        .range(0.0f, yqlora::kFullArc)
+        .shownWhen("shape", {"Cone", "Circle"}),
+    field("boxSize", &yqlora::ShapeModule::boxSize).shownWhen("shape", {"Box"}),
+    field("mesh", &yqlora::ShapeModule::mesh).shownWhen("shape", {"Mesh"}),
+    field("randomDirection", &yqlora::ShapeModule::randomDirection).range(0.0f, 1.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::StartModule,
+    field("lifetime", &yqlora::StartModule::lifetime),
+    field("speed", &yqlora::StartModule::speed),
+    field("size", &yqlora::StartModule::size),
+    field("rotation", &yqlora::StartModule::rotation),
+    field("color", &yqlora::StartModule::color)
+)
+
+YQLORA_RECORD(yqlora::GravityModule, field("scale", &yqlora::GravityModule::scale))
+
+YQLORA_RECORD(yqlora::DragModule, field("drag", &yqlora::DragModule::drag).min(0.0f))
+
+YQLORA_RECORD(
+    yqlora::VelocityOverLifetimeModule,
+    field("x", &yqlora::VelocityOverLifetimeModule::x),
+    field("y", &yqlora::VelocityOverLifetimeModule::y),
+    field("z", &yqlora::VelocityOverLifetimeModule::z)
+)
+
+YQLORA_RECORD(yqlora::ColorOverLifetimeModule, field("gradient", &yqlora::ColorOverLifetimeModule::gradient))
+
+YQLORA_RECORD(yqlora::SizeOverLifetimeModule, field("curve", &yqlora::SizeOverLifetimeModule::curve))
+
+YQLORA_RECORD(yqlora::RotationOverLifetimeModule, field("speed", &yqlora::RotationOverLifetimeModule::speed))
+
+YQLORA_RECORD(
+    yqlora::SpriteSheetModule,
+    field("columns", &yqlora::SpriteSheetModule::columns).min(1.0f),
+    field("rows", &yqlora::SpriteSheetModule::rows).min(1.0f),
+    field("frame", &yqlora::SpriteSheetModule::frame),
+    field("cycles", &yqlora::SpriteSheetModule::cycles).min(0.0f)
+)

@@ -49,19 +49,22 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
     "duration": 2.0,
     "loop": true,
     "maxParticles": 1000,
-    "space": "world",
-    "modules": [
-        {"type": "Emission", "rate": 50, "bursts": [{"time": 0.0, "count": 20}]},
-        {"type": "Shape", "shape": "Cone", "angle": 25, "radius": 0.2},
-        {"type": "Start", "lifetime": [1.0, 2.0], "speed": [2.0, 4.0], "size": 0.2,
-         "color": [1, 0.8, 0.4, 1]},
-        {"type": "Gravity", "scale": 0.3},
-        {"type": "ColorOverLifetime", "gradient": {"keys": [[0, [1, 1, 1, 1]], [1, [1, 0.2, 0, 0]]]}},
-        {"type": "SizeOverLifetime", "curve": {"keys": [[0, 0.5], [1, 1.5]]}},
-        {"type": "Noise", "noise": "4c1e07a95b3d2f60", "strength": 0.5}
-    ],
+    "space": "World",
     "material": "9bf87a121dc2ad5c",
     "render": "Billboard",
+    "modules": [
+        {"type": "Emission", "enabled": true, "rate": {"mode": "Constant", "constant": 50},
+         "bursts": [{"time": 0.0, "count": 20}]},
+        {"type": "Shape", "shape": "Cone", "angle": 25, "radius": 0.2},
+        {"type": "Start", "lifetime": {"mode": "Range", "min": 1.0, "max": 2.0},
+         "speed": {"mode": "Range", "min": 2.0, "max": 4.0}, "size": {"constant": 0.2},
+         "color": {"color": [1, 0.8, 0.4, 1]}},
+        {"type": "Gravity", "scale": 0.3},
+        {"type": "ColorOverLifetime", "gradient": {
+            "colors": [{"time": 0, "color": [1, 1, 1]}, {"time": 1, "color": [1, 0.2, 0]}],
+            "alphas": [{"time": 0, "alpha": 1}, {"time": 1, "alpha": 0}]}},
+        {"type": "SizeOverLifetime", "curve": {"keys": [{"time": 0, "value": 0.5}, {"time": 1, "value": 1.5}]}}
+    ],
     "version": 1
 }
 ```
@@ -76,8 +79,26 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   `SubEmitter` (another effect on birth or
   death of a particle), `SpriteSheet` (frames of a texture over the
   lifetime).
-- `space`: `world` (particles stay where they were born when the emitter
-  moves) or `local` (they move with the node).
+- Every number of a module is a `ParticleFloat` (`Constant`, `Range` - a
+  random value between `min` and `max`, `Curve`) and a colour a
+  `ParticleColor` (`Constant`, `Range` between two colours, `Gradient`).
+  The time of a curve is a share: for the start values the share of the
+  effect's `duration` when the particle is born, for values over the
+  lifetime the share of the particle's life. Fields missing in the file
+  take their defaults; the writer writes them all.
+- A module is a record (`EmissionModule`, `ShapeModule`, ...) with its name
+  in the file (`kModuleName`) and functions for what it does (`emit` - how
+  many to give birth to, `spawn` - start values, `update` - a step of the
+  living ones); the list of types is `particleModuleTypes()`, and modules
+  run in its order, not in the order of the file. A new module is a
+  record, a function and a line in that list. In the resource a module is
+  its type, `enabled` and the values of its record's fields, so the file,
+  the inspector and the search for references of a build take the fields
+  from the record's description.
+- Shapes are in the node's axes, their axis is +Y: a cone opens up, a
+  circle lies in XZ.
+- `space`: `World` (particles stay where they were born when the emitter
+  moves) or `Local` (they move with the node).
 - `render`: `Billboard` (faces the camera), `StretchedBillboard` (along
   the velocity), `HorizontalBillboard`, `Mesh` (an instanced mesh per
   particle).
@@ -90,8 +111,17 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   new seed each play), `simulationSpeed`, `prewarm` (a looping effect
   starts as if it had played one `duration`).
 - Methods: `play`, `stop` (no new particles, the living ones finish),
-  `clear`, `emit(count)`, `isAlive`; registered, so scripts in every
-  language get them.
+  `clear`, `emit(count)` (at once, without `play`), `isPlaying`, `isAlive`,
+  `particleCount`; registered, so scripts in every language get them. For
+  drawing and tests: `particles()` (the arrays of the living particles in
+  the space of the effect), `particlesToWorld()`, `bounds()`.
+- The simulation (`ParticleSimulation`) knows nothing about the scene:
+  the node's matrix, the gravity of the world and the resources come per
+  step, so the editor preview runs it too. Particles born inside a step are
+  spread over it, between the previous and the current position of the
+  node, so a fast object leaves an even trail and not clumps per frame.
+  Random values come from the engine's own PCG32 (`math/Random`): the
+  same on every platform.
 - Simulation runs in `systems.update` (`ParticleSystem`), after `onUpdate`
   of scripts, on game time: pause and time scale apply.
 - Bounds of the living particles are kept per emitter for culling and
@@ -107,7 +137,7 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   transparent items, sorted by emitter distance and inside an emitter by
   particle distance.
 - Soft particles (fading near opaque surfaces) need the depth of the scene
-  as a texture; they come with post-processing, after the MVP.
+  as a texture; they come with post-processing.
 
 ## Editor
 
@@ -152,7 +182,7 @@ or of a template, not code of the engine.
   buffer; on OpenGL: 100 instances of a quad give 100 squares at their
   offsets.
 
-### P.2 Simulation
+### P.2 Simulation [done]
 
 - `.yparticles` loader and writer, modules of the first version (without
   `Collision` with physics and `SubEmitter`), `ParticleEmitter`,

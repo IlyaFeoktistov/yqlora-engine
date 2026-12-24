@@ -242,6 +242,13 @@
             "name": "Oscillator",
             "description": "Sways the node along a sine around its position at game start: a coin above the ground, a buoy, a pendulum."
         },
+        "ParticleEmitter": {
+            "name": "Particle emitter",
+            "description": "Creates, moves and draws many small short-lived particles by a particle effect (.yparticles): fire, smoke, sparks, dust, rain."
+        },
+        "ParticleSystem": {
+            "description": "Particle emitters of the scene: steps their particles after the update of scripts, on game time."
+        },
         "InputContext": {
             "name": "Input context",
             "description": "A game state with its own input needs: the player, a pause menu, a dialogue, a vehicle. The top context sets the cursor; only actions of the groups the contexts let through work. Defaults to the player: the cursor is locked, walking and looking work."
@@ -1262,7 +1269,12 @@
         "openOnAction": "Open on action",
         "resolution": "Resolution",
         "shadowQuality": "Shadow quality",
-        "status": "Status"
+        "status": "Status",
+        "effect": "Effect",
+        "playOnStart": "Play on start",
+        "seed": "Seed",
+        "simulationSpeed": "Simulation speed",
+        "prewarm": "Prewarm"
     },
     "enum": {
         "Point": "Point",
@@ -1893,6 +1905,13 @@
             "period": "How many seconds one full sway takes.",
             "phase": "Shift of the sway start, a share of the period: identical items with different phases sway out of step."
         },
+        "ParticleEmitter": {
+            "effect": "The particle effect: how many particles are born, from what shape, how they move and change over their life.",
+            "playOnStart": "Start playing when the game starts. Off - a script or an event starts it with play() or emit().",
+            "seed": "Seed of the random values: the same seed gives the same particles every run. 0 - new particles every play.",
+            "simulationSpeed": "How fast the particles of this emitter live compared to game time: 2 - twice as fast, 0.5 - slow motion.",
+            "prewarm": "A looping effect starts as if it had already played one cycle: a campfire is already burning when the level opens."
+        },
         "InputContext": {
             "priority": "The context with the higher priority is on top; of equal ones, the one enabled later.",
             "cursor": "The cursor while this context is on top. Locked: hidden and in place, only mouse movement comes (looking with the mouse). Hidden: hidden but moves. Visible: the usual one (menus).",
@@ -2117,6 +2136,7 @@
     "category": {
         "Logic": "Logic",
         "Rendering": "Rendering",
+        "Effects": "Effects",
         "Physics": "Physics",
         "Colliders": "Colliders",
         "Joints": "Joints",

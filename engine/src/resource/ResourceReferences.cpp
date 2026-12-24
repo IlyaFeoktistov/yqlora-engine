@@ -25,6 +25,7 @@ void addEngineResourceReferences(ResourceReferences& references)
     references.add(kinds::kMaterial, materialReferences);
     references.add(kinds::kTheme, themeReferences);
     references.add(kinds::kFont, fontReferences);
+    references.add(kinds::kParticleEffect, particleEffectReferences);
 }
 
 void collectResourceIds(const PropertyValue& value, std::vector<ResourceId>& out)

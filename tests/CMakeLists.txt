@@ -91,6 +91,7 @@ add_executable(yqlora_tests
     test_package.cpp
     test_game_build.cpp
     test_export.cpp
+    test_particles.cpp
     test_physics.cpp
     test_physics_bodies.cpp
     test_physics_chains.cpp

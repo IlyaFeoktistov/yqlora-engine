@@ -21,6 +21,7 @@
 #include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
 #include "yqlora/input/InputContext.hpp"
+#include "yqlora/particles/ParticleEmitter.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
 #include "yqlora/physics/CharacterController.hpp"
@@ -115,6 +116,7 @@ const IconRow kIcons[] = {
     {PathMover::staticTypeName(), icons::kPathMover},
     {Rotator::staticTypeName(), icons::kRotator},
     {Oscillator::staticTypeName(), icons::kOscillator},
+    {ParticleEmitter::staticTypeName(), icons::kParticleEmitter},
     {InputContext::staticTypeName(), icons::kInputContext},
     {Health::staticTypeName(), icons::kHealth},
     {DamageZone::staticTypeName(), icons::kDamageZone},

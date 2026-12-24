@@ -1,0 +1,131 @@
+#pragma once
+
+#include "yqlora/core/Export.hpp"
+#include "yqlora/math/Math.hpp"
+#include "yqlora/particles/ParticleBuffer.hpp"
+#include "yqlora/particles/ParticleEffect.hpp"
+#include "yqlora/reflection/Property.hpp"
+#include "yqlora/render/MeshData.hpp"
+#include "yqlora/scene/Component.hpp"
+
+#include <cstdint>
+#include <memory>
+
+namespace yqlora {
+
+class ParticleSimulation;
+struct ParticleFrame;
+
+// Источник частиц на узле: какой эффект (.yparticles), играет ли, свои
+// живые частицы. Частицы шагает ParticleSystem после onUpdate скриптов, по
+// времени игры: пауза и шкала времени действуют. Шагает только копия Play.
+class YQLORA_API ParticleEmitter final : public Component {
+public:
+    YQLORA_TYPE(ParticleEmitter, Component)
+
+    ParticleEmitter();
+    ~ParticleEmitter() override;
+
+    Ref<ParticleEffectData> effect() const
+    {
+        return m_effect;
+    }
+
+    void setEffect(Ref<ParticleEffectData> effect)
+    {
+        m_effect = effect;
+    }
+
+    // Играть с начала игры (onStart).
+    bool playOnStart() const
+    {
+        return m_playOnStart;
+    }
+
+    void setPlayOnStart(bool play)
+    {
+        m_playOnStart = play;
+    }
+
+    // Зерно случайных значений: одно зерно - одни и те же частицы при одних
+    // и тех же шагах. 0 - новое зерно при каждом play.
+    int seed() const
+    {
+        return m_seed;
+    }
+
+    void setSeed(int seed)
+    {
+        m_seed = seed;
+    }
+
+    // Множитель времени частиц этого эмиттера поверх времени игры.
+    float simulationSpeed() const
+    {
+        return m_simulationSpeed;
+    }
+
+    void setSimulationSpeed(float speed);
+
+    // Повторяющийся эффект начинает так, будто уже отыграл один цикл.
+    bool prewarm() const
+    {
+        return m_prewarm;
+    }
+
+    void setPrewarm(bool prewarm)
+    {
+        m_prewarm = prewarm;
+    }
+
+    // Цикл эффекта с начала; живые частицы остаются.
+    void play();
+    // Новые частицы не рождаются, живые доживают.
+    void stop();
+    // Убирает все живые частицы сразу.
+    void clear();
+    // count частиц сразу, в нынешнем положении узла, и без play.
+    void emit(int count);
+
+    // Рождает частицы.
+    bool isPlaying() const;
+    // Рождает или есть живые частицы: эффект ещё виден.
+    bool isAlive() const;
+    int particleCount() const;
+
+    // Живые частицы в пространстве эффекта.
+    const ParticleBuffer& particles() const;
+
+    // Из пространства частиц в мир: единичная у World, мировая матрица узла у Local.
+    Mat4 particlesToWorld() const;
+
+    // Границы живых частиц в мире, по последнему шагу.
+    const Bounds& bounds() const;
+
+protected:
+    void onStart() override;
+    void onStop() override;
+    void onEnterScene() override;
+    void onExitScene() override;
+
+private:
+    friend class ParticleSystem;
+    // Шаг частиц на deltaSeconds времени игры (до simulationSpeed).
+    void simulate(float deltaSeconds);
+
+    // Программа из нынешней ревизии эффекта.
+    void refreshProgram();
+    ParticleFrame frame() const;
+
+    Ref<ParticleEffectData> m_effect;
+    bool m_playOnStart = true;
+    int m_seed = 0;
+    float m_simulationSpeed = 1.0f;
+    bool m_prewarm = false;
+
+    std::unique_ptr<ParticleSimulation> m_simulation;
+    ResourceId m_programEffect = 0;
+    std::uint64_t m_programRevision = 0;
+};
+
+} // namespace yqlora

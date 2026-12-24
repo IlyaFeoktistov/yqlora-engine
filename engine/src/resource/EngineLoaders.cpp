@@ -2,6 +2,7 @@
 
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/material/MaterialLoader.hpp"
+#include "yqlora/particles/ParticleEffectFile.hpp"
 #include "yqlora/physics/PhysicsMaterialLoader.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/resource/SourceFormats.hpp"
@@ -22,6 +23,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<FontLoader>());
     cache.addLoader(std::make_unique<ThemeLoader>());
     cache.addLoader(std::make_unique<TranslationLoader>());
+    cache.addLoader(std::make_unique<ParticleEffectLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {

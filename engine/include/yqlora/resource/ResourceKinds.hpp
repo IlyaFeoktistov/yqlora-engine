@@ -19,6 +19,7 @@ inline constexpr std::string_view kPhysicsMaterial = "physicsMaterial";
 inline constexpr std::string_view kFont = "font";
 inline constexpr std::string_view kTheme = "theme";
 inline constexpr std::string_view kTranslation = "translation";
+inline constexpr std::string_view kParticleEffect = "particleEffect";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).
@@ -42,14 +43,19 @@ inline constexpr std::string_view kSurfaceMaterial = "surfaceMaterial";
 
 namespace yqlora {
 
-// Вид ресурса для полей Ref<TextureAsset> и Ref<FontAsset> в открытых
-// типах: сами данные текстур и шрифтов - внутренние типы движка.
+// Вид ресурса для полей Ref<TextureAsset>, Ref<FontAsset> и
+// Ref<MaterialAsset> в открытых типах: сами данные текстур, шрифтов и
+// материалов - внутренние типы движка.
 struct TextureAsset {
     static constexpr std::string_view kResourceKind = kinds::kTexture;
 };
 
 struct FontAsset {
     static constexpr std::string_view kResourceKind = kinds::kFont;
+};
+
+struct MaterialAsset {
+    static constexpr std::string_view kResourceKind = kinds::kMaterial;
 };
 
 } // namespace yqlora

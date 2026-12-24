@@ -1,0 +1,458 @@
+#include "EngineRegistry.hpp"
+#include "TestFiles.hpp"
+
+#include <doctest/doctest.h>
+
+#include <yqlora/core/EngineServices.hpp>
+#include <yqlora/input/Input.hpp>
+#include <yqlora/math/Random.hpp>
+#include <yqlora/particles/ParticleEffect.hpp>
+#include <yqlora/particles/ParticleEffectFile.hpp>
+#include <yqlora/particles/ParticleEmitter.hpp>
+#include <yqlora/particles/ParticleModules.hpp>
+#include <yqlora/physics/PhysicsSettings.hpp>
+#include <yqlora/project/Project.hpp>
+#include <yqlora/reflection/ObjectAccess.hpp>
+#include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/resource/ResourceDatabase.hpp>
+#include <yqlora/resource/ResourceReferences.hpp>
+#include <yqlora/scene/Node3D.hpp>
+#include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/Transform3D.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+using namespace yqlora;
+
+namespace {
+
+constexpr float kFrame = 1.0f / 60.0f;
+constexpr int kFramesPerSecond = 60;
+constexpr int kSeed = 1234;
+
+// Эффект без непрерывного рождения: частицы появляются только вспышками и emit.
+ParticleEffectData quietEffect()
+{
+    ParticleEffectData effect;
+    EmissionModule emission;
+    emission.rate = constantValue(0.0f);
+    effect.modules.push_back(makeParticleModule(emission));
+
+    return effect;
+}
+
+ParticleEffectData burstEffect(int count, float lifetime, float speed = 0.0f)
+{
+    ParticleEffectData effect;
+    effect.loop = false;
+    effect.duration = 1.0f;
+    EmissionModule emission;
+    emission.rate = constantValue(0.0f);
+    emission.bursts.push_back({.time = 0.0f, .count = count});
+    StartModule start;
+    start.lifetime = constantValue(lifetime);
+    start.speed = constantValue(speed);
+    effect.modules.push_back(makeParticleModule(emission));
+    effect.modules.push_back(makeParticleModule(start));
+
+    return effect;
+}
+
+// Огонь: случайные значения всюду, где они бывают.
+ParticleEffectData randomEffect()
+{
+    ParticleEffectData effect;
+    EmissionModule emission;
+    emission.rate = rangeValue(40.0f, 80.0f);
+    StartModule start;
+    start.lifetime = rangeValue(0.5f, 1.5f);
+    start.speed = rangeValue(1.0f, 3.0f);
+    start.size = rangeValue(0.1f, 0.3f);
+    VelocityOverLifetimeModule drift;
+    drift.x = rangeValue(-1.0f, 1.0f);
+    effect.modules.push_back(makeParticleModule(emission));
+    effect.modules.push_back(makeParticleModule(ShapeModule{}));
+    effect.modules.push_back(makeParticleModule(start));
+    effect.modules.push_back(makeParticleModule(drift));
+
+    return effect;
+}
+
+struct Fixture {
+    Fixture()
+    {
+        REQUIRE(Project::create(directory, "Game", registry));
+        project.emplace(*Project::open(directory, registry));
+        services.setProject(&*project);
+        scene.setPlaying(true);
+        scene.createRoot<Node3D>("Root");
+    }
+
+    ~Fixture()
+    {
+        services.setProject(nullptr);
+    }
+
+    // Эффект в файл проекта; его ID.
+    ResourceId effect(const std::string& name, const ParticleEffectData& data)
+    {
+        const std::string file = name + std::string(kParticleEffectFileExtension);
+        REQUIRE(writeParticleEffectFile(directory / file, data));
+        const ResourceId id = project->resources().add(directory / file);
+        REQUIRE(id != 0);
+
+        return id;
+    }
+
+    ParticleEmitter& emitter(ResourceId effect, int seed = kSeed, const std::string& name = "Emitter")
+    {
+        auto& node = scene.root()->addChild<Node3D>(name);
+        auto& emitter = node.addComponent<ParticleEmitter>();
+        emitter.setEffect({effect});
+        emitter.setSeed(seed);
+
+        return emitter;
+    }
+
+    void run(float seconds)
+    {
+        for (int i = 0; i < static_cast<int>(seconds * kFramesPerSecond); ++i) {
+            scene.advance(kFrame);
+        }
+    }
+
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    std::filesystem::path directory = test::freshDirectory("particles");
+    std::optional<Project> project;
+    Scene scene{services};
+};
+
+Vec3 worldPosition(const ParticleEmitter& emitter, std::size_t index)
+{
+    return Vec3(emitter.particlesToWorld() * Vec4(emitter.particles().positions[index], 1.0f));
+}
+
+} // namespace
+
+TEST_CASE("Random: a seed gives the same numbers, values stay in their ranges")
+{
+    Random first(kSeed);
+    Random second(kSeed);
+    Random other(kSeed + 1);
+    bool differs = false;
+    for (int i = 0; i < 1000; ++i) {
+        const std::uint32_t value = first.next();
+        CHECK(value == second.next());
+        differs = differs || value != other.next();
+        const float unit = first.unit();
+        second.unit();
+        CHECK(unit >= 0.0f);
+        CHECK(unit < 1.0f);
+        const Vec3 direction = first.onUnitSphere();
+        second.onUnitSphere();
+        CHECK(glm::length(direction) == doctest::Approx(1.0f).epsilon(1e-4));
+    }
+    CHECK(differs);
+    CHECK(hashUnit(7, 1) == hashUnit(7, 1));
+    CHECK(hashUnit(7, 1) != hashUnit(7, 2));
+}
+
+TEST_CASE("ParticleEffect: the file keeps the fields, the modules and an unknown module as it was")
+{
+    ParticleEffectData effect = randomEffect();
+    effect.maxParticles = 77;
+    effect.space = ParticleSpace::Local;
+    effect.modules.push_back(makeParticleModule(GravityModule{.scale = 0.3f}, false));
+    ParticleModule unknown;
+    unknown.type = "Lightning";
+    unknown.unknownSource = R"({"type":"Lightning","forks":3})";
+    effect.modules.push_back(unknown);
+
+    std::string error;
+    const auto loaded = particleEffectFromJson(particleEffectToJson(effect), error);
+    REQUIRE(loaded);
+    // Неизвестный модуль хранится текстом JSON: порядок ключей может стать другим.
+    CHECK(nlohmann::json::parse(loaded->modules.back().unknownSource) == nlohmann::json::parse(unknown.unknownSource));
+    ParticleEffectData known = *loaded;
+    known.modules.back().unknownSource = unknown.unknownSource;
+    CHECK(known == effect);
+    CHECK(findParticleModule<GravityModule>(*loaded)->scale == doctest::Approx(0.3f));
+    const nlohmann::json written = particleEffectToJson(*loaded);
+    CHECK(written["modules"].back() == nlohmann::json::parse(R"({"type":"Lightning","forks":3})"));
+}
+
+TEST_CASE("ParticleEffect: missing fields take defaults, a wrong value is refused")
+{
+    std::string error;
+    const auto empty = particleEffectFromJson(
+        nlohmann::json::parse(R"({"version":1,"modules":[{"type":"Gravity"}]})"),
+        error
+    );
+    REQUIRE(empty);
+    CHECK(empty->duration == doctest::Approx(kDefaultParticleDuration));
+    CHECK(findParticleModule<GravityModule>(*empty)->scale == doctest::Approx(1.0f));
+
+    CHECK_FALSE(particleEffectFromJson(
+        nlohmann::json::parse(R"({"version":1,"modules":[{"type":"Gravity","scale":"x"}]})"),
+        error
+    ));
+    CHECK_FALSE(particleEffectFromJson(nlohmann::json::parse(R"({"version":1,"modules":[{"scale":1}]})"), error));
+    CHECK_FALSE(particleEffectFromJson(nlohmann::json::parse(R"({"version":99})"), error));
+}
+
+TEST_CASE("ParticleEffect: references are the material, the mesh and meshes in modules")
+{
+    Fixture fixture;
+    ParticleEffectData effect;
+    effect.material = {101};
+    effect.mesh = {102};
+    ShapeModule shape;
+    shape.mesh = {103};
+    effect.modules.push_back(makeParticleModule(shape));
+    ResourceReferences references;
+    addEngineResourceReferences(references);
+    const ReferenceFinder finder = references.find(ParticleEffectData::kResourceKind);
+    REQUIRE(finder);
+    std::vector<ResourceId> found;
+    const ReferenceContext context{fixture.services.resources(), fixture.project->resources(), fixture.registry};
+    finder(&effect, context, found);
+    const std::set<ResourceId> ids(found.begin(), found.end());
+    CHECK(ids.contains(101));
+    CHECK(ids.contains(102));
+    CHECK(ids.contains(103));
+}
+
+TEST_CASE("ParticleEmitter: the same seed gives the same particles")
+{
+    Fixture fixture;
+    const ResourceId effect = fixture.effect("fire", randomEffect());
+    ParticleEmitter& first = fixture.emitter(effect, kSeed, "First");
+    ParticleEmitter& second = fixture.emitter(effect, kSeed, "Second");
+    ParticleEmitter& other = fixture.emitter(effect, kSeed + 1, "Other");
+    fixture.run(1.0f);
+
+    REQUIRE(first.particleCount() > 0);
+    CHECK(first.particles().positions == second.particles().positions);
+    CHECK(first.particles().sizes == second.particles().sizes);
+    CHECK(first.particles().positions != other.particles().positions);
+}
+
+TEST_CASE("ParticleEmitter: maxParticles is never exceeded")
+{
+    Fixture fixture;
+    ParticleEffectData data;
+    data.maxParticles = 50;
+    EmissionModule emission;
+    emission.rate = constantValue(10000.0f);
+    data.modules.push_back(makeParticleModule(emission));
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("flood", data));
+    for (int i = 0; i < kFramesPerSecond; ++i) {
+        fixture.scene.advance(kFrame);
+        CHECK(emitter.particleCount() <= 50);
+    }
+    CHECK(emitter.particleCount() == 50);
+    emitter.emit(10);
+    CHECK(emitter.particleCount() == 50);
+}
+
+TEST_CASE("ParticleEmitter: a burst of 20 gives 20, repeats come at their interval")
+{
+    Fixture fixture;
+    ParticleEmitter& single = fixture.emitter(fixture.effect("burst", burstEffect(20, 10.0f)), kSeed, "Single");
+    ParticleEffectData repeated = burstEffect(5, 10.0f);
+    EmissionModule emission;
+    emission.rate = constantValue(0.0f);
+    emission.bursts.push_back({.time = 0.0f, .count = 5, .cycles = 3, .interval = 0.25f});
+    repeated.modules[0] = makeParticleModule(emission);
+    ParticleEmitter& cycles = fixture.emitter(fixture.effect("cycles", repeated), kSeed, "Cycles");
+
+    fixture.scene.advance(kFrame);
+    CHECK(single.particleCount() == 20);
+    CHECK(cycles.particleCount() == 5);
+    fixture.run(0.3f);
+    CHECK(single.particleCount() == 20);
+    CHECK(cycles.particleCount() == 10);
+    fixture.run(0.3f);
+    CHECK(cycles.particleCount() == 15);
+}
+
+TEST_CASE("ParticleEmitter: a rate gives its count per second")
+{
+    Fixture fixture;
+    ParticleEffectData data;
+    EmissionModule emission;
+    emission.rate = constantValue(30.0f);
+    data.modules.push_back(makeParticleModule(emission));
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("rate", data));
+    fixture.run(2.0f);
+    CHECK(emitter.particleCount() == doctest::Approx(60).epsilon(0.05));
+}
+
+TEST_CASE("ParticleEmitter: particles die after their lifetime, a finished effect is not alive")
+{
+    Fixture fixture;
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("short", burstEffect(20, 0.5f)));
+    fixture.run(0.25f);
+    CHECK(emitter.particleCount() == 20);
+    CHECK(emitter.isAlive());
+    fixture.run(0.5f);
+    CHECK(emitter.particleCount() == 0);
+    fixture.run(0.5f);
+    CHECK_FALSE(emitter.isPlaying());
+    CHECK_FALSE(emitter.isAlive());
+}
+
+TEST_CASE("ParticleEmitter: world space keeps particles when the node moves, local moves them")
+{
+    Fixture fixture;
+    ParticleEffectData worldData = burstEffect(1, 10.0f);
+    ParticleEffectData localData = worldData;
+    localData.space = ParticleSpace::Local;
+    ParticleEmitter& world = fixture.emitter(fixture.effect("world", worldData), kSeed, "World");
+    ParticleEmitter& local = fixture.emitter(fixture.effect("local", localData), kSeed, "Local");
+    fixture.scene.advance(kFrame);
+    REQUIRE(world.particleCount() == 1);
+    REQUIRE(local.particleCount() == 1);
+    const Vec3 worldStart = worldPosition(world, 0);
+    const Vec3 localStart = worldPosition(local, 0);
+
+    const Vec3 shift{10.0f, 0.0f, 0.0f};
+    for (ParticleEmitter* emitter : {&world, &local}) {
+        static_cast<Node3D*>(emitter->owner())->transform().setPosition(shift);
+    }
+    fixture.scene.updateTransforms();
+    fixture.scene.advance(kFrame);
+    CHECK(glm::length(worldPosition(world, 0) - worldStart) < 1e-4f);
+    CHECK(glm::length(worldPosition(local, 0) - (localStart + shift)) < 1e-4f);
+}
+
+TEST_CASE("ParticleEmitter: a paused game moves nothing")
+{
+    Fixture fixture;
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("rising", burstEffect(10, 10.0f, 2.0f)));
+    fixture.scene.advance(kFrame);
+    REQUIRE(emitter.particleCount() == 10);
+    const std::vector<Vec3> before = emitter.particles().positions;
+    const std::vector<float> ages = emitter.particles().ages;
+    fixture.scene.time().setScale(0.0f);
+    fixture.run(1.0f);
+    CHECK(emitter.particles().positions == before);
+    CHECK(emitter.particles().ages == ages);
+    fixture.scene.time().setScale(1.0f);
+    fixture.run(0.1f);
+    CHECK(emitter.particles().positions != before);
+}
+
+TEST_CASE("ParticleEmitter: gravity pulls, drag slows, sizes and colours follow the lifetime")
+{
+    Fixture fixture;
+    ParticleEffectData data = burstEffect(1, 10.0f);
+    data.modules.push_back(makeParticleModule(GravityModule{}));
+    SizeOverLifetimeModule grow;
+    grow.curve = Curve{
+        {{.time = 0.0f, .value = 1.0f, .tangent = CurveTangent::Linear},
+         {.time = 1.0f, .value = 3.0f, .tangent = CurveTangent::Linear}}
+    };
+    data.modules.push_back(makeParticleModule(grow));
+    ColorOverLifetimeModule fade;
+    fade.gradient.alphas = {{.time = 0.0f, .alpha = 1.0f}, {.time = 1.0f, .alpha = 0.0f}};
+    data.modules.push_back(makeParticleModule(fade));
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("falling", data));
+    fixture.run(1.0f);
+    REQUIRE(emitter.particleCount() == 1);
+    const float gravity = physicsSettingsOf(fixture.services).gravity().y;
+    const float age = emitter.particles().ages[0];
+    // Явный Эйлер отстаёт от g t^2 / 2 на шаг: сравнение с запасом.
+    CHECK(emitter.particles().positions[0].y == doctest::Approx(0.5f * gravity * age * age).epsilon(0.05));
+    CHECK(emitter.particles().sizes[0] == doctest::Approx(1.0f + 2.0f * age / 10.0f).epsilon(0.01));
+    CHECK(emitter.particles().colors[0].a == doctest::Approx(1.0f - age / 10.0f).epsilon(0.01));
+
+    ParticleEffectData dragged = burstEffect(1, 10.0f, 4.0f);
+    dragged.modules.push_back(makeParticleModule(DragModule{.drag = 1.0f}));
+    ParticleEmitter& slowed = fixture.emitter(fixture.effect("dragged", dragged), kSeed, "Slowed");
+    fixture.run(1.0f);
+    CHECK(glm::length(slowed.particles().velocities[0]) == doctest::Approx(4.0f * std::exp(-1.0f)).epsilon(0.05));
+}
+
+TEST_CASE("ParticleEmitter: a disabled module does nothing, modules run in their own order")
+{
+    Fixture fixture;
+    ParticleEffectData data = burstEffect(1, 10.0f);
+    data.modules.push_back(makeParticleModule(GravityModule{}, false));
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("off", data));
+    fixture.run(0.5f);
+    CHECK(emitter.particles().positions[0] == Vec3(0.0f));
+
+    // Start в файле раньше Shape: всё равно и размер, и фигура применились.
+    ParticleEffectData reordered = burstEffect(1, 10.0f);
+    StartModule start;
+    start.size = constantValue(2.0f);
+    ShapeModule shape;
+    shape.shape = ParticleShape::Edge;
+    shape.radius = 5.0f;
+    reordered.modules = {reordered.modules[0], makeParticleModule(start), makeParticleModule(shape)};
+    ParticleEmitter& second = fixture.emitter(fixture.effect("reordered", reordered), kSeed, "Second");
+    fixture.scene.advance(kFrame);
+    CHECK(second.particles().sizes[0] == doctest::Approx(2.0f));
+    CHECK(second.particles().positions[0].x != 0.0f);
+}
+
+TEST_CASE("ParticleEmitter: shapes put particles inside them")
+{
+    Fixture fixture;
+    ParticleEffectData data = burstEffect(200, 10.0f);
+    ShapeModule shape;
+    shape.shape = ParticleShape::Sphere;
+    shape.radius = 2.0f;
+    data.modules.push_back(makeParticleModule(shape));
+    ParticleEmitter& sphere = fixture.emitter(fixture.effect("sphere", data), kSeed, "Sphere");
+    shape.shape = ParticleShape::Box;
+    shape.boxSize = {1.0f, 2.0f, 3.0f};
+    data.modules.back() = makeParticleModule(shape);
+    ParticleEmitter& box = fixture.emitter(fixture.effect("box", data), kSeed, "Box");
+    fixture.scene.advance(kFrame);
+    for (const Vec3& position : sphere.particles().positions) {
+        CHECK(glm::length(position) <= 2.0f + 1e-4f);
+    }
+    for (const Vec3& position : box.particles().positions) {
+        CHECK(glm::all(glm::lessThanEqual(glm::abs(position), Vec3(0.5f, 1.0f, 1.5f) + 1e-4f)));
+    }
+}
+
+TEST_CASE("ParticleEmitter: prewarm starts a looping effect already full, emit and scripts work")
+{
+    Fixture fixture;
+    ParticleEffectData data;
+    data.duration = 1.0f;
+    EmissionModule emission;
+    emission.rate = constantValue(20.0f);
+    StartModule start;
+    start.lifetime = constantValue(1.0f);
+    data.modules = {makeParticleModule(emission), makeParticleModule(start)};
+    const ResourceId id = fixture.effect("loop", data);
+    ParticleEmitter& warm = fixture.emitter(id, kSeed, "Warm");
+    warm.setPrewarm(true);
+    ParticleEmitter& cold = fixture.emitter(id, kSeed, "Cold");
+    fixture.scene.advance(kFrame);
+    CHECK(warm.particleCount() >= 18);
+    CHECK(cold.particleCount() <= 1);
+
+    ParticleEmitter& quiet = fixture.emitter(fixture.effect("quiet", quietEffect()), kSeed, "Quiet");
+    quiet.setPlayOnStart(false);
+    fixture.scene.advance(kFrame);
+    CHECK_FALSE(quiet.isPlaying());
+    const std::vector<PropertyValue> count{PropertyValue(7)};
+    REQUIRE(callMethod(quiet, "emit", count, fixture.registry).called);
+    CHECK(quiet.particleCount() == 7);
+    REQUIRE(callMethod(quiet, "clear", {}, fixture.registry).called);
+    CHECK(quiet.particleCount() == 0);
+    REQUIRE(callMethod(quiet, "play", {}, fixture.registry).called);
+    CHECK(quiet.isPlaying());
+}

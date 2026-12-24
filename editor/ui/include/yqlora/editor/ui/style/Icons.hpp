@@ -67,6 +67,7 @@ inline constexpr const char* kPlayerController = "\uE21E";  // person-standing
 inline constexpr const char* kPathMover = "\uE53E";         // route
 inline constexpr const char* kRotator = "\uE149";           // rotate-cw
 inline constexpr const char* kOscillator = "\uE55B";        // audio-waveform
+inline constexpr const char* kParticleEmitter = "\uE412";   // sparkles
 inline constexpr const char* kCameraDirector = "\uE0D0";    // film
 inline constexpr const char* kInputContext = "\uE0DF";      // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";            // heart
