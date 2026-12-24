@@ -41,6 +41,10 @@ public:
     // Перевод key на текущем языке.
     std::string translate(std::string_view key) const;
 
+    // Текст key только из перевода игры на language; пусто - его там нет.
+    // Так меню называет язык на нём самом (ключ language.name).
+    std::string translateIn(std::string_view language, std::string_view key) const;
+
     // Выбор игрока как есть. Читается из файла до открытия проекта, поэтому
     // не проверяется.
     const std::optional<std::string>& chosen() const

@@ -326,7 +326,7 @@ interface and menus", README.
 
 ### UI.10 Settings and templates [next]
 
-Five commits. Every choice of the player is a service with a script API
+Six commits. Every choice of the player is a service with a script API
 and a revision, written by the owner of the window to one file
 (`settings.json` in the user data folder of the game) when the revision
 changes; the editor and Play keep theirs in `.build/` of the project, so
@@ -396,16 +396,35 @@ testing never touches the choices of a released game.
   translation of the game wins over the engine; the choice survives a
   restart; a translation is packed by its reference from General.
 
-#### UI.10d Templates
+#### UI.10d1 Menu components [done]
 
 - Ready components (the "Interface" shelf), which the templates use and a
-  game may use without them: `SettingsMenu` fills and applies the controls
-  of display, graphics, input, language and (with step 7) audio given by
-  references; `MenuActions` has methods for buttons: load a scene, push or
-  pop a screen, quit the game.
+  game may use without them. `MenuActions`: methods for buttons -
+  `loadScene` (`targetScene`, in the background with `inBackground`),
+  `openScreen` (a prefab or a node under the canvas), `closeScreen`,
+  `closeAllScreens`, `quitGame`; with `openOnAction` it opens its screen
+  by an input action when no screen is open (Pause). `SettingsMenu`: the
+  controls of resolution, window mode, vsync, shadows, shadow quality,
+  render scale and language given by references are filled and show the
+  choices of the player; a change applies and is kept at once; a
+  container gets a row per action (UI actions left out) with a button per
+  binding that waits for a new key, a status label tells "press a key" and
+  "taken by"; `resetAll` returns everything to the project. Audio volumes
+  come with step 7.
+- `scenes().quit()`: a built game closes, Play in the editor stops.
+- `Button::translate`: the text of a button is a key of the translations
+  of the game, like `Label::translate`.
+- Tests: the pause action opens its screen once, a button closes it, quit
+  and load are asked from the scene; the settings menu shows the values
+  without choosing them, each control changes its choice, a binding
+  button waits for a key, a taken key is reported, reset returns to the
+  project.
+
+#### UI.10d2 Templates
+
 - Create in Files: "Main menu", "Pause menu", "Settings menu": prefabs
   from `assets/templates/ui/` copied into the project with new IDs, with
-  their theme.
+  their theme, built on the components above.
 - Tests: each template opens in a game; the settings template changes the
   resolution through `display()` and the shadows through `graphics()`; a
   button of the main menu loads its scene.

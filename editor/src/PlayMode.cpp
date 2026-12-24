@@ -149,6 +149,13 @@ void PlayMode::update(float deltaSeconds, const Input& input)
     }
 }
 
+bool PlayMode::quitRequested() const
+{
+    const SceneRequests* scenes = m_scene ? m_scene->system<SceneRequests>() : nullptr;
+
+    return scenes && scenes->quitRequested();
+}
+
 void PlayMode::saveChoices()
 {
     const std::uint64_t revision = playerChoicesRevision(*m_services);

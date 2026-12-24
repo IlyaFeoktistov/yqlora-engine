@@ -19,10 +19,12 @@
 #include "yqlora/ui/Label.hpp"
 #include "yqlora/ui/LineEdit.hpp"
 #include "yqlora/ui/Margin.hpp"
+#include "yqlora/ui/MenuActions.hpp"
 #include "yqlora/ui/Panel.hpp"
 #include "yqlora/ui/ProgressBar.hpp"
 #include "yqlora/ui/RectTransform.hpp"
 #include "yqlora/ui/Scroll.hpp"
+#include "yqlora/ui/SettingsMenu.hpp"
 #include "yqlora/ui/Slider.hpp"
 #include "yqlora/ui/Tabs.hpp"
 #include "yqlora/ui/Theme.hpp"
@@ -145,6 +147,43 @@ void registerUiTypes(TypeRegistry& registry)
         .method("open", &UiScreen::open)
         .event("onOpened", &UiScreen::onOpened)
         .event("onClosed", &UiScreen::onClosed);
+    registry.registerComponent<MenuActions>()
+        .category(std::string(categories::kInterface))
+        .guide(std::string(guides::kUi))
+        .property("targetScene", &MenuActions::targetScene)
+        .property("inBackground", &MenuActions::inBackground)
+        .property("screen", &MenuActions::screen)
+        .property("screenNode", &MenuActions::screenNode)
+        .node<Control>()
+        .property("openOnAction", &MenuActions::openOnAction, PropertyHint::InputActionName)
+        .method("loadScene", &MenuActions::loadScene)
+        .method("openScreen", &MenuActions::openScreen)
+        .method("closeScreen", &MenuActions::closeScreen)
+        .method("closeAllScreens", &MenuActions::closeAllScreens)
+        .method("quitGame", &MenuActions::quitGame);
+    registry.registerComponent<SettingsMenu>()
+        .category(std::string(categories::kInterface))
+        .guide(std::string(guides::kUi))
+        .property("resolution", &SettingsMenu::resolution)
+        .node<Dropdown>()
+        .property("windowMode", &SettingsMenu::windowMode)
+        .node<Dropdown>()
+        .property("vsync", &SettingsMenu::vsync)
+        .node<CheckBox>()
+        .property("shadows", &SettingsMenu::shadows)
+        .node<CheckBox>()
+        .property("shadowQuality", &SettingsMenu::shadowQuality)
+        .node<Dropdown>()
+        .property("renderScale", &SettingsMenu::renderScale)
+        .node<Slider>()
+        .property("language", &SettingsMenu::language)
+        .node<Dropdown>()
+        .property("bindings", &SettingsMenu::bindings)
+        .node<Control>()
+        .property("status", &SettingsMenu::status)
+        .node<Label>()
+        .method("refresh", &SettingsMenu::refresh)
+        .method("resetAll", &SettingsMenu::resetAll);
     registry.registerComponent<UiScreens>()
         .category(std::string(categories::kInterface))
         .guide(std::string(guides::kUi))
@@ -157,6 +196,7 @@ void registerUiTypes(TypeRegistry& registry)
 
     registry.registerNode<Button>()
         .property("text", &Button::text, &Button::setText)
+        .property("translate", &Button::translate, &Button::setTranslate)
         .property("icon", &Button::icon, &Button::setIcon)
         .property("toggleMode", &Button::toggleMode, &Button::setToggleMode)
         .property("toggled", &Button::toggled, &Button::setToggled)

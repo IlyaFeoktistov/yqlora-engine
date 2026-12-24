@@ -32,6 +32,17 @@ void Button::setText(std::string text)
     invalidateLayout();
 }
 
+void Button::setTranslate(bool translate)
+{
+    m_translate = translate;
+    invalidateLayout();
+}
+
+std::string Button::shownText() const
+{
+    return m_translate ? gameText(*this, m_text) : m_text;
+}
+
 void Button::setToggled(bool toggled)
 {
     m_toggled = toggled;
@@ -61,7 +72,7 @@ const UiStyle& Button::currentStyle() const
 Vec2 Button::textSize() const
 {
     const UiTheme& look = theme();
-    const TextLayout* layout = m_label->layout(*this, themedText(look, m_text, Vec4(1.0f)));
+    const TextLayout* layout = m_label->layout(*this, themedText(look, shownText(), Vec4(1.0f)));
 
     return layout ? layout->size : Vec2(0.0f);
 }
@@ -69,7 +80,7 @@ Vec2 Button::textSize() const
 void Button::drawLabel(UiDrawList& list, const Rect& rect, const Vec4& color, bool centered) const
 {
     const UiTheme& look = theme();
-    const TextLayout* layout = m_label->layout(*this, themedText(look, m_text, color));
+    const TextLayout* layout = m_label->layout(*this, themedText(look, shownText(), color));
     if (layout) {
         drawText(list, *this, *layout, rect, Vec2(centered ? kHalf : 0.0f, kHalf));
     }

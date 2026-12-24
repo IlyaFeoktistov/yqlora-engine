@@ -246,6 +246,8 @@ add_library(yqlora SHARED
     src/ui/UiStyle.cpp
     src/ui/UiSystem.cpp
     src/ui/UiTextures.cpp
+    src/ui/MenuActions.cpp
+    src/ui/SettingsMenu.cpp
     src/ui/UiTypes.cpp
     src/project/GeneralSettings.cpp
     src/project/Project.cpp

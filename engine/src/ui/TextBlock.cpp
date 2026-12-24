@@ -1,6 +1,8 @@
 #include "yqlora/ui/TextBlock.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/i18n/GameLanguage.hpp"
+#include "yqlora/i18n/Translate.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/text/FontCache.hpp"
 #include "yqlora/text/FontFace.hpp"
@@ -46,6 +48,13 @@ const TextLayout* TextBlock::layout(const Node& node, const TextRequest& request
     m_valid = true;
 
     return &m_layout;
+}
+
+std::string gameText(const Node& node, std::string_view key)
+{
+    const Scene* scene = node.scene();
+
+    return scene ? scene->services().language().translate(key) : tr(key);
 }
 
 float lineLeft(const TextLayout& layout, std::size_t line, const Rect& rect, float align)

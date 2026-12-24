@@ -285,6 +285,8 @@ bindings without extra work.
   of an action as the game sees them, `rebind`, `clear`, `reset`, and
   `controlLabel` names a control for a menu, see
   [input](input.md#rebinding-by-the-player-done).
+- **Quitting** **[done]** (UI.10d1): `scenes().quit()` closes a built game
+  and stops Play in the editor.
 - **Language** **[done]** (UI.10c): `language()` lists the languages of the
   game and switches them, `tr(key)` gives a text of the game in the
   current language, see

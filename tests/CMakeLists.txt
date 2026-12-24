@@ -85,6 +85,7 @@ add_executable(yqlora_tests
     test_graphics_choice.cpp
     test_input_bindings.cpp
     test_game_language.cpp
+    test_ui_menus.cpp
     test_package.cpp
     test_game_build.cpp
     test_export.cpp

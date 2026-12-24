@@ -67,6 +67,18 @@ public:
         return m_progress;
     }
 
+    // Закончить игру после этого кадра: собранная игра закрывается, Play в
+    // редакторе останавливается.
+    void quit()
+    {
+        m_quit = true;
+    }
+
+    bool quitRequested() const
+    {
+        return m_quit;
+    }
+
     // Смена уже попрошена и ждёт конца кадра.
     bool pending() const
     {
@@ -105,6 +117,7 @@ private:
     struct AsyncLoad;
     std::unique_ptr<AsyncLoad> m_async;
     float m_progress = 1.0f;
+    bool m_quit = false;
     NodeId m_root = 0;
     NodeId m_level = 0;
     Ref<SceneFile> m_currentScene;

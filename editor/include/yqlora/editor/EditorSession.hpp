@@ -247,6 +247,9 @@ public:
         updateModified(deltaSeconds);
         m_resourceEditing.update(deltaSeconds);
         m_play.update(deltaSeconds, input);
+        if (m_play.quitRequested()) {
+            stop();
+        }
         // Сцену документа правят между кадрами: мировые матрицы одним проходом.
         m_document.scene().updateTransforms();
     }

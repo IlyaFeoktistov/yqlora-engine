@@ -383,6 +383,14 @@
         },
         "DisplaySettings": {
             "description": "How the game window opens until the player picks another in the settings menu: size, mode, resizing."
+        },
+        "MenuActions": {
+            "name": "Menu actions",
+            "description": "Ready actions for buttons of a menu: load a scene, open or close a screen, quit the game; opens a screen by an input action (the pause menu)."
+        },
+        "SettingsMenu": {
+            "name": "Settings menu",
+            "description": "Links the controls of a settings menu to the display, graphics, language and key bindings chosen by the player; fills them, applies and keeps the changes."
         }
     },
     "editor": {
@@ -1243,7 +1251,15 @@
         "interactor": "Interactor",
         "width": "Width",
         "windowMode": "Window mode",
-        "resizable": "Resizable"
+        "resizable": "Resizable",
+        "targetScene": "Scene",
+        "inBackground": "In background",
+        "screen": "Screen",
+        "screenNode": "Screen node",
+        "openOnAction": "Open on action",
+        "resolution": "Resolution",
+        "shadowQuality": "Shadow quality",
+        "status": "Status"
     },
     "enum": {
         "Point": "Point",
@@ -1353,7 +1369,11 @@
         "Disabled": "Disabled",
         "Windowed": "Windowed",
         "Borderless": "Borderless",
-        "Fullscreen": "Fullscreen"
+        "Fullscreen": "Fullscreen",
+        "Low": "Low",
+        "Medium": "Medium",
+        "High": "High",
+        "Ultra": "Ultra"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2008,6 +2028,7 @@
         },
         "Button": {
             "text": "Text on the button.",
+            "translate": "The text is a key of the translations of the game: the button shows the text of the language of the player.",
             "toggleMode": "The button stays pressed until it fires again.",
             "toggled": "Whether the toggle is on; set from code without events.",
             "onPressed": "Methods called when the button fires.",
@@ -2070,6 +2091,24 @@
             "height": "Height of the game window in pixels.",
             "windowMode": "Windowed: a window with a frame. Borderless: no frame over the whole screen at the desktop resolution, switches instantly. Fullscreen: the screen switches to the game resolution.",
             "resizable": "The player can resize the window by its edges in windowed mode."
+        },
+        "MenuActions": {
+            "targetScene": "The scene loadScene switches to: the first level for Play, the main menu for Quit to menu.",
+            "inBackground": "Read the scene on other threads while the current one keeps running (loadAsync), for a loading screen.",
+            "screen": "A prefab of a screen openScreen opens over the canvas; it is destroyed on closing.",
+            "screenNode": "A screen already under the canvas (inactive) that openScreen opens; it wins over Screen.",
+            "openOnAction": "An input action that opens the screen when no screen is open: Pause for a pause menu. Empty - only by a method."
+        },
+        "SettingsMenu": {
+            "resolution": "A Dropdown filled with the resolutions of the screen.",
+            "windowMode": "A Dropdown of the window modes.",
+            "vsync": "A CheckBox for vertical sync.",
+            "shadows": "A CheckBox turning the shadows on and off.",
+            "shadowQuality": "A Dropdown of the shadow quality: Low to Ultra.",
+            "renderScale": "A Slider of the render scale, 0.5 to 1.",
+            "language": "A Dropdown of the languages of the game.",
+            "bindings": "A container (VBox) the menu fills with a row per action: its name and a button per binding that waits for a new key.",
+            "status": "A Label for messages: press a key, the key is taken by another action."
         }
     },
     "category": {
@@ -2237,5 +2276,24 @@
             "GamepadLeftTrigger": "ZL",
             "GamepadRightTrigger": "ZR"
         }
+    },
+    "settings": {
+        "pressKey": "Press a key...",
+        "takenBy": "Taken by: {}",
+        "noBinding": "-"
+    },
+    "action": {
+        "MoveX": "Move left and right",
+        "MoveY": "Move forward and back",
+        "LookX": "Look left and right",
+        "LookY": "Look up and down",
+        "Zoom": "Zoom",
+        "Jump": "Jump",
+        "Sprint": "Sprint",
+        "Crouch": "Crouch",
+        "Fire": "Fire",
+        "Aim": "Aim",
+        "Interact": "Interact",
+        "Pause": "Pause"
     }
 }

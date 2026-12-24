@@ -1,0 +1,183 @@
+#include "EngineRegistry.hpp"
+
+#include <doctest/doctest.h>
+
+#include <yqlora/core/Display.hpp>
+#include <yqlora/core/EngineServices.hpp>
+#include <yqlora/input/Input.hpp>
+#include <yqlora/input/InputBindings.hpp>
+#include <yqlora/platform/InputFeeder.hpp>
+#include <yqlora/render/GraphicsChoice.hpp>
+#include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneRequests.hpp>
+#include <yqlora/ui/BoxContainer.hpp>
+#include <yqlora/ui/Button.hpp>
+#include <yqlora/ui/CheckBox.hpp>
+#include <yqlora/ui/Dropdown.hpp>
+#include <yqlora/ui/Label.hpp>
+#include <yqlora/ui/MenuActions.hpp>
+#include <yqlora/ui/Panel.hpp>
+#include <yqlora/ui/SettingsMenu.hpp>
+#include <yqlora/ui/Slider.hpp>
+#include <yqlora/ui/UiCanvas.hpp>
+#include <yqlora/ui/UiScreen.hpp>
+#include <yqlora/ui/UiScreens.hpp>
+
+#include <algorithm>
+
+using namespace yqlora;
+
+namespace {
+
+constexpr float kFrame = 0.1f;
+
+struct Fixture {
+    Fixture()
+    {
+        scene.setPlaying(true);
+        canvas = &scene.createRoot<UiCanvas>();
+        screens = &canvas->addComponent<UiScreens>();
+    }
+
+    // Кадр игры: ввод, затем сцена.
+    template <typename Press>
+    void frame(Press&& press)
+    {
+        feeder.beginFrame();
+        press();
+        // Как вход кадра приложения: переназначение ловит клавишу до действий.
+        services.inputBindings().update(feeder);
+        feeder.updateActions(services.inputBindings().actions());
+        scene.advance(kFrame);
+    }
+
+    void frame()
+    {
+        frame([] {
+        });
+    }
+
+    test::EngineRegistry registry;
+    Input input;
+    InputFeeder feeder{input};
+    EngineServices services{input, registry};
+    Scene scene{services};
+    UiCanvas* canvas = nullptr;
+    UiScreens* screens = nullptr;
+};
+
+} // namespace
+
+TEST_CASE_FIXTURE(Fixture, "MenuActions: buttons open and close screens, the pause action opens its menu, quit ends")
+{
+    auto& pause = canvas->addChild<Panel>("Pause");
+    pause.addComponent<UiScreen>();
+    pause.setActive(false);
+    auto& opener = canvas->addComponent<MenuActions>();
+    opener.screenNode = {pause.id()};
+    opener.openOnAction = "Pause";
+    auto& resume = pause.addChild<Button>("Resume");
+    auto& resumeAction = resume.addComponent<MenuActions>();
+    frame();
+
+    frame([&] {
+        feeder.keyDown(Key::Escape);
+    });
+    CHECK(screens->size() == 1);
+    CHECK(pause.active());
+    // Открытое меню по тому же действию не открывается второй раз.
+    frame([&] {
+        feeder.keyUp(Key::Escape);
+    });
+    CHECK(screens->size() == 1);
+
+    resumeAction.closeScreen();
+    CHECK(screens->size() == 0);
+    CHECK_FALSE(pause.active());
+
+    resumeAction.openScreen();
+    CHECK(screens->size() == 0);
+    opener.openScreen();
+    opener.closeAllScreens();
+    CHECK(screens->size() == 0);
+
+    SceneRequests* requests = scene.system<SceneRequests>();
+    REQUIRE(requests);
+    CHECK_FALSE(requests->quitRequested());
+    resumeAction.quitGame();
+    CHECK(requests->quitRequested());
+
+    resumeAction.targetScene = {42};
+    resumeAction.loadScene();
+    CHECK(requests->pending());
+}
+
+TEST_CASE_FIXTURE(Fixture, "SettingsMenu: controls show the choices of the player and change them at once")
+{
+    auto& page = canvas->addChild<VBox>("Settings");
+    auto& windowMode = page.addChild<Dropdown>("WindowMode");
+    auto& shadows = page.addChild<CheckBox>("Shadows");
+    auto& quality = page.addChild<Dropdown>("Quality");
+    auto& scale = page.addChild<Slider>("RenderScale");
+    auto& rows = page.addChild<VBox>("Bindings");
+    auto& status = page.addChild<Label>("Status");
+    auto& menu = page.addComponent<SettingsMenu>();
+    menu.windowMode = {windowMode.id()};
+    menu.shadows = {shadows.id()};
+    menu.shadowQuality = {quality.id()};
+    menu.renderScale = {scale.id()};
+    menu.bindings = {rows.id()};
+    menu.status = {status.id()};
+    services.graphics().setRenderScale(0.75f);
+    frame();
+
+    CHECK(windowMode.items().size() == 3);
+    CHECK(windowMode.selected() == static_cast<int>(WindowMode::Windowed));
+    CHECK(shadows.toggled());
+    CHECK(quality.selected() == static_cast<int>(ShadowQuality::High));
+    CHECK(scale.value() == doctest::Approx(0.75f));
+    // Показ значений - не выбор игрока.
+    CHECK_FALSE(services.display().chosenWindowMode());
+
+    windowMode.onSelected.emit(static_cast<int>(WindowMode::Borderless));
+    CHECK(services.display().chosenWindowMode() == WindowMode::Borderless);
+    shadows.press();
+    CHECK(services.graphics().chosenShadows() == false);
+    quality.onSelected.emit(static_cast<int>(ShadowQuality::Low));
+    CHECK(services.graphics().shadowQuality() == ShadowQuality::Low);
+    scale.setValue(0.5f);
+    CHECK(services.graphics().chosenRenderScale() == doctest::Approx(0.5f));
+
+    // Строка на каждое действие, кроме действий интерфейса; кнопка привязки
+    // ждёт новую клавишу.
+    const auto jump = std::ranges::find(rows.children(), std::string("Jump"), [](const auto& child) {
+        return child->name();
+    });
+    REQUIRE(jump != rows.children().end());
+    CHECK(std::ranges::none_of(rows.children(), [](const auto& child) {
+        return child->name() == "UiAccept";
+    }));
+    auto* binding = dynamic_cast<Button*>((*jump)->findChild("Binding 0"));
+    REQUIRE(binding);
+    CHECK(binding->text() == "Space");
+    binding->press();
+    CHECK(services.inputBindings().waiting());
+    frame([&] {
+        feeder.keyDown(Key::E);
+    });
+    // E занята Interact: отказ виден в строке состояния.
+    CHECK(services.inputBindings().result().status == RebindStatus::Refused);
+    CHECK(status.text() == "settings.takenBy");
+    binding->press();
+    frame([&] {
+        feeder.keyUp(Key::E);
+        feeder.keyDown(Key::J);
+    });
+    CHECK(binding->text() == "J");
+
+    menu.resetAll();
+    CHECK_FALSE(services.display().chosenWindowMode());
+    CHECK_FALSE(services.graphics().chosenShadows());
+    CHECK(binding->text() == "Space");
+    CHECK(shadows.toggled());
+}

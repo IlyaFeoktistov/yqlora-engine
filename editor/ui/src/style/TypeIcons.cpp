@@ -55,9 +55,11 @@
 #include "yqlora/ui/Label.hpp"
 #include "yqlora/ui/LineEdit.hpp"
 #include "yqlora/ui/Margin.hpp"
+#include "yqlora/ui/MenuActions.hpp"
 #include "yqlora/ui/Panel.hpp"
 #include "yqlora/ui/ProgressBar.hpp"
 #include "yqlora/ui/Scroll.hpp"
+#include "yqlora/ui/SettingsMenu.hpp"
 #include "yqlora/ui/Slider.hpp"
 #include "yqlora/ui/Tabs.hpp"
 #include "yqlora/ui/UiCanvas.hpp"
@@ -141,6 +143,8 @@ const IconRow kIcons[] = {
     {Scroll::staticTypeName(), icons::kScroll},
     {UiScreen::staticTypeName(), icons::kUiScreen},
     {UiScreens::staticTypeName(), icons::kUiScreens},
+    {MenuActions::staticTypeName(), icons::kMenuActions},
+    {SettingsMenu::staticTypeName(), icons::kSettingsMenu},
     {Dropdown::staticTypeName(), icons::kDropdown},
     {Tabs::staticTypeName(), icons::kTabs},
     {Dialog::staticTypeName(), icons::kDialog},

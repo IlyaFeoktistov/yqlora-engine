@@ -79,6 +79,10 @@ YQLORA_API void drawText(
     const Vec2& align
 );
 
+// Текст игры по ключу key для элемента node: перевод языка игры его сцены
+// (GameLanguage), вне сцены - перевод движка.
+YQLORA_API std::string gameText(const Node& node, std::string_view key);
+
 // Левый край строки line текста layout в rect при выравнивании align.x.
 YQLORA_API float lineLeft(const TextLayout& layout, std::size_t line, const Rect& rect, float align);
 

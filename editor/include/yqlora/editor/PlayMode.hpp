@@ -99,6 +99,9 @@ public:
         return m_scene.get();
     }
 
+    // Игра попросила закончиться (SceneRequests::quit): Play пора остановить.
+    bool quitRequested() const;
+
 private:
     // Записывает выбор игрока копии, если он изменился.
     void saveChoices();

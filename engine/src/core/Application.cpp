@@ -26,6 +26,7 @@
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/Renderer.hpp"
 #include "yqlora/runtime/GameRuntime.hpp"
+#include "yqlora/scene/SceneRequests.hpp"
 #include "yqlora/scene/TimeSettings.hpp"
 #include "yqlora/ui/UiLayer.hpp"
 
@@ -283,6 +284,10 @@ public:
         m_app.m_game->setScreenSize(m_app.windowPixels());
         m_app.m_game->simulate(deltaSeconds);
         m_app.onUpdate(deltaSeconds);
+        const SceneRequests* scenes = m_app.m_game->scene().system<SceneRequests>();
+        if (scenes && scenes->quitRequested()) {
+            m_app.quit();
+        }
         m_app.setCursorMode(m_app.m_services.cursor().mode());
         m_app.setTextInput(m_app.m_game->wantsTextInput());
     }

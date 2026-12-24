@@ -31,6 +31,17 @@ public:
 
     void setText(std::string text);
 
+    // text - ключ перевода текстов игры (см. Label::translate).
+    bool translate() const
+    {
+        return m_translate;
+    }
+
+    void setTranslate(bool translate);
+
+    // Текст, как его видит игрок: переведённый, если translate.
+    std::string shownText() const;
+
     // Значок слева от текста (или посередине без текста), размером в кегль
     // темы, окрашенный цветом текста стиля; пусто - без значка.
     Ref<TextureAsset> icon() const
@@ -92,6 +103,7 @@ protected:
 private:
     std::string m_text;
     Ref<TextureAsset> m_icon{};
+    bool m_translate = false;
     bool m_toggleMode = false;
     bool m_toggled = false;
     std::unique_ptr<TextBlock> m_label;

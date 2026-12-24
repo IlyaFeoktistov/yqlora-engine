@@ -117,6 +117,18 @@ std::string GameLanguage::translate(std::string_view key) const
     return tr(key);
 }
 
+std::string GameLanguage::translateIn(std::string_view language, std::string_view key) const
+{
+    const auto& all = tables();
+    const auto table = all.find(language);
+    if (table == all.end()) {
+        return {};
+    }
+    const auto text = table->second.find(key);
+
+    return text != table->second.end() ? text->second : std::string();
+}
+
 std::uint64_t GameLanguage::textsRevision() const
 {
     tables();
