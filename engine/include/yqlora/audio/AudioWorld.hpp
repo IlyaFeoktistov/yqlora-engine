@@ -19,6 +19,7 @@ namespace yqlora {
 class AudioListener;
 class AudioSource;
 class AudioVoice;
+struct AcousticPath;
 
 // Звук сцены: её источники, слушатель, разовые звуки и шины. Звучит только
 // идущая игра - копия Play и собранная игра; редактируемая сцена молчит,
@@ -81,6 +82,14 @@ public:
     // звучит, клипа нет или он не открылся.
     std::unique_ptr<AudioVoice> makeVoice(Ref<AudioClipAsset> clip, std::string_view bus);
 
+    // Сколько лучей стен ушло в прошлом кадре (не больше
+    // AudioSettings::acousticRaysPerFrame).
+    int raysLastFrame() const;
+
+    // Путь голоса voice через стены, как его сейчас слышно; открытый, если
+    // его ещё не считали.
+    const AcousticPath& pathOf(const AudioVoice* voice) const;
+
     // Сразу поставить звуку источника громкость, панораму и высоту по
     // нынешнему слушателю: только что начатый звук не звучит ни мгновения
     // без них.
@@ -94,6 +103,8 @@ private:
     };
 
     void updateEar(float deltaSeconds);
+    // Пути звуков через стены в пределах бюджета лучей и их сглаживание.
+    void tracePaths(float deltaSeconds);
     void applyBuses();
     std::vector<AudioBus> effectiveBuses() const;
     void limitVoices();

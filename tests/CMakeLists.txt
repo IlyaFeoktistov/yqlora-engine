@@ -12,6 +12,7 @@ add_executable(yqlora_tests
     test_audio_clips.cpp
     test_audio_sources.cpp
     test_audio_space.cpp
+    test_audio_walls.cpp
     test_blockout.cpp
     test_blockout_editing.cpp
     test_camera.cpp

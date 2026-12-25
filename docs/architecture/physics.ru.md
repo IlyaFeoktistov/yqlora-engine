@@ -131,7 +131,10 @@
   занят материалами рендера, поэтому `.yphysmat`, формат
   "PhysicsMaterial" версии 1): `friction` (по умолчанию 0.6),
   `restitution` (0, не больше 1) и как сводятся два значения
-  (`Average`, `Minimum`, `Multiply`, `Maximum`). Данные - запись
+  (`Average`, `Minimum`, `Multiply`, `Maximum`), а для звука `acoustic`
+  (готовые значения `Generic`, `Wood`, `Stone`, `Glass`, `Metal`,
+  `Fabric`, `Earth` или `Custom` со своими `absorption`, `scattering` и
+  `transmission` по трём полосам, см. [звук](audio.ru.md)). Данные - запись
   рефлексии, поэтому файл и инспектор берут поля из одного описания.
   `Collider::material` - свой материал коллайдера; пусто - материал по
   умолчанию из раздела "Физика" (`defaultMaterial`, сначала встроенный

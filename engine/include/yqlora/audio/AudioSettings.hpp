@@ -3,6 +3,7 @@
 #include "yqlora/audio/AudioBus.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/SettingsSection.hpp"
+#include "yqlora/scene/Layers.hpp"
 
 #include <string_view>
 #include <vector>
@@ -14,6 +15,10 @@ class EngineServices;
 inline constexpr int kDefaultMaxVoices = 32;
 inline constexpr int kMinVoices = 1;
 inline constexpr int kMaxVoices = 256;
+// Лучей стен на кадр: путь звука - 9 лучей, так обновляются около 28 звуков
+// за кадр.
+inline constexpr int kDefaultAcousticRays = 256;
+inline constexpr int kMaxAcousticRays = 8192;
 
 // Раздел Audio настроек проекта: шины и сколько звуков сразу. Применяется
 // сразу, в том числе во время Play: мир звука читает его каждый кадр.
@@ -55,8 +60,43 @@ public:
         m_binaural = binaural;
     }
 
+    // Стены глушат звуки (лучи через физический мир) - для всего проекта.
+    bool occlusion() const
+    {
+        return m_occlusion;
+    }
+
+    void setOcclusion(bool occlusion)
+    {
+        m_occlusion = occlusion;
+    }
+
+    // Слои коллайдеров, которые закрывают звук.
+    LayerMask occlusionLayers() const
+    {
+        return m_occlusionLayers;
+    }
+
+    void setOcclusionLayers(LayerMask layers)
+    {
+        m_occlusionLayers = layers;
+    }
+
+    // Сколько лучей стен на кадр для всех звуков: сверх них звуки ждут
+    // следующего кадра, первыми идут важные и близкие. Прижимается к
+    // [0, kMaxAcousticRays].
+    int acousticRaysPerFrame() const
+    {
+        return m_acousticRays;
+    }
+
+    void setAcousticRaysPerFrame(int rays);
+
 private:
     int m_maxVoices = kDefaultMaxVoices;
+    bool m_occlusion = true;
+    LayerMask m_occlusionLayers = kAllLayers;
+    int m_acousticRays = kDefaultAcousticRays;
     std::vector<AudioBus> m_buses = defaultAudioBuses();
     bool m_binaural = true;
 };

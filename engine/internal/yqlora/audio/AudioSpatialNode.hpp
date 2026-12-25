@@ -27,6 +27,10 @@ struct SpatialNodeParams {
     AcousticBands air{1.0f, 1.0f, 1.0f};
     // Задержка по скорости звука, секунды (0 - нет).
     float delay = 0.0f;
+    // Доля прямого звука, которую не закрыли стены, и что стены пропускают
+    // по полосам из закрытой доли.
+    float occlusion = 1.0f;
+    AcousticBands transmission{1.0f, 1.0f, 1.0f};
 };
 
 // Пространство одного голоса на Steam Audio, узел графа miniaudio между

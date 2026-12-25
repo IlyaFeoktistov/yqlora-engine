@@ -1387,7 +1387,16 @@
         "binaural": "HRTF for headphones",
         "headphones": "Headphones",
         "rolloffCurve": "Rolloff curve",
-        "speedOfSoundDelay": "Delay by the speed of sound"
+        "speedOfSoundDelay": "Delay by the speed of sound",
+        "acousticRaysPerFrame": "Wall rays per frame",
+        "ignore": "Ignore",
+        "occlusion": "Walls muffle",
+        "occlusionLayers": "Muffling layers",
+        "occlusionRadius": "Source radius, m",
+        "acoustic": "Sound",
+        "absorption": "Absorption",
+        "scattering": "Scattering",
+        "transmission": "Transmission"
     },
     "enum": {
         "Point": "Point",
@@ -1509,7 +1518,14 @@
         "HighPass": "High-pass",
         "Delay": "Delay",
         "Reverb": "Reverb",
-        "Limiter": "Limiter"
+        "Limiter": "Limiter",
+        "Generic": "Generic",
+        "Wood": "Wood",
+        "Stone": "Stone",
+        "Glass": "Glass",
+        "Metal": "Metal",
+        "Fabric": "Fabric",
+        "Earth": "Earth"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -1839,7 +1855,11 @@
             "friction": "How much the surface resists sliding: 0 ice, 0.5 wood or stone, 1 and more rubber.",
             "restitution": "The share of the hit speed with which a body bounces back: 0 does not bounce, 0.5 a ball, 1 no loss of speed.",
             "frictionCombine": "How the friction of two touching materials is combined: Average, Minimum, Multiply or Maximum. If the modes differ, the one later in the list wins.",
-            "restitutionCombine": "How the bounciness of two touching materials is combined: Average, Minimum, Multiply or Maximum. If the modes differ, the one later in the list wins."
+            "restitutionCombine": "How the bounciness of two touching materials is combined: Average, Minimum, Multiply or Maximum. If the modes differ, the one later in the list wins.",
+            "acoustic": "How the surface sounds: how much sound it absorbs and lets through, by ready values (wood, stone, glass, metal, fabric, earth) or your own.",
+            "absorption": "Share of reflected sound absorbed, by bands: low, middle, high.",
+            "scattering": "Share of reflected sound scattered around rather than reflected like a mirror.",
+            "transmission": "Share of sound that goes through, by bands: low, middle, high."
         },
         "shader": {
             "standard": {
@@ -2370,7 +2390,10 @@
         "AudioSettings": {
             "maxVoices": "How many sounds play at once. The rest go silent but keep running and come back when there is room: the least important and the quietest first. 32 is usual.",
             "buses": "Buses the sounds go through: each has a volume, mute and a chain of effects, and goes into its parent; Master goes to the output. Sources and one-shots choose a bus by name.",
-            "binaural": "Place sounds with an HRTF: in headphones a sound is heard above, below and behind, not only left and right. The player may choose speakers in the settings menu, then sounds are panned."
+            "binaural": "Place sounds with an HRTF: in headphones a sound is heard above, below and behind, not only left and right. The player may choose speakers in the settings menu, then sounds are panned.",
+            "acousticRaysPerFrame": "How many wall rays all sounds may cast per frame (9 per sound). Over it sounds wait for the next frame, the important and near first. 0 - walls are not checked.",
+            "occlusion": "Walls between a source and the listener muffle it by their physics material. Off - for the whole project.",
+            "occlusionLayers": "Layers of the colliders that muffle sounds. Leave characters out if they should not muffle."
         },
         "AudioSource": {
             "clip": "The sound to play: WAV, FLAC, MP3 or Ogg Vorbis.",
@@ -2391,7 +2414,9 @@
             "bus": "The bus of the Audio section the sound goes through: Music, Effects, Voice, Interface. No such bus - Master.",
             "airAbsorption": "The air takes the high frequencies with distance: a far shot is a dull thud.",
             "rolloffCurve": "The share of loudness by distance in metres, with the Custom rolloff.",
-            "speedOfSoundDelay": "The sound comes late by the speed of sound (343 m/s): thunder, a far explosion. Off for most sounds."
+            "speedOfSoundDelay": "The sound comes late by the speed of sound (343 m/s): thunder, a far explosion. Off for most sounds.",
+            "occlusion": "Walls between this source and the listener muffle it.",
+            "occlusionRadius": "Size of the source for the wall rays, m: a large one goes behind a corner smoothly."
         },
         "AudioBus": {
             "name": "Name of the bus: sources and code find it by this name.",
@@ -2423,6 +2448,9 @@
             "tangent": "How the curve leaves the point: smooth through the neighbours, straight to the next, a step, or its own slopes.",
             "inSlope": "The slope coming into the point, with Free tangents.",
             "outSlope": "The slope going out of the point, with Free tangents."
+        },
+        "AudioListener": {
+            "ignore": "One more node whose bodies do not muffle sounds for this listener: the player body when the camera with the ears hangs behind it. The bodies of the listener node and its parents never muffle."
         }
     },
     "category": {

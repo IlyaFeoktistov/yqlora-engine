@@ -9,6 +9,9 @@ PhysicsMaterialData sanitized(const PhysicsMaterialData& material)
     PhysicsMaterialData result = material;
     result.friction = std::max(result.friction, 0.0f);
     result.restitution = std::clamp(result.restitution, 0.0f, kMaxRestitution);
+    result.absorption = glm::clamp(result.absorption, Vec3(0.0f), Vec3(1.0f));
+    result.scattering = std::clamp(result.scattering, 0.0f, 1.0f);
+    result.transmission = glm::clamp(result.transmission, Vec3(0.0f), Vec3(1.0f));
 
     return result;
 }

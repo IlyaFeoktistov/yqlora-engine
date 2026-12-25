@@ -25,6 +25,8 @@ enum class AudioRolloff : std::uint8_t {
 inline constexpr float kSpeedOfSound = 343.0f;
 inline constexpr float kDefaultMinDistance = 1.0f;
 inline constexpr float kDefaultMaxDistance = 50.0f;
+// Радиус источника для лучей стен, м: край мягко уходит за угол.
+inline constexpr float kDefaultOcclusionRadius = 0.5f;
 // Полный круг, градусы: конус без направления.
 inline constexpr float kFullConeAngle = 360.0f;
 
@@ -51,6 +53,9 @@ struct SpatialSound {
     bool airAbsorption = true;
     // Звук приходит с задержкой по скорости звука: гром, дальний взрыв.
     bool speedOfSoundDelay = false;
+    // Стены между источником и слушателем глушат звук по своему материалу.
+    bool occlusion = true;
+    float occlusionRadius = kDefaultOcclusionRadius;
 
     bool operator==(const SpatialSound&) const = default;
 };

@@ -134,7 +134,7 @@ AudioVoice* AudioSource::voice() const
     return m_voice && m_voice->playing() ? m_voice.get() : nullptr;
 }
 
-void AudioSource::updateVoice(const AudioListenerFrame& frame, float deltaSeconds, bool held)
+void AudioSource::updateVoice(const AudioListenerFrame& frame, const AcousticPath& path, float deltaSeconds, bool held)
 {
     if (!m_voice) {
         return;
@@ -153,7 +153,7 @@ void AudioSource::updateVoice(const AudioListenerFrame& frame, float deltaSecond
         // Узел без положения звучит плоско.
         spatial.spatial = 0.0f;
     }
-    placeVoice(*m_voice, spatial, emitter, m_volume, m_pitch, frame);
+    placeVoice(*m_voice, spatial, emitter, m_volume, m_pitch, frame, path);
     m_voice->setHeld(held);
     m_voice->advance(deltaSeconds);
 }

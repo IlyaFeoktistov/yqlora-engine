@@ -15,6 +15,7 @@
 namespace yqlora {
 
 class AudioVoice;
+struct AcousticPath;
 struct AudioListenerFrame;
 
 inline constexpr int kDefaultAudioPriority = 128;
@@ -115,9 +116,10 @@ public:
     // Звук дошёл до конца (без повтора); stop не считается.
     Event<> onFinished;
 
-    // Для AudioWorld: пространство этого кадра для слушателя frame, пауза
-    // игры held, шаг виртуальных часов. Без голоса ничего не делает.
-    void updateVoice(const AudioListenerFrame& frame, float deltaSeconds, bool held);
+    // Для AudioWorld: пространство этого кадра для слушателя frame и путь
+    // через стены path, пауза игры held, шаг виртуальных часов. Без голоса
+    // ничего не делает.
+    void updateVoice(const AudioListenerFrame& frame, const AcousticPath& path, float deltaSeconds, bool held);
     // Голос, если звук играет; иначе nullptr.
     AudioVoice* voice() const;
     // Конец кадра: onFinished, если звук закончился.

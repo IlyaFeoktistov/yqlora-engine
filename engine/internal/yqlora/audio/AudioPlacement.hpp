@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/audio/AudioOcclusion.hpp"
 #include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/core/Export.hpp"
 
@@ -18,14 +19,16 @@ struct AudioListenerFrame {
 
 // Ставит голосу громкость, высоту и пространство звука emitter для
 // слушателя frame: громкость volume и высота pitch - свои у звука,
-// расстояние, конус, допплер, направление, воздух и задержка - от sound.
+// расстояние, конус, допплер, направление, воздух и задержка - от sound,
+// стены - path.
 YQLORA_API void placeVoice(
     AudioVoice& voice,
     const SpatialSound& sound,
     const AudioEmitter& emitter,
     float volume,
     float pitch,
-    const AudioListenerFrame& frame
+    const AudioListenerFrame& frame,
+    const AcousticPath& path = {}
 );
 
 } // namespace yqlora

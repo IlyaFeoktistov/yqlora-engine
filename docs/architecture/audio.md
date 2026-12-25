@@ -78,14 +78,15 @@ source and in the project.
   per source) for thunder and far explosions; doppler from velocities.
   The rolloff may also be a `Curve` of the source. **[done]**
 - **Occlusion and transmission**: rays from the source to the listener
-  through the physics world (the same colliders, by an `acoustics` layer
-  mask) decide how much of the source is blocked; several rays over the
+  through the physics world (the same colliders, by the
+  `occlusionLayers` mask) decide how much of the source is blocked; several rays over the
   source's radius give a soft edge when it goes behind a corner. What gets
   through a wall depends on its material: the physics material gets
   acoustic fields (absorption and transmission in three bands, presets
   `Wood`, `Stone`, `Glass`, `Metal`, `Fabric`, `Earth`), so a voice
   through a wooden wall is muffled and through stone almost gone. One
   source of truth: a surface has one material for physics and sound.
+  **[done]**
 - **Reflections and reverb from the geometry**: early reflections and the
   reverb tail are computed from the scene around the listener (static
   colliders and meshes marked `acoustic`, sent to Steam Audio as a scene
@@ -264,14 +265,32 @@ settings menu shows.
   source is quieter than of a near one at the same loudness; with the
   delay on, a source 343 m away starts one second late.
 
-### AU.6 Occlusion and transmission
+### AU.6 Occlusion and transmission [done]
 
-- Rays through the physics world by the `acoustics` mask, soft edges, the
+- Rays through the physics world by the `occlusionLayers` mask, soft edges, the
   acoustic fields and presets of physics materials, rates and the ray
   budget.
 - Tests: a wall between the source and the listener lowers the high band;
   a `Stone` wall lets less through than `Wood`; a source half behind a
   corner is between open and closed; the ray budget is never exceeded.
+- How it is made: `traceAcousticPath` casts 9 rays from the listener
+  through the physics world (`occlusionLayers` of the Audio section, no
+  triggers): to the centre of the source and around its
+  `occlusionRadius`. The share of open rays is the occlusion; the
+  transmission is the product of the walls on the centre ray (or on the
+  first blocked edge ray when the centre is open) by the acoustic values
+  of their physics materials (`acousticMaterialOf`, the Steam Audio
+  material table: `Stone` is their rock, `Fabric` carpet, `Earth`
+  gravel). The bodies of the source node and its parents, of the
+  listener node and its parents and of `AudioListener::ignore` (the
+  player body behind a third-person camera) do not block.
+- `AudioWorld` keeps a path per voice: each frame it traces the sounds
+  that waited longest, weighted by priority and nearness, new ones
+  first, while `acousticRaysPerFrame` (256 by default) allows; a new path
+  is heard at once, later ones are smoothed in a fraction of a second.
+  The voice node applies them as the occlusion and the frequency
+  dependent transmission of the Steam Audio direct effect. Switches: the
+  source's `occlusion`, the project's `occlusion`.
 
 ### AU.7 Reflections, reverb and zones
 

@@ -14,7 +14,8 @@ void placeVoice(
     const AudioEmitter& emitter,
     float volume,
     float pitch,
-    const AudioListenerFrame& frame
+    const AudioListenerFrame& frame,
+    const AcousticPath& path
 )
 {
     const SpatialMix mix = spatialize(sound, emitter, frame.ear);
@@ -29,6 +30,8 @@ void placeVoice(
     if (sound.speedOfSoundDelay) {
         params.delay = std::min(mix.distance / kSpeedOfSound, kMaxSoundDelay);
     }
+    params.occlusion = path.occlusion;
+    params.transmission = path.transmission;
     voice.setSpatial(params);
 }
 

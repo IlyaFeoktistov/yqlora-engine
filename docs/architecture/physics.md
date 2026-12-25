@@ -128,7 +128,10 @@ is wired as its documentation and samples recommend; nothing here is new.
   taken by render materials, so `.yphysmat`, format "PhysicsMaterial"
   version 1): `friction` (0.6 by default), `restitution` (0, at most 1)
   and how two values combine (`Average`, `Minimum`, `Multiply`,
-  `Maximum`). The data is a reflection record, so the file and the
+  `Maximum`), and for sound `acoustic` (ready values `Generic`, `Wood`,
+  `Stone`, `Glass`, `Metal`, `Fabric`, `Earth` or `Custom` with its own
+  `absorption`, `scattering` and `transmission` by three bands, see
+  [audio](audio.md)). The data is a reflection record, so the file and the
   inspector take the fields from one description. `Collider::material` is
   the collider's own material; empty means the default material of the
   Physics section (`defaultMaterial`, the built-in "Default" at first).

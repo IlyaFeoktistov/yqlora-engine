@@ -5,6 +5,7 @@
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioMixer.hpp"
+#include "yqlora/audio/AudioOcclusion.hpp"
 #include "yqlora/audio/AudioPlacement.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/audio/AudioSettings.hpp"
@@ -20,6 +21,9 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <functional>
+#include <limits>
+#include <unordered_map>
 #include <utility>
 
 namespace yqlora {
@@ -32,6 +36,32 @@ struct VoiceRank {
     int priority = 0;
 };
 
+// Важность пути звука падает с расстоянием: на таком расстоянии вдвое.
+constexpr float kOcclusionDistanceScale = 10.0f;
+// Как быстро путь через стены догоняет новый расчёт, доля за секунду:
+// звук, ушедший за стену, глохнет за доли секунды, а не скачком.
+constexpr float kOcclusionResponse = 8.0f;
+
+// Звук, которому нужен путь через стены в этот кадр.
+struct PathCandidate {
+    const AudioVoice* voice = nullptr;
+    Vec3 position{0.0f};
+    NodeId node = 0;
+    const SpatialSound* sound = nullptr;
+    int priority = 0;
+};
+
+AcousticPath blend(const AcousticPath& from, const AcousticPath& to, float t)
+{
+    AcousticPath result;
+    result.occlusion = from.occlusion + (to.occlusion - from.occlusion) * t;
+    for (std::size_t band = 0; band < kAcousticBands; ++band) {
+        result.transmission[band] = from.transmission[band] + (to.transmission[band] - from.transmission[band]) * t;
+    }
+
+    return result;
+}
+
 } // namespace
 
 struct AudioWorld::State {
@@ -43,9 +73,21 @@ struct AudioWorld::State {
         SpatialSound spatial;
     };
 
+    // Путь звука через стены: последний расчёт и сглаженный, который слышно.
+    struct VoicePath {
+        AcousticPath target;
+        AcousticPath current;
+        // Сколько секунд прошло с расчёта.
+        float waited = 0.0f;
+        bool traced = false;
+        bool seen = false;
+    };
+
     AudioListenerFrame frame;
     bool hasEar = false;
     std::vector<OneShot> oneShots;
+    std::unordered_map<const AudioVoice*, VoicePath> paths;
+    int raysLastFrame = 0;
 };
 
 AudioWorld::AudioWorld(Scene& scene)
@@ -240,7 +282,7 @@ void AudioWorld::place(AudioSource& source)
     if (!m_state->hasEar) {
         updateEar(0.0f);
     }
-    source.updateVoice(m_state->frame, 0.0f, heldBus(source.bus()));
+    source.updateVoice(m_state->frame, AcousticPath{}, 0.0f, heldBus(source.bus()));
 }
 
 bool AudioWorld::playOneShot(
@@ -305,6 +347,102 @@ void AudioWorld::limitVoices()
     }
 }
 
+int AudioWorld::raysLastFrame() const
+{
+    return m_state->raysLastFrame;
+}
+
+const AcousticPath& AudioWorld::pathOf(const AudioVoice* voice) const
+{
+    static const AcousticPath open;
+    const auto found = m_state->paths.find(voice);
+
+    return found != m_state->paths.end() ? found->second.current : open;
+}
+
+void AudioWorld::tracePaths(float deltaSeconds)
+{
+    std::vector<PathCandidate> candidates;
+    for (const AudioSource* source : m_sources) {
+        const AudioVoice* voice = source->voice();
+        const auto* node = dynamic_cast<const Node3D*>(source->owner());
+        if (voice && node) {
+            candidates.push_back(
+                {voice, node->worldPosition(), node->id(), &source->spatialSound(), source->priority()}
+            );
+        }
+    }
+    for (const State::OneShot& shot : m_state->oneShots) {
+        candidates.push_back({shot.voice.get(), shot.emitter.position, 0, &shot.spatial, kDefaultAudioPriority});
+    }
+    const AudioSettings& settings = audioSettingsOf(scene().services());
+    const AudioEar& ear = m_state->frame.ear;
+    NodeId listenerNode = 0;
+    NodeId listenerIgnore = 0;
+    for (const AudioListener* listener : m_listeners) {
+        if (listener->activeAndEnabled()) {
+            listenerNode = listener->owner()->id();
+            listenerIgnore = listener->ignore.id;
+            break;
+        }
+    }
+    for (auto& [voice, path] : m_state->paths) {
+        path.seen = false;
+    }
+    // Кому считать: давно не считанные, важные и близкие первыми, новые -
+    // раньше всех.
+    std::vector<std::pair<float, const PathCandidate*>> queue;
+    for (const PathCandidate& candidate : candidates) {
+        State::VoicePath& path = m_state->paths[candidate.voice];
+        path.seen = true;
+        path.waited += deltaSeconds;
+        if (!settings.occlusion() || !candidate.sound->occlusion || candidate.sound->spatial <= 0.0f) {
+            path.target = {};
+            path.traced = true;
+            continue;
+        }
+        const float distance = glm::length(candidate.position - ear.position);
+        const float score = path.traced ? path.waited * static_cast<float>(candidate.priority + 1)
+                                              / (1.0f + distance / kOcclusionDistanceScale)
+                                        : std::numeric_limits<float>::max();
+        queue.emplace_back(score, &candidate);
+    }
+    std::ranges::stable_sort(queue, std::greater<>{}, &std::pair<float, const PathCandidate*>::first);
+    int rays = 0;
+    for (const auto& [score, candidate] : queue) {
+        if (rays + kOcclusionRays > settings.acousticRaysPerFrame()) {
+            break;
+        }
+        rays += kOcclusionRays;
+        State::VoicePath& path = m_state->paths[candidate->voice];
+        path.target = traceAcousticPath(
+            scene(),
+            {
+                .source = candidate->position,
+                .listener = ear.position,
+                .radius = candidate->sound->occlusionRadius,
+                .layers = settings.occlusionLayers(),
+                .sourceNode = candidate->node,
+                .listenerNode = listenerNode,
+                .listenerIgnore = listenerIgnore,
+            }
+        );
+        if (!path.traced) {
+            path.current = path.target;
+        }
+        path.traced = true;
+        path.waited = 0.0f;
+    }
+    m_state->raysLastFrame = rays;
+    const float t = std::min(1.0f, deltaSeconds * kOcclusionResponse);
+    std::erase_if(m_state->paths, [&](auto& entry) {
+        auto& [voice, path] = entry;
+        path.current = blend(path.current, path.target, t);
+
+        return !path.seen;
+    });
+}
+
 void AudioWorld::lateUpdate(float deltaSeconds)
 {
     if (!audible()) {
@@ -312,15 +450,24 @@ void AudioWorld::lateUpdate(float deltaSeconds)
     }
     applyBuses();
     updateEar(deltaSeconds);
+    tracePaths(deltaSeconds);
     const AudioMixer& mixer = scene().services().audio().mixer();
     for (AudioSource* source : m_sources) {
-        source->updateVoice(m_state->frame, deltaSeconds, heldBus(source->bus()));
+        source->updateVoice(m_state->frame, pathOf(source->voice()), deltaSeconds, heldBus(source->bus()));
         if (AudioVoice* voice = source->voice()) {
             voice->setOutput(mixer.group(source->bus()), mixer.revision());
         }
     }
     for (State::OneShot& shot : m_state->oneShots) {
-        placeVoice(*shot.voice, shot.spatial, shot.emitter, shot.volume, 1.0f, m_state->frame);
+        placeVoice(
+            *shot.voice,
+            shot.spatial,
+            shot.emitter,
+            shot.volume,
+            1.0f,
+            m_state->frame,
+            pathOf(shot.voice.get())
+        );
         shot.voice->setHeld(heldBus(shot.bus));
         shot.voice->setOutput(mixer.group(shot.bus), mixer.revision());
         shot.voice->advance(deltaSeconds);

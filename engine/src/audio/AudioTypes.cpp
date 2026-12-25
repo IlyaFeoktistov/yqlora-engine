@@ -40,9 +40,21 @@ void registerAudioTypes(TypeRegistry& registry)
     registry.registerSettings<AudioSettings>("audio")
         .property("buses", &AudioSettings::buses, &AudioSettings::setBuses)
         .property("binaural", &AudioSettings::binaural, &AudioSettings::setBinaural)
+        .property("occlusion", &AudioSettings::occlusion, &AudioSettings::setOcclusion)
+        .property(
+            "occlusionLayers",
+            &AudioSettings::occlusionLayers,
+            &AudioSettings::setOcclusionLayers,
+            PropertyHint::Layers
+        )
+        .property("acousticRaysPerFrame", &AudioSettings::acousticRaysPerFrame, &AudioSettings::setAcousticRaysPerFrame)
+        .range(0, kMaxAcousticRays)
         .property("maxVoices", &AudioSettings::maxVoices, &AudioSettings::setMaxVoices)
         .range(kMinVoices, kMaxVoices);
-    registry.registerComponent<AudioListener>().category(std::string(categories::kAudio)).requiresNode<Node3D>();
+    registry.registerComponent<AudioListener>()
+        .category(std::string(categories::kAudio))
+        .requiresNode<Node3D>()
+        .property("ignore", &AudioListener::ignore);
     registry.registerComponent<AudioSource>()
         .category(std::string(categories::kAudio))
         .property("clip", &AudioSource::clip, &AudioSource::setClip)
@@ -85,6 +97,17 @@ void registerAudioTypes(TypeRegistry& registry)
             getSpatial<bool, &SpatialSound::airAbsorption>(),
             setSpatial<bool, &SpatialSound::airAbsorption>()
         )
+        .property(
+            "occlusion",
+            getSpatial<bool, &SpatialSound::occlusion>(),
+            setSpatial<bool, &SpatialSound::occlusion>()
+        )
+        .property(
+            "occlusionRadius",
+            getSpatial<float, &SpatialSound::occlusionRadius>(),
+            setSpatial<float, &SpatialSound::occlusionRadius>()
+        )
+        .min(0.0f)
         .property(
             "speedOfSoundDelay",
             getSpatial<bool, &SpatialSound::speedOfSoundDelay>(),

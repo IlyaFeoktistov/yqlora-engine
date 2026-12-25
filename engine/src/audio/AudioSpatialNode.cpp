@@ -124,8 +124,14 @@ struct AudioSpatialNode::State {
             IPLAudioBuffer monoBuffer{1, static_cast<IPLint32>(n), &monoData};
             IPLAudioBuffer wetBuffer{1, static_cast<IPLint32>(n), &wetData};
             IPLDirectEffectParams params{};
-            params.flags = IPL_DIRECTEFFECTFLAGS_APPLYAIRABSORPTION;
+            params.flags = static_cast<IPLDirectEffectFlags>(
+                IPL_DIRECTEFFECTFLAGS_APPLYAIRABSORPTION | IPL_DIRECTEFFECTFLAGS_APPLYOCCLUSION
+                | IPL_DIRECTEFFECTFLAGS_APPLYTRANSMISSION
+            );
+            params.transmissionType = IPL_TRANSMISSIONTYPE_FREQDEPENDENT;
             std::copy(current.air.begin(), current.air.end(), params.airAbsorption);
+            params.occlusion = current.occlusion;
+            std::copy(current.transmission.begin(), current.transmission.end(), params.transmission);
             iplDirectEffectApply(direct, &params, &monoBuffer, &wetBuffer);
             if (current.delay > 0.0f && !delayLine.empty()) {
                 for (std::uint32_t i = 0; i < n; ++i) {

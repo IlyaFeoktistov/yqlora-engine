@@ -13,6 +13,11 @@ void AudioSettings::setMaxVoices(int voices)
     m_maxVoices = std::clamp(voices, kMinVoices, kMaxVoices);
 }
 
+void AudioSettings::setAcousticRaysPerFrame(int rays)
+{
+    m_acousticRays = std::clamp(rays, 0, kMaxAcousticRays);
+}
+
 void AudioSettings::setBuses(std::vector<AudioBus> buses)
 {
     m_buses = std::move(buses);

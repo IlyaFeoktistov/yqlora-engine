@@ -176,6 +176,7 @@ add_library(yqlora SHARED
     src/input/InputSettings.cpp
     src/input/InputBindings.cpp
     src/input/InputTypes.cpp
+    src/audio/AcousticMaterial.cpp
     src/audio/Acoustics.cpp
     src/audio/AudioBus.cpp
     src/audio/AudioChoice.cpp
@@ -185,6 +186,7 @@ add_library(yqlora SHARED
     src/audio/AudioEffectNode.cpp
     src/audio/AudioListener.cpp
     src/audio/AudioMixer.cpp
+    src/audio/AudioOcclusion.cpp
     src/audio/AudioPlacement.cpp
     src/audio/AudioSettings.cpp
     src/audio/AudioSource.cpp
