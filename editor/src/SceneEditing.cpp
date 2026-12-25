@@ -148,13 +148,14 @@ bool SceneEditing::removeComponent(Node& node, Component& component)
 
 bool SceneEditing::setProperty(Node& node, const Property& property, const PropertyValue& value)
 {
-    return execute(
+    return execute(m_session.animationEditing().recorded(
         std::make_unique<SetPropertyCommand>(
             PropertyTarget{.node = node.id(), .component = std::nullopt},
             property,
             value
-        )
-    );
+        ),
+        {{.node = node.id(), .component = std::nullopt, .property = &property}}
+    ));
 }
 
 bool SceneEditing::setProperty(Component& component, const Property& property, const PropertyValue& value)
@@ -165,9 +166,10 @@ bool SceneEditing::setProperty(Component& component, const Property& property, c
         return false;
     }
 
-    return execute(
-        std::make_unique<SetPropertyCommand>(PropertyTarget{.node = node->id(), .component = index}, property, value)
-    );
+    return execute(m_session.animationEditing().recorded(
+        std::make_unique<SetPropertyCommand>(PropertyTarget{.node = node->id(), .component = index}, property, value),
+        {{.node = node->id(), .component = index, .property = &property}}
+    ));
 }
 
 bool SceneEditing::setMaterialSlot(MeshRenderer& renderer, std::size_t slot, ResourceRef material)
@@ -217,7 +219,18 @@ bool SceneEditing::setParent(Node& node, Node& parent, KeepWorld keepWorld)
 
 bool SceneEditing::setTransform(Node3D& node, const TransformValues& values)
 {
-    return execute(std::make_unique<SetTransformCommand>(node.id(), values));
+    // При записи ключи получают положение, поворот и масштаб, которые изменились.
+    std::vector<RecordedTarget> targets;
+    const auto index = componentIndex(node, node.transform());
+    const TypeInfo* type = m_session.registry().find(node.transform().typeName());
+    if (index && type) {
+        for (const Property* property : m_session.registry().properties(*type)) {
+            targets.push_back({.node = node.id(), .component = index, .property = property});
+        }
+    }
+
+    return execute(m_session.animationEditing()
+                       .recorded(std::make_unique<SetTransformCommand>(node.id(), values), std::move(targets)));
 }
 
 bool SceneEditing::commitComponentEdit(Component& component, const ComponentSnapshot& before)
@@ -232,12 +245,17 @@ bool SceneEditing::commitComponentEdit(Component& component, const ComponentSnap
 
     const PropertyTarget target{.node = node->id(), .component = index};
     std::vector<std::unique_ptr<Command>> commands;
+    std::vector<RecordedTarget> recorded;
     for (PropertyEdit& edit : edits) {
+        recorded.push_back({.node = node->id(), .component = index, .property = edit.property});
         commands.push_back(std::make_unique<SetPropertyCommand>(target, *edit.property, std::move(edit.value)));
     }
     // Отдельный шаг истории, не слитый с соседней правкой.
     m_session.finishEdit();
-    const bool done = execute(std::make_unique<CompositeCommand>(std::move(commands)));
+    const bool done = execute(m_session.animationEditing().recorded(
+        std::make_unique<CompositeCommand>(std::move(commands)),
+        std::move(recorded)
+    ));
     m_session.finishEdit();
 
     return done;

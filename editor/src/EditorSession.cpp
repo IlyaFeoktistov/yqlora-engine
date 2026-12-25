@@ -87,6 +87,7 @@ void EditorSession::close()
     // Неоконченная правка ресурса дописывается в файл, пока проект открыт.
     m_resourceEditing.finish();
     stop();
+    m_animationEditing.clear();
     m_document.reset(0);
     m_history.clear();
     unloadGameModule();
@@ -103,6 +104,7 @@ bool EditorSession::reloadGameModule(const std::filesystem::path& gameLibrary)
         return false;
     }
     stop();
+    m_animationEditing.stopPreview();
     m_history.finishEdit();
     // Поля скриптов пишет код старого модуля, пока он ещё загружен.
     const std::string scene = m_serializer.toJson(m_document.scene());
@@ -178,6 +180,7 @@ const Scene* EditorSession::prefabLighting()
 bool EditorSession::openScene(const std::filesystem::path& path)
 {
     stop();
+    m_animationEditing.stopPreview();
     const ResourceId id = m_project ? m_project->resources().id(path) : 0;
     if (id == 0 || !m_document.load(*m_project, id)) {
         return false;
@@ -190,18 +193,33 @@ bool EditorSession::openScene(const std::filesystem::path& path)
 
 bool EditorSession::modified() const
 {
-    return sceneModified() || (m_project && m_project->settings().modified());
+    return sceneModified() || m_animationEditing.modified() || (m_project && m_project->settings().modified());
 }
 
 bool EditorSession::save()
 {
-    if (!m_project || playing() || !m_document.save(*m_project)) {
+    bool sceneSaved = false;
+    if (m_project && !playing()) {
+        m_animationEditing.withoutPreview([&] {
+            sceneSaved = m_document.save(*m_project);
+        });
+    }
+    if (!sceneSaved) {
         return false;
     }
     // Открытый префаб записан: его экземпляры развернутся из нового файла.
     m_services.resources().reload(m_document.id());
 
-    return m_project->settings().saveModified();
+    const bool animationsSaved = m_animationEditing.save();
+
+    return m_project->settings().saveModified() && animationsSaved;
+}
+
+void EditorSession::refreshModified()
+{
+    m_animationEditing.withoutPreview([&] {
+        m_document.refreshModified();
+    });
 }
 
 bool EditorSession::canUndo() const
@@ -219,7 +237,7 @@ bool EditorSession::undo()
     if (playing() || !m_history.undo(*this)) {
         return false;
     }
-    m_document.refreshModified();
+    refreshModified();
 
     return true;
 }
@@ -229,7 +247,7 @@ bool EditorSession::redo()
     if (playing() || !m_history.redo(*this)) {
         return false;
     }
-    m_document.refreshModified();
+    refreshModified();
 
     return true;
 }
@@ -239,7 +257,7 @@ void EditorSession::updateModified(float deltaSeconds)
     m_sinceModifiedCheck += deltaSeconds;
     if (m_sinceModifiedCheck >= kModifiedCheckSeconds) {
         m_sinceModifiedCheck = 0.0f;
-        m_document.refreshModified();
+        refreshModified();
     }
 }
 
@@ -251,7 +269,7 @@ bool EditorSession::execute(std::unique_ptr<Command> command)
     if (!m_history.execute(*this, std::move(command))) {
         return false;
     }
-    m_document.refreshModified();
+    refreshModified();
 
     return true;
 }
@@ -259,6 +277,8 @@ bool EditorSession::execute(std::unique_ptr<Command> command)
 void EditorSession::play()
 {
     m_history.finishEdit();
+    // Копия для игры - без значений предпросмотра.
+    m_animationEditing.stopPreview();
     if (m_play.start(m_document.scene(), m_document.id())) {
         m_selectionBeforePlay = m_selection;
     }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/editor/AnimationEditing.hpp"
 #include "yqlora/editor/AudioClipInspection.hpp"
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
@@ -147,6 +148,17 @@ public:
         return m_resourceEditing;
     }
 
+    // Панель "Анимация": правка анимаций с отменой, запись и предпросмотр.
+    AnimationEditing& animationEditing()
+    {
+        return m_animationEditing;
+    }
+
+    const AnimationEditing& animationEditing() const
+    {
+        return m_animationEditing;
+    }
+
     // Просьбы показать цель ссылки в дереве и в "Файлах", см. Pings.
     Pings& pings()
     {
@@ -175,14 +187,11 @@ public:
         return m_document.modified();
     }
 
-    // Есть несохранённое: сцена или разделы настроек проекта.
+    // Есть несохранённое: сцена, анимации или разделы настроек проекта.
     bool modified() const;
 
     // Сравнить сцену с файлом сейчас.
-    void refreshModified()
-    {
-        m_document.refreshModified();
-    }
+    void refreshModified();
 
     // Типы, которые знает сессия: те же, что у её сериализатора.
     const TypeRegistry& registry() const;
@@ -232,7 +241,7 @@ public:
     // Открывает другую сцену проекта. Если файл не читается, остаётся прежняя.
     bool openScene(const std::filesystem::path& path);
 
-    // Сохраняет проект: сцену в её файл и изменённые разделы настроек. Во
+    // Сохраняет проект: сцену в её файл, изменённые анимации и разделы настроек. Во
     // время игры нельзя: в сцене состояние игры.
     bool save();
 
@@ -258,6 +267,7 @@ public:
     {
         updateModified(deltaSeconds);
         m_resourceEditing.update(deltaSeconds);
+        m_animationEditing.update(deltaSeconds);
         m_probeBaking.update();
         m_audioPreview.update();
         m_play.update(deltaSeconds, input);
@@ -329,6 +339,7 @@ private:
     friend class SceneEditing;
     friend class SettingsEditing;
     friend class PrefabEditing;
+    friend class AnimationEditing;
 
     // Во время игры правка сцены в историю не попадает: по Stop сцена вернётся
     // как была. Правка настроек попадает всегда, она переживает Stop.
@@ -356,6 +367,7 @@ private:
     PrefabEditing m_prefabEditing{*this};
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
+    AnimationEditing m_animationEditing{*this};
     ProbeBaking m_probeBaking{*this};
     AudioPreview m_audioPreview{*this};
     Pings m_pings;

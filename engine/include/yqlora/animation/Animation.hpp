@@ -55,7 +55,7 @@ struct AnimationTrack {
     std::string component;
     std::string property;
     PropertyType type = PropertyType::Float;
-    std::vector<AnimationKey> keys;
+    std::vector<AnimationKey> keys{};
     std::string unknownSource{};
 
     bool operator==(const AnimationTrack&) const = default;
