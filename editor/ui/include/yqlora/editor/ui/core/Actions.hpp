@@ -22,14 +22,10 @@ public:
     // Без условия действие доступно всегда.
     Action& enabledWhen(std::function<bool()> condition);
     Action& onRun(std::function<void()> run);
-    // Клавиша работает и пока окно игры держит ввод (остановить Play);
-    // остальные молчат, чтобы клавиши игры не задевали редактор.
-    Action& worksInGame();
-
-    bool inGame() const
-    {
-        return m_inGame;
-    }
+    // Клавиша, которая работает и пока окно игры держит ввод (остановить
+    // Play, развернуть окно игры); остальные клавиши тогда молчат, чтобы
+    // клавиши игры не задевали редактор. Берите те, что игре не нужны.
+    Action& gameShortcut(ImGuiKeyChord chord);
 
     const std::string& id() const
     {
@@ -47,21 +43,27 @@ public:
         return m_shortcut;
     }
 
+    ImGuiKeyChord gameShortcutChord() const
+    {
+        return m_gameShortcut;
+    }
+
     bool enabled() const;
     // Ничего не делает, если действие недоступно.
     void run() const;
 
-    // Нажата одна из клавиш действия.
-    bool shortcutPressed() const;
+    // Нажата одна из клавиш действия; пока игра держит ввод (gameFocused) -
+    // только клавиша для игры.
+    bool shortcutPressed(bool gameFocused) const;
 
 private:
     std::string m_id;
     std::string m_labelKey;
     ImGuiKeyChord m_shortcut = 0;
     ImGuiKeyChord m_alternativeShortcut = 0;
+    ImGuiKeyChord m_gameShortcut = 0;
     std::function<bool()> m_enabled;
     std::function<void()> m_run;
-    bool m_inGame = false;
 };
 
 class ActionRegistry {
@@ -73,13 +75,14 @@ public:
     void run(std::string_view id) const;
 
     // Горячие клавиши всех действий, вызывать раз за кадр; пока игра держит
-    // ввод (gameFocused) - только действий с worksInGame.
+    // ввод (gameFocused) - только клавиши для игры (gameShortcut).
     void handleShortcuts(bool gameFocused) const;
 
     // Пункт меню с подписью на языке интерфейса и клавишами.
     void menuItem(std::string_view id) const;
 
-    // "Ctrl+S" или пустая строка, если клавиш нет.
+    // "Ctrl+S", с клавишей для игры - "Shift+Space, F11"; пустая строка,
+    // если клавиш нет.
     std::string shortcutText(std::string_view id) const;
 
 private:

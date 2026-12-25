@@ -48,9 +48,9 @@ bool Action::enabled() const
     return !m_enabled || m_enabled();
 }
 
-Action& Action::worksInGame()
+Action& Action::gameShortcut(ImGuiKeyChord chord)
 {
-    m_inGame = true;
+    m_gameShortcut = chord;
 
     return *this;
 }
@@ -62,13 +62,16 @@ void Action::run() const
     }
 }
 
-bool Action::shortcutPressed() const
+bool Action::shortcutPressed(bool gameFocused) const
 {
     const auto pressed = [](ImGuiKeyChord chord) {
         return chord != 0 && ImGui::Shortcut(chord, ImGuiInputFlags_RouteGlobal);
     };
+    if (pressed(m_gameShortcut)) {
+        return true;
+    }
 
-    return pressed(m_shortcut) || pressed(m_alternativeShortcut);
+    return !gameFocused && (pressed(m_shortcut) || pressed(m_alternativeShortcut));
 }
 
 Action& ActionRegistry::add(std::string id, std::string labelKey)
@@ -106,7 +109,7 @@ void ActionRegistry::run(std::string_view id) const
 void ActionRegistry::handleShortcuts(bool gameFocused) const
 {
     for (const auto& action : m_actions) {
-        if ((!gameFocused || action->inGame()) && action->shortcutPressed()) {
+        if (action->shortcutPressed(gameFocused)) {
             action->run();
         }
     }
@@ -128,11 +131,17 @@ void ActionRegistry::menuItem(std::string_view id) const
 std::string ActionRegistry::shortcutText(std::string_view id) const
 {
     const Action* action = find(id);
-    if (!action || action->shortcutChord() == 0) {
+    if (!action) {
         return {};
     }
+    std::string text;
+    for (const ImGuiKeyChord chord : {action->shortcutChord(), action->gameShortcutChord()}) {
+        if (chord != 0) {
+            text += (text.empty() ? "" : ", ") + std::string(ImGui::GetKeyChordName(chord));
+        }
+    }
 
-    return ImGui::GetKeyChordName(action->shortcutChord());
+    return text;
 }
 
 } // namespace yqlora::editor

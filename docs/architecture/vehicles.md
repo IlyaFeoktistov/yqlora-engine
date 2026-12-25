@@ -73,6 +73,8 @@ controller. How a car sounds, which cars a game has and how they feel
 - Tests: a motorcycle stays up while moving and leans into a turn; a
   tracked vehicle turns in place; the same car stops longer on ice than on
   asphalt.
+- Sinking into mud and snow and the ruts come later with soft ground,
+  see [terrain](terrain.md#soft-ground-mud-and-snow).
 
 ### VH.3 The controller, the editor and debugging
 

@@ -52,7 +52,8 @@ Status marks: see [README](README.md).
   for what all windows share.
 - **Maximize**: any panel can fill the whole editor window and go back. A
   square button left of the close button (in the title of a floating window,
-  in the tab bar of a docked one), Shift+Space for the focused panel, a
+  in the tab bar of a docked one), Shift+Space or F11 for the focused panel
+  (F11 also during Play, when Shift+Space belongs to the game), a
   right click on the tab or title, a double click on a docked tab, or View ->
   Maximize window. The maximized panel is a separate ImGui window over the
   work area; the dock layout is kept alive but not shown, so it comes back
@@ -250,8 +251,9 @@ what it does, not by knowing its name.
 - Play brings the game view forward; if the scene view was shown before,
   Stop brings it back. An opened project starts with the scene view.
 - While the game view holds the input, editor shortcuts are silent, so the
-  game's keys do not reach the editor; only Play/Stop (Ctrl+P) works
-  (`Action::worksInGame`). While the game holds the cursor (`Locked`) or
+  game's keys do not reach the editor; only the keys an action sets as its
+  game shortcut work (`Action::gameShortcut`): Play/Stop (Ctrl+P) and
+  maximizing the game view (F11). While the game holds the cursor (`Locked`) or
   the scene view camera flies, the mouse and keyboard do not reach the
   editor interface either: under the hidden cursor buttons do not light up
   and are not pressed (`EditorContext::mouseCaptured`, `keyboardCaptured`).

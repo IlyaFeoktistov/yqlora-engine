@@ -3,7 +3,7 @@
         "children": [],
         "components": [
             {
-                "id": "bb9971ede5772e11",
+                "id": "610d69498f8467eb",
                 "properties": {
                     "position": [
                         0.0,
@@ -24,12 +24,12 @@
                 "type": "Transform3D"
             },
             {
-                "id": "763b38228b2fff17",
+                "id": "12dbef1391b2d353",
                 "properties": {
                     "castShadows": true,
                     "enabled": true,
                     "materials": [
-                        "4dea5d5e2c294a6c"
+                        "3daa1fb01a996cb2"
                     ],
                     "mesh": "0000000000000001",
                     "receiveShadows": true
@@ -37,7 +37,7 @@
                 "type": "MeshRenderer"
             },
             {
-                "id": "e828ca5e4eefdce2",
+                "id": "0870b5572624ee69",
                 "properties": {
                     "angularDamping": 0.05000000074505806,
                     "continuousCollision": false,
@@ -65,7 +65,7 @@
                 "type": "RigidBody"
             },
             {
-                "id": "c7716a4a06c2d7b8",
+                "id": "903480403d8d81ea",
                 "properties": {
                     "center": [
                         0.0,
@@ -92,7 +92,7 @@
                 "type": "BoxCollider"
             },
             {
-                "id": "faa8a8952b8e8d26",
+                "id": "12e77fba5cc4aa8d",
                 "properties": {
                     "enabled": true,
                     "holdTime": 0.0,
@@ -105,14 +105,48 @@
                 "type": "Interactable"
             },
             {
-                "id": "69cd36fce1b2c7cb",
+                "id": "3de5bd291ee09a10",
+                "properties": {
+                    "airAbsorption": true,
+                    "bus": "Effects",
+                    "clips": [
+                        "f0f962cb0ce9f633",
+                        "ddddc8f008d28e0b"
+                    ],
+                    "coneInnerAngle": 360.0,
+                    "coneOuterAngle": 360.0,
+                    "coneOuterVolume": 0.0,
+                    "cooldown": 0.10000000149011612,
+                    "dopplerFactor": 1.0,
+                    "enabled": true,
+                    "fullImpulse": 8.0,
+                    "maxDistance": 50.0,
+                    "minDistance": 1.0,
+                    "minImpulse": 0.4000000059604645,
+                    "occlusion": true,
+                    "occlusionRadius": 0.5,
+                    "pitchVariation": 0.07999999821186066,
+                    "reverbSend": 1.0,
+                    "rolloff": "Inverse",
+                    "rolloffCurve": {
+                        "keys": []
+                    },
+                    "spatial": 1.0,
+                    "speedOfSoundDelay": false,
+                    "surfaces": [],
+                    "volume": 1.0
+                },
+                "type": "ImpactSound"
+            },
+            {
+                "id": "981ae46563924eb5",
                 "properties": {
                     "enabled": true
                 },
                 "type": "Carriable"
             }
         ],
-        "id": "230085527f0b6cc8",
+        "id": "506d1288abbb43f8",
         "properties": {
             "active": true,
             "groups": [],

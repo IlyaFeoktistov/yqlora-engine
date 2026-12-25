@@ -171,6 +171,8 @@ TEST_CASE_FIXTURE(SurfaceFixture, "Footsteps: ten strides play ten steps, standi
 {
     floor();
     FootstepSounds& steps = walker({-8.0f, 0.0f, 0.0f}, clip(kLongClip));
+    // Свой шаг, а не по умолчанию: десять шагов умещаются на полу.
+    steps.setStride(1.0f);
     run(0.5f);
     CHECK(steps.grounded());
     CHECK(oneShots() == 0);

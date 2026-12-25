@@ -66,6 +66,14 @@ struct SpatialSound {
 // и допплер - не меньше 0, maxDistance - не меньше minDistance, углы - 0..360.
 YQLORA_API SpatialSound clamped(const SpatialSound& sound);
 
+// Быстрее этого, м/с, за кадр не движутся, а перескакивают (возрождение,
+// телепорт, смена уровня): допплера на скачке нет.
+inline constexpr float kMaxDopplerSpeed = 100.0f;
+
+// Скорость звучащего или слышащего, который за deltaSeconds прошёл из from
+// в to, для допплера; ноль при deltaSeconds 0 и на скачке.
+YQLORA_API Vec3 soundVelocity(const Vec3& from, const Vec3& to, float deltaSeconds);
+
 } // namespace yqlora
 
 YQLORA_ENUM_NAMES(yqlora::AudioRolloff, "Inverse", "Linear", "Exponential", "Custom")

@@ -136,6 +136,10 @@ private:
     };
 
     void updateEar(float deltaSeconds);
+    // Первый включённый слушатель на Node3D; nullptr - его нет.
+    const AudioListener* activeListener() const;
+    // Узел, откуда слушатель слышит: hearFrom или свой.
+    const Node3D* hearingNode(const AudioListener& listener) const;
     // Пути звуков через стены в пределах бюджета лучей и их сглаживание.
     void tracePaths(float deltaSeconds);
     // Обход препятствий по пробам: источник путей на каждый звук в мире.

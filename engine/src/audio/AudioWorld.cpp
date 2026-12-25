@@ -444,25 +444,39 @@ std::optional<AudioEffect> AudioWorld::busEffect(std::string_view bus, std::size
     return project->effects[index];
 }
 
-void AudioWorld::updateEar(float deltaSeconds)
+const AudioListener* AudioWorld::activeListener() const
 {
-    const Node3D* node = nullptr;
     for (const AudioListener* listener : m_listeners) {
-        if (listener->activeAndEnabled()) {
-            node = dynamic_cast<const Node3D*>(listener->owner());
-            if (node) {
-                break;
-            }
+        if (listener->activeAndEnabled() && dynamic_cast<const Node3D*>(listener->owner())) {
+            return listener;
         }
     }
+
+    return nullptr;
+}
+
+const Node3D* AudioWorld::hearingNode(const AudioListener& listener) const
+{
+    if (const auto* from = dynamic_cast<const Node3D*>(scene().find(listener.hearFrom))) {
+        return from;
+    }
+
+    return dynamic_cast<const Node3D*>(listener.owner());
+}
+
+void AudioWorld::updateEar(float deltaSeconds)
+{
+    const AudioListener* listener = activeListener();
+    const Node3D* node = listener ? dynamic_cast<const Node3D*>(listener->owner()) : nullptr;
     if (!node) {
         const RenderSystem* render = scene().system<RenderSystem>();
         node = render ? render->mainCamera() : nullptr;
     }
+    const Node3D* hearing = listener ? hearingNode(*listener) : node;
     AudioListenerFrame& frame = m_state->frame;
     AudioEar& ear = frame.ear;
-    const Vec3 position = node ? node->worldPosition() : Vec3(0.0f);
-    ear.velocity = m_state->hasEar && deltaSeconds > 0.0f ? (position - ear.position) / deltaSeconds : Vec3(0.0f);
+    const Vec3 position = hearing ? hearing->worldPosition() : Vec3(0.0f);
+    ear.velocity = m_state->hasEar ? soundVelocity(ear.position, position, deltaSeconds) : Vec3(0.0f);
     ear.position = position;
     const AudioEar axes;
     ear.right = node ? glm::normalize(node->worldRight()) : axes.right;
@@ -685,14 +699,12 @@ void AudioWorld::tracePaths(float deltaSeconds)
     }
     const AudioSettings& settings = audioSettingsOf(scene().services());
     const AudioEar& ear = m_state->frame.ear;
+    // Тела узла, откуда слышно, и его предков звук от ушей не закрывают.
     NodeId listenerNode = 0;
     NodeId listenerIgnore = 0;
-    for (const AudioListener* listener : m_listeners) {
-        if (listener->activeAndEnabled()) {
-            listenerNode = listener->owner()->id();
-            listenerIgnore = listener->ignore.id;
-            break;
-        }
+    if (const AudioListener* listener = activeListener()) {
+        listenerNode = hearingNode(*listener)->id();
+        listenerIgnore = listener->ignore.id;
     }
     for (auto& [voice, path] : m_state->paths) {
         path.seen = false;

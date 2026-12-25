@@ -560,14 +560,15 @@ materials), project settings (Audio), scripting (`audio()`), the guide
   (`addSpatialProperties` in `AudioTypes.cpp`), with shared descriptions
   `help.SpatialSound.*`.
 
-### AU.12 The sound corner of the showcase [next]
+### AU.12 The sound corner of the showcase [done]
 
 A scene "Sound glade" of the showcase, through a portal from the village,
 with a sign by every place telling what to listen to and what happens:
 
 - a source to walk around (distance, its spheres, a speaker cone, above
-  and below in headphones), a humming ball flying in a circle (doppler),
-  far thunder after its flash (the speed of sound, air absorption);
+  and below in headphones), a humming ball flying in a circle (doppler);
+  far thunder after its flash (the speed of sound, air absorption) goes
+  with the rain of the cave scene;
 - a forest bed over the glade and a stream with a soft edge;
 - a wooden house: a radio behind the wall is muffled, through the door it
   is clear, a stone and a glass wall beside it for comparison; inside a
@@ -582,3 +583,12 @@ with a sign by every place telling what to listen to and what happens:
 - a crowd of tones over `maxVoices`: quiet ones wait and come back;
 - the sounds made by `tools/generate_showcase_sounds.py`; the pause menu
   has the volumes, headphones and "Sound of places".
+- How it is made: the generator writes the scene `Glade` and bakes the
+  probes of its cave itself (`Glade.yprobes`), the same way the editor
+  does; the project's Audio section has a switched-off `LowPass` on
+  `Effects` and `Music` that the script `Underwater` turns on; `Thunder`
+  flashes the sun and plays a one-shot far away with the delay of the speed
+  of sound. Every player of the showcase has `FootstepSounds` and the crate
+  prefab an `ImpactSound`. A test plays the glade: the bell and the forest
+  sound, a dropped crate hits loud, the pool turns the filters on, the
+  reverb in the cave comes from the probes.

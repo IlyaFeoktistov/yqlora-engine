@@ -14,8 +14,10 @@
 
 namespace yqlora {
 
-// Шаг взрослого человека, м.
-inline constexpr float kDefaultStride = 0.75f;
+// Метров на шаг под ходьбу готового PlayerController (4 м/с): около двух
+// шагов в секунду, как у идущего человека; шаг человека в жизни короче, но и
+// ходит он медленнее, а частота шагов на слух важнее их длины.
+inline constexpr float kDefaultStride = 1.8f;
 // Насколько ниже узла (обычно он у ног) ещё земля, м.
 inline constexpr float kDefaultGroundDistance = 0.3f;
 inline constexpr float kDefaultLandingVolume = 1.0f;

@@ -100,6 +100,29 @@ TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a source to the right of the lis
     CHECK(turned.left > turned.right * 2.0f);
 }
 
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a listener hears from its hearFrom node and turns with its own")
+{
+    // Уши далеко за пределом слышимости, а слышат с головы в начале координат.
+    ear->transform().setPosition({0.0f, 0.0f, 200.0f});
+    auto& head = scene.root()->addChild<Node3D>("Head");
+    ear->getComponent<AudioListener>()->hearFrom = NodeRef{head.id()};
+    AudioSource& right = source("Right", {3.0f, 0.0f, 0.0f}, clip(1.0f, kDirectionTone));
+    SpatialSound silentFar = right.spatialSound();
+    silentFar.rolloff = AudioRolloff::Linear;
+    right.setSpatialSound(silentFar);
+    right.setLoop(true);
+    right.play();
+    const Loudness heard = run(0.2f);
+    CHECK(scene.system<AudioWorld>()->listenerPosition() == Vec3(0.0f));
+    CHECK(heard.right > heard.left * 2.0f);
+
+    // Поворот - от узла ушей, а не от головы.
+    ear->transform().setRotationDegrees({0.0f, 180.0f, 0.0f});
+    tick();
+    const Loudness turned = run(0.2f);
+    CHECK(turned.left > turned.right * 2.0f);
+}
+
 TEST_CASE_FIXTURE(AudioFixture, "Audio sources: past maxDistance a linear rolloff is silent, an inverse one is not")
 {
     AudioSource& far = source("Far", {0.0f, 0.0f, -60.0f}, clip(1.0f));
@@ -262,4 +285,13 @@ TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a scene destroyed while playing 
     }
     // Звуков сцены больше нет: остался только звук фикстуры, то есть тишина.
     CHECK(run(0.1f).total() < kSilence);
+}
+
+TEST_CASE("Audio sources: a jump of place is no doppler, a run is")
+{
+    const Vec3 start{0.0f};
+    CHECK(soundVelocity(start, {0.1f, 0.0f, 0.0f}, kFrame).x == doctest::Approx(6.0f));
+    // Возрождение в 50 м за кадр - скачок, а не 3000 м/с.
+    CHECK(soundVelocity(start, {50.0f, 0.0f, 0.0f}, kFrame) == Vec3(0.0f));
+    CHECK(soundVelocity(start, {1.0f, 0.0f, 0.0f}, 0.0f) == Vec3(0.0f));
 }

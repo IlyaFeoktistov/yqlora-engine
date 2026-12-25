@@ -396,7 +396,9 @@ profile below are checked on every target API when its backend arrives.
   then RCAS (sharpening, `FrameData::sharpness` 0 to 1 is 2 to 0 stops of
   softening). Both work on the sRGB encoded picture, as FSR expects. The
   headers of FSR (`ffx_a.h`, `ffx_fsr1.h`, MIT) are embedded with the
-  engine shaders under `include/ffx/`; OpenGL 3.3 has no `textureGather`,
+  engine shaders under `include/ffx/`; only they and the license are
+  downloaded, into `YQLORA_DEPS_CACHE` with checked hashes, not the whole
+  repository with its samples (over 2 GB); OpenGL 3.3 has no `textureGather`,
   so EASU reads its four pixels with `texelFetch`, once per quad. The
   player interface is drawn after it at full size. A frame with owner
   passes (the Scene window of the editor) is drawn at full size: they test

@@ -85,8 +85,20 @@ def normalize(signal, peak=PEAK):
     return signal * (peak / top) if top > 0 else signal
 
 
-def save(folder, name, signal, peak=PEAK):
-    data = np.clip(normalize(signal, peak), -1.0, 1.0)
+def even_loudness(signal, decibels):
+    """Средняя громкость звучащей части - decibels от полной шкалы: шаги по
+    разным поверхностям звучат одинаково громко на слух, а не по пику (у
+    короткого щелчка камня пик высокий, а слышно его тише)."""
+    loud = np.abs(signal) > 0.05 * np.max(np.abs(signal))
+    rms = np.sqrt(np.mean(signal[loud] ** 2))
+    scaled = signal * (10.0 ** (decibels / 20.0) / rms)
+    top = np.max(np.abs(scaled))
+    return scaled * (PEAK / top) if top > PEAK else scaled
+
+
+def save(folder, name, signal, peak=PEAK, loudness=None):
+    data = even_loudness(signal, loudness) if loudness is not None else normalize(signal, peak)
+    data = np.clip(data, -1.0, 1.0)
     pcm = (data * 32767.0).astype("<i2")
     with wave.open(str(folder / f"{name}.wav"), "wb") as out:
         out.setnchannels(1)
@@ -187,6 +199,17 @@ def splash():
     return out
 
 
+def coin():
+    """Звон монетки: две высокие доли, вторая чуть позже - дзынь."""
+    t = timeline(0.6)
+    out = np.zeros_like(t)
+    for at, freq in ((0.0, 1568.0), (0.07, 2349.0)):
+        nt = timeline(0.6 - at)
+        tone = np.sin(2 * np.pi * freq * nt) + 0.4 * np.sin(2 * np.pi * freq * 2.76 * nt)
+        place_fast(out, tone * envelope(nt, 0.002, 0.12), at)
+    return out
+
+
 # Петли: длина - целое число периодов всего, что в них меняется
 
 
@@ -265,6 +288,32 @@ def radio(length=8.0):
     return out + 0.4 * bass + 0.05 * hiss / np.max(np.abs(hiss))
 
 
+def rain(length=8.0):
+    """Дождь: ровный шум и много мелких капель."""
+    out = shape_spectrum(pink(length), band(500, 9000))
+    out = out / np.max(np.abs(out)) * 0.5
+    for _ in range(900):
+        at = rng.uniform(0, length)
+        bt = timeline(0.02)
+        drop = shape_spectrum(noise(0.02), band(2000, 10000)) * envelope(bt, 0.0005, 0.003)
+        place_fast(out, rng.uniform(0.05, 0.3) * drop / np.max(np.abs(drop)), at)
+    return out
+
+
+def fire(length=6.0):
+    """Костёр: глухой рокот пламени и сухие щелчки поленьев."""
+    t = timeline(length)
+    roar = shape_spectrum(brown(length), band(60, 600))
+    roar = roar / np.max(np.abs(roar)) * (0.6 + 0.2 * np.sin(2 * np.pi * 3 * t / length))
+    out = 0.5 * roar
+    for _ in range(70):
+        at = rng.uniform(0, length)
+        bt = timeline(0.03)
+        snap = shape_spectrum(noise(0.03), band(1500, 8000)) * envelope(bt, 0.0003, rng.uniform(0.002, 0.008))
+        place_fast(out, rng.uniform(0.2, 1.0) * snap / np.max(np.abs(snap)), at)
+    return out
+
+
 def hum(length=2.0):
     """Гул пролетающего шара: пила 110 Гц, целое число периодов - петля без щелчка."""
     t = timeline(length)
@@ -329,14 +378,20 @@ SOUNDS = {
     "Pulses": pulses,
     "Tone": tone,
     "Music": music,
+    "Coin": coin,
+    "Rain": rain,
+    "Fire": fire,
 }
+
+# Шаги - по средней громкости, остальное - по пику.
+STEP_LOUDNESS = -14.0
 
 
 def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "examples/showcase/sounds"
     folder.mkdir(parents=True, exist_ok=True)
     for name, make in SOUNDS.items():
-        save(folder, name, make())
+        save(folder, name, make(), loudness=STEP_LOUDNESS if name.startswith("Footstep") else None)
         print(name)
 
 

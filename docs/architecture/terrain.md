@@ -157,6 +157,41 @@ through `ResourceEditing`, as edited materials are.
 - **"Create > Terrain"**: an empty terrain with a new `.yterrain` next to
   the scene and the default layer.
 
+## Soft ground: mud and snow
+
+Slipperiness is already a physics material (low friction for mud, snow
+and ice, which tyres take as their grip). Soft ground is more: wheels and
+feet sink into it and it holds them back, and it keeps their marks - ruts
+in mud, footprints and tracks in snow - that fill up again over time.
+
+- **Softness is a field of the physics material**: `softness` (how deep a
+  wheel or a foot sinks, metres at full load), `drag` (how much the ground
+  holds back what moves through it) and `recovery` (seconds for a mark to
+  fill up again; 0 - it stays). A terrain layer has its physics material,
+  so a field of mud next to a road is painted with the brush of its
+  layer; a mesh collider of a soft material is soft too, without marks.
+- **Sinking and drag are physics**: a vehicle wheel's suspension contact
+  goes lower by the softness under it and a drag force against its motion
+  grows with the speed and the sinking; a `CharacterController` gets the
+  sinking in its ground height and a slower top speed (`speed` times
+  `1 - drag`). A car stuck in mud and a player wading through snow come
+  out of these values, not of game code.
+- **Marks are a deformation map over the terrain**: a height map of
+  `kDeformTexels` per metre in tiles around the camera (only where
+  something walked), written on the GPU by stamps: a wheel draws a rut
+  along its path, a foot a print, a body lying in snow its shape. The
+  terrain shader lowers its surface by the map and darkens or flattens
+  the layer there (wet mud in a rut, packed snow in a track); the
+  collision of the ground follows the map in the tiles near bodies, so a
+  wheel in a rut is held by it. Old marks fade by `recovery`.
+- **Snow depth comes from the weather**: with [weather](weather.md),
+  `snowCover` gives the depth of fresh snow on soft snow layers, so a
+  snowfall fills old tracks and a new walk leaves new ones.
+- **Cost under control**: the map lives only in tiles around the camera
+  and bodies on soft ground; a tile far from everything is dropped and its
+  marks with it (a game that needs marks kept saves them through
+  `deformation()`). Off in the Physics section for weak machines.
+
 ## From code
 
 - `Terrain`: `heightAt(x, z)`, `normalAt(x, z)`, `layerWeightsAt(x, z)`
@@ -170,6 +205,11 @@ through `ResourceEditing`, as edited materials are.
   names the `Foliage` and its index.
 - Details: `Terrain::setDetailDensity(kind, region, values)`, for grass
   burnt or mown in a game.
+- Soft ground: `Terrain::deformationAt(x, z)` (how deep the ground is
+  pressed there), `stamp(shape, position, depth)` for marks of a game's
+  own (a dragged sack, an explosion in snow), `deformation()` and
+  `setDeformation()` to keep marks in a save; the fields of the physics
+  material from code as any property.
 
 ## Where the engine ends and the game begins
 
@@ -251,3 +291,26 @@ crater under an explosion and digging are the game, built on
 ### FO.3 Documents
 
 - "Terrain" and "Vegetation" guides, this file - [done].
+
+### SG.1 Soft ground in physics
+
+- `softness`, `drag` and `recovery` of the physics material, sinking and
+  drag of vehicle wheels and of `CharacterController`.
+- Tests: a car on mud is slower at the same throttle than on asphalt and
+  its wheels stand lower; a character on deep snow is slower; a hard
+  material changes nothing.
+
+### SG.2 Marks
+
+- The deformation map in tiles, stamps of wheels and feet, the terrain
+  shader and collisions by the map, fading by `recovery`, weather snow
+  filling the marks, `stamp`, `deformation()`.
+- Tests: a wheel leaves a rut along its path and a second pass deepens
+  it; a mark fades in `recovery` seconds; a wheel in a rut is held by its
+  collision; marks survive a save through `deformation()`; a tile far from
+  bodies is dropped.
+
+### SG.3 Documents and the showcase
+
+- This file, physics, a guide "Mud and snow", a corner of the showcase: a
+  muddy road with ruts and a snowy field with footprints.

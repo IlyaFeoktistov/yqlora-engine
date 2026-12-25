@@ -14,6 +14,20 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/audio/AcousticProbeData.hpp>
+#include <yqlora/audio/AcousticProbes.hpp>
+#include <yqlora/audio/AcousticScene.hpp>
+#include <yqlora/audio/Acoustics.hpp>
+#include <yqlora/audio/AmbientZone.hpp>
+#include <yqlora/audio/AudioListener.hpp>
+#include <yqlora/audio/AudioRuntime.hpp>
+#include <yqlora/audio/AudioSettings.hpp>
+#include <yqlora/audio/AudioSource.hpp>
+#include <yqlora/audio/AudioWorld.hpp>
+#include <yqlora/audio/FootstepSounds.hpp>
+#include <yqlora/audio/ImpactSound.hpp>
+#include <yqlora/audio/ProbeBake.hpp>
+#include <yqlora/audio/ReverbZone.hpp>
 #include <yqlora/blockout/BlockoutShape.hpp>
 #include <yqlora/camera/CameraDirector.hpp>
 #include <yqlora/camera/FirstPersonCamera.hpp>
@@ -59,6 +73,7 @@
 #include <yqlora/physics/MeshCollider.hpp>
 #include <yqlora/physics/PhysicsChain.hpp>
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
+#include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/RigidBody.hpp>
 #include <yqlora/physics/SphereCollider.hpp>
 #include <yqlora/platform/Platform.hpp>
@@ -123,6 +138,8 @@ constexpr const char* kMenuScene = "scenes/Menu.yscene";
 constexpr const char* kVillageScene = "scenes/Village.yscene";
 constexpr const char* kWorkshopScene = "scenes/Workshop.yscene";
 constexpr const char* kCaveScene = "scenes/Cave.yscene";
+constexpr const char* kGladeScene = "scenes/Glade.yscene";
+constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kPlayerGroup = "player";
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr int kFramesPerSecond = 60;
@@ -170,8 +187,10 @@ constexpr Text kTexts[] = {
     {"showcase.hint.ice", "Ice: the crate slides, so do you", "Лёд: ящик скользит, и вы тоже"},
     {"showcase.hint.balls", "Bouncy balls of a bouncy physics material", "Мячи из прыгучего физического материала"},
     {"showcase.hint.cave",
-     "Rain splashes on the rocks; the pond has waves",
-     "Дождь разбивается о камни, у пруда волны"},
+     "Rain splashes on the rocks and rustles all around. A storm far away: the flash first, the thunder a second later "
+     "and dull - sound is slower than light, air eats the highs",
+     "Дождь разбивается о камни и шумит вокруг. Гроза вдали: сначала вспышка, гром через секунду и глухой - звук "
+     "медленнее света, воздух съедает высокие"},
     {"showcase.hint.back", "The portal back to the village", "Портал обратно в деревню"},
     {"showcase.hint.carry",
      "Crates and barrels: E - pick up and put down, left mouse button - throw",
@@ -193,7 +212,52 @@ constexpr Text kTexts[] = {
     {"showcase.hint.shapes",
      "Barrels are cylinder colliders, the rock is a convex one",
      "У бочек цилиндрические коллайдеры, у камня - выпуклый"},
+    {"showcase.hint.gladePortal", "The portal leads to the sound glade", "Портал ведёт на звуковую поляну"},
+    {"showcase.hint.glade",
+     "The sound glade: headphones are best. Wind and birds are ambient zones over the whole glade",
+     "Звуковая поляна: лучше в наушниках. Ветер и птицы - зоны фона над всей поляной"},
+    {"showcase.hint.steps",
+     "Footsteps by surface: grass, wooden planks, stone - the physics material under the feet",
+     "Шаги по поверхности: трава, доски, камень - по физическому материалу под ногами"},
+    {"showcase.hint.crates",
+     "Crates with an impact sound: push or throw them - a harder hit is louder",
+     "Ящики со звуком удара: толкните или бросьте - чем сильнее удар, тем громче"},
+    {"showcase.hint.pulses",
+     "A sound in space: walk around it - left, right, behind; with headphones also above and below",
+     "Звук в пространстве: обойдите его - слева, справа, сзади; в наушниках ещё сверху и снизу"},
+    {"showcase.hint.speaker",
+     "A speaker with a cone: loud in front, quiet behind - walk around it",
+     "Динамик с конусом: спереди громко, сзади тихо - обойдите его"},
+    {"showcase.hint.doppler",
+     "Doppler: the humming ball sounds higher coming closer and lower going away",
+     "Допплер: гудящий шар звучит выше, когда летит к вам, и ниже, когда от вас"},
+    {"showcase.hint.stream",
+     "A stream: an ambient zone with a soft edge - louder as you come near",
+     "Ручей: зона фона с мягким краем - громче по мере приближения"},
+    {"showcase.hint.walls",
+     "A radio behind each wall: wood muffles, stone lets almost nothing through, glass lets more",
+     "За каждой стеной радио: дерево глушит, камень почти ничего не пропускает, стекло пропускает больше"},
+    {"showcase.hint.house",
+     "A wooden house: inside it sounds dry and close, the clock covers the forest - a zone of higher priority. Go out "
+     "through the door and behind the wall",
+     "Деревянный дом: внутри звук сухой и близкий, часы закрывают лес - зона с большим приоритетом. Выйдите через "
+     "дверь и за стену"},
+    {"showcase.hint.houseOutside",
+     "Behind the wall the radio is dull and quiet; by the door it is clear again",
+     "За стеной радио глухое и тихое; у двери снова чистое"},
+    {"showcase.hint.soundCave",
+     "A stone cave: a long reverb from the rock and an echo zone - press E at the stone to clap. The bell is in the "
+     "side tunnel: its sound comes through the opening, not through the rock",
+     "Каменная пещера: долгий отзвук от скалы и зона эха - нажмите E у камня, чтобы хлопнуть. Колокол - в боковом "
+     "тоннеле: его звук идёт через проход, а не сквозь скалу"},
+    {"showcase.hint.pool",
+     "A pool: jump in. Under water everything is muffled - a low-pass on the buses from a script",
+     "Бассейн: прыгайте. Под водой всё глухо - фильтр на шинах из скрипта"},
+    {"showcase.hint.crowd",
+     "40 tones, but at most 32 voices: the quietest wait silently and come back without starting over",
+     "40 тонов, а голосов не больше 32: самые тихие ждут молча и возвращаются, не начинаясь заново"},
     {"showcase.prompt.pickUp", "Pick up", "Поднять"},
+    {"showcase.prompt.clap", "Clap", "Хлопнуть"},
     {"showcase.prompt.lever", "Pull the lever", "Потянуть рычаг"},
     {"menu.paused", "Paused", "Пауза"},
     {"menu.resume", "Resume", "Продолжить"},
@@ -211,6 +275,14 @@ constexpr Text kTexts[] = {
     {"menu.controls", "Controls", "Управление"},
     {"menu.reset", "Reset", "Сбросить"},
     {"menu.back", "Back", "Назад"},
+    {"menu.volume", "Volume", "Громкость"},
+    {"menu.headphones", "Headphones (3D sound)", "Наушники (объёмный звук)"},
+    {"menu.acoustics", "Sound of places (echo, sound through doors)", "Звук мест (отзвук, звук через двери)"},
+    {"bus.Master", "Master volume", "Общая громкость"},
+    {"bus.Music", "Music", "Музыка"},
+    {"bus.Effects", "Effects", "Эффекты"},
+    {"bus.Voice", "Voice", "Голос"},
+    {"bus.Interface", "Interface", "Интерфейс"},
 };
 
 // --- Генератор ---------------------------------------------------------
@@ -221,6 +293,7 @@ struct Assets {
     ResourceId village = 0;
     ResourceId workshop = 0;
     ResourceId cave = 0;
+    ResourceId glade = 0;
     ResourceId flames = 0;
     ResourceId smoke = 0;
     ResourceId embers = 0;
@@ -236,6 +309,14 @@ struct Assets {
     ResourceId crate = 0;
     ResourceId pauseMenu = 0;
     ResourceId pondMesh = 0;
+    ResourceId splash = 0;
+    // Физические материалы поверхностей: по ним шаги и удары звучат по-разному.
+    ResourceId grass = 0;
+    ResourceId wood = 0;
+    ResourceId stone = 0;
+    ResourceId glass = 0;
+    // Звуки витрины по имени файла в sounds/ без расширения.
+    std::map<std::string, ResourceId, std::less<>> sounds;
 };
 
 struct Generator {
@@ -250,6 +331,14 @@ struct Generator {
         REQUIRE(id != 0);
 
         return id;
+    }
+
+    Ref<AudioClipAsset> sound(std::string_view name) const
+    {
+        const auto found = assets.sounds.find(name);
+        REQUIRE(found != assets.sounds.end());
+
+        return {found->second};
     }
 
     // Компонент скрипта витрины по имени типа, с полями fields.
@@ -599,13 +688,16 @@ void place(Control& control, const Vec2& anchorMin, const Vec2& anchorMax, const
     rect.setOffsetMax(offsetMax);
 }
 
-// HUD витрины: здоровье, монетки, подсказки, вспышка удара и затемнение.
+// HUD витрины: здоровье, монетки, подсказки, вспышка удара, заливка и затемнение.
 void addHud(const Generator& generator, Node& root, Interactor& interactor)
 {
     auto& canvas = root.addChild<UiCanvas>("HUD");
     auto& flash = canvas.addChild<Panel>("Flash");
     place(flash, Vec2(0.0f), Vec2(1.0f), Vec2(0.0f), Vec2(0.0f));
     flash.setColor(Vec4(0.0f));
+    auto& tint = canvas.addChild<Panel>("Tint");
+    place(tint, Vec2(0.0f), Vec2(1.0f), Vec2(0.0f), Vec2(0.0f));
+    tint.setColor(Vec4(0.0f));
     auto& health = canvas.addChild<ProgressBar>("HealthBar");
     place(health, {0.0f, 0.0f}, {0.0f, 0.0f}, {24.0f, 24.0f}, {284.0f, 46.0f});
     Label& coins = label(canvas, "Coins", "", 24.0f);
@@ -626,7 +718,7 @@ void addHud(const Generator& generator, Node& root, Interactor& interactor)
     auto& fade = canvas.addChild<Panel>("Fade");
     place(fade, Vec2(0.0f), Vec2(1.0f), Vec2(0.0f), Vec2(0.0f));
     fade.setColor({0.0f, 0.0f, 0.0f, 1.0f});
-    generator.script(canvas, "ShowcaseHud");
+    generator.script(canvas, "ShowcaseHud", {{"coinSound", ResourceRef{generator.sound("Coin").id}}});
 }
 
 // Риги камеры игрока: от третьего лица (с начала), от первого и сверху (в
@@ -655,7 +747,21 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
     player.addComponent<Respawner>().setSpawnPoint({spawn.id()});
     player.addComponent<InputContext>();
     generator.script(player, "Carrier", {{"camera", NodeRef{camera.id()}}});
+    auto& steps = player.addComponent<FootstepSounds>();
+    steps.setClips({generator.sound("FootstepGrass1"), generator.sound("FootstepGrass2")});
+    steps.setSurfaces({
+        {.material = {generator.assets.wood},
+         .clips = {generator.sound("FootstepWood1"), generator.sound("FootstepWood2")}},
+        {.material = {generator.assets.stone},
+         .clips = {generator.sound("FootstepStone1"), generator.sound("FootstepStone2")}},
+    });
     meshNode(player, "Body", builtin::kCapsuleMesh, generator.assets.playerMaterial, {0.0f, 1.0f, 0.0f});
+    // Слышно с головы игрока, а не с камеры за его спиной: камера у стены
+    // снаружи дома иначе слышала бы улицу.
+    Node3D& head = at(player, "Head", {0.0f, 1.65f, 0.0f});
+    if (auto* ears = camera.getComponent<AudioListener>()) {
+        ears->hearFrom = NodeRef{head.id()};
+    }
 
     PlayerRigs rigs;
     rigs.third = &at(root, "Third Person Rig", position + Vec3(0.0f, 2.0f, 5.0f));
@@ -714,6 +820,29 @@ void addPortal(const Generator& generator, Node& parent, const Vec3& position, R
     hint(generator, portal, "Portal Hint", {0.0f, 0.0f, 3.0f}, {6.0f, 3.0f, 3.0f}, text);
 }
 
+// Звучащий узел: источник клипа sound на узле name в position. Спад - до
+// полной тишины на maxDistance: при спаде "как в жизни" каждый стенд тихо
+// слышен на всей поляне, и все вместе сливаются в кашу.
+AudioSource& soundAt(
+    const Generator& generator,
+    Node& parent,
+    const std::string& name,
+    const Vec3& position,
+    std::string_view sound,
+    float maxDistance
+)
+{
+    auto& source = at(parent, name, position).addComponent<AudioSource>();
+    source.setClip(generator.sound(sound));
+    source.setLoop(true);
+    SpatialSound spatial = source.spatialSound();
+    spatial.maxDistance = maxDistance;
+    spatial.rolloff = AudioRolloff::Linear;
+    source.setSpatialSound(spatial);
+
+    return source;
+}
+
 void addCampfire(const Generator& generator, Node& parent, const Vec3& position)
 {
     Node3D& campfire = at(parent, "Campfire", position);
@@ -735,8 +864,11 @@ void addCampfire(const Generator& generator, Node& parent, const Vec3& position)
     }
     auto& light = at<PointLight3D>(campfire, "Fire Light", {0.0f, 0.8f, 0.0f});
     light.setColor({1.0f, 0.55f, 0.2f});
-    light.setIntensity(900.0f);
+    light.setIntensity(2500.0f);
     light.setRange(12.0f);
+    light.setShadows(ShadowMode::Soft);
+    generator.script(light, "Flicker");
+    soundAt(generator, campfire, "Crackle", {0.0f, 0.3f, 0.0f}, "Fire", 9.0f).setVolume(0.6f);
 }
 
 void addCoins(const Generator& generator, Node& parent, const Vec3& from, const Vec3& step, int count)
@@ -878,6 +1010,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& workshopDoor = at(root, "Workshop Door", {-20.0f, 0.0f, 2.0f});
     workshopDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
     addPortal(generator, workshopDoor, Vec3(0.0f), assets.workshop, "showcase.hint.workshop");
+    Node3D& gladeDoor = at(root, "Glade Door", {20.0f, 0.0f, 12.0f});
+    gladeDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    addPortal(generator, gladeDoor, Vec3(0.0f), assets.glade, "showcase.hint.gladePortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -1104,6 +1239,10 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     cone.setAnchor({0.0f, 2.6f, 0.0f});
     cone.setAxis({0.0f, -1.0f, 0.0f});
     cone.setHalfConeAngle(40.0f);
+    // Шнур от верха лампы до крепления - её узел, поэтому качается с ней.
+    meshNode(lamp, "Cord", builtin::kCylinderMesh, builtin::kBlockoutDarkMaterial, {0.0f, 1.55f, 0.0f})
+        .transform()
+        .setScale({0.06f, 2.1f, 0.06f});
     auto& lampLight = at<PointLight3D>(lamp, "Light", Vec3(0.0f));
     lampLight.setColor({1.0f, 0.85f, 0.6f});
     lampLight.setIntensity(150.0f);
@@ -1237,13 +1376,25 @@ void buildCave(const Generator& generator, Scene& scene)
     light.setColor({1.0f, 0.6f, 0.25f});
     light.setIntensity(500.0f);
     light.setRange(9.0f);
+    light.setShadows(ShadowMode::Soft);
+    generator.script(light, "Flicker");
     meshNode(torch, "Pole", builtin::kCylinderMesh, builtin::kBlockoutDarkMaterial, {0.0f, 0.7f, 0.0f})
         .transform()
         .setScale({0.1f, 0.7f, 0.1f});
 
-    // Пруд: сетка с шейдером воды над полом выше самых глубоких провалов волн.
-    Node3D& pond = meshNode(root, "Pond", assets.pondMesh, assets.waterMaterial, {-4.0f, 0.15f, -3.0f});
-    pond.transform().setScale(Vec3(0.6f));
+    // Шум дождя - фон на всю сцену.
+    auto& rainSound = at(root, "Rain Sound", Vec3(0.0f)).addComponent<AmbientZone>();
+    rainSound.clip = generator.sound("Rain");
+    rainSound.shape.type = ZoneShapeType::Global;
+    rainSound.volume = 0.35f;
+    // Гроза вдали: вспыхивает солнце, гром приходит позже и глухим.
+    Node* sun = root.find("Sun");
+    REQUIRE(sun);
+    generator.script(
+        at(root, "Storm", Vec3(0.0f)),
+        "Thunder",
+        {{"sound", ResourceRef{generator.sound("Thunder").id}}, {"light", NodeRef{sun->id()}}, {"interval", 15.0f}}
+    );
 
     auto& spot = at<SpotLight3D>(root, "Searchlight", {8.0f, 5.0f, 6.0f});
     spot.transform().setRotation(Quat(glm::radians(Vec3(-35.0f, 40.0f, 0.0f))));
@@ -1257,10 +1408,353 @@ void buildCave(const Generator& generator, Scene& scene)
     addPortal(generator, root, {0.0f, 0.0f, 9.0f}, assets.village, "showcase.hint.back");
 }
 
+// Блок блокаута, коллайдер которого из физического материала surface.
+Node3D& surface(
+    Node& parent,
+    const std::string& name,
+    const Vec3& size,
+    const Vec3& position,
+    ResourceId material,
+    ResourceId surfaceMaterial
+)
+{
+    Node3D& node = block(parent, name, BlockoutKind::Box, size, position, material);
+    node.getComponent<MeshCollider>()->setMaterial({surfaceMaterial});
+
+    return node;
+}
+
+// Шарик-метка звука: виден издалека и светится.
+void marker(const Generator& generator, Node3D& node, float size, const Vec3& color)
+{
+    meshNode(node, "Marker", builtin::kSphereMesh, generator.assets.coinMaterial, Vec3(0.0f))
+        .transform()
+        .setScale(Vec3(size));
+    auto& glow = at<PointLight3D>(node, "Glow", Vec3(0.0f));
+    glow.setColor(color);
+    glow.setIntensity(60.0f);
+    glow.setRange(4.0f);
+}
+
+// Пробы звука пещеры, запечённые по её стенам, - в файл рядом со сценой.
+void bakeGladeProbes(const Generator& generator, Scene& scene, AcousticProbes& probes)
+{
+    EngineServices& services = generator.services;
+    services.audio().start();
+    const Acoustics& acoustics = services.audio().acoustics();
+    REQUIRE(acoustics.ready());
+    PhysicsWorld& physics = *scene.system<PhysicsWorld>();
+    const LayerMask layers = AudioSettings{}.occlusionLayers();
+    // Запрос строит тела редактируемой сцены на местах их узлов.
+    physics.raycast(Vec3(0.0f, 10.0f, 0.0f), Vec3(0.0f, -1.0f, 0.0f), 1.0f);
+    AcousticSceneData geometry = buildAcousticScene(acoustics, [&](const auto& visit) {
+        physics.forEachStaticTriangle(layers, visit);
+    });
+    std::vector<ProbePoint> points = placeProbes(acoustics, geometry, {probes.volume(), probes.spacing, probes.height});
+    dropProbesInside(points, physics, layers);
+    const std::atomic<bool> cancel{false};
+    auto data = bakeAcousticProbes(acoustics, geometry, points, cancel);
+    geometry.release();
+    REQUIRE(data);
+    REQUIRE(writeAcousticProbeFile(kShowcase / kGladeProbes, *data));
+    probes.data = Ref<AcousticProbesAsset>{generator.add(kGladeProbes)};
+}
+
+// Звуковая поляна: лес, ручей, источники для обхода, гром, стены из разных
+// материалов, деревянный дом, каменная пещера с тоннелем, бассейн и толпа
+// тонов. У каждого места подсказка: что слушать.
+void buildGlade(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Glade");
+    Node& root = *scene.root();
+    const ResourceId green = builtin::kBlockoutGreenMaterial;
+
+    // Земля из травы с ямой бассейна x 13..19, z -25..-19; толща 3 м - стенки ямы.
+    surface(root, "Ground West", {53.0f, 3.0f, 80.0f}, {-13.5f, -3.0f, 0.0f}, green, assets.grass);
+    surface(root, "Ground East", {21.0f, 3.0f, 80.0f}, {29.5f, -3.0f, 0.0f}, green, assets.grass);
+    surface(root, "Ground North", {6.0f, 3.0f, 15.0f}, {16.0f, -3.0f, -32.5f}, green, assets.grass);
+    surface(root, "Ground South", {6.0f, 3.0f, 59.0f}, {16.0f, -3.0f, 10.5f}, green, assets.grass);
+
+    addPlayer(generator, scene, {0.0f, 0.1f, 20.0f});
+    addPortal(generator, root, {0.0f, 0.0f, 24.0f}, assets.village, "showcase.hint.back");
+    hint(generator, root, "Glade Hint", {0.0f, 0.0f, 20.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.glade");
+
+    // Лес над всей поляной: ветер и птицы, плоский фон без направления.
+    Node3D& forest = at(root, "Forest", Vec3(0.0f));
+    for (const auto& [sound, volume] : std::vector<std::pair<const char*, float>>{{"Wind", 0.1f}, {"Birds", 0.07f}}) {
+        auto& zone = at(forest, sound, Vec3(0.0f)).addComponent<AmbientZone>();
+        zone.clip = generator.sound(sound);
+        zone.shape.type = ZoneShapeType::Global;
+        zone.volume = volume;
+    }
+
+    // Дорожки: доски и камень, по ним шаги звучат иначе, чем по траве.
+    surface(root, "Wood Path", {2.0f, 0.05f, 8.0f}, {0.0f, 0.0f, 13.0f}, builtin::kBlockoutOrangeMaterial, assets.wood);
+    surface(root, "Stone Path", {2.0f, 0.05f, 8.0f}, {0.0f, 0.0f, 5.0f}, builtin::kBlockoutGreyMaterial, assets.stone);
+    hint(generator, root, "Steps Hint", {0.0f, 0.0f, 9.0f}, {3.0f, 3.0f, 14.0f}, "showcase.hint.steps");
+
+    // Ящики со звуком удара.
+    for (int i = 0; i < 6; ++i) {
+        auto* crate = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.crate}, root));
+        REQUIRE(crate);
+        crate->setName("Crate " + std::to_string(i + 1));
+        crate->transform().setPosition(
+            // Вплотную: с зазором верхние падали бы и стучали с первого кадра.
+            {-5.0f + static_cast<float>(i % 3) * 1.05f, 0.5f + static_cast<float>(i / 3), 12.0f}
+        );
+    }
+    hint(generator, root, "Crates Hint", {-4.0f, 0.0f, 13.0f}, {5.0f, 3.0f, 4.0f}, "showcase.hint.crates");
+
+    // Источник, который можно обойти: щелчки легче всего найти на слух.
+    AudioSource& pulses = soundAt(generator, root, "Pulses", {8.0f, 1.2f, 14.0f}, "Pulses", 10.0f);
+    marker(generator, static_cast<Node3D&>(*pulses.owner()), 0.3f, {1.0f, 0.9f, 0.4f});
+    hint(generator, root, "Pulses Hint", {8.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.pulses");
+
+    // Динамик: конус смотрит вдоль -Z узла, узел развёрнут к дорожке.
+    Node3D& speaker = block(
+        root,
+        "Speaker",
+        BlockoutKind::Box,
+        {0.7f, 1.0f, 0.5f},
+        {16.0f, 0.0f, 14.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    speaker.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 180.0f, 0.0f))));
+    AudioSource& radio = soundAt(generator, speaker, "Sound", {0.0f, 0.8f, 0.0f}, "Radio", 10.0f);
+    SpatialSound cone = radio.spatialSound();
+    cone.coneInnerAngle = 60.0f;
+    cone.coneOuterAngle = 140.0f;
+    cone.coneOuterVolume = 0.12f;
+    radio.setSpatialSound(cone);
+    hint(generator, root, "Speaker Hint", {16.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.speaker");
+
+    // Гудящий шар на вращающейся опоре: 11 м/с, допплер слышен.
+    Node3D& pivot = at(root, "Doppler", {26.0f, 1.5f, 2.0f});
+    pivot.addComponent<Rotator>().setSpeed(90.0f);
+    AudioSource& hum = soundAt(generator, pivot, "Ball", {7.0f, 0.0f, 0.0f}, "Hum", 22.0f);
+    hum.setVolume(0.35f);
+    marker(generator, static_cast<Node3D&>(*hum.owner()), 0.5f, {0.4f, 0.7f, 1.0f});
+    hint(generator, root, "Doppler Hint", {26.0f, 0.0f, 10.0f}, {8.0f, 3.0f, 4.0f}, "showcase.hint.doppler");
+
+    // Ручей: полоса воды и зона фона с мягким краем.
+    // Вода - плоская сетка пруда 12x12 м: у сплюснутого куба волны шли бы и
+    // по нижней грани, и воды было бы два слоя.
+    meshNode(root, "Stream", assets.pondMesh, assets.waterMaterial, {-26.0f, 0.1f, 0.0f})
+        .transform()
+        .setScale({2.0f / 12.0f, 1.0f, 30.0f / 12.0f});
+    auto& stream = at(root, "Stream Sound", {-26.0f, 0.0f, 0.0f}).addComponent<AmbientZone>();
+    stream.clip = generator.sound("Stream");
+    stream.volume = 0.5f;
+    stream.shape.type = ZoneShapeType::Box;
+    stream.shape.size = {3.0f, 4.0f, 30.0f};
+    stream.shape.blendDistance = 10.0f;
+    hint(generator, root, "Stream Hint", {-22.0f, 0.0f, 6.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.stream");
+
+    // Три стены из разных материалов, за каждой радио.
+    for (const auto& [name, x, material, color] : std::vector<std::tuple<const char*, float, ResourceId, ResourceId>>{
+             {"Wood", 8.0f, assets.wood, builtin::kBlockoutOrangeMaterial},
+             {"Stone", 18.0f, assets.stone, builtin::kBlockoutGreyMaterial},
+             {"Glass", 28.0f, assets.glass, builtin::kBlockoutBlueMaterial},
+         }) {
+        const std::string wall = std::string(name) + " Wall";
+        surface(root, wall, {5.0f, 3.0f, 0.3f}, {x, 0.0f, -6.0f}, color, material);
+        AudioSource& behind = soundAt(generator, root, wall + " Radio", {x, 1.0f, -8.0f}, "Radio", 7.0f);
+        behind.setVolume(0.8f);
+        meshNode(root, wall + " Box", builtin::kCubeMesh, builtin::kBlockoutDarkMaterial, {x, 0.5f, -8.0f})
+            .transform()
+            .setScale(Vec3(0.5f));
+    }
+    hint(generator, root, "Walls Hint", {18.0f, 0.0f, -3.0f}, {26.0f, 3.0f, 3.0f}, "showcase.hint.walls");
+
+    // Деревянный дом: радио внутри, часы - его фон, закрывающий лес.
+    Node3D& house = at(root, "House", {-14.0f, 0.0f, -14.0f});
+    const ResourceId plank = builtin::kBlockoutWallMaterial;
+    surface(house, "Floor", {7.0f, 0.05f, 7.0f}, Vec3(0.0f), builtin::kBlockoutOrangeMaterial, assets.wood);
+    surface(house, "Back", {7.0f, 3.0f, 0.3f}, {0.0f, 0.0f, -3.5f}, plank, assets.wood);
+    surface(house, "Left", {0.3f, 3.0f, 7.0f}, {-3.5f, 0.0f, 0.0f}, plank, assets.wood);
+    surface(house, "Right", {0.3f, 3.0f, 7.0f}, {3.5f, 0.0f, 0.0f}, plank, assets.wood);
+    surface(house, "Front Left", {2.5f, 3.0f, 0.3f}, {-2.25f, 0.0f, 3.5f}, plank, assets.wood);
+    surface(house, "Front Right", {2.5f, 3.0f, 0.3f}, {2.25f, 0.0f, 3.5f}, plank, assets.wood);
+    surface(house, "Lintel", {2.0f, 0.8f, 0.3f}, {0.0f, 2.2f, 3.5f}, plank, assets.wood);
+    surface(house, "Roof", {7.6f, 0.3f, 7.6f}, {0.0f, 3.0f, 0.0f}, builtin::kBlockoutRedMaterial, assets.wood);
+    block(house, "Table", BlockoutKind::Box, {1.2f, 0.8f, 0.8f}, {-1.5f, 0.0f, -2.0f}, builtin::kBlockoutDarkMaterial);
+    AudioSource& houseRadio = soundAt(generator, house, "Radio", {-1.5f, 1.0f, -2.0f}, "Radio", 14.0f);
+    houseRadio.setVolume(0.5f);
+    auto& clock = at(house, "Clock", {0.0f, 0.0f, 0.0f}).addComponent<AmbientZone>();
+    clock.clip = generator.sound("Clock");
+    clock.shape.type = ZoneShapeType::Box;
+    clock.shape.size = {6.6f, 3.0f, 6.6f};
+    clock.shape.blendDistance = 0.5f;
+    clock.priority = 1;
+    auto& lamp = at<PointLight3D>(house, "Lamp", {0.0f, 2.5f, 0.0f});
+    lamp.setColor({1.0f, 0.8f, 0.55f});
+    lamp.setIntensity(150.0f);
+    lamp.setRange(7.0f);
+    hint(generator, house, "House Hint", Vec3(0.0f), {6.6f, 3.0f, 6.6f}, "showcase.hint.house");
+    hint(generator, house, "House Outside Hint", {0.0f, 0.0f, -6.0f}, {8.0f, 3.0f, 4.0f}, "showcase.hint.houseOutside");
+
+    // Каменная пещера: зал x -7..7, z -9..9, высота 6, вход с юга; из
+    // западной стены тоннель уходит на запад и поворачивает на юг, в его
+    // конце колокол.
+    Node3D& cave = at(root, "Cave", {0.0f, 0.0f, -32.0f});
+    const ResourceId rock = builtin::kBlockoutDarkMaterial;
+    const auto wall = [&](const char* name, const Vec3& size, const Vec3& position) {
+        surface(cave, name, size, position, rock, assets.stone);
+    };
+    wall("Floor", {14.0f, 0.2f, 18.0f}, {0.0f, -0.15f, 0.0f});
+    wall("Back", {14.6f, 6.0f, 0.6f}, {0.0f, 0.0f, -9.3f});
+    wall("East", {0.6f, 6.0f, 18.0f}, {7.3f, 0.0f, 0.0f});
+    wall("West Back", {0.6f, 6.0f, 1.0f}, {-7.3f, 0.0f, -8.5f});
+    wall("West", {0.6f, 6.0f, 14.5f}, {-7.3f, 0.0f, 1.75f});
+    wall("West Lintel", {0.6f, 3.0f, 2.5f}, {-7.3f, 3.0f, -6.75f});
+    wall("Front West", {5.5f, 6.0f, 0.6f}, {-4.25f, 0.0f, 9.3f});
+    wall("Front East", {5.5f, 6.0f, 0.6f}, {4.25f, 0.0f, 9.3f});
+    wall("Front Lintel", {3.0f, 3.0f, 0.6f}, {0.0f, 3.0f, 9.3f});
+    wall("Roof", {14.6f, 0.6f, 19.2f}, {0.0f, 6.0f, 0.0f});
+    wall("Tunnel Floor", {8.0f, 0.2f, 2.5f}, {-11.6f, -0.15f, -6.75f});
+    wall("Tunnel North", {8.0f, 3.0f, 0.4f}, {-11.6f, 0.0f, -8.2f});
+    wall("Tunnel South", {5.5f, 3.0f, 0.4f}, {-10.35f, 0.0f, -5.3f});
+    wall("Tunnel End", {0.4f, 3.0f, 2.9f}, {-15.8f, 0.0f, -6.75f});
+    wall("Tunnel Roof", {8.4f, 0.4f, 3.3f}, {-11.6f, 3.0f, -6.75f});
+    wall("Bend Floor", {2.5f, 0.2f, 6.5f}, {-14.35f, -0.15f, -2.25f});
+    wall("Bend West", {0.4f, 3.0f, 7.0f}, {-15.8f, 0.0f, -2.25f});
+    wall("Bend East", {0.4f, 3.0f, 6.5f}, {-12.9f, 0.0f, -2.25f});
+    wall("Bend End", {2.9f, 3.0f, 0.4f}, {-14.35f, 0.0f, 1.2f});
+    wall("Bend Roof", {3.3f, 0.4f, 6.9f}, {-14.35f, 3.0f, -2.25f});
+    auto& torch = at<PointLight3D>(cave, "Torch", {0.0f, 4.0f, 0.0f});
+    torch.setColor({1.0f, 0.6f, 0.25f});
+    torch.setIntensity(400.0f);
+    torch.setRange(14.0f);
+    torch.setShadows(ShadowMode::Soft);
+    generator.script(torch, "Flicker");
+
+    AudioSource& bell = soundAt(generator, cave, "Bell", {-14.35f, 1.5f, 0.0f}, "Bell", 30.0f);
+    bell.setVolume(0.6f);
+    marker(generator, static_cast<Node3D&>(*bell.owner()), 0.4f, {1.0f, 0.8f, 0.3f});
+
+    auto& echo = at(cave, "Echo", {0.0f, 0.0f, 0.0f}).addComponent<ReverbZone>();
+    echo.shape.type = ZoneShapeType::Box;
+    echo.shape.size = {14.0f, 6.0f, 18.0f};
+    echo.shape.blendDistance = 1.0f;
+    echo.priority = 1;
+    echo.preset.computed = 0.6f;
+    echo.preset.level = 0.5f;
+    echo.preset.decay = 3.0f;
+    echo.preset.echoLevel = 0.5f;
+    echo.preset.echoDelay = 0.35f;
+    echo.preset.echoFeedback = 0.35f;
+    auto& drips = at(cave, "Drips", Vec3(0.0f)).addComponent<AmbientZone>();
+    drips.clip = generator.sound("Drips");
+    drips.shape.type = ZoneShapeType::Box;
+    drips.shape.size = {14.0f, 6.0f, 18.0f};
+    drips.shape.blendDistance = 1.0f;
+    drips.priority = 2;
+
+    // Камень для хлопка: E - хлопок, эхо слышно отдельно.
+    Node3D& clapper = block(
+        cave,
+        "Clap Stone",
+        BlockoutKind::Box,
+        {0.8f, 1.0f, 0.8f},
+        {2.0f, 0.0f, 4.0f},
+        builtin::kBlockoutGreyMaterial
+    );
+    auto& clap = at(clapper, "Clap", {0.0f, 1.2f, 0.0f}).addComponent<AudioSource>();
+    clap.setClip(generator.sound("Clap"));
+    clap.setPlayOnStart(false);
+    auto& press = clapper.addComponent<Interactable>();
+    press.setPrompt("showcase.prompt.clap");
+    connect(press, "onInteract", clap, "play", generator.registry);
+
+    auto& probes = at(cave, "Probes", {-4.25f, 3.0f, 0.0f}).addComponent<AcousticProbes>();
+    probes.size = {24.0f, 7.0f, 19.0f};
+    hint(generator, cave, "Cave Hint", {0.0f, 0.0f, 7.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.soundCave");
+
+    // Бассейн: у дна триггер "под водой", на поверхности брызги.
+    meshNode(root, "Water", assets.pondMesh, assets.waterMaterial, {16.0f, -0.35f, -22.0f})
+        .transform()
+        .setScale({0.5f, 1.0f, 0.5f});
+    surface(
+        root,
+        "Pool Floor",
+        {6.0f, 0.3f, 6.0f},
+        {16.0f, -2.8f, -22.0f},
+        builtin::kBlockoutBlueMaterial,
+        assets.stone
+    );
+    surface(root, "Pool Ramp", {2.0f, 2.5f, 5.0f}, {18.0f, -2.5f, -21.5f}, builtin::kBlockoutGreyMaterial, assets.stone)
+        .getComponent<BlockoutShape>()
+        ->setKind(BlockoutKind::Ramp);
+    Node3D& bottom = at(root, "Underwater", {16.0f, -2.5f, -22.0f});
+    trigger(bottom, {5.6f, 0.6f, 5.6f});
+    auto* splash = static_cast<Node3D*>(addEmitter(root, "Splash", assets.splash, {16.0f, -0.35f, -22.0f}).owner());
+    splash->getComponent<ParticleEmitter>()->setPlayOnStart(false);
+    generator.script(
+        bottom,
+        "Underwater",
+        {{"splash", ResourceRef{generator.sound("Splash").id}},
+         {"splashEffect", NodeRef{splash->id()}},
+         {"surface", -0.35f},
+         {"waterSize", Vec3{6.0f, 2.5f, 6.0f}}}
+    );
+    hint(generator, root, "Pool Hint", {16.0f, 0.0f, -17.0f}, {6.0f, 3.0f, 3.0f}, "showcase.hint.pool");
+
+    // Толпа тонов сверх предела голосов.
+    Node3D& crowd = at(root, "Crowd", {-14.0f, 1.0f, 12.0f});
+    constexpr int kTones = 40;
+    for (int i = 0; i < kTones; ++i) {
+        const float angle = glm::two_pi<float>() * static_cast<float>(i) / static_cast<float>(kTones);
+        AudioSource& tone = soundAt(
+            generator,
+            crowd,
+            "Tone " + std::to_string(i + 1),
+            {std::cos(angle) * 4.0f, 0.0f, std::sin(angle) * 4.0f},
+            "Tone",
+            8.0f
+        );
+        tone.setVolume(0.04f);
+        tone.setPitch(0.5f + static_cast<float>(i) / static_cast<float>(kTones));
+        meshNode(*tone.owner(), "Marker", builtin::kSphereMesh, assets.coinMaterial, Vec3(0.0f))
+            .transform()
+            .setScale(Vec3(0.15f));
+    }
+    hint(generator, root, "Crowd Hint", {-14.0f, 0.0f, 12.0f}, {9.0f, 3.0f, 9.0f}, "showcase.hint.crowd");
+
+    bakeGladeProbes(generator, scene, probes);
+}
+
 void buildMenu(const Generator& generator, Scene& scene)
 {
     auto& root = scene.createRoot<Node>("Menu");
     root.addChild<Camera3D>("Camera");
+    // Музыка меню звучит из глубины небольшого зала: источник в 6 м перед
+    // камерой (плоский звук в отзвук не идёт), зона отзвука на всю сцену -
+    // хвост в полторы секунды и ранние отражения, по которым слышен размер.
+    // Громкость - шина Music в настройках.
+    auto& stage = root.addChild<Node3D>("Music");
+    stage.transform().setPosition({0.0f, 0.0f, -6.0f});
+    auto& music = stage.addComponent<AudioSource>();
+    music.setClip(generator.sound("Music"));
+    music.setLoop(true);
+    music.setBus(std::string(kMusicBus));
+    music.setVolume(0.6f);
+    SpatialSound hall = music.spatialSound();
+    hall.minDistance = 3.0f;
+    hall.maxDistance = 30.0f;
+    hall.airAbsorption = false;
+    hall.occlusion = false;
+    music.setSpatialSound(hall);
+    auto& room = root.addChild<Node3D>("Hall").addComponent<ReverbZone>();
+    room.shape.type = ZoneShapeType::Global;
+    room.preset.computed = 0.0f;
+    room.preset.level = 0.55f;
+    room.preset.decay = 1.6f;
+    room.preset.damping = 0.45f;
+    room.preset.roomSize = 12.0f;
+    room.preset.echoLevel = 0.2f;
+    room.preset.echoDelay = 0.07f;
+    room.preset.echoFeedback = 0.15f;
     auto& canvas = root.addChild<UiCanvas>("Canvas");
     auto& center = canvas.addChild<Center>("Center");
     center.setAnchorPreset(AnchorPreset::Full);
@@ -1477,6 +1971,25 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         return generator.add(file);
     };
     assets.ice = physics("Ice", {.friction = 0.02f, .frictionCombine = PhysicsCombine::Minimum});
+    assets.grass = physics("Grass", {.acoustic = AcousticPreset::Earth});
+    assets.wood = physics("Wood", {.acoustic = AcousticPreset::Wood});
+    assets.stone = physics("Stone", {.acoustic = AcousticPreset::Stone});
+    assets.glass = physics("Glass", {.acoustic = AcousticPreset::Glass});
+
+    // Звуки делает tools/generate_showcase_sounds.py; здесь только ID.
+    for (const auto& entry : fs::directory_iterator(kShowcase / "sounds")) {
+        if (entry.path().extension() == ".wav") {
+            assets.sounds[entry.path().stem().string()] = generator.add(fs::path("sounds") / entry.path().filename());
+        }
+    }
+    // Под водой скрипт включает фильтры шин: в проекте они есть, но выключены.
+    std::vector<AudioBus> buses = defaultAudioBuses();
+    for (AudioBus& bus : buses) {
+        if (bus.name == kEffectsBus || bus.name == kMusicBus) {
+            bus.effects.push_back({.type = AudioEffectType::LowPass, .enabled = false});
+        }
+    }
+    project->settings().get<AudioSettings>().setBuses(buses);
     assets.bouncy = physics("Bouncy", {.restitution = 0.9f, .restitutionCombine = PhysicsCombine::Maximum});
 
     // Эффекты.
@@ -1490,7 +2003,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.smoke = effect("Smoke", smoke());
     assets.embers = effect("Embers", embers());
     assets.portalSparks = effect("PortalSparks", portalSparks());
-    assets.rain = effect("Rain", rain(effect("Splash", splash())));
+    assets.splash = effect("Splash", splash());
+    assets.rain = effect("Rain", rain(assets.splash));
 
     // Меш пруда - вложенный ресурс модели: модель читается и раздаёт ID.
     const ResourceId pondModel = generator.add(fs::path("models") / "Pond.gltf");
@@ -1531,6 +2045,11 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         root.addComponent<RigidBody>();
         root.addComponent<BoxCollider>();
         root.addComponent<Interactable>().setPrompt("showcase.prompt.pickUp");
+        // Ящик лёгкий (1 кг): его удары слабее, чем у тяжёлого по умолчанию.
+        auto& impact = root.addComponent<ImpactSound>();
+        impact.setClips({generator.sound("BoxImpact1"), generator.sound("BoxImpact2")});
+        impact.setMinImpulse(0.4f);
+        impact.setFullImpulse(8.0f);
         generator.script(root, "Carriable");
         const fs::path file = fs::path("prefabs") / (std::string("Crate") + std::string(kPrefabFileExtension));
         REQUIRE(serializer.save(prefab, kShowcase / file));
@@ -1538,7 +2057,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     }
 
     // Сцены ссылаются друг на друга: сначала пустые файлы ради ID.
-    for (const char* file : {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene}) {
+    for (const char* file : {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene}) {
         Scene empty{services};
         empty.createRoot<Node>("Empty");
         REQUIRE(serializer.save(empty, kShowcase / file));
@@ -1547,6 +2066,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.village = generator.add(kVillageScene);
     assets.workshop = generator.add(kWorkshopScene);
     assets.cave = generator.add(kCaveScene);
+    assets.glade = generator.add(kGladeScene);
     writePauseMenu(generator);
 
     const auto build = [&](const char* file, void (*make)(const Generator&, Scene&)) {
@@ -1557,6 +2077,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kVillageScene, buildVillage);
     build(kWorkshopScene, buildWorkshop);
     build(kCaveScene, buildCave);
+    build(kGladeScene, buildGlade);
     build(kMenuScene, buildMenu);
 
     auto& general = project->settings().get<GeneralSettings>();
@@ -1564,8 +2085,9 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     general.startupScene = {assets.menu};
     general.translations = translations;
     auto& buildSettings = project->settings().get<BuildSettings>();
-    buildSettings.scenes = {{assets.village}, {assets.workshop}, {assets.cave}};
+    buildSettings.scenes = {{assets.village}, {assets.workshop}, {assets.cave}, {assets.glade}};
     REQUIRE(project->settings().save(general));
+    REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
     REQUIRE(project->settings().save(buildSettings));
     REQUIRE(project->save());
     services.setProject(nullptr);
@@ -1770,7 +2292,7 @@ TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, th
     CHECK(tower->worldPosition().y > 2.3f);
 }
 
-TEST_CASE("Showcase: rain in the cave hits the floor and splashes, the pond is there")
+TEST_CASE("Showcase: rain in the cave hits the floor and splashes, and it is heard")
 {
     Showcase showcase;
     REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kCaveScene)}));
@@ -1783,7 +2305,51 @@ TEST_CASE("Showcase: rain in the cave hits the floor and splashes, the pond is t
         splashes += sub.simulation->particles().size();
     }
     CHECK(splashes > 0);
-    CHECK(findInLevel<MeshRenderer>(showcase, "Pond") != nullptr);
+    CHECK(findInLevel<AmbientZone>(showcase, "Rain Sound") != nullptr);
+}
+
+TEST_CASE("Showcase: the sound glade sounds, a crate hits loud, the pool muffles the buses, the cave is baked")
+{
+    Showcase showcase;
+    showcase.services.audio().start();
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kGladeScene)}));
+    showcase.run(1.0f);
+    AudioWorld* world = showcase.game.system<AudioWorld>();
+    REQUIRE(world);
+    CHECK(world->audible());
+    auto* bell = findInLevel<AudioSource>(showcase, "Cave/Bell");
+    REQUIRE(bell);
+    CHECK(bell->isPlaying());
+    CHECK(world->ambientVolume(*findInLevel<AmbientZone>(showcase, "Forest/Wind")) > 0.0f);
+
+    // Ящик с высоты бьёт о землю громко, а лежащие молчат.
+    auto* crate = findInLevel<Node3D>(showcase, "Crate 1");
+    REQUIRE(crate);
+    auto* impact = crate->getComponent<ImpactSound>();
+    REQUIRE(impact);
+    CHECK(impact->lastClip().id == 0);
+    crate->setWorldPosition({-9.0f, 6.0f, 12.0f});
+    // Первый удар о землю; кувыркаясь дальше, ящик стучит уже тише.
+    for (int i = 0; i < 2 * kFramesPerSecond && impact->lastClip().id == 0; ++i) {
+        showcase.run(kFrame);
+    }
+    CHECK(impact->lastClip().id != 0);
+    CHECK(impact->lastVolume() > 0.5f);
+
+    // У дна бассейна у шин включается их фильтр.
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    REQUIRE(player);
+    CHECK_FALSE(world->busEffect(kEffectsBus, 0)->enabled);
+    player->setWorldPosition({16.0f, -2.4f, -22.0f});
+    showcase.run(0.5f);
+    CHECK(world->busEffect(kEffectsBus, 0)->enabled);
+    CHECK(world->busEffect(kMusicBus, 0)->enabled);
+
+    // В пещере отзвук - из запечённых проб.
+    player->setWorldPosition({0.0f, 0.1f, -32.0f});
+    showcase.run(1.0f);
+    CHECK_FALSE(world->busEffect(kEffectsBus, 0)->enabled);
+    CHECK(world->reverbBaked());
 }
 
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")
@@ -1867,7 +2433,7 @@ bool snapshot(Scene& game, const fs::path& file)
 // Снимки сцен примера для глаз (по умолчанию пропущен): /tmp/showcase-*.png.
 TEST_CASE("Showcase: snapshots" * doctest::skip())
 {
-    for (const char* scene : {kVillageScene, kWorkshopScene, kCaveScene}) {
+    for (const char* scene : {kVillageScene, kWorkshopScene, kCaveScene, kGladeScene}) {
         Showcase showcase;
         REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(scene)}));
         showcase.run(2.0f);

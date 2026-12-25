@@ -315,3 +315,67 @@ How resources leave the project folder; the details and the phases are in
   everything it reaches and the scripts of its components, for moving
   between projects; importing keeps the IDs and gives a new one only to an
   ID already taken.
+
+## Data tables [planned, after the MVP]
+
+A game has many things of one kind: items, enemies, crops, dialogue lines,
+quests. Keeping each as a prefab or a field in a script does not scale, and
+a database is a server's tool, not content. A data table is a resource of
+rows of one record type, each with a key, edited as a table in the editor
+and read from code. Tables of this kind are the usual way of game engines
+and tools for designers; nothing here is new.
+
+- **`DataTable`**, a resource (`.ytable`, format "DataTable" version 1):
+  `rowType` (the name of a record type: one of the engine or of the game,
+  registered with `YQLORA_RECORD` in its module) and `rows`, each a unique
+  string `key` and the fields of the record. The file is the same JSON as
+  any record, so the inspector widgets, format versions and `formerly`
+  names of fields work for rows too.
+- **`DataRowRef<T>`**: a field of a component, record or another row that
+  points at a row: the table and the key. The inspector picks the row
+  from a list; renaming a key in the editor updates the references to it
+  in the project, as moving a file updates resource references.
+- **Rows are content, not state**: at run time a table is read only. What
+  changes in a game (how many seeds the player has) lives in components
+  and goes to saves; a row is what does not change (what a seed costs).
+- **Texts of rows are translation keys**, so names and lines of a table
+  are translated like any text of the game (`tr()`).
+- **Editor**: a table opens as a grid, rows by fields, with the widgets of
+  the inspector in its cells; add, duplicate and remove rows, sort and
+  filter by a column, find a row by its key. CSV import and export, for
+  writers working in a spreadsheet.
+
+### From code
+
+`Ref<DataTable<Item>> items` as a field, then `items->find("sword")`
+(nullptr without it), `rows()` for a loop and `has(key)`; a
+`DataRowRef<Item>` gives its row with `get()`. Every table and row is read
+the same way from C++ and, later, Luau.
+
+### Where the engine ends and the game begins
+
+The engine gives the resource, its editor, row references and CSV. Which
+tables a game has, what its rows mean and how they are balanced is the
+game's.
+
+### Phases (a commit per phase)
+
+#### DT.1 The resource and the code
+
+- `DataTable` with its loader and file, `DataRowRef<T>`, the API from code.
+- Tests: a table of a game record saves and loads; `find` gives the row
+  and nullptr for an unknown key; a duplicated key is refused with an
+  error; a row reference survives a save and a load.
+
+#### DT.2 The editor
+
+- The table view, the row picker of `DataRowRef`, renaming a key with
+  updating its references, CSV import and export.
+- Tests (logic without the interface): an edit of a cell is one undo step;
+  renaming a key changes the references in scenes and prefabs; CSV out and
+  back in gives the same table.
+
+#### DT.3 Documents and the showcase
+
+- This file, scripting, a guide "Data tables" with the items of a shop,
+  and a corner of the showcase.

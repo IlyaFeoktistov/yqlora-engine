@@ -114,26 +114,30 @@ The rest of the MVP, in this order; each stage has its plan with phases
 After the MVP, by importance; each later item waits for what it builds on:
 
 1. **Testing a game**: [testing a game](game-testing.md).
-2. **Cutscenes and the timeline**: [cutscenes](cinematics.md), needs
+2. **Data tables**: [resources](resources.md#data-tables-planned-after-the-mvp): rows of items,
+   enemies, lines edited as a table and read from code.
+3. **Cutscenes and the timeline**: [cutscenes](cinematics.md), needs
    animation and audio.
-3. **Accessibility and subtitles**: [accessibility](accessibility.md).
-4. **World streaming**: [world streaming](streaming.md).
-5. **Noise, wind, weather, water**: [noise](noise.md)
+4. **Accessibility and subtitles**: [accessibility](accessibility.md).
+5. **World streaming**: [world streaming](streaming.md).
+6. **Noise, wind, weather, water**: [noise](noise.md)
    (and the module `Noise` of particles), [wind](wind.md),
    [weather](weather.md), [water](water.md); weather needs wind and
    particles.
-6. **Luau**.
-7. **Video**: [video](video.md).
-8. **ECS, terrain and vegetation, cloth and ropes**: [ECS](ecs.md),
+7. **Luau**.
+8. **Video**: [video](video.md).
+9. **ECS, terrain and vegetation, cloth and ropes**: [ECS](ecs.md),
     [terrain](terrain.md), [cloth](cloth.md); ECS needs the instancing of
     particles, terrain also the wind and world streaming, cloth the wind
     and the run-time meshes of blockout.
-9. **The rest of the photorealism stage**: [rendering](rendering.md#photorealism-by-default-planned-after-the-mvp).
-10. **The shader graph, 2D, visual scripts**: [shader graph](shader-graph.md)
+10. **Soft ground: mud and snow**: [terrain](terrain.md#soft-ground-mud-and-snow): wheels and
+    feet sink and leave ruts and tracks; needs terrain and vehicles.
+11. **The rest of the photorealism stage**: [rendering](rendering.md#photorealism-by-default-planned-after-the-mvp).
+12. **The shader graph, 2D, visual scripts**: [shader graph](shader-graph.md)
     (it needs the time of wind and the depth sampling of post-processing),
     visual scripts on its graph editor.
-11. **Multiplayer**: [multiplayer](networking.md).
-12. **Platforms**: [platforms](platforms.md), after the Vulkan backend.
+13. **Multiplayer**: [multiplayer](networking.md).
+14. **Platforms**: [platforms](platforms.md), after the Vulkan backend.
 
 Protecting a game comes before the first game is sold
 ([building](build.md#protecting-a-game-planned-after-the-mvp)).

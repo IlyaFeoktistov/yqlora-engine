@@ -1,0 +1,96 @@
+{
+    "values": {
+        "acousticRaysPerFrame": 256,
+        "binaural": true,
+        "buses": [
+            {
+                "effects": [
+                    {
+                        "ceiling": 0.9800000190734863,
+                        "cutoff": 1000.0,
+                        "damping": 0.25,
+                        "delay": 0.30000001192092896,
+                        "enabled": true,
+                        "feedback": 0.4000000059604645,
+                        "release": 0.10000000149011612,
+                        "roomSize": 0.5,
+                        "type": "Limiter",
+                        "wet": 0.30000001192092896,
+                        "width": 1.0
+                    }
+                ],
+                "mute": false,
+                "name": "Master",
+                "parent": "",
+                "pausedWithGame": true,
+                "volume": 1.0
+            },
+            {
+                "effects": [
+                    {
+                        "ceiling": 0.9800000190734863,
+                        "cutoff": 1000.0,
+                        "damping": 0.25,
+                        "delay": 0.30000001192092896,
+                        "enabled": false,
+                        "feedback": 0.4000000059604645,
+                        "release": 0.10000000149011612,
+                        "roomSize": 0.5,
+                        "type": "LowPass",
+                        "wet": 0.30000001192092896,
+                        "width": 1.0
+                    }
+                ],
+                "mute": false,
+                "name": "Music",
+                "parent": "Master",
+                "pausedWithGame": true,
+                "volume": 1.0
+            },
+            {
+                "effects": [
+                    {
+                        "ceiling": 0.9800000190734863,
+                        "cutoff": 1000.0,
+                        "damping": 0.25,
+                        "delay": 0.30000001192092896,
+                        "enabled": false,
+                        "feedback": 0.4000000059604645,
+                        "release": 0.10000000149011612,
+                        "roomSize": 0.5,
+                        "type": "LowPass",
+                        "wet": 0.30000001192092896,
+                        "width": 1.0
+                    }
+                ],
+                "mute": false,
+                "name": "Effects",
+                "parent": "Master",
+                "pausedWithGame": true,
+                "volume": 1.0
+            },
+            {
+                "effects": [],
+                "mute": false,
+                "name": "Voice",
+                "parent": "Master",
+                "pausedWithGame": true,
+                "volume": 1.0
+            },
+            {
+                "effects": [],
+                "mute": false,
+                "name": "Interface",
+                "parent": "Master",
+                "pausedWithGame": false,
+                "volume": 1.0
+            }
+        ],
+        "maxVoices": 32,
+        "occlusion": true,
+        "occlusionLayers": -1,
+        "pathing": true,
+        "reflections": true
+    },
+    "version": 1
+}

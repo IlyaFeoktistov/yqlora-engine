@@ -6,7 +6,10 @@ add_subdirectory(scripts)
 yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/CameraZone.cpp
     showcase/scripts/Carrier.cpp
+    showcase/scripts/Flicker.cpp
     showcase/scripts/HintZone.cpp
+    showcase/scripts/Thunder.cpp
+    showcase/scripts/Underwater.cpp
     showcase/scripts/Lever.cpp
     showcase/scripts/Portal.cpp
     showcase/scripts/ShowcaseHud.cpp

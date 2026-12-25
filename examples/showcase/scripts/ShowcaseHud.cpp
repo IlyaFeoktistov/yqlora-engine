@@ -1,5 +1,6 @@
 #include "ShowcaseHud.hpp"
 
+#include <yqlora/audio/AudioWorld.hpp>
 #include <yqlora/gameplay/Health.hpp>
 #include <yqlora/gameplay/Interactor.hpp>
 #include <yqlora/gameplay/Pickup.hpp>
@@ -64,6 +65,9 @@ void ShowcaseHud::onStart()
                 [this](yqlora::NodeRef, const std::string&, int amount) {
                     m_coins += amount;
                     updateCoins();
+                    yqlora::SpatialSound flat;
+                    flat.spatial = 0.0f;
+                    audio().playOneShot(coinSound, yqlora::Vec3(0.0f), yqlora::kEffectsBus, 0.7f, flat);
                 }
             )
             .release();
@@ -91,6 +95,13 @@ void ShowcaseHud::fadeOut(float seconds, std::function<void()> done)
     m_fadeTarget = 1.0f;
     m_fadeSpeed = seconds > 0.0f ? 1.0f / seconds : 1000.0f;
     m_fadeDone = std::move(done);
+}
+
+void ShowcaseHud::setTint(const yqlora::Vec4& color)
+{
+    if (auto* tint = child<yqlora::Panel>(node(), "Tint")) {
+        tint->setColor(color);
+    }
 }
 
 void ShowcaseHud::onUpdate(float deltaSeconds)

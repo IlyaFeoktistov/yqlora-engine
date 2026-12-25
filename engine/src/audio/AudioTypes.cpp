@@ -176,6 +176,7 @@ void registerAudioTypes(TypeRegistry& registry)
     registry.registerComponent<AudioListener>()
         .category(std::string(categories::kAudio))
         .requiresNode<Node3D>()
+        .property("hearFrom", &AudioListener::hearFrom)
         .property("ignore", &AudioListener::ignore);
     registry.registerComponent<ReverbZone>()
         .category(std::string(categories::kAudio))

@@ -60,10 +60,10 @@ set(YQLORA_ENGINE_SHADERS
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
 set(YQLORA_FFX_SHADERS
-    "include/ffx/ffx_a.h|${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_a.h"
-    "include/ffx/ffx_fsr1.h|${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_fsr1.h"
+    "include/ffx/ffx_a.h|${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_a.h"
+    "include/ffx/ffx_fsr1.h|${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_fsr1.h"
 )
-set(YQLORA_FFX_SHADER_FILES ${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_a.h ${ffx_fsr_SOURCE_DIR}/ffx-fsr/ffx_fsr1.h)
+set(YQLORA_FFX_SHADER_FILES ${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_a.h ${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_fsr1.h)
 set(YQLORA_ENGINE_SHADERS_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedShaders.hpp)
 # Список через "|": точку с запятой в команде разрезала бы оболочка.
 string(REPLACE ";" "|" YQLORA_ENGINE_SHADERS_ARG "${YQLORA_ENGINE_SHADERS}")

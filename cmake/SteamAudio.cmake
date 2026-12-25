@@ -5,8 +5,6 @@
 # из него остаются только заголовки, библиотека под Linux и Windows и
 # лицензии; сам архив после распаковки удаляется.
 set(YQLORA_STEAM_AUDIO_VERSION 4.8.1)
-set(YQLORA_DEPS_CACHE "${PROJECT_SOURCE_DIR}/.deps" CACHE PATH
-    "Large dependencies downloaded once for every build folder (Steam Audio)")
 
 set(steam_audio_url
     "https://github.com/ValveSoftware/steam-audio/releases/download/v${YQLORA_STEAM_AUDIO_VERSION}/steamaudio_${YQLORA_STEAM_AUDIO_VERSION}.zip")
@@ -22,13 +20,8 @@ if(NOT EXISTS "${YQLORA_STEAM_AUDIO_DIR}/include/phonon.h")
     set(unpacked "${YQLORA_DEPS_CACHE}/steamaudio-unpacked")
     if(NOT EXISTS "${archive}")
         message(STATUS "Steam Audio ${YQLORA_STEAM_AUDIO_VERSION}: downloading 172 MB once into ${YQLORA_DEPS_CACHE}")
-        file(DOWNLOAD "${steam_audio_url}" "${archive}" EXPECTED_HASH SHA256=${steam_audio_hash} STATUS result)
-        list(GET result 0 code)
-        if(NOT code EQUAL 0)
-            file(REMOVE "${archive}")
-            message(FATAL_ERROR "Steam Audio is not downloaded: ${result}")
-        endif()
     endif()
+    yqlora_download("${steam_audio_url}" "${archive}" ${steam_audio_hash})
     file(REMOVE_RECURSE "${unpacked}")
     file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${unpacked}"
         PATTERNS
@@ -37,12 +30,7 @@ if(NOT EXISTS "${YQLORA_STEAM_AUDIO_DIR}/include/phonon.h")
             "steamaudio/lib/windows-x64/phonon.dll"
             "steamaudio/lib/windows-x64/phonon.lib"
             "steamaudio/THIRDPARTY.md")
-    file(DOWNLOAD "${steam_audio_license_url}" "${unpacked}/steamaudio/LICENSE.md"
-        EXPECTED_HASH SHA256=${steam_audio_license_hash} STATUS result)
-    list(GET result 0 code)
-    if(NOT code EQUAL 0)
-        message(FATAL_ERROR "The Steam Audio license is not downloaded: ${result}")
-    endif()
+    yqlora_download("${steam_audio_license_url}" "${unpacked}/steamaudio/LICENSE.md" ${steam_audio_license_hash})
     file(RENAME "${unpacked}/steamaudio" "${YQLORA_STEAM_AUDIO_DIR}")
     file(REMOVE_RECURSE "${unpacked}")
     file(REMOVE "${archive}")

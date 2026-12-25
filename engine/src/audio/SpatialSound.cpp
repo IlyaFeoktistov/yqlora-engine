@@ -1,5 +1,7 @@
 #include "yqlora/audio/SpatialSound.hpp"
 
+#include <glm/geometric.hpp>
+
 #include <algorithm>
 
 namespace yqlora {
@@ -18,6 +20,16 @@ SpatialSound clamped(const SpatialSound& sound)
     result.reverbSend = std::clamp(sound.reverbSend, 0.0f, 1.0f);
 
     return result;
+}
+
+Vec3 soundVelocity(const Vec3& from, const Vec3& to, float deltaSeconds)
+{
+    if (deltaSeconds <= 0.0f) {
+        return Vec3(0.0f);
+    }
+    const Vec3 velocity = (to - from) / deltaSeconds;
+
+    return glm::length(velocity) > kMaxDopplerSpeed ? Vec3(0.0f) : velocity;
 }
 
 } // namespace yqlora

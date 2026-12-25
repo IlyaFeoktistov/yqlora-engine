@@ -18,7 +18,7 @@ set(YQLORA_GAME_LICENSES
     "xxHash|${xxhash_SOURCE_DIR}/LICENSE"
     "bc7enc_rdo (decoders)|${bc7enc_SOURCE_DIR}/LICENSE"
     "SPIRV-Cross|${spirv_cross_SOURCE_DIR}/LICENSE"
-    "AMD FidelityFX FSR 1|${ffx_fsr_SOURCE_DIR}/license.txt"
+    "AMD FidelityFX FSR 1|${YQLORA_FFX_FSR_DIR}/license.txt"
     "miniaudio|${miniaudio_SOURCE_DIR}/LICENSE"
     "stb_vorbis|${stb_SOURCE_DIR}/LICENSE"
     "Steam Audio|${YQLORA_STEAM_AUDIO_DIR}/LICENSE.md"

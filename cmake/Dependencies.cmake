@@ -1,5 +1,26 @@
 include(FetchContent)
 
+# Папка больших зависимостей, которые качаются файлами, а не через git:
+# одна на все папки сборки (Steam Audio, заголовки FSR).
+set(YQLORA_DEPS_CACHE "${PROJECT_SOURCE_DIR}/.deps" CACHE PATH
+    "Large dependencies downloaded once for every build folder")
+
+# Файл url в file с проверкой SHA256 hash; уже скачанный не качается снова.
+function(yqlora_download url file hash)
+    if(EXISTS "${file}")
+        file(SHA256 "${file}" existing)
+        if(existing STREQUAL hash)
+            return()
+        endif()
+    endif()
+    file(DOWNLOAD "${url}" "${file}" EXPECTED_HASH SHA256=${hash} STATUS result)
+    list(GET result 0 code)
+    if(NOT code EQUAL 0)
+        file(REMOVE "${file}")
+        message(FATAL_ERROR "'${url}' is not downloaded: ${result}")
+    endif()
+endfunction()
+
 # Некоторые зависимости объявляют старый cmake_minimum_required, CMake 4.x без этого падает.
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
@@ -241,14 +262,64 @@ FetchContent_Declare(msdfgen
 )
 
 # AMD FidelityFX FSR 1: растягивание кадра (EASU) и резкость (RCAS) при
-# масштабе рендера меньше 1. Только два заголовка GLSL, их вшивает в
-# библиотеку движка список шейдеров.
-FetchContent_Declare(ffx_fsr
-    GIT_REPOSITORY https://github.com/GPUOpen-Effects/FidelityFX-FSR.git
-    GIT_TAG v1.0.2
-    GIT_SHALLOW TRUE
-    SOURCE_SUBDIR do-not-build
-)
+# масштабе рендера меньше 1. Нужны только два заголовка GLSL (их вшивает в
+# библиотеку движка список шейдеров) и лицензия: репозиторий целиком с
+# историей и примерами весит больше 2 ГБ. Поэтому частичный клон git без
+# содержимого файлов, из которого выгружаются только эти три (git, а не
+# file(DOWNLOAD): см. выше про сертификаты).
+set(YQLORA_FFX_FSR_VERSION 1.0.2)
+set(YQLORA_FFX_FSR_DIR "${YQLORA_DEPS_CACHE}/ffx-fsr-${YQLORA_FFX_FSR_VERSION}")
+set(ffx_fsr_files
+    "ffx-fsr/ffx_a.h|f60e2722fcd13989523b9164d776ab382b3692791767f3bf8bb19967f763f3fb"
+    "ffx-fsr/ffx_fsr1.h|93c3922362ea7fc99cbcc698ca30c98de4f8c246d1fbb0b09e015ddef38ce3a5"
+    "license.txt|db089274ce766da70f5b7d791029c3486f9f9e27c8c79c652689603d3192e802")
+# Все ли три файла на месте и целы: иначе папка выкачивается заново.
+function(yqlora_ffx_fsr_ready result)
+    set(ready TRUE)
+    foreach(entry IN LISTS ffx_fsr_files)
+        string(REPLACE "|" ";" parts "${entry}")
+        list(GET parts 0 path)
+        list(GET parts 1 hash)
+        set(file "${YQLORA_FFX_FSR_DIR}/${path}")
+        if(NOT EXISTS "${file}")
+            set(ready FALSE)
+        else()
+            file(SHA256 "${file}" actual)
+            if(NOT actual STREQUAL hash)
+                set(ready FALSE)
+            endif()
+        endif()
+    endforeach()
+    set(${result} ${ready} PARENT_SCOPE)
+endfunction()
+
+yqlora_ffx_fsr_ready(ffx_fsr_ready)
+if(NOT ffx_fsr_ready)
+    find_package(Git REQUIRED)
+    file(REMOVE_RECURSE "${YQLORA_FFX_FSR_DIR}")
+    set(paths)
+    foreach(entry IN LISTS ffx_fsr_files)
+        string(REPLACE "|" ";" parts "${entry}")
+        list(GET parts 0 path)
+        list(APPEND paths "${path}")
+    endforeach()
+    # Без замены переводов строк: на Windows git иначе пишет CRLF, и хэши
+    # не сходятся.
+    foreach(step
+            "-c;core.autocrlf=false;clone;--depth;1;--branch;v${YQLORA_FFX_FSR_VERSION};--filter=blob:none;--no-checkout;https://github.com/GPUOpen-Effects/FidelityFX-FSR.git;${YQLORA_FFX_FSR_DIR}"
+            "-C;${YQLORA_FFX_FSR_DIR};sparse-checkout;set;--no-cone;${paths}"
+            "-C;${YQLORA_FFX_FSR_DIR};-c;core.autocrlf=false;checkout")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" ${step} RESULT_VARIABLE code ERROR_VARIABLE output)
+        if(NOT code EQUAL 0)
+            file(REMOVE_RECURSE "${YQLORA_FFX_FSR_DIR}")
+            message(FATAL_ERROR "AMD FidelityFX FSR is not downloaded: ${output}")
+        endif()
+    endforeach()
+    yqlora_ffx_fsr_ready(ffx_fsr_ready)
+    if(NOT ffx_fsr_ready)
+        message(FATAL_ERROR "AMD FidelityFX FSR in ${YQLORA_FFX_FSR_DIR} does not match its hashes")
+    endif()
+endif()
 
 # miniaudio: вывод звука, декодеры WAV, FLAC и MP3, граф звуков с
 # пространственным звуком и эффектами. Один заголовок; реализацию собирает
@@ -261,7 +332,7 @@ FetchContent_Declare(miniaudio
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen ffx_fsr miniaudio
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)

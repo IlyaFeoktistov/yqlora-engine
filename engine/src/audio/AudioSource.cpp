@@ -137,8 +137,8 @@ void AudioSource::updateVoice(const AudioListenerFrame& frame, const AcousticPat
     if (const auto* node = dynamic_cast<const Node3D*>(owner())) {
         emitter.position = node->worldPosition();
         emitter.forward = node->worldForward();
-        if (m_hasLastPosition && deltaSeconds > 0.0f) {
-            emitter.velocity = (emitter.position - m_lastPosition) / deltaSeconds;
+        if (m_hasLastPosition) {
+            emitter.velocity = soundVelocity(m_lastPosition, emitter.position, deltaSeconds);
         }
         m_lastPosition = emitter.position;
         m_hasLastPosition = true;

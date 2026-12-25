@@ -1468,7 +1468,8 @@
         "stride": "Stride",
         "landingVolume": "Landing volume",
         "groundLayers": "Ground layers",
-        "groundDistance": "Ground distance"
+        "groundDistance": "Ground distance",
+        "hearFrom": "Hear from"
     },
     "enum": {
         "Point": "Point",
@@ -2516,6 +2517,7 @@
             "outSlope": "The slope going out of the point, with Free tangents."
         },
         "AudioListener": {
+            "hearFrom": "Where the sound is heard from, if not from this node: the head of the player with a third person camera, so the camera behind a wall does not hear the street while the player is in a house. The ears still turn with this node (where the screen looks). Empty - this node.",
             "ignore": "One more node whose bodies do not muffle sounds for this listener: the player body when the camera with the ears hangs behind it. The bodies of the listener node and its parents never muffle."
         },
         "ReverbZone": {
