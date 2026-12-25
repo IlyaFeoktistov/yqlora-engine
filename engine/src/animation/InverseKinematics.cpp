@@ -1,9 +1,13 @@
 #include "yqlora/animation/InverseKinematics.hpp"
 
+#include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/physics/PhysicsQuery.hpp"
+#include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/Transform3D.hpp"
 
+#include <glm/gtc/constants.hpp>
 #include <glm/gtx/quaternion.hpp>
 
 #include <algorithm>
@@ -101,6 +105,70 @@ void IkSystem::write(Node3D& bone, const Quat& solved, float weight)
     entry.after = bone.transform().rotation();
 }
 
+void IkSystem::restorePosition(Node3D& node)
+{
+    Transform3D& transform = node.transform();
+    const Vec3 current = transform.position();
+    const auto found = m_placed.find(node.id());
+    if (found != m_placed.end() && glm::length(current - found->second.after) < kTiny) {
+        transform.setPosition(found->second.before);
+
+        return;
+    }
+    m_placed[node.id()] = {.before = current, .after = current};
+}
+
+void IkSystem::writePosition(Node3D& node, const Vec3& position)
+{
+    node.transform().setPosition(position);
+    m_placed[node.id()].after = node.transform().position();
+}
+
+void IkSystem::reach(
+    Node3D& end,
+    const Vec3& target,
+    const std::optional<Vec3>& pole,
+    const std::optional<Quat>& alignTo,
+    float weight
+)
+{
+    auto* mid = dynamic_cast<Node3D*>(end.parent());
+    auto* root = mid ? dynamic_cast<Node3D*>(mid->parent()) : nullptr;
+    if (!root) {
+        return;
+    }
+    const Vec3 a = root->worldPosition();
+    const Vec3 b = mid->worldPosition();
+    const Vec3 c = end.worldPosition();
+    // Без полюса - туда, куда сустав согнут сейчас.
+    Vec3 bendTo;
+    if (pole) {
+        bendTo = *pole;
+    } else {
+        const Vec3 axis = glm::length(c - a) > kTiny ? glm::normalize(c - a) : Vec3(0.0f, 1.0f, 0.0f);
+        bendTo = b + (b - a - axis * glm::dot(b - a, axis));
+    }
+    const TwoBoneSolution solution = solveTwoBone(a, b, c, target, bendTo);
+
+    // Корень ведёт средний сустав на место, средний - конец.
+    const Quat rootWorld = glm::rotation(glm::normalize(b - a), glm::normalize(solution.mid - a))
+                           * worldRotation(*root);
+    const Quat rootSolved = localFor(*root, rootWorld);
+    root->transform().setRotation(rootSolved);
+    const Vec3 endNow = end.worldPosition();
+    const Quat midWorld = glm::rotation(
+                              glm::normalize(endNow - solution.mid),
+                              glm::normalize(solution.end - solution.mid)
+                          )
+                          * worldRotation(*mid);
+    const Quat midSolved = glm::normalize(glm::inverse(rootWorld) * midWorld);
+    write(*root, rootSolved, weight);
+    write(*mid, midSolved, weight);
+    if (alignTo) {
+        write(end, glm::normalize(glm::inverse(worldRotation(*mid)) * *alignTo), weight);
+    }
+}
+
 void IkSystem::solve(TwoBoneIK& limb)
 {
     Scene& scene = this->scene();
@@ -114,36 +182,192 @@ void IkSystem::solve(TwoBoneIK& limb)
     restore(*root);
     restore(*mid);
     restore(*end);
-    const Vec3 a = root->worldPosition();
-    const Vec3 b = mid->worldPosition();
-    const Vec3 c = end->worldPosition();
-    // Без полюса - туда, куда сустав согнут сейчас.
-    Vec3 pole;
-    if (const auto* poleNode = scene.find<Node3D>(limb.pole)) {
-        pole = poleNode->worldPosition();
-    } else {
-        const Vec3 axis = glm::length(c - a) > kTiny ? glm::normalize(c - a) : Vec3(0.0f, 1.0f, 0.0f);
-        pole = b + (b - a - axis * glm::dot(b - a, axis));
-    }
-    const TwoBoneSolution solution = solveTwoBone(a, b, c, target->worldPosition(), pole);
+    const auto* poleNode = scene.find<Node3D>(limb.pole);
+    reach(
+        *end,
+        target->worldPosition(),
+        poleNode ? std::optional(poleNode->worldPosition()) : std::nullopt,
+        limb.alignEnd ? std::optional(worldRotation(*target)) : std::nullopt,
+        limb.weight
+    );
+}
 
-    // Корень ведёт средний сустав на место, средний - конец.
-    const Quat rootWorld = glm::rotation(glm::normalize(b - a), glm::normalize(solution.mid - a))
-                           * worldRotation(*root);
-    const Quat rootSolved = localFor(*root, rootWorld);
-    root->transform().setRotation(rootSolved);
-    const Vec3 endNow = end->worldPosition();
-    const Quat midWorld = glm::rotation(
-                              glm::normalize(endNow - solution.mid),
-                              glm::normalize(solution.end - solution.mid)
-                          )
-                          * worldRotation(*mid);
-    const Quat midSolved = glm::normalize(glm::inverse(rootWorld) * midWorld);
-    write(*root, rootSolved, limb.weight);
-    write(*mid, midSolved, limb.weight);
-    if (limb.alignEnd) {
-        write(*end, glm::normalize(glm::inverse(worldRotation(*mid)) * worldRotation(*target)), limb.weight);
+std::vector<Vec3> solveChain(std::vector<Vec3> points, const Vec3& target, float maxBend, int iterations)
+{
+    if (points.size() < 2) {
+        return points;
     }
+    std::vector<float> lengths;
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        lengths.push_back(glm::length(points[i + 1] - points[i]));
+    }
+    const Vec3 root = points.front();
+    const float limit = glm::radians(std::clamp(maxBend, 0.0f, kNoBendLimit));
+    // Звено из from в сторону wanted, не круче limit к звену before.
+    const auto bent = [&](const Vec3& before, const Vec3& wanted) {
+        if (limit >= glm::pi<float>() || glm::length(before) < kTiny) {
+            return wanted;
+        }
+        const float angle = std::acos(std::clamp(glm::dot(before, wanted), -1.0f, 1.0f));
+        if (angle <= limit) {
+            return wanted;
+        }
+        Vec3 axis = glm::cross(before, wanted);
+        axis = glm::length(axis) > kTiny ? glm::normalize(axis) : anyPerpendicular(before);
+
+        return glm::normalize(glm::angleAxis(limit, axis) * before);
+    };
+    const std::size_t last = points.size() - 1;
+    for (int pass = 0; pass < std::max(iterations, 1); ++pass) {
+        // Назад: конец на цель, звенья к корню, с тем же пределом: без него
+        // проход вперёд выпрямляет зигзаг, и согнутая цепочка не сходится.
+        points[last] = target;
+        Vec3 next(0.0f);
+        for (std::size_t i = last; i-- > 0;) {
+            const Vec3 link = points[i + 1] - points[i];
+            Vec3 direction = glm::length(link) > kTiny ? glm::normalize(link) : Vec3(0.0f, 1.0f, 0.0f);
+            direction = bent(next, direction);
+            points[i] = points[i + 1] - direction * lengths[i];
+            next = direction;
+        }
+        // Вперёд: корень на место, звенья к концу, с пределом сгиба.
+        points[0] = root;
+        Vec3 previous(0.0f);
+        for (std::size_t i = 0; i < last; ++i) {
+            const Vec3 ahead = points[i + 1] - points[i];
+            Vec3 direction = glm::length(ahead) > kTiny ? glm::normalize(ahead) : Vec3(0.0f, 1.0f, 0.0f);
+            direction = bent(previous, direction);
+            points[i + 1] = points[i] + direction * lengths[i];
+            previous = direction;
+        }
+        if (glm::length(points[last] - target) < kTiny * 100.0f) {
+            break;
+        }
+    }
+
+    return points;
+}
+
+void IkSystem::solve(ChainIK& chain)
+{
+    Scene& scene = this->scene();
+    const auto* goal = scene.find<Node3D>(chain.target);
+    std::vector<Node3D*> bones;
+    for (const NodeRef& ref : chain.bones) {
+        if (auto* bone = scene.find<Node3D>(ref)) {
+            bones.push_back(bone);
+        }
+    }
+    if (!goal || bones.size() < 2) {
+        return;
+    }
+    for (Node3D* bone : bones) {
+        restore(*bone);
+    }
+    std::vector<Vec3> points;
+    for (const Node3D* bone : bones) {
+        points.push_back(bone->worldPosition());
+    }
+    const std::vector<Vec3> solved = solveChain(points, goal->worldPosition(), chain.maxBend, chain.iterations);
+    // Каждая кость ведёт следующую на её место; родитель уже повёрнут.
+    for (std::size_t i = 0; i + 1 < bones.size(); ++i) {
+        const Vec3 from = bones[i]->worldPosition();
+        const Vec3 now = bones[i + 1]->worldPosition() - from;
+        const Vec3 wanted = solved[i + 1] - from;
+        if (glm::length(now) < kTiny || glm::length(wanted) < kTiny) {
+            continue;
+        }
+        const Quat world = glm::rotation(glm::normalize(now), glm::normalize(wanted)) * worldRotation(*bones[i]);
+        const Quat solvedLocal = localFor(*bones[i], world);
+        bones[i]->transform().setRotation(solvedLocal);
+        write(*bones[i], solvedLocal, 1.0f);
+    }
+    // Вес - смесь каждой кости с позой до IK.
+    if (chain.weight < 1.0f) {
+        for (std::size_t i = 0; i + 1 < bones.size(); ++i) {
+            const Quat full = bones[i]->transform().rotation();
+            write(*bones[i], full, chain.weight);
+        }
+    }
+}
+
+void IkSystem::solve(FootIK& feet, float deltaSeconds)
+{
+    Scene& scene = this->scene();
+    auto* body = dynamic_cast<Node3D*>(feet.owner());
+    auto* left = scene.find<Node3D>(feet.leftFoot);
+    auto* right = scene.find<Node3D>(feet.rightFoot);
+    auto* hips = scene.find<Node3D>(feet.hips);
+    auto* physics = scene.system<PhysicsWorld>();
+    if (!body || !left || !right || !hips || !physics) {
+        return;
+    }
+    const auto legOf = [](Node3D& foot) {
+        auto* shin = dynamic_cast<Node3D*>(foot.parent());
+        auto* thigh = shin ? dynamic_cast<Node3D*>(shin->parent()) : nullptr;
+
+        return std::pair{shin, thigh};
+    };
+    restorePosition(*hips);
+    for (Node3D* foot : {left, right}) {
+        const auto [shin, thigh] = legOf(*foot);
+        if (!shin || !thigh) {
+            return;
+        }
+        restore(*thigh);
+        restore(*shin);
+        restore(*foot);
+    }
+    const Vec3 up(0.0f, 1.0f, 0.0f);
+    const float ground = body->worldPosition().y;
+    const QueryFilter filter{.mask = static_cast<LayerMask>(feet.layers), .ignore = NodeRef{body->id()}};
+    // Подъём земли под стопой от уровня персонажа и её нормаль.
+    // В прыжке ноги - как в анимации: земли под ними для IK нет.
+    const auto* controller = body->getComponent<CharacterController>();
+    const bool airborne = controller && !controller->isGrounded();
+    const auto probe = [&](const Node3D& foot) -> std::pair<float, Vec3> {
+        if (airborne) {
+            return {0.0f, up};
+        }
+        const Vec3 from = foot.worldPosition() + up * feet.rayHeight;
+        const auto hit = physics->raycast(from, -up, feet.rayHeight + feet.maxDrop, filter);
+        if (!hit) {
+            return {0.0f, up};
+        }
+
+        return {std::clamp(hit->point.y - ground, -feet.maxDrop, feet.rayHeight), hit->normal};
+    };
+    const auto [leftRise, leftNormal] = probe(*left);
+    const auto [rightRise, rightNormal] = probe(*right);
+    // Сглаживание, не зависящее от частоты кадров.
+    const float blend = 1.0f - std::exp(-std::max(feet.smoothing, 0.0f) * deltaSeconds);
+    FootIK::Feet& state = feet.feet;
+    state.left += (leftRise - state.left) * blend;
+    state.right += (rightRise - state.right) * blend;
+    // Таз опускается, чтобы дотянулась нижняя нога; вверх не поднимается.
+    state.hips += (std::min({state.left, state.right, 0.0f}) - state.hips) * blend;
+    const float weight = std::clamp(feet.weight, 0.0f, 1.0f);
+
+    const auto* hipsParent = dynamic_cast<const Node3D*>(hips->parent());
+    const Vec3 lowered = hips->transform().position()
+                         + (hipsParent ? glm::inverse(parentRotation(*hips)) : Quat(1.0f, 0.0f, 0.0f, 0.0f))
+                               * (up * state.hips * weight);
+    writePosition(*hips, lowered);
+
+    const auto place = [&](Node3D& foot, float rise, const Vec3& normal, Quat& tilt) {
+        const Quat animated = worldRotation(foot);
+        const Vec3 target = foot.worldPosition() + up * ((rise - state.hips) * weight);
+        reach(foot, target, std::nullopt, std::nullopt, 1.0f);
+        if (!feet.alignToSlope) {
+            return;
+        }
+        const Quat wanted = glm::rotation(up, glm::normalize(normal));
+        tilt = glm::slerp(tilt, wanted, blend);
+        const Quat slope = glm::slerp(Quat(1.0f, 0.0f, 0.0f, 0.0f), tilt, weight);
+        write(foot, localFor(foot, slope * animated), 1.0f);
+    };
+    place(*left, state.left, leftNormal, state.leftTilt);
+    place(*right, state.right, rightNormal, state.rightTilt);
 }
 
 void IkSystem::solve(
@@ -193,12 +417,22 @@ void IkSystem::solve(
     }
 }
 
-void IkSystem::update(float /*deltaSeconds*/)
+void IkSystem::update(float deltaSeconds)
 {
     Scene& scene = this->scene();
     for (TwoBoneIK* limb : scene.components<TwoBoneIK>()) {
         if (limb->activeAndEnabled()) {
             solve(*limb);
+        }
+    }
+    for (ChainIK* chain : scene.components<ChainIK>()) {
+        if (chain->activeAndEnabled()) {
+            solve(*chain);
+        }
+    }
+    for (FootIK* feet : scene.components<FootIK>()) {
+        if (feet->activeAndEnabled()) {
+            solve(*feet, deltaSeconds);
         }
     }
     for (LookAtIK* look : scene.components<LookAtIK>()) {

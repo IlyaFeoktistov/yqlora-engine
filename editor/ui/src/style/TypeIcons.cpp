@@ -135,6 +135,8 @@ const IconRow kIcons[] = {
     {TwoBoneIK::staticTypeName(), icons::kTwoBoneIK},
     {LookAtIK::staticTypeName(), icons::kLookAtIK},
     {AimIK::staticTypeName(), icons::kAimIK},
+    {ChainIK::staticTypeName(), icons::kChainIK},
+    {FootIK::staticTypeName(), icons::kFootIK},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},

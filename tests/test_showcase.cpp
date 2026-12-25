@@ -241,6 +241,12 @@ constexpr Text kTexts[] = {
     {"showcase.hint.yardReacher",
      "Limb IK: the hand reaches for the floating ball, the elbow bends toward its pole",
      "IK конечности: рука тянется к плавающему шару, локоть гнётся к полюсу"},
+    {"showcase.hint.yardStairs",
+     "Foot IK: on the stairs each foot stands on its own step and the hips go down",
+     "IK ног: на лестнице каждая стопа стоит на своей ступени, а таз опускается"},
+    {"showcase.hint.yardCable",
+     "Chain IK: a cable of six links reaches for the ball, no link bends sharper than its limit",
+     "IK цепочки: кабель из шести звеньев тянется к шару, ни одно звено не гнётся круче предела"},
     {"showcase.hint.yardRow",
      "Every animation of the dummy model: idle, walk, run, crouch, crouched walk, jump, wave. The last one walks and "
      "waves at once: a layer masked to the shoulder over the walk",
@@ -437,11 +443,11 @@ AnimationData liftRide()
          .property = "position",
          .type = PropertyType::Vector3,
          .keys = {
-             animationKey(0.0f, Vec3(0.0f, 0.15f, 0.0f)),
-             animationKey(2.0f, Vec3(0.0f, 0.15f, 0.0f)),
-             animationKey(5.0f, Vec3(0.0f, 3.15f, 0.0f)),
-             animationKey(7.0f, Vec3(0.0f, 3.15f, 0.0f)),
-             animationKey(10.0f, Vec3(0.0f, 0.15f, 0.0f)),
+             animationKey(0.0f, Vec3(0.0f, -0.3f, 0.0f)),
+             animationKey(2.0f, Vec3(0.0f, -0.3f, 0.0f)),
+             animationKey(5.0f, Vec3(0.0f, 2.7f, 0.0f)),
+             animationKey(7.0f, Vec3(0.0f, 2.7f, 0.0f)),
+             animationKey(10.0f, Vec3(0.0f, -0.3f, 0.0f)),
          }}
     );
 
@@ -896,6 +902,17 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
         animator.walkSpeed = kDummyWalkSpeed;
         animator.runSpeed = kDummyRunSpeed;
         animator.crouchSpeed = kDummyCrouchSpeed;
+        // Ноги по земле: на ступеньках каждая стопа - на своей ступени.
+        auto& feet = player.addComponent<FootIK>();
+        const auto bone = [&](const char* path) {
+            Node* found = body->find(path);
+            REQUIRE(found);
+
+            return NodeRef{found->id()};
+        };
+        feet.leftFoot = bone("Dummy/Hips/Thigh.L/Shin.L/Foot.L");
+        feet.rightFoot = bone("Dummy/Hips/Thigh.R/Shin.R/Foot.R");
+        feet.hips = bone("Dummy/Hips");
     } else {
         meshNode(player, "Body", builtin::kCapsuleMesh, generator.assets.playerMaterial, {0.0f, 1.0f, 0.0f});
     }
@@ -1882,7 +1899,7 @@ void buildYard(const Generator& generator, Scene& scene)
         "Ground",
         BlockoutKind::Box,
         {40.0f, 1.0f, 40.0f},
-        {0.0f, -0.5f, 0.0f},
+        {0.0f, -1.0f, 0.0f},
         builtin::kBlockoutFloorMaterial
     );
     addPlayer(generator, scene, {0.0f, 0.1f, 12.0f}, true);
@@ -1891,7 +1908,7 @@ void buildYard(const Generator& generator, Scene& scene)
 
     // Дверь: петля - узел с проигрывателем, створка сдвинута от петли.
     Node3D& hinge = at(root, "Door Hinge", {-7.0f, 0.0f, 5.0f});
-    block(hinge, "Leaf", BlockoutKind::Box, {1.2f, 2.2f, 0.1f}, {0.6f, 1.1f, 0.0f}, builtin::kBlockoutOrangeMaterial);
+    block(hinge, "Leaf", BlockoutKind::Box, {1.2f, 2.2f, 0.1f}, {0.6f, 0.0f, 0.0f}, builtin::kBlockoutOrangeMaterial);
     auto& knock = hinge.addComponent<AudioSource>();
     knock.setClip(generator.sound("BoxImpact2"));
     auto& door = hinge.addComponent<AnimationPlayer>();
@@ -1902,19 +1919,20 @@ void buildYard(const Generator& generator, Scene& scene)
         "Door Frame",
         BlockoutKind::Box,
         {0.2f, 2.4f, 0.2f},
-        {-7.1f, 1.2f, 5.0f},
+        {-7.1f, 0.0f, 5.0f},
         builtin::kBlockoutGreyMaterial
     );
     hint(generator, root, "Door Hint", {-7.0f, 0.0f, 6.5f}, {4.0f, 3.0f, 3.0f}, "showcase.hint.yardDoor");
 
-    // Лифт: кинематическое тело, его положение ведёт анимация.
+    // Лифт: кинематическое тело, его положение ведёт анимация. Опора блоков
+    // снизу: внизу пол лифта вровень с землёй, наверху - с уступом.
     Node3D& shaft = at(root, "Lift Shaft", {7.0f, 0.0f, 5.0f});
     Node3D& lift = block(
         shaft,
         "Lift",
         BlockoutKind::Box,
         {3.0f, 0.3f, 3.0f},
-        {0.0f, 0.15f, 0.0f},
+        {0.0f, -0.3f, 0.0f},
         builtin::kBlockoutGreenMaterial
     );
     lift.addComponent<RigidBody>().setMotion(BodyMotion::Kinematic);
@@ -1926,7 +1944,7 @@ void buildYard(const Generator& generator, Scene& scene)
         "Lift Ledge",
         BlockoutKind::Box,
         {3.0f, 0.3f, 3.0f},
-        {7.0f, 3.15f, 1.5f},
+        {7.0f, 2.7f, 1.5f},
         builtin::kBlockoutGreyMaterial
     );
     hint(generator, root, "Lift Hint", {7.0f, 0.0f, 7.5f}, {4.0f, 3.0f, 2.0f}, "showcase.hint.yardLift");
@@ -1937,7 +1955,7 @@ void buildYard(const Generator& generator, Scene& scene)
         "Lamp Post",
         BlockoutKind::Box,
         {0.15f, 2.6f, 0.15f},
-        {0.0f, 1.3f, 5.0f},
+        {0.0f, 0.0f, 5.0f},
         builtin::kBlockoutGreyMaterial
     );
     auto& lamp = at<PointLight3D>(root, "Lamp", {0.0f, 2.8f, 5.0f});
@@ -2014,6 +2032,48 @@ void buildYard(const Generator& generator, Scene& scene)
     Node3D& elbowPole = at(*reacher, "Elbow Pole", {0.6f, 1.0f, 1.0f});
     reach.pole = NodeRef{elbowPole.id()};
     hint(generator, root, "Reacher Hint", {4.0f, 0.0f, 9.0f}, {4.0f, 3.0f, 4.0f}, "showcase.hint.yardReacher");
+
+    // Лестница: ступени по 0.15 м, на них ноги ставит FootIK.
+    for (int i = 0; i < 6; ++i) {
+        const float height = 0.15f * static_cast<float>(i + 1);
+        block(
+            root,
+            "Stair " + std::to_string(i + 1),
+            BlockoutKind::Box,
+            {2.0f, height, 0.4f},
+            {-12.0f, 0.0f, 10.0f - 0.4f * static_cast<float>(i)},
+            builtin::kBlockoutGreyMaterial
+        );
+    }
+    hint(generator, root, "Stairs Hint", {-12.0f, 0.0f, 10.5f}, {3.0f, 3.0f, 3.0f}, "showcase.hint.yardStairs");
+
+    // Кабель: цепочка из шести звеньев тянется концом к шару, что ходит по кругу.
+    Node3D& anchor = at(root, "Cable", {12.0f, 0.0f, 9.0f});
+    block(anchor, "Post", BlockoutKind::Box, {0.3f, 0.6f, 0.3f}, {0.0f, 0.0f, 0.0f}, builtin::kBlockoutGreyMaterial);
+    auto& cable = anchor.addComponent<ChainIK>();
+    Node3D* link = &at(anchor, "Link 1", {0.0f, 0.6f, 0.0f});
+    for (int i = 0; i < 6; ++i) {
+        cable.bones.push_back(NodeRef{link->id()});
+        block(
+            *link,
+            "Segment",
+            BlockoutKind::Box,
+            {0.12f, 0.3f, 0.12f},
+            {0.0f, 0.0f, 0.0f},
+            builtin::kBlockoutOrangeMaterial
+        );
+        link = &at(*link, i < 5 ? "Link " + std::to_string(i + 2) : std::string("Tip"), {0.0f, 0.3f, 0.0f});
+    }
+    // Последняя кость цепочки - её конец: он и тянется к цели.
+    cable.bones.push_back(NodeRef{link->id()});
+    cable.maxBend = 35.0f;
+    Node3D& lure = meshNode(root, "Lure", builtin::kSphereMesh, assets.coinMaterial, {12.0f, 1.9f, 9.0f});
+    lure.transform().setScale(Vec3(0.2f));
+    auto& orbit = lure.addComponent<Oscillator>();
+    orbit.setPositionAmplitude({0.6f, 0.2f, 0.6f});
+    orbit.setPeriod(5.0f);
+    cable.target = NodeRef{lure.id()};
+    hint(generator, root, "Cable Hint", {12.0f, 0.0f, 10.5f}, {3.0f, 3.0f, 3.0f}, "showcase.hint.yardCable");
 }
 
 void buildMenu(const Generator& generator, Scene& scene)
@@ -2698,7 +2758,7 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     showcase.run(3.4f);
     auto* lift = findInLevel<Node3D>(showcase, "Lift Shaft/Lift");
     REQUIRE(lift);
-    CHECK(lift->worldPosition().y == doctest::Approx(3.15f).epsilon(0.05));
+    CHECK(lift->worldPosition().y == doctest::Approx(2.7f).epsilon(0.05));
 
     // Ряд: у бегущего манекена кость бедра в шаге, последний машет поверх ходьбы.
     auto* runner = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips/Thigh.R");
@@ -2710,6 +2770,13 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     auto* arm = findInLevel<Node3D>(showcase, "Dummy 8/Dummy/Hips/Spine/Chest/UpperArm.R");
     REQUIRE(arm);
     CHECK(glm::angle(arm->transform().rotation()) > glm::radians(60.0f));
+
+    // Кабель тянется к шару: конец цепочки у шара.
+    auto* tip = findInLevel<Node3D>(showcase, "Cable/Link 1/Link 2/Link 3/Link 4/Link 5/Link 6/Tip");
+    auto* lure = findInLevel<Node3D>(showcase, "Lure");
+    REQUIRE(tip);
+    REQUIRE(lure);
+    CHECK(glm::length(tip->worldPosition() - lure->worldPosition()) < 0.05f);
 }
 
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")

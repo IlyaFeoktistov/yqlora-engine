@@ -222,6 +222,8 @@ the scene it is components:
   movement (see [animation](animation.md#ready-components-done)).
 - **`TwoBoneIK`**, **`LookAtIK`** and **`AimIK`** correct the animated
   pose: a limb reaches a target, a head looks, a held thing aims.
+- **`ChainIK`** pulls a chain of any length (a tail, a cable) to a target;
+  **`FootIK`** on a character puts its feet on the ground under them.
 - The time and the binding of tracks are run-time state and are not
   saved; the properties are.
 

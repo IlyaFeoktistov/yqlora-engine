@@ -466,6 +466,14 @@
         },
         "IkSystem": {
             "description": "IK solvers of the scene: after the animation they correct the pose - limbs reach targets, heads look, held things aim."
+        },
+        "ChainIK": {
+            "name": "Chain IK",
+            "description": "Pulls the end of a chain of bones of any length to a target: a tail, a tentacle, a cable, the neck of a snake. Links keep their lengths, each joint bends no more than the limit."
+        },
+        "FootIK": {
+            "name": "Foot IK",
+            "description": "Puts the feet of a character on the ground: on steps and slopes a foot stands on what is under it and turns to its slope, the hips go down so the lower leg reaches. Smoothly, without jitter."
         }
     },
     "editor": {
@@ -1563,7 +1571,16 @@
         "alignEnd": "Align end",
         "forward": "Forward",
         "maxAngle": "Limit",
-        "pointer": "Pointer"
+        "pointer": "Pointer",
+        "maxBend": "Bend limit",
+        "iterations": "Iterations",
+        "leftFoot": "Left foot",
+        "rightFoot": "Right foot",
+        "hips": "Hips",
+        "rayHeight": "Ray height",
+        "maxDrop": "Max drop",
+        "smoothing": "Smoothing",
+        "alignToSlope": "Align to slope"
     },
     "enum": {
         "Point": "Point",
@@ -2749,6 +2766,24 @@
             "target": "Where to aim.",
             "maxAngle": "Turns no further than this from the animated pose.",
             "weight": "0 - the animated pose as is, 1 - exactly at the target."
+        },
+        "ChainIK": {
+            "bones": "Bones from the root to the end.",
+            "target": "Where the end reaches.",
+            "maxBend": "The sharpest bend between neighbouring links, degrees.",
+            "iterations": "Solver passes per frame: more is more exact on a long chain.",
+            "weight": "0 - the animated pose as is, 1 - the whole solution."
+        },
+        "FootIK": {
+            "leftFoot": "The bone of the left foot: its parent is the shin, the parent of that the thigh.",
+            "rightFoot": "The bone of the right foot.",
+            "hips": "The hips bone: goes down when the lower leg is too short.",
+            "layers": "Layers of colliders the feet stand on.",
+            "rayHeight": "Where above a foot the ground is searched from, m: no higher step is found.",
+            "maxDrop": "How far below a foot can go down to the ground, m.",
+            "smoothing": "How fast the feet and the hips follow the ground (per second): more is sharper, less is softer.",
+            "alignToSlope": "Turn the feet to the slope of the ground.",
+            "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
         }
     },
     "category": {

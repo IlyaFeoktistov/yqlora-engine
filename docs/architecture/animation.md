@@ -293,7 +293,8 @@ the same step of the MVP: they use the same skeleton.
   out: `TwoBoneIK` (a limb: target, pole for the knee or elbow direction),
   `LookAtIK` (head and spine turn toward a target within limits, spread
   over several bones), `AimIK` (a weapon's axis points at a target),
-  `ChainIK` (FABRIK for tails, tentacles, cables, with limits per bone).
+  `ChainIK` (FABRIK for tails, tentacles, cables, with a bend limit
+  between links).
 - **How it is done** (IK.1): `IkSystem` runs in `systems.update` right
   after `AnimationSystem`. Before solving, it puts every bone back to the
   pose it had before IK, if nobody changed the bone since IK wrote it, so a
@@ -305,6 +306,21 @@ the same step of the MVP: they use the same skeleton.
   angle shared evenly (a parent carries its children, so the turns add
   up), within `maxAngle` from the animated pose, in two passes, so a
   pointer away from the axis (a gun in a hand) still lands on the target.
+- **How it is done** (IK.2): `ChainIK` takes the world positions of its
+  bones and solves them by FABRIK (`solveChain`): a pass from the end to
+  the target and back from the fixed root, link lengths kept, and after
+  every link the angle to the previous one is clamped to `maxBend`; then
+  each bone turns so its child lands on the solved point. `FootIK` lives
+  on the character's node: from each foot a ray goes down from `rayHeight`
+  above it to `maxDrop` below the character's level, ignoring the
+  character itself; the rise of the ground under each foot and the hips
+  offset (the lower of the two rises, never up) are smoothed by
+  `1 - exp(-smoothing * dt)`, so the result does not depend on the frame
+  rate. The hips node goes down by its offset (a position, restored like
+  rotations), each leg reaches its foot's point as a two-bone limb, and
+  the foot turns by the arc from up to the ground's normal. While the
+  `CharacterController` is in the air, the rises go back to zero and the
+  legs return to the animation.
 - **Foot placement**: `FootIK` casts rays down from each foot through the
   physics world, moves the feet onto the ground and turns them to its
   slope, lowers the hips so the lower foot reaches, and smooths it all so
@@ -436,7 +452,7 @@ village, with a sign by every place:
   toward the pole; look-at stops at its limit; weight 0 leaves the
   animated pose.
 
-### IK.2 Chains and feet
+### IK.2 Chains and feet [done]
 
 - `ChainIK` (FABRIK with limits), `FootIK` with rays, slope, hips and
   smoothing.

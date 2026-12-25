@@ -5,9 +5,11 @@
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/TypeName.hpp"
 #include "yqlora/scene/Component.hpp"
+#include "yqlora/scene/Layers.hpp"
 #include "yqlora/scene/SceneSystem.hpp"
 
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace yqlora {
@@ -15,6 +17,11 @@ namespace yqlora {
 class Node3D;
 
 inline constexpr float kDefaultLookAtLimit = 70.0f;
+inline constexpr float kNoBendLimit = 180.0f;
+inline constexpr int kDefaultChainIterations = 10;
+inline constexpr float kDefaultFootRayHeight = 0.5f;
+inline constexpr float kDefaultFootMaxDrop = 0.5f;
+inline constexpr float kDefaultFootSmoothing = 12.0f;
 
 // Решатели IK - компоненты на узлах скелета. Работают после анимации и до
 // отрисовки (IkSystem в systems.update, после AnimationSystem), каждый со
@@ -69,6 +76,63 @@ public:
     float weight = 1.0f;
 };
 
+// Цепочка костей любой длины (хвост, щупальце, кабель, шея змеи): конец
+// цепочки - последняя кость в bones - тянется к target методом FABRIK, длины
+// звеньев прежние, угол между соседними звеньями - не больше maxBend
+// градусов. iterations - сколько проходов туда и обратно в кадр.
+class YQLORA_API ChainIK final : public Component {
+public:
+    YQLORA_TYPE(ChainIK, Component)
+
+    // От корня к концу.
+    std::vector<NodeRef> bones;
+    NodeRef target;
+    float maxBend = kNoBendLimit;
+    int iterations = kDefaultChainIterations;
+    float weight = 1.0f;
+};
+
+// Ноги по земле: на узле персонажа (с CharacterController). Из каждой
+// стопы - луч вниз сквозь мир физики (слои layers, без самого персонажа):
+// стопа встаёт на землю под ней, таз (hips) опускается, чтобы дотянулась
+// нижняя нога, стопа поворачивается по наклону земли (alignToSlope). Всё
+// сглаживается со скоростью smoothing (в секунду), поэтому на лестнице
+// ступни не дрожат. rayHeight - откуда над стопой начинается луч (выше
+// ступенька не найдётся), maxDrop - насколько ниже стопа может уйти.
+// Ноги - цепочки из двух костей: бедро, голень, стопа. В воздухе
+// (CharacterController не на земле) ноги плавно возвращаются к анимации.
+class YQLORA_API FootIK final : public Component {
+public:
+    YQLORA_TYPE(FootIK, Component)
+
+    NodeRef leftFoot;
+    NodeRef rightFoot;
+    NodeRef hips;
+    int layers = static_cast<int>(kAllLayers);
+    float rayHeight = kDefaultFootRayHeight;
+    float maxDrop = kDefaultFootMaxDrop;
+    float smoothing = kDefaultFootSmoothing;
+    bool alignToSlope = true;
+    float weight = 1.0f;
+
+    // Сглаженное состояние решателя: подъём земли под стопами, сдвиг таза и
+    // наклоны стоп. Не сохраняется.
+    struct Feet {
+        float left = 0.0f;
+        float right = 0.0f;
+        float hips = 0.0f;
+        Quat leftTilt{1.0f, 0.0f, 0.0f, 0.0f};
+        Quat rightTilt{1.0f, 0.0f, 0.0f, 0.0f};
+    };
+    Feet feet;
+};
+
+// Положения точек цепочки (корень первый), конец которой тянется к target
+// (FABRIK): длины звеньев прежние, угол между соседними звеньями - не
+// больше maxBend градусов, корень на месте. iterations проходов или до
+// совпадения конца с целью.
+YQLORA_API std::vector<Vec3> solveChain(std::vector<Vec3> points, const Vec3& target, float maxBend, int iterations);
+
 // Положения среднего и конечного суставов конечности root - mid - end,
 // которой конец тянется к target, длины костей прежние: сгиб в плоскости
 // root, target и pole, в сторону pole. Цель дальше длины - конечность прямая
@@ -103,7 +167,28 @@ private:
     // Новый поворот кости из решения: с весом weight от позы до IK.
     void write(Node3D& bone, const Quat& solved, float weight);
 
+    // Позиция узла до IK и записанная IK (таз FootIK), как повороты костей.
+    struct Placed {
+        Vec3 before{0.0f};
+        Vec3 after{0.0f};
+    };
+
+    void restorePosition(Node3D& node);
+    void writePosition(Node3D& node, const Vec3& position);
+
+    // Конечность к target: корень - родитель родителя end; pole - куда
+    // сгиб (nullopt - как сейчас); alignTo - мировой поворот конца.
+    void reach(
+        Node3D& end,
+        const Vec3& target,
+        const std::optional<Vec3>& pole,
+        const std::optional<Quat>& alignTo,
+        float weight
+    );
+
     void solve(TwoBoneIK& limb);
+    void solve(ChainIK& chain);
+    void solve(FootIK& feet, float deltaSeconds);
     void solve(
         const std::vector<NodeRef>& bones,
         Node3D& pointer,
@@ -114,6 +199,7 @@ private:
     );
 
     std::map<NodeId, Written> m_written;
+    std::map<NodeId, Placed> m_placed;
 };
 
 } // namespace yqlora
