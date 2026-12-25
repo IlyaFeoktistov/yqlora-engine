@@ -64,6 +64,7 @@ add_library(yqlora_editor STATIC
     src/ResourceEditing.cpp
     src/ProbeBaking.cpp
     src/AudioClipInspection.cpp
+    src/AudioGizmoLines.cpp
     src/MaterialPreview.cpp
     src/PlayMode.cpp
     src/ReferenceFields.cpp
@@ -141,6 +142,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/ColliderGizmo.cpp
     ui/src/gizmos/JointGizmo.cpp
     ui/src/gizmos/LightGizmo.cpp
+    ui/src/gizmos/AudioGizmo.cpp
     ui/src/gizmos/BlockoutGizmo.cpp
     ui/src/gizmos/BlockoutToolGizmo.cpp
     ui/src/gizmos/InteractionGizmo.cpp

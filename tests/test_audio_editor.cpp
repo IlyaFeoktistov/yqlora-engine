@@ -5,16 +5,22 @@
 #include <yqlora/audio/AudioClip.hpp>
 #include <yqlora/audio/AudioClipLoader.hpp>
 #include <yqlora/audio/AudioRuntime.hpp>
+#include <yqlora/audio/SpatialSound.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/AudioClipInspection.hpp>
+#include <yqlora/editor/AudioGizmoLines.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/resource/ResourceLoader.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/scene/ZoneShape.hpp>
 #include <yqlora/scripting/GameModule.hpp>
 
+#include <glm/geometric.hpp>
+
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -108,4 +114,50 @@ TEST_CASE("Audio editor: the preview plays one clip at a time and stops")
     preview.stop();
     CHECK_FALSE(preview.playing(second));
     CHECK_FALSE(preview.play(0));
+}
+
+namespace {
+
+// Дальше всего от начала осей узла уходят линии на этом расстоянии.
+float reach(const DebugLines& lines)
+{
+    float result = 0.0f;
+    for (const DebugVertex& vertex : lines.tested()) {
+        result = std::max(result, glm::length(vertex.position));
+    }
+
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("Audio editor: the gizmo of a source reaches its maxDistance and draws a cone only when narrower")
+{
+    SpatialSound sound;
+    sound.minDistance = 2.0f;
+    sound.maxDistance = 12.0f;
+    const DebugLines round = spatialSoundLines(sound);
+    CHECK(reach(round) == doctest::Approx(12.0f));
+
+    sound.coneInnerAngle = 60.0f;
+    sound.coneOuterAngle = 120.0f;
+    const DebugLines cone = spatialSoundLines(sound);
+    CHECK(cone.tested().size() > round.tested().size());
+    // Конус - вперёд, по -Z, на minDistance.
+    const bool forward = std::ranges::any_of(cone.tested(), [](const DebugVertex& vertex) {
+        return vertex.position.z < -1.0f && vertex.position.z > -2.0f - 1e-4f;
+    });
+    CHECK(forward);
+}
+
+TEST_CASE("Audio editor: the gizmo of a zone draws its shape and the blend edge in metres")
+{
+    const ZoneShape sphere{.type = ZoneShapeType::Sphere, .radius = 3.0f, .blendDistance = 2.0f};
+    CHECK(reach(zoneShapeLines(sphere, Vec3(1.0f))) == doctest::Approx(5.0f));
+    // Узел вдвое больше: в его осях край вдвое короче, в мире - те же 2 м.
+    CHECK(reach(zoneShapeLines(sphere, Vec3(2.0f))) == doctest::Approx(4.0f));
+
+    const ZoneShape box{.type = ZoneShapeType::Box, .size = Vec3(4.0f), .blendDistance = 0.0f};
+    CHECK(reach(zoneShapeLines(box, Vec3(1.0f))) == doctest::Approx(std::sqrt(12.0f)));
+    CHECK(zoneShapeLines({.type = ZoneShapeType::Global}, Vec3(1.0f)).empty());
 }

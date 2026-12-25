@@ -138,7 +138,7 @@ settings menu shows.
 - The inspector of an `AudioClip` shows its length, channels, rate and a
   waveform, with a play button. **[done]**
 - The selected source draws its `minDistance` and `maxDistance` spheres
-  and its cone.
+  and its cone. **[done]**
 - The Audio section shows the bus tree with volumes and effect chains;
   fields of clips and buses take drops from Files and from the tree.
 
@@ -454,13 +454,21 @@ Split into three parts, a commit each.
   stops the previous one. The import settings are applied as for textures
   (the `.meta` and a reload).
 
-#### AU.9b Gizmos
+#### AU.9b Gizmos [done]
 
 - The selected source draws its `minDistance` and `maxDistance` spheres
   and its cone; reverb and ambient zones their shape and the blend edge;
   acoustic probes their box.
-- Tests (logic without the interface): the lines of the gizmo of a source
-  and of a zone.
+- Tests (logic without the interface): the gizmo of a source reaches its
+  `maxDistance` and draws a cone only when it is narrower than a sphere;
+  the gizmo of a zone draws its shape and the blend edge in metres.
+- How it is made: `spatialSoundLines`, `zoneShapeLines` and
+  `probeBoxLines` build the lines in the axes of the node with the
+  builders of debug drawing; `AudioGizmo` draws them for the components of
+  the selected node in the `audioGizmo` colour of the theme. The spheres
+  of a source are in metres (the node's matrix without its scale); the
+  cone rims lie at `minDistance` along `-Z`; a zone is scaled by its node,
+  its blend edge stays in metres.
 
 #### AU.9c The bus tree
 

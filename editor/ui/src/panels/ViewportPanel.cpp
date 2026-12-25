@@ -1,6 +1,7 @@
 #include "yqlora/editor/ui/panels/ViewportPanel.hpp"
 #include "yqlora/editor/ui/widgets/DragDrop.hpp"
 
+#include "yqlora/editor/ui/gizmos/AudioGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/AxisGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/BlockoutGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/BlockoutToolGizmo.hpp"
@@ -160,6 +161,7 @@ ViewportPanel::ViewportPanel()
     m_gizmos.add(std::make_unique<AxisGizmo>());
     m_gizmos.add(std::make_unique<CameraGizmo>());
     m_gizmos.add(std::make_unique<LightGizmo>());
+    m_gizmos.add(std::make_unique<AudioGizmo>());
     m_gizmos.add(std::make_unique<GridGizmo>());
     m_gizmos.add(std::make_unique<SelectionGizmo>());
 }

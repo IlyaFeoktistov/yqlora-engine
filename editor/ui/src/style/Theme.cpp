@@ -181,6 +181,7 @@ void applyEditorColors(const Json& json, EditorColors& colors)
     read("uiAnchor", colors.uiAnchor);
     read("interactionGizmo", colors.interactionGizmo);
     read("particleGizmo", colors.particleGizmo);
+    read("audioGizmo", colors.audioGizmo);
     read("viewportBackground", colors.viewportBackground);
     read("playMode", colors.playMode);
     read("axisX", colors.axisX);

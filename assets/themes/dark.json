@@ -91,6 +91,7 @@
         "uiAnchor": "#7AB8F5",
         "interactionGizmo": "#FACC59",
         "particleGizmo": "#7DD3FC",
+        "audioGizmo": "#F599D1",
         "viewportBackground": "#14171F",
         "playMode": "#5FB878",
         "axisX": "#E5534B",
