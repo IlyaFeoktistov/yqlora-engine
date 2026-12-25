@@ -1,0 +1,11 @@
+{
+    "blend": "transparent",
+    "cull": "none",
+    "parameters": {
+        "waveHeight": 0.05000000074505806,
+        "waveLength": 2.5
+    },
+    "shader": "881752f5c7b9669a",
+    "textures": {},
+    "version": 1
+}

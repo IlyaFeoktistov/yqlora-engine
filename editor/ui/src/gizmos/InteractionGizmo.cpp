@@ -7,6 +7,8 @@
 #include "yqlora/gameplay/Interactor.hpp"
 #include "yqlora/scene/Node3D.hpp"
 
+#include <utility>
+
 namespace yqlora::editor {
 
 namespace {
@@ -38,6 +40,27 @@ void drawCone(
     }
 }
 
+// Сфера Ahead - тремя окружностями по осям мира.
+void drawSphere(ImDrawList& list, const GizmoContext& context, const Interactor::Sphere& sphere, ImU32 color)
+{
+    const Vec3 right = glm::cross(math::kWorldForward, math::kWorldUp);
+    // Ось окружности и радиус-вектор, перпендикулярный ей.
+    const std::pair<Vec3, Vec3> circles[] = {
+        {math::kWorldUp, math::kWorldForward},
+        {math::kWorldForward, math::kWorldUp},
+        {right, math::kWorldUp},
+    };
+    for (const auto& [axis, side] : circles) {
+        const auto point = [&](int i) {
+            const float turn = glm::two_pi<float>() * static_cast<float>(i) / (kArcSegments * 2);
+            return sphere.center + glm::angleAxis(turn, axis) * side * sphere.radius;
+        };
+        for (int i = 0; i < kArcSegments * 2; ++i) {
+            drawWorldLine(list, context, point(i), point(i + 1), color);
+        }
+    }
+}
+
 } // namespace
 
 bool InteractionGizmo::draw(GizmoContext& context)
@@ -56,6 +79,10 @@ bool InteractionGizmo::draw(GizmoContext& context)
     for (const Interactor* interactor : node->getComponents<Interactor>()) {
         if (interactor->mode() == InteractMode::Nearby) {
             drawCone(list, context, *node, *interactor, color);
+        } else if (interactor->mode() == InteractMode::Ahead) {
+            if (const auto sphere = interactor->aheadSphere()) {
+                drawSphere(list, context, *sphere, color);
+            }
         } else if (const auto ray = interactor->lookRay()) {
             const Vec3 end = ray->origin + glm::normalize(ray->direction) * interactor->distance();
             drawWorldLine(list, context, ray->origin, end, color);

@@ -8,6 +8,7 @@
 #include "yqlora/gameplay/KillZone.hpp"
 #include "yqlora/gameplay/Oscillator.hpp"
 #include "yqlora/gameplay/PathMover.hpp"
+#include "yqlora/gameplay/Pickup.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
 #include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
@@ -205,6 +206,17 @@ void registerGameplayTypes(TypeRegistry& registry)
         .method("isReached", &Checkpoint::isReached)
         .event("onReached", &Checkpoint::onReached, {"node"});
 
+    registry.registerComponent<Pickup>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .property("item", &Pickup::item, &Pickup::setItem)
+        .property("amount", &Pickup::amount, &Pickup::setAmount)
+        .min(0.0f)
+        .property("pickerGroup", &Pickup::pickerGroup, &Pickup::setPickerGroup)
+        .property("destroyOnPick", &Pickup::destroyOnPick, &Pickup::setDestroyOnPick)
+        .method("isPicked", &Pickup::isPicked)
+        .event("onPicked", &Pickup::onPicked, {"picker", "item", "amount"});
+
     registry.registerComponent<Interactable>()
         .category(std::string(categories::kGameplay))
         .guide(std::string(guides::kGameplay))
@@ -231,7 +243,7 @@ void registerGameplayTypes(TypeRegistry& registry)
         .range(0.0f, 180.0f)
         .shownWhen("mode", {"Nearby"})
         .property("camera", &Interactor::camera, &Interactor::setCamera)
-        .shownWhen("mode", {"Look"})
+        .shownWhen("mode", {"Look", "Ahead"})
         .property("layers", &Interactor::layers, &Interactor::setLayers, PropertyHint::Layers)
         .property(
             "interactAction",

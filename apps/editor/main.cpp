@@ -1,9 +1,12 @@
 #include "yqlora/editor/ui/EditorApp.hpp"
 
+#include "yqlora/core/DiscreteGpu.hpp"
 #include "yqlora/core/LogSettings.hpp"
 #include "yqlora/platform/Platform.hpp"
 
 #include <string_view>
+
+YQLORA_PREFER_DISCRETE_GPU()
 
 int main(int argc, char** argv)
 {

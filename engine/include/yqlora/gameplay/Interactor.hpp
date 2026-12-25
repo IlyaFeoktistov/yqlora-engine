@@ -16,10 +16,16 @@ class Interactable;
 class Node3D;
 
 enum class InteractMode : std::uint8_t {
-    // Луч из камеры в центр экрана: первое лицо.
+    // Предмет, на который смотрит камера (луч в центр экрана), не дальше
+    // distance от узла: и первое, и третье лицо. Триггеры без Interactable
+    // луч пропускает, стены закрывают предмет.
     Look,
-    // Ближайший предмет в конусе перед узлом: третье лицо.
+    // Ближайший предмет в конусе перед узлом, куда бы ни смотрела камера.
     Nearby,
+    // Ближайший к центру сферы диаметром distance, которая касается узла и
+    // лежит перед ним по взгляду камеры в плоскости земли: третье лицо, где
+    // игрок бежит в одну сторону, а камера показывает, куда он потянется.
+    Ahead,
 };
 
 inline constexpr float kDefaultInteractDistance = 2.5f;
@@ -69,7 +75,7 @@ public:
 
     void setConeAngle(float degrees);
 
-    // Камера луча Look; пусто - главная камера сцены.
+    // Камера Look и Ahead; пусто - главная камера сцены.
     const NodeRef& camera() const
     {
         return m_camera;
@@ -119,6 +125,15 @@ public:
 
     std::optional<Ray> lookRay() const;
 
+    // Сфера поиска Ahead; nullopt без камеры или когда камера смотрит
+    // отвесно и направления по земле нет.
+    struct Sphere {
+        Vec3 center{0.0f};
+        float radius = 0.0f;
+    };
+
+    std::optional<Sphere> aheadSphere() const;
+
     // Выбранный предмет сменился; пусто - больше ничего не выбрано.
     Event<NodeRef> onFocusChanged;
 
@@ -130,6 +145,8 @@ private:
     Interactable* pick() const;
     Interactable* pickLook() const;
     Interactable* pickNearby() const;
+    Interactable* pickAhead() const;
+    const Node3D* cameraNode() const;
     Interactable* currentItem() const;
     void focus(Interactable* item);
     void readInput(Interactable& item, float deltaSeconds);
@@ -152,4 +169,4 @@ YQLORA_API Interactable* interactableOf(Node& node);
 
 } // namespace yqlora
 
-YQLORA_ENUM_NAMES(yqlora::InteractMode, "Look", "Nearby")
+YQLORA_ENUM_NAMES(yqlora::InteractMode, "Look", "Nearby", "Ahead")

@@ -14,6 +14,9 @@ namespace {
 // Камера позади опоры - вдоль +Z взгляда, вправо - вдоль +X.
 constexpr Vec3 kBehind{0.0f, 0.0f, 1.0f};
 constexpr Vec3 kRight{1.0f, 0.0f, 0.0f};
+// Полупериод, за который расстояние догоняет приближение или отдаление
+// колесом: шаг колеса проходит плавно, но без заметной задержки.
+constexpr float kZoomHalfLife = 0.06f;
 
 } // namespace
 
@@ -112,8 +115,9 @@ void ThirdPersonCamera::step(float deltaSeconds)
     const bool snap = snapping() || !m_pose;
     m_pivot = snap ? pivot : glm::mix(m_pivot, pivot, math::halfLifeStep(positionSmoothing(), deltaSeconds));
 
+    m_zoomed = snap ? m_distance : m_zoomed + (m_distance - m_zoomed) * math::halfLifeStep(kZoomHalfLife, deltaSeconds);
     const Quat view = viewRotation();
-    const Orbit orbit = orbitFrom(m_pivot, view, *target);
+    const Orbit orbit = orbitFrom(m_pivot, view, *target, m_zoomed);
     // К стене - сразу, чтобы камера не заглянула в неё; от стены - плавно.
     if (snap || orbit.clear < m_current) {
         m_current = orbit.clear;
@@ -123,9 +127,14 @@ void ThirdPersonCamera::step(float deltaSeconds)
     m_pose = Pose{m_pivot + orbit.direction * m_current, view};
 }
 
-ThirdPersonCamera::Orbit ThirdPersonCamera::orbitFrom(const Vec3& pivot, const Quat& view, const Node3D& target) const
+ThirdPersonCamera::Orbit ThirdPersonCamera::orbitFrom(
+    const Vec3& pivot,
+    const Quat& view,
+    const Node3D& target,
+    float distance
+) const
 {
-    const Vec3 toCamera = view * kBehind * m_distance + view * kRight * m_shoulderOffset;
+    const Vec3 toCamera = view * kBehind * distance + view * kRight * m_shoulderOffset;
     const float length = glm::length(toCamera);
     Orbit orbit{length > 0.0f ? toCamera / length : view * kBehind, length};
     Scene* scene = owner()->scene();
@@ -158,7 +167,7 @@ std::optional<Pose> ThirdPersonCamera::poseAtRest() const
         std::clamp(nodePitch, minPitch(), maxPitch())
     );
     const Vec3 pivot = target->worldPosition() + m_pivotOffset;
-    const Orbit orbit = orbitFrom(pivot, view, *target);
+    const Orbit orbit = orbitFrom(pivot, view, *target, m_distance);
 
     return Pose{pivot + orbit.direction * orbit.clear, view};
 }

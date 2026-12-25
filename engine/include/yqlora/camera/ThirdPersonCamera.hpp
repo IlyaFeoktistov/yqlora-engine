@@ -167,7 +167,8 @@ private:
         float clear = 0.0f;
     };
 
-    Orbit orbitFrom(const Vec3& pivot, const Quat& view, const Node3D& target) const;
+    // Орбита на расстоянии distance от опоры.
+    Orbit orbitFrom(const Vec3& pivot, const Quat& view, const Node3D& target, float distance) const;
     void zoom(float deltaSeconds);
     void recenter(float deltaSeconds, const Node3D& target);
 
@@ -186,6 +187,9 @@ private:
     float m_collisionRecovery = kDefaultCollisionRecovery;
 
     Vec3 m_pivot{0.0f};
+    // Расстояние, которое плавно догоняет distance после колеса: в обе
+    // стороны одинаково, а не скачком, как к стене.
+    float m_zoomed = kDefaultOrbitDistance;
     float m_current = 0.0f;
     std::optional<Pose> m_pose;
     // Обзор в конце прошлого шага: другой в начале - его двигали.

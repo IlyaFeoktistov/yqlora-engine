@@ -36,7 +36,7 @@ struct EventTarget {
 
 // Подписка на событие. Отписывается, когда её уничтожают или зовут
 // disconnect(); release() оставляет подписку жить, пока жив её владелец.
-class YQLORA_API Connection {
+class [[nodiscard]] YQLORA_API Connection {
 public:
     Connection() = default;
     Connection(std::weak_ptr<detail::EventSlots> slots, std::uint64_t id);
@@ -124,7 +124,7 @@ private:
 // .event(...). Подписчик - всегда компонент (скрипт): подписка живёт, пока
 // он в сцене.
 //   Event<int> onScored;
-//   onScored.connect(*this, [](int points) { ... });
+//   onScored.connect(*this, [](int points) { ... }).release();
 //   onScored.emit(10);
 template <typename... Args>
 class Event final : public EventBase {

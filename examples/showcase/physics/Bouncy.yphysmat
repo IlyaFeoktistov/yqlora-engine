@@ -1,0 +1,7 @@
+{
+    "friction": 0.6000000238418579,
+    "frictionCombine": "Average",
+    "restitution": 0.8999999761581421,
+    "restitutionCombine": "Maximum",
+    "version": 1
+}

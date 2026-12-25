@@ -147,6 +147,7 @@ void GamePanel::draw(EditorContext& context)
         return;
     }
     session.setGameInputFocused(playing && ImGui::IsWindowFocused());
+    context.mouseCaptured = context.mouseCaptured || session.gameCursor() == CursorMode::Locked;
 
     if (fixed) {
         ImGui::GetWindowDrawList()->AddRectFilled(

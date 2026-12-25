@@ -164,19 +164,28 @@ Status marks: see [README](README.md).
   translation key such as "Open"), `enabled`, `holdTime` (0 is a press,
   otherwise a hold: a chest, a lever); events `onInteract(interactor)`,
   `onFocused`, `onUnfocused` (highlighting), `onHoldProgress`.
-- **`Interactor`** on the player picks one item: `mode` - `Look` (a ray
-  from the camera to the screen centre, first person) or `Nearby` (the
-  nearest in a cone in front of the node, third person), `distance`, a
+- **`Interactor`** on the player picks one item: `mode` - `Look` (what a
+  ray from the camera to the screen centre hits, within `distance` of the
+  node, not of the camera, so it works in third person too; triggers
+  without an `Interactable` let the ray through, walls block it),
+  `Nearby` (the nearest in a cone in front of the node) or `Ahead` (the
+  nearest to the middle of a sphere of diameter `distance` that touches
+  the node and lies in front of it along the camera's view on the ground
+  plane: third person, where the player runs one way and the camera shows
+  where they will reach), `distance`, a
   layer mask, the `Interact` action. From code: `current()`,
   `interact()`; event `onFocusChanged`. Defaults: `Nearby`, 2.5 m, a cone
   of 60 degrees each way.
 - **Picking**: an item is an enabled `Interactable` on the node of the
-  collider found or above it (a door whose collider is a child). Both
+  collider found or above it (a door whose collider is a child). All
   modes see triggers (a large interaction zone around a small item) and
   never the player's own bodies. `Look` takes the first hit of the ray, so
   a wall blocks; `Nearby` takes the item nearest to the node by the
   position of its node among the colliders within `distance`, whose
-  direction is inside the cone, walls do not block.
+  direction is inside the cone, walls do not block; `Ahead` the same, but
+  by the distance to the middle of the sphere among the colliders touching
+  it. The camera's tilt does not count in `Ahead`: a third-person camera
+  looks down, and the sphere would sink into the floor.
 - **Input**: an item with `holdTime` 0 works on the press of the action;
   otherwise the hold piles up, `onHoldProgress` reports its share, a
   release or a change of the picked item resets it, and after it worked
@@ -190,10 +199,22 @@ Status marks: see [README](README.md).
   the scene; with a gamepad connected it shows the gamepad button
   ([player interface](ui.md)) **[done]**.
 
+## Pickups (`Pickup`) [done]
+
+- **`Pickup`** on an item with a trigger: a coin, an egg, ammo, a crop. A
+  node of the group `pickerGroup` ("player" by default, empty means any
+  node) that enters a trigger of its node picks it up: event
+  `onPicked(picker, item, amount)`, then the item node leaves the scene
+  (`destroyOnPick`); `isPicked()` from code. It listens through
+  `TriggerWatch`, like the zones, and is picked once.
+- **What a pickup gives** (score, health, a place in the backpack) is the
+  game's business through the event: one backpack method serves every
+  item, they differ by `item` and `amount`.
+
 ## Editor
 
 - `PathMover` draws the path as a line through the points with point
-  numbers; `Oscillator` its range; `Interactor` its search ray or cone
+  numbers; `Oscillator` its range; `Interactor` its search ray, cone or sphere
   (`InteractionGizmo`, the theme colour `interactionGizmo`); zones are
   visible as their colliders.
 - In Play the inspector shows the current health of a `Health` and the
@@ -254,7 +275,8 @@ everything it does is done with the same API from a script.
   without code).
 - Tests: `Look` picks the item under the screen centre, a wall between
   them blocks it; `Nearby` picks the nearest in the cone and not one
-  behind; `holdTime` - the event only after the hold, releasing resets;
+  behind; `Ahead` picks in the sphere along the camera, not the player's
+  turn, and the camera's tilt does not matter; `holdTime` - the event only after the hold, releasing resets;
   a disabled `Interactable` is not picked; `onFocused` and `onUnfocused`
   once per change.
 

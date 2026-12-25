@@ -7,12 +7,14 @@
 #include <yqlora/gameplay/DamageZone.hpp>
 #include <yqlora/gameplay/Health.hpp>
 #include <yqlora/gameplay/KillZone.hpp>
+#include <yqlora/gameplay/Pickup.hpp>
 #include <yqlora/gameplay/PlayerController.hpp>
 #include <yqlora/gameplay/Respawner.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/CharacterController.hpp>
 #include <yqlora/physics/RigidBody.hpp>
+#include <yqlora/physics/SphereCollider.hpp>
 #include <yqlora/scene/Layers.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -330,4 +332,59 @@ TEST_CASE_FIXTURE(Fixture, "Checkpoint: once works only the first time")
     }
     CHECK(reached == 1);
     CHECK(point.isReached());
+}
+
+TEST_CASE("Pickup: a node of the picker group takes it once and the item goes, others pass by")
+{
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    Scene scene{services};
+    scene.setPlaying(true);
+    auto& root = scene.createRoot<Node3D>("Root");
+    auto& coin = root.addChild<Node3D>("Coin");
+    coin.addComponent<SphereCollider>().setTrigger(true);
+    auto& pickup = coin.addComponent<Pickup>();
+    int picks = 0;
+    pickup.setItem("coin");
+    pickup.setAmount(5);
+    std::string picked;
+    int amount = 0;
+    pickup.onPicked
+        .connect(
+            pickup,
+            [&](NodeRef, const std::string& item, int count) {
+                ++picks;
+                picked = item;
+                amount = count;
+            }
+        )
+        .release();
+
+    // Ящик не из группы проходит сквозь, игрок подбирает.
+    auto& crate = root.addChild<Node3D>("Crate");
+    crate.transform().setPosition({0.0f, 3.0f, 0.0f});
+    crate.addComponent<RigidBody>();
+    crate.addComponent<BoxCollider>().setSize(Vec3(0.3f));
+    for (int i = 0; i < framesOf(1.5f); ++i) {
+        scene.advance(kFrame);
+    }
+    CHECK(picks == 0);
+    CHECK(root.find("Coin") != nullptr);
+
+    auto& player = root.addChild<Node3D>("Player");
+    player.setGroups({std::string(kDefaultPickerGroup)});
+    player.transform().setPosition({3.0f, 0.0f, 0.0f});
+    player.addComponent<CharacterController>();
+    for (int i = 0; i < framesOf(0.2f); ++i) {
+        scene.advance(kFrame);
+    }
+    player.setWorldPosition({0.0f, 0.0f, 0.0f});
+    for (int i = 0; i < framesOf(0.5f); ++i) {
+        scene.advance(kFrame);
+    }
+    CHECK(picks == 1);
+    CHECK(picked == "coin");
+    CHECK(amount == 5);
+    CHECK(root.find("Coin") == nullptr);
 }

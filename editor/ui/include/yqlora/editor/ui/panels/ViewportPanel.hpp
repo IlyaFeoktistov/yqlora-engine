@@ -70,7 +70,6 @@ private:
 
     // Рисует кадр через камеру редактора, с гизмо.
     void renderScene(EditorContext& context, float aspect, const GizmoContext& gizmoContext);
-    void setFlying(bool flying);
     // Свет предпросмотра открытого префаба, если он включён; иначе nullptr.
     static const Scene* previewLighting(EditorContext& context);
 

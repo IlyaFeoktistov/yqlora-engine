@@ -185,7 +185,6 @@ void ViewportPanel::draw(EditorContext& context)
 
     const ImVec2 size = ImGui::GetContentRegionAvail();
     if (UiCanvas* canvas = selectedCanvas(session); visible && canvas && size.x >= 1.0f && size.y >= 1.0f) {
-        setFlying(false);
         m_uiView.draw(context, *canvas, ImGui::GetCursorScreenPos(), size);
         ImGui::End();
 
@@ -193,7 +192,6 @@ void ViewportPanel::draw(EditorContext& context)
     }
     if (!visible || !m_view.resize(context.host.renderer(), size)) {
         ImGui::End();
-        setFlying(false);
 
         return;
     }
@@ -222,8 +220,9 @@ void ViewportPanel::draw(EditorContext& context)
     const bool sceneHovered = hovered && !overToggle && !overPreview;
 
     m_camera.update(context.host.input(), context.deltaSeconds, sceneHovered && !m_mouseOverGizmo);
-    setFlying(m_camera.flying());
     context.mouseWrapping = context.mouseWrapping || m_camera.flying();
+    context.mouseCaptured = context.mouseCaptured || m_camera.flying();
+    context.keyboardCaptured = context.keyboardCaptured || m_camera.flying();
 
     const float aspect = size.x / size.y;
     GizmoContext gizmoContext{
@@ -429,25 +428,6 @@ void ViewportPanel::drawCameraPreview(EditorContext& context, const CameraPrevie
 const Scene* ViewportPanel::previewLighting(EditorContext& context)
 {
     return context.settings.viewportPreviewLighting ? context.session.prefabLighting() : nullptr;
-}
-
-void ViewportPanel::setFlying(bool flying)
-{
-    ImGuiIO& io = ImGui::GetIO();
-    const bool wasFlying = (io.ConfigFlags & ImGuiConfigFlags_NoMouse) != 0;
-    if (flying == wasFlying) {
-        return;
-    }
-
-    // В полёте мышь и клавиатура принадлежат камере: интерфейс не должен
-    // подсвечивать кнопки, через которые пролетает курсор, и печатать WASD в поля ввода.
-    const ImGuiConfigFlags captured = ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange
-                                      | ImGuiConfigFlags_NoKeyboard;
-    if (flying) {
-        io.ConfigFlags |= captured;
-    } else {
-        io.ConfigFlags &= ~captured;
-    }
 }
 
 } // namespace yqlora::editor

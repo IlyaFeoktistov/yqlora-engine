@@ -124,6 +124,25 @@ TEST_CASE_FIXTURE(Fixture, "Interactor: Look picks the item under the screen cen
     CHECK(current().id == 0);
 }
 
+TEST_CASE_FIXTURE(Fixture, "Interactor: Look from a camera behind the player reaches from the player, through triggers")
+{
+    // Камера от третьего лица в 5 м за игроком: до предмета перед игроком
+    // луч длиннее distance, а считается дальность от игрока.
+    interactor->setMode(InteractMode::Look);
+    eye->transform().setPosition({0.0f, 1.6f, 5.0f});
+    Interactable& crate = item("Crate", {0.0f, 1.6f, -1.5f});
+    item("Aside", {1.5f, 1.6f, -0.5f});
+    // Зона подсказки на пути луча его не останавливает.
+    box("Hint Zone", {0.0f, 1.6f, 1.0f}, Vec3(3.0f)).getComponent<BoxCollider>()->setTrigger(true);
+    frame();
+    CHECK(current().id == crate.owner()->id());
+
+    // Тот же предмет дальше distance от игрока - нет, хоть луч и достал бы.
+    dynamic_cast<Node3D*>(crate.owner())->transform().setPosition({0.0f, 1.6f, -3.5f});
+    frame();
+    CHECK(current().id == 0);
+}
+
 TEST_CASE_FIXTURE(Fixture, "Interactor: Nearby picks the nearest in the cone, not one behind")
 {
     Interactable& far = item("Far", {0.0f, 0.5f, -2.0f});
@@ -139,6 +158,34 @@ TEST_CASE_FIXTURE(Fixture, "Interactor: Nearby picks the nearest in the cone, no
     player->transform().setRotationDegrees({0.0f, 180.0f, 0.0f});
     frame();
     CHECK(scene.find(current())->name() == "Behind");
+}
+
+TEST_CASE_FIXTURE(Fixture, "Interactor: Ahead picks in a sphere in front along the camera, its tilt does not matter")
+{
+    // Камера от третьего лица сзади-сверху смотрит вниз вдоль -Z, игрок
+    // развёрнут боком: сфера идёт по камере, а не по игроку.
+    interactor->setMode(InteractMode::Ahead);
+    auto& view = scene.root()->addChild<Node3D>("View");
+    view.transform().setPosition({0.0f, 3.0f, 5.0f});
+    view.transform().setRotationDegrees({-30.0f, 0.0f, 0.0f});
+    interactor->setCamera(NodeRef{view.id()});
+    player->transform().setRotationDegrees({0.0f, 90.0f, 0.0f});
+    Interactable& ahead = item("Ahead", {0.0f, 0.5f, -1.5f});
+    item("Behind", {0.0f, 0.5f, 1.0f});
+    item("Aside", {-1.5f, 0.5f, 0.0f});
+    frame();
+    CHECK(current().id == ahead.owner()->id());
+
+    // Ближе к середине сферы, чем первый.
+    Interactable& middle = item("Middle", {0.0f, 0.2f, -1.25f});
+    frame();
+    CHECK(current().id == middle.owner()->id());
+
+    // Дальше diameter = distance - нет.
+    scene.destroy(*middle.owner());
+    dynamic_cast<Node3D*>(ahead.owner())->transform().setPosition({0.0f, 0.5f, -3.5f});
+    frame();
+    CHECK(current().id == 0);
 }
 
 TEST_CASE_FIXTURE(Fixture, "Interactor: a press interacts at once, holdTime only after holding, a release resets")

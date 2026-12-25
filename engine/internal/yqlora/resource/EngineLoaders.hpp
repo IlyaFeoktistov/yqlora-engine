@@ -6,7 +6,7 @@ namespace yqlora {
 
 class ResourceCache;
 
-// Загрузчики файлов, которые читает игра: JSON-ресурсы и шрифты, а модели,
+// Загрузчики файлов, которые читает игра: JSON-ресурсы, шрифты и звуки, а модели,
 // картинки и шейдеры - только подготовленными (CookedOnlyLoader). Разбор
 // исходников добавляет библиотека импорта (addImportLoaders).
 YQLORA_API void addEngineLoaders(ResourceCache& cache);

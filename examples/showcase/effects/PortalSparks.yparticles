@@ -1,0 +1,127 @@
+{
+    "duration": 5.0,
+    "loop": true,
+    "material": "000000000000020e",
+    "maxParticles": 1000,
+    "mesh": "0000000000000000",
+    "modules": [
+        {
+            "bursts": [],
+            "enabled": true,
+            "rate": {
+                "constant": 80.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "ratePerMeter": 0.0,
+            "type": "Emission"
+        },
+        {
+            "angle": 25.0,
+            "arc": 360.0,
+            "boxSize": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "enabled": true,
+            "mesh": "0000000000000000",
+            "radius": 1.100000023841858,
+            "radiusThickness": 0.20000000298023224,
+            "randomDirection": 0.0,
+            "shape": "Circle",
+            "type": "Shape"
+        },
+        {
+            "color": {
+                "color": [
+                    0.5,
+                    0.30000001192092896,
+                    1.0,
+                    1.0
+                ],
+                "colorMax": [
+                    0.20000000298023224,
+                    0.800000011920929,
+                    1.0,
+                    1.0
+                ],
+                "gradient": {
+                    "alphas": [],
+                    "colors": [],
+                    "mode": "Blend"
+                },
+                "mode": "Range"
+            },
+            "enabled": true,
+            "lifetime": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 1.600000023841858,
+                "min": 0.800000011920929,
+                "mode": "Range"
+            },
+            "rotation": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "size": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.15000000596046448,
+                "min": 0.05000000074505806,
+                "mode": "Range"
+            },
+            "speed": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": -0.20000000298023224,
+                "min": -0.6000000238418579,
+                "mode": "Range"
+            },
+            "type": "Start"
+        },
+        {
+            "enabled": true,
+            "gradient": {
+                "alphas": [
+                    {
+                        "alpha": 0.0,
+                        "time": 0.0
+                    },
+                    {
+                        "alpha": 1.0,
+                        "time": 0.20000000298023224
+                    },
+                    {
+                        "alpha": 0.0,
+                        "time": 1.0
+                    }
+                ],
+                "colors": [],
+                "mode": "Blend"
+            },
+            "type": "ColorOverLifetime"
+        }
+    ],
+    "render": "Billboard",
+    "space": "Local",
+    "stretch": 0.10000000149011612,
+    "texture": "0000000000000000",
+    "version": 1
+}

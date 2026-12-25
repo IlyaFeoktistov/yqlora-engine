@@ -279,6 +279,8 @@ inline constexpr std::size_t kMaxPunctualLights = 32;
 // рендерер их рисует: виды по очереди, у каждого свои очистка и маска.
 // Дерево узлов до бэкенда не доходит.
 struct FrameData {
+    // Время игры сцены, секунды (GameTime::elapsed): часы шейдеров.
+    float time = 0.0f;
     std::vector<ViewData> views;
     std::vector<DrawItem> drawItems;
     // Материалы, которыми рисуются drawItems, каждый один раз.

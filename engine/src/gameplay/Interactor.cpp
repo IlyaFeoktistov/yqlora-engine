@@ -38,23 +38,48 @@ void Interactor::setConeAngle(float degrees)
     m_coneAngle = std::clamp(degrees, 0.0f, 180.0f);
 }
 
-std::optional<Interactor::Ray> Interactor::lookRay() const
+const Node3D* Interactor::cameraNode() const
 {
     const Scene* scene = owner()->scene();
     if (!scene) {
-        return std::nullopt;
+        return nullptr;
     }
-    const Node3D* camera = nullptr;
     if (m_camera.id != 0) {
-        camera = scene->find<Node3D>(m_camera);
-    } else if (const RenderSystem* render = scene->system<RenderSystem>()) {
-        camera = render->mainCamera();
+        return scene->find<Node3D>(m_camera);
     }
+    const RenderSystem* render = scene->system<RenderSystem>();
+
+    return render ? render->mainCamera() : nullptr;
+}
+
+std::optional<Interactor::Ray> Interactor::lookRay() const
+{
+    const Node3D* camera = cameraNode();
     if (!camera) {
         return std::nullopt;
     }
 
     return Ray{camera->worldPosition(), camera->worldForward()};
+}
+
+std::optional<Interactor::Sphere> Interactor::aheadSphere() const
+{
+    const Node3D* camera = cameraNode();
+    const auto* self = dynamic_cast<const Node3D*>(owner());
+    if (!camera || !self) {
+        return std::nullopt;
+    }
+    // Наклон камеры не в счёт: от третьего лица она смотрит сверху вниз, и
+    // сфера ушла бы в пол.
+    Vec3 forward = camera->worldForward();
+    forward -= math::kWorldUp * glm::dot(forward, math::kWorldUp);
+    const float length = glm::length(forward);
+    if (length < math::kEpsilon) {
+        return std::nullopt;
+    }
+    const float radius = m_distance * 0.5f;
+
+    return Sphere{self->worldPosition() + forward / length * radius, radius};
 }
 
 Interactable* Interactor::pickLook() const
@@ -65,12 +90,26 @@ Interactable* Interactor::pickLook() const
     if (!physics || !ray) {
         return nullptr;
     }
+    // Дальность - от игрока, а не от камеры: камера от третьего лица висит
+    // за ним, и луч до предмета перед игроком длиннее distance.
+    const auto* self = dynamic_cast<const Node3D*>(owner());
+    const Vec3 reachFrom = self ? self->worldPosition() : ray->origin;
+    const float rayLength = m_distance + glm::length(reachFrom - ray->origin);
     // Тело самого игрока луч не видит: камера от третьего лица смотрит сквозь него.
     const QueryFilter filter{.mask = m_layers, .includeTriggers = true, .ignore = NodeRef{owner()->id()}};
-    const auto hit = physics->raycast(ray->origin, ray->direction, m_distance, filter);
-    Node* node = hit ? scene->find(hit->node) : nullptr;
+    for (const RaycastHit& hit : physics->raycastAll(ray->origin, ray->direction, rayLength, filter)) {
+        Node* node = scene->find(hit.node);
+        if (Interactable* item = node ? interactableOf(*node) : nullptr) {
+            return glm::length(hit.point - reachFrom) <= m_distance ? item : nullptr;
+        }
+        // Зоны-триггеры (подсказки, урон) прозрачны для взгляда, стены - нет.
+        const Collider* collider = scene->find(hit.collider);
+        if (!collider || !collider->isTrigger()) {
+            return nullptr;
+        }
+    }
 
-    return node ? interactableOf(*node) : nullptr;
+    return nullptr;
 }
 
 Interactable* Interactor::pickNearby() const
@@ -107,9 +146,43 @@ Interactable* Interactor::pickNearby() const
     return best;
 }
 
+Interactable* Interactor::pickAhead() const
+{
+    Scene* scene = owner()->scene();
+    PhysicsWorld* physics = scene ? scene->system<PhysicsWorld>() : nullptr;
+    const auto sphere = aheadSphere();
+    if (!physics || !sphere) {
+        return nullptr;
+    }
+    const QueryFilter filter{.mask = m_layers, .includeTriggers = true, .ignore = NodeRef{owner()->id()}};
+    Interactable* best = nullptr;
+    float bestDistance = std::numeric_limits<float>::max();
+    for (const ComponentRef<Collider>& ref : physics->overlapSphere(sphere->center, sphere->radius, filter)) {
+        Collider* collider = scene->find(ref);
+        Interactable* item = collider ? interactableOf(*collider->owner()) : nullptr;
+        const auto* itemNode = item ? dynamic_cast<const Node3D*>(item->owner()) : nullptr;
+        if (!itemNode) {
+            continue;
+        }
+        const float length = glm::length(itemNode->worldPosition() - sphere->center);
+        if (length < bestDistance) {
+            best = item;
+            bestDistance = length;
+        }
+    }
+
+    return best;
+}
+
 Interactable* Interactor::pick() const
 {
-    return m_mode == InteractMode::Look ? pickLook() : pickNearby();
+    switch (m_mode) {
+    case InteractMode::Look: return pickLook();
+    case InteractMode::Nearby: return pickNearby();
+    case InteractMode::Ahead: return pickAhead();
+    }
+
+    return nullptr;
 }
 
 Interactable* Interactor::currentItem() const

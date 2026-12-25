@@ -1,0 +1,125 @@
+{
+    "root": {
+        "children": [],
+        "components": [
+            {
+                "id": "e98a08bdb644a876",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "9733fb427c77cb65",
+                "properties": {
+                    "castShadows": true,
+                    "enabled": true,
+                    "materials": [
+                        "6757e487e424d391"
+                    ],
+                    "mesh": "0000000000000001",
+                    "receiveShadows": true
+                },
+                "type": "MeshRenderer"
+            },
+            {
+                "id": "47ede561a8d5097b",
+                "properties": {
+                    "angularDamping": 0.05000000074505806,
+                    "continuousCollision": false,
+                    "enabled": true,
+                    "gravityScale": 1.0,
+                    "interpolation": true,
+                    "linearDamping": 0.05000000074505806,
+                    "lockPosition": {
+                        "x": false,
+                        "y": false,
+                        "z": false
+                    },
+                    "lockRotation": {
+                        "x": false,
+                        "y": false,
+                        "z": false
+                    },
+                    "mass": 1.0,
+                    "motion": "Dynamic",
+                    "onCollisionEnter": [],
+                    "onCollisionExit": [],
+                    "onCollisionStay": [],
+                    "startAsleep": false
+                },
+                "type": "RigidBody"
+            },
+            {
+                "id": "af46c587341722ac",
+                "properties": {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "detectStatic": false,
+                    "enabled": true,
+                    "isTrigger": false,
+                    "material": "0000000000000000",
+                    "onTriggerEnter": [],
+                    "onTriggerExit": [],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "BoxCollider"
+            },
+            {
+                "id": "4a87ab681e4de8c1",
+                "properties": {
+                    "enabled": true,
+                    "holdTime": 0.0,
+                    "onFocused": [],
+                    "onHoldProgress": [],
+                    "onInteract": [],
+                    "onUnfocused": [],
+                    "prompt": "showcase.prompt.pickUp"
+                },
+                "type": "Interactable"
+            },
+            {
+                "id": "62b22f26d960431e",
+                "properties": {
+                    "enabled": true
+                },
+                "type": "Carriable"
+            }
+        ],
+        "id": "57df7d89c2577ab2",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Crate"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

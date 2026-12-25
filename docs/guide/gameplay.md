@@ -32,8 +32,11 @@ does.
    to the door: the "Open" node in `points`, `mode` - `Once`, `autostart`
    off.
 3. Add an `Interactable` to the door, `prompt` - "Open".
-4. Add an `Interactor` to the player: `mode` - `Nearby` for third person
-   or `Look` for first person.
+4. Add an `Interactor` to the player: `mode` - `Look` to use what the
+   camera looks at (first or third person, with a crosshair), `Nearby` to
+   use the nearest item in front of the player, `Ahead` to use the item in
+   front of the player in the direction the camera looks (third person
+   without a crosshair).
 5. In the door's `onInteract` press "Add", drop the door node onto the
    field and choose `PathMover` and the method `toggle`.
 
@@ -80,7 +83,19 @@ regeneration.
 
 Points are not kept between runs: saving the game is up to the game.
 
-## 6. From code
+## 6. Coins
+
+1. A coin: a node with a mesh and a `SphereCollider`, turn `isTrigger`
+   on, add a `Pickup`: `item` - "coin", `amount` - 1. Add the player to
+   the group "player" (the node's groups in the inspector).
+2. In `onPicked` of the coin press "Add" and choose the method of your
+   score or backpack: it gets who picked it up, `item` and `amount`.
+
+Play: the player walks through the coin, the method is called and the
+coin disappears. `destroyOnPick` off - the coin stays (a well with water),
+but still works only once.
+
+## 7. From code
 
 Everything in the inspector is in code too: `damage`, `heal`, `kill`,
 `revive` of `Health`, `respawn` and `setCheckpoint` of `Respawner`,

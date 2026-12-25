@@ -70,3 +70,7 @@ Testing/
 
 # IDE
 .vscode/
+
+# Service folder of game projects (import cache, Play settings): the
+# editor makes it again, as in examples/showcase opened in the editor.
+.build/

@@ -62,6 +62,12 @@ public:
     // фокус снова отдаёт игре курсор, отпущенный по Escape.
     void setInputFocused(bool focused);
 
+    // Окно игры держит ввод: горячие клавиши редактора не срабатывают.
+    bool inputFocused() const
+    {
+        return m_inputFocused;
+    }
+
     // Щелчок по картинке игры: курсор, отпущенный по Escape, снова у игры.
     void recaptureCursor()
     {

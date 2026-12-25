@@ -1,0 +1,164 @@
+{
+    "duration": 5.0,
+    "loop": true,
+    "material": "000000000000020e",
+    "maxParticles": 1000,
+    "mesh": "0000000000000000",
+    "modules": [
+        {
+            "bursts": [],
+            "enabled": true,
+            "rate": {
+                "constant": 8.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "ratePerMeter": 0.0,
+            "type": "Emission"
+        },
+        {
+            "angle": 25.0,
+            "arc": 360.0,
+            "boxSize": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "enabled": true,
+            "mesh": "0000000000000000",
+            "radius": 0.25,
+            "radiusThickness": 1.0,
+            "randomDirection": 0.0,
+            "shape": "Cone",
+            "type": "Shape"
+        },
+        {
+            "color": {
+                "color": [
+                    1.0,
+                    0.550000011920929,
+                    0.15000000596046448,
+                    1.0
+                ],
+                "colorMax": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "gradient": {
+                    "alphas": [],
+                    "colors": [],
+                    "mode": "Blend"
+                },
+                "mode": "Constant"
+            },
+            "enabled": true,
+            "lifetime": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 2.200000047683716,
+                "min": 1.0,
+                "mode": "Range"
+            },
+            "rotation": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "size": {
+                "constant": 0.029999999329447746,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "speed": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 3.5,
+                "min": 1.5,
+                "mode": "Range"
+            },
+            "type": "Start"
+        },
+        {
+            "enabled": true,
+            "scale": 0.25,
+            "type": "Gravity"
+        },
+        {
+            "drag": 0.800000011920929,
+            "enabled": true,
+            "type": "Drag"
+        },
+        {
+            "enabled": true,
+            "type": "VelocityOverLifetime",
+            "x": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.6000000238418579,
+                "min": -0.6000000238418579,
+                "mode": "Range"
+            },
+            "y": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "z": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            }
+        },
+        {
+            "enabled": true,
+            "gradient": {
+                "alphas": [
+                    {
+                        "alpha": 1.0,
+                        "time": 0.0
+                    },
+                    {
+                        "alpha": 0.0,
+                        "time": 1.0
+                    }
+                ],
+                "colors": [],
+                "mode": "Blend"
+            },
+            "type": "ColorOverLifetime"
+        }
+    ],
+    "render": "StretchedBillboard",
+    "space": "World",
+    "stretch": 0.03999999910593033,
+    "texture": "0000000000000000",
+    "version": 1
+}

@@ -17,6 +17,7 @@
 #include "yqlora/gameplay/KillZone.hpp"
 #include "yqlora/gameplay/Oscillator.hpp"
 #include "yqlora/gameplay/PathMover.hpp"
+#include "yqlora/gameplay/Pickup.hpp"
 #include "yqlora/gameplay/PlayerController.hpp"
 #include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
@@ -123,6 +124,7 @@ const IconRow kIcons[] = {
     {KillZone::staticTypeName(), icons::kKillZone},
     {Respawner::staticTypeName(), icons::kRespawner},
     {Checkpoint::staticTypeName(), icons::kCheckpoint},
+    {Pickup::staticTypeName(), icons::kPickup},
     {Interactor::staticTypeName(), icons::kInteractor},
     {Interactable::staticTypeName(), icons::kInteractable},
     {BlockoutShape::staticTypeName(), icons::kBlockoutShape},

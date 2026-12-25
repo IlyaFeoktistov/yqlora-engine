@@ -599,3 +599,23 @@ TEST_CASE_FIXTURE(
     // Без рига и не камера - превью нет.
     CHECK_FALSE(editor::cameraPreviewOf(&wall));
 }
+
+TEST_CASE_FIXTURE(OrbitFixture, "Cameras: a wheel step zooms in as smoothly as out, not at once like a wall")
+{
+    frame([](InputFeeder&) {
+    });
+    const float before = rig->currentDistance();
+    frame([](InputFeeder& keys) {
+        keys.wheelScrolled(1.0f);
+    });
+    const float after = rig->currentDistance();
+    // Шаг колеса - kDefaultZoomStep; за кадр камера проходит только часть
+    // его, но через полсекунды доходит.
+    CHECK(after < before);
+    CHECK(before - after < kDefaultZoomStep * 0.9f);
+    for (int i = 0; i < 30; ++i) {
+        frame([](InputFeeder&) {
+        });
+    }
+    CHECK(rig->currentDistance() == doctest::Approx(before - kDefaultZoomStep).epsilon(0.02));
+}

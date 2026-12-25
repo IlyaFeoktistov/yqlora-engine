@@ -1,0 +1,7 @@
+{
+    "friction": 0.019999999552965164,
+    "frictionCombine": "Minimum",
+    "restitution": 0.0,
+    "restitutionCombine": "Average",
+    "version": 1
+}

@@ -1,0 +1,110 @@
+{
+    "duration": 5.0,
+    "loop": false,
+    "material": "0000000000000000",
+    "maxParticles": 1000,
+    "mesh": "0000000000000000",
+    "modules": [
+        {
+            "bursts": [],
+            "enabled": true,
+            "rate": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "ratePerMeter": 0.0,
+            "type": "Emission"
+        },
+        {
+            "angle": 25.0,
+            "arc": 360.0,
+            "boxSize": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "enabled": true,
+            "mesh": "0000000000000000",
+            "radius": 0.05000000074505806,
+            "radiusThickness": 1.0,
+            "randomDirection": 0.0,
+            "shape": "Hemisphere",
+            "type": "Shape"
+        },
+        {
+            "color": {
+                "color": [
+                    0.699999988079071,
+                    0.800000011920929,
+                    0.8999999761581421,
+                    0.6000000238418579
+                ],
+                "colorMax": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "gradient": {
+                    "alphas": [],
+                    "colors": [],
+                    "mode": "Blend"
+                },
+                "mode": "Constant"
+            },
+            "enabled": true,
+            "lifetime": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.3499999940395355,
+                "min": 0.20000000298023224,
+                "mode": "Range"
+            },
+            "rotation": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "size": {
+                "constant": 0.029999999329447746,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "speed": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 1.5,
+                "min": 0.800000011920929,
+                "mode": "Range"
+            },
+            "type": "Start"
+        },
+        {
+            "enabled": true,
+            "scale": 1.0,
+            "type": "Gravity"
+        }
+    ],
+    "render": "Billboard",
+    "space": "World",
+    "stretch": 0.10000000149011612,
+    "texture": "0000000000000000",
+    "version": 1
+}

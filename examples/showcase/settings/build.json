@@ -1,0 +1,17 @@
+{
+    "values": {
+        "alwaysInclude": [],
+        "configuration": "Release",
+        "output": "",
+        "scenes": [
+            "54d1204e8a13eaf9",
+            "89a3e4e903fe4d3c",
+            "2aee1fdce9792334"
+        ],
+        "targets": [
+            0,
+            1
+        ]
+    },
+    "version": 1
+}

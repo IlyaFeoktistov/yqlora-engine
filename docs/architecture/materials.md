@@ -250,7 +250,9 @@ renderer.overrides(0).clearAll();
 - **Extract** puts the lights of the scene into `FrameData::lights` (world
   position and direction, linear colour times intensity); a disabled node
   gives no light.
-- **The frame block** holds the sun, the ambient multiplier, up to 4 directional lights
+- **The frame block** holds the game time `time` in seconds (with its time
+  scale, standing still on pause: waves, flicker, anything moving in a
+  shader), the sun, the ambient multiplier, up to 4 directional lights
   and up to 32 point and spot lights together, with their counts. More
   lights than that: the nearest to the camera of the first view are kept
   and the log says so once. A near light may still miss an object; per

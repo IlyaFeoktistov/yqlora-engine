@@ -1,7 +1,8 @@
 # licenses.txt рядом с программами: лицензии движка и библиотек, которые
 # входят в библиотеку игры (yqlora). Сборка игры кладёт его в папку игры.
-# Библиотеки только импорта и редактора (cgltf, stb, MikkTSpace, glslang,
-# кодировщик BC7) в игру не попадают, их здесь нет.
+# Библиотеки только импорта и редактора (cgltf, stb_image, MikkTSpace,
+# glslang, кодировщик BC7) в игру не попадают, их здесь нет; из stb в игре
+# только stb_vorbis.
 set(YQLORA_GAME_LICENSES
     "Yqlora Engine|${PROJECT_SOURCE_DIR}/LICENSE"
     "SDL|${sdl3_SOURCE_DIR}/LICENSE.txt"
@@ -19,6 +20,7 @@ set(YQLORA_GAME_LICENSES
     "SPIRV-Cross|${spirv_cross_SOURCE_DIR}/LICENSE"
     "AMD FidelityFX FSR 1|${ffx_fsr_SOURCE_DIR}/license.txt"
     "miniaudio|${miniaudio_SOURCE_DIR}/LICENSE"
+    "stb_vorbis|${stb_SOURCE_DIR}/LICENSE"
 )
 set(YQLORA_LICENSES_FILE ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/licenses.txt)
 set(licenses_text "")

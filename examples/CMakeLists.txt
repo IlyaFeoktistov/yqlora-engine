@@ -1,1 +1,19 @@
 add_subdirectory(scripts)
+
+# Скрипты витрины (showcase/scripts): редактор собирает их сам, когда
+# открывает проект; здесь они собираются вместе с движком, чтобы тесты
+# витрины грузили их и проверяли, что они собираются.
+yqlora_add_game_module(yqlora_showcase_scripts
+    showcase/scripts/CameraZone.cpp
+    showcase/scripts/Carrier.cpp
+    showcase/scripts/HintZone.cpp
+    showcase/scripts/Lever.cpp
+    showcase/scripts/Portal.cpp
+    showcase/scripts/ShowcaseHud.cpp
+    showcase/scripts/Snake.cpp
+)
+set_target_properties(yqlora_showcase_scripts PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples/showcase
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples/showcase
+)
+yqlora_set_warnings(yqlora_showcase_scripts)

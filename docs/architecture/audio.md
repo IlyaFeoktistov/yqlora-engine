@@ -24,6 +24,7 @@ its documentation recommends. Nothing here is new.
   whole sound decoded in memory, for short effects; `Stream`: decoded while
   playing, for music and long ambience), `forceMono`. In a built game clips
   stay compressed in the package and are read from it through memory.
+  **[done]**
 - **`AudioSource`** (a component on a node): `clip`, `volume` (0..1),
   `pitch`, `loop`, `playOnStart`, `bus`, `priority`, `spatial` (0 a flat
   sound, 1 a sound in space, between for a blend), `minDistance` and
@@ -151,10 +152,20 @@ settings menu shows.
   device; a mute chosen before the start holds; the Play copy shares the
   runtime; a scene is audible only while playing.
 
-### AU.2 Clips
+### AU.2 Clips [done]
 
-- The `AudioClip` resource and loader for the four formats, `loadMode`,
-  `forceMono`, cooking for the package.
+- The `AudioClip` resource (`AudioClipData`, kind `audioClip`, a
+  `Ref<AudioClipAsset>` field) and the engine loader `AudioClipLoader` for
+  the four formats (stb_vorbis is built together with miniaudio, its
+  license is in the game's `licenses.txt`). The file is decoded whole on
+  load, with `Stream` too: a broken file is a resource error rather than
+  silence in the middle of the game, and the length is known exactly;
+  `Decompress` keeps the frames, `Stream` the file as it is. The rate stays
+  the file's, miniaudio brings it to the device rate while playing.
+  `AudioClipReader` reads the frames the same way for any `loadMode` and
+  is the miniaudio data source for AU.3. A clip goes into the package as
+  its compressed file with its import settings (it has no cooked form),
+  and the game reads it with the same loader.
 - Tests: each format decodes to the expected length and channel count; a
   streamed clip and a decompressed one give the same samples; a broken
   file is a resource error.

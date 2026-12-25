@@ -40,6 +40,9 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     float environmentMaxMip;
     // Угловой радиус солнца в радианах: диск на небе.
     float sunAngularRadius;
+    // Время игры, секунды (с её шкалой; на паузе стоит): волны, мерцание,
+    // всё, что движется в шейдере.
+    float time;
     DirectionalLight directionalLights[YQLORA_MAX_DIRECTIONAL_LIGHTS];
     PunctualLight punctualLights[YQLORA_MAX_PUNCTUAL_LIGHTS];
 } frame;

@@ -53,6 +53,8 @@ struct alignas(16) FrameUniforms {
     // Угловой радиус солнца в радианах (DirectionalLight3D::angularDiameter):
     // диск на небе.
     float sunAngularRadius = 0.0f;
+    // Время игры, секунды (FrameData::time).
+    float time = 0.0f;
     DirectionalLightUniforms directionalLights[kMaxDirectionalLights]{};
     PunctualLightUniforms punctualLights[kMaxPunctualLights]{};
 };
@@ -183,6 +185,7 @@ inline const UniformLayout kFrameBlock{
         YQLORA_UNIFORM_MEMBER(FrameUniforms, ambientIntensity),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, environmentMaxMip),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, sunAngularRadius),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, time),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, directionalLights, kDirectionalLightMembers),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, punctualLights, kPunctualLightMembers),
     },

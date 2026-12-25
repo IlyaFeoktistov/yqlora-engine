@@ -81,6 +81,7 @@ void registerEditorActions(ActionRegistry& registry, EditorSession& session, Edi
     registry.add(actions::kTogglePlay, "editor.play.play")
         .shortcut(ImGuiMod_Ctrl | ImGuiKey_P)
         .enabledWhen(hasProject)
+        .worksInGame()
         .onRun(std::move(handlers.togglePlay));
     registry.add(actions::kBuildScripts, "editor.menu.buildScripts")
         .shortcut(ImGuiMod_Ctrl | ImGuiKey_B)

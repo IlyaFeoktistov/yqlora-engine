@@ -1,0 +1,2929 @@
+{
+    "root": {
+        "children": [
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "4899c8c84b9c6369",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                2.0,
+                                5.0
+                            ],
+                            "rotation": [
+                                -16.69924545288086,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "92b3ee71cddd8ae3",
+                        "properties": {
+                            "defaultBlend": {
+                                "curve": "EaseInOut",
+                                "seconds": 1.0
+                            },
+                            "enabled": true,
+                            "onRigChanged": []
+                        },
+                        "type": "CameraDirector"
+                    }
+                ],
+                "id": "15d50ab9f3a73ac2",
+                "properties": {
+                    "active": true,
+                    "background": [
+                        0.07999999821186066,
+                        0.09000000357627869,
+                        0.11999999731779099,
+                        1.0
+                    ],
+                    "clear": "Sky",
+                    "cullingMask": -1,
+                    "exposure": 12.0,
+                    "far": 1000.0,
+                    "fov": 60.0,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Camera",
+                    "near": 0.10000000149011612,
+                    "order": 0,
+                    "toneMapping": "AgX"
+                },
+                "type": "Camera3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "efb953e0cfb6a4d5",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                3.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                -12.0,
+                                40.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    }
+                ],
+                "id": "09f1b3570cd14bf8",
+                "properties": {
+                    "active": true,
+                    "angularDiameter": 0.5299999713897705,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "groups": [],
+                    "intensity": 20000.0,
+                    "layer": 0,
+                    "name": "Sun",
+                    "shadowBias": 0.5,
+                    "shadowNormalBias": 1.0,
+                    "shadowSoftness": 1.0,
+                    "shadowStrength": 1.0,
+                    "shadows": "Soft",
+                    "sun": true
+                },
+                "type": "DirectionalLight3D"
+            },
+            {
+                "children": [],
+                "components": [],
+                "id": "45201b812a936b87",
+                "properties": {
+                    "active": true,
+                    "ambientColor": [
+                        0.6000000238418579,
+                        0.699999988079071,
+                        0.8500000238418579
+                    ],
+                    "ambientIntensity": 1.0,
+                    "ambientSource": "Sky",
+                    "atmosphere": {
+                        "aerialPerspective": 1.0,
+                        "atmosphereHeight": 100.0,
+                        "enabled": true,
+                        "groundAlbedo": [
+                            0.30000001192092896,
+                            0.30000001192092896,
+                            0.30000001192092896
+                        ],
+                        "mieAbsorption": 4.400000095367432,
+                        "mieAnisotropy": 0.800000011920929,
+                        "mieHeight": 1.2000000476837158,
+                        "mieScattering": 3.996000051498413,
+                        "ozoneAbsorption": [
+                            0.6499999761581421,
+                            1.88100004196167,
+                            0.08500000089406967
+                        ],
+                        "planetRadius": 6360.0,
+                        "rayleighHeight": 8.0,
+                        "rayleighScattering": [
+                            5.802000045776367,
+                            13.557999610900879,
+                            33.099998474121094
+                        ]
+                    },
+                    "equatorColor": [
+                        0.699999988079071,
+                        0.75,
+                        0.800000011920929
+                    ],
+                    "gradientLuminance": 10000.0,
+                    "groundColor": [
+                        0.30000001192092896,
+                        0.27000001072883606,
+                        0.2199999988079071
+                    ],
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Environment",
+                    "sky": "0000000000000203",
+                    "skyColor": [
+                        0.3499999940395355,
+                        0.550000011920929,
+                        0.8500000238418579
+                    ]
+                },
+                "type": "Environment"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "018a799ebaf4f3a5",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                -1.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "b71f25b9a98f9a15",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000206"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "2681937e4d054a25",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 3.0,
+                            "kind": "Box",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 0.5,
+                            "segments": 24,
+                            "size": [
+                                30.0,
+                                1.0,
+                                30.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "4c04bb5439779b5a",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "0187bae8701d880d",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Floor"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "55fd3d4c2cf5fde8",
+                        "properties": {
+                            "position": [
+                                11.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "eebd445b6aced934",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "1f86f5364db5d23d",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 3.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.0,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "479d4731884b1c06",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "950cb5f36f1cb121",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 1"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "322ae9668a1c140a",
+                        "properties": {
+                            "position": [
+                                7.77817440032959,
+                                0.0,
+                                7.77817440032959
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "a1193e1080a2c6fe",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "677ac7ef7367822e",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 4.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.399999976158142,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "77dc6e01db2cb311",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "c1dbbc6c03487c2b",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 2"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "eecd02033bcdeb44",
+                        "properties": {
+                            "position": [
+                                -4.808252924703993e-07,
+                                0.0,
+                                11.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "b765f660900e90ad",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "98ba9eb8d37ed8d3",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 5.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.7999999523162842,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "fd8aa8f679e266a9",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "e7156982f326f11b",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 3"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "7ae69350c770e04d",
+                        "properties": {
+                            "position": [
+                                -7.77817440032959,
+                                0.0,
+                                7.77817440032959
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "3bb80f45a7f14701",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "35a05ce95008fb51",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 6.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.0,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "d027658885d2667d",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "47c7c38e2995ee0a",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 4"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "46cc4477dbc22891",
+                        "properties": {
+                            "position": [
+                                -11.0,
+                                0.0,
+                                -9.616505849407986e-07
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "8b58503de9d69cd6",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "a42b95a8366da3c3",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 3.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.399999976158142,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "4912ac1770f2addc",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "0584e286cebe85bb",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 5"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "13b1788c62ac646b",
+                        "properties": {
+                            "position": [
+                                -7.778172969818115,
+                                0.0,
+                                -7.7781758308410645
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "658e880a2b470417",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "adccf1e967250842",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 4.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.7999999523162842,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "4720912df8b5833c",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "1a6c68d7ccde3f0e",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 6"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "7757d656e27ef22f",
+                        "properties": {
+                            "position": [
+                                1.3117369235260412e-07,
+                                0.0,
+                                -11.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "d84f1805db7baa77",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "1ddf09224296c3cf",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 5.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.0,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "e7ad34612d81e8c4",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "46f73d443b020732",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 7"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "226f29d7c5bb1ba3",
+                        "properties": {
+                            "position": [
+                                7.778177261352539,
+                                0.0,
+                                -7.778172016143799
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "2269655592005f0e",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000205"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "4f281048999c9024",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 6.0,
+                            "kind": "Cylinder",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 1.399999976158142,
+                            "segments": 24,
+                            "size": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "dedaf0e4ae1048f7",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "36dac9c706469dcd",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rock 8"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "2c7f6624b20ba4db",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                12.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "fa7e5bafb1b59678",
+                        "properties": {
+                            "effect": "d2013c809087de9a",
+                            "enabled": true,
+                            "playOnStart": true,
+                            "prewarm": false,
+                            "seed": 0,
+                            "simulationSpeed": 1.0
+                        },
+                        "type": "ParticleEmitter"
+                    }
+                ],
+                "id": "98a2270051054829",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Rain"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "b7de2db8b1ee5302",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        1.4500000476837158,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        0.5,
+                                        0.5,
+                                        0.5
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "53d46a70a41f9f8f",
+                                "properties": {
+                                    "effect": "f295a9922c8a3dcc",
+                                    "enabled": true,
+                                    "playOnStart": true,
+                                    "prewarm": false,
+                                    "seed": 0,
+                                    "simulationSpeed": 1.0
+                                },
+                                "type": "ParticleEmitter"
+                            }
+                        ],
+                        "id": "f5d20752149cbb73",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Flames"
+                        },
+                        "type": "Node3D"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "5adce4fc92d7e717",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        2.0,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            }
+                        ],
+                        "id": "24d62e02d30abba5",
+                        "properties": {
+                            "active": true,
+                            "color": [
+                                1.0,
+                                0.6000000238418579,
+                                0.25
+                            ],
+                            "groups": [],
+                            "intensity": 500.0,
+                            "layer": 0,
+                            "name": "Torch Light",
+                            "range": 9.0,
+                            "shadowBias": 0.5,
+                            "shadowNormalBias": 1.0,
+                            "shadowSoftness": 1.0,
+                            "shadowStrength": 1.0,
+                            "shadows": "None",
+                            "sourceRadius": 0.05000000074505806
+                        },
+                        "type": "PointLight3D"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "2954548bd7eeb030",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        0.699999988079071,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        0.10000000149011612,
+                                        0.699999988079071,
+                                        0.10000000149011612
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "8fd31ac033218f46",
+                                "properties": {
+                                    "castShadows": true,
+                                    "enabled": true,
+                                    "materials": [
+                                        "0000000000000206"
+                                    ],
+                                    "mesh": "0000000000000005",
+                                    "receiveShadows": true
+                                },
+                                "type": "MeshRenderer"
+                            }
+                        ],
+                        "id": "f5ad839b35536313",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Pole"
+                        },
+                        "type": "Node3D"
+                    }
+                ],
+                "components": [
+                    {
+                        "id": "8b4907627ac1ca6f",
+                        "properties": {
+                            "position": [
+                                3.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    }
+                ],
+                "id": "24f034f20b12eabd",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Torch"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "ab511b34b6a6e49e",
+                        "properties": {
+                            "position": [
+                                -4.0,
+                                0.15000000596046448,
+                                -3.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                0.6000000238418579,
+                                0.6000000238418579,
+                                0.6000000238418579
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "df6e7a48cb2c1e3f",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "f475d2b98bc20bba"
+                            ],
+                            "mesh": "39528775c1aa8861",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    }
+                ],
+                "id": "e833ba37ac1543bc",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Pond"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "023faff48eaf11ae",
+                        "properties": {
+                            "position": [
+                                8.0,
+                                5.0,
+                                6.0
+                            ],
+                            "rotation": [
+                                -35.0,
+                                40.00000762939453,
+                                1.1145220923935995e-06
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    }
+                ],
+                "id": "588cb4ddbc7f3658",
+                "properties": {
+                    "active": true,
+                    "color": [
+                        0.8999999761581421,
+                        0.949999988079071,
+                        1.0
+                    ],
+                    "groups": [],
+                    "innerAngle": 20.0,
+                    "intensity": 6000.0,
+                    "layer": 0,
+                    "name": "Searchlight",
+                    "outerAngle": 25.0,
+                    "range": 20.0,
+                    "shadowBias": 0.5,
+                    "shadowNormalBias": 1.0,
+                    "shadowSoftness": 1.0,
+                    "shadowStrength": 1.0,
+                    "shadows": "None",
+                    "sourceRadius": 0.05000000074505806
+                },
+                "type": "SpotLight3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "a35dc615fd940c49",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.10000000149011612,
+                                5.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    }
+                ],
+                "id": "fe2542351d7ed2ea",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Spawn"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "cde0a52425be9781",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        1.0,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "5f54c311e6f334c5",
+                                "properties": {
+                                    "castShadows": true,
+                                    "enabled": true,
+                                    "materials": [
+                                        "6e81abb6eab93ad3"
+                                    ],
+                                    "mesh": "0000000000000004",
+                                    "receiveShadows": true
+                                },
+                                "type": "MeshRenderer"
+                            }
+                        ],
+                        "id": "4f23bba083ffa151",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Body"
+                        },
+                        "type": "Node3D"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "39e4aa975d71ee50",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        1.649999976158142,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "865e48e6d5e6f24e",
+                                "properties": {
+                                    "blend": "Default",
+                                    "blendIn": {
+                                        "curve": "EaseInOut",
+                                        "seconds": 1.0
+                                    },
+                                    "enabled": true,
+                                    "fov": 0.0,
+                                    "inputEnabled": false,
+                                    "invertY": false,
+                                    "lookSpeed": 150.0,
+                                    "lookXAction": "LookX",
+                                    "lookYAction": "LookY",
+                                    "maxPitch": 89.0,
+                                    "minPitch": -89.0,
+                                    "positionSmoothing": 0.0,
+                                    "priority": 0,
+                                    "rotationSmoothing": 0.0,
+                                    "sensitivity": 1.0,
+                                    "target": "0000000000000000",
+                                    "unscaledTime": false,
+                                    "yawNode": "1d2037b184afaa51"
+                                },
+                                "type": "FirstPersonCamera"
+                            }
+                        ],
+                        "id": "1f26583bab1db5ba",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "First Person Rig"
+                        },
+                        "type": "Node3D"
+                    }
+                ],
+                "components": [
+                    {
+                        "id": "b8e728cb21ebc546",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.10000000149011612,
+                                5.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "4c466983a54752cb",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.8999999761581421,
+                                0.0
+                            ],
+                            "enabled": true,
+                            "height": 1.7999999523162842,
+                            "mass": 70.0,
+                            "onControllerHit": [],
+                            "pushForce": 100.0,
+                            "radius": 0.4000000059604645,
+                            "skinWidth": 0.019999999552965164,
+                            "slopeLimit": 45.0,
+                            "slopeSpeed": "KeepHorizontal",
+                            "stepHeight": 0.30000001192092896,
+                            "stickDistance": 0.5,
+                            "stickToGround": true,
+                            "walkStairs": true
+                        },
+                        "type": "CharacterController"
+                    },
+                    {
+                        "id": "fac683ba0d077ae3",
+                        "properties": {
+                            "acceleration": 40.0,
+                            "airControl": 0.30000001192092896,
+                            "camera": "15d50ab9f3a73ac2",
+                            "coyoteTime": 0.10000000149011612,
+                            "crouchAction": "Crouch",
+                            "crouchHeight": 1.0,
+                            "crouchMode": "Hold",
+                            "crouchSpeed": 2.0,
+                            "deceleration": 40.0,
+                            "enabled": true,
+                            "facing": "ToMovement",
+                            "gravityScale": 1.0,
+                            "inputEnabled": true,
+                            "jumpAction": "Jump",
+                            "jumpBuffer": 0.10000000149011612,
+                            "jumpCut": 0.5,
+                            "jumpHeight": 1.2000000476837158,
+                            "maxFallSpeed": 50.0,
+                            "maxJumps": 1,
+                            "moveSpace": "Camera",
+                            "moveXAction": "MoveX",
+                            "moveYAction": "MoveY",
+                            "onCrouchChanged": [],
+                            "onJumped": [],
+                            "onLanded": [],
+                            "sprintAction": "Sprint",
+                            "sprintMode": "Hold",
+                            "sprintSpeed": 7.0,
+                            "turnSpeed": 720.0,
+                            "walkSpeed": 4.0
+                        },
+                        "type": "PlayerController"
+                    },
+                    {
+                        "id": "71287d27d9ec5b3d",
+                        "properties": {
+                            "camera": "15d50ab9f3a73ac2",
+                            "coneAngle": 60.0,
+                            "distance": 2.5,
+                            "enabled": true,
+                            "inputEnabled": true,
+                            "interactAction": "Interact",
+                            "layers": -1,
+                            "mode": "Ahead",
+                            "onFocusChanged": []
+                        },
+                        "type": "Interactor"
+                    },
+                    {
+                        "id": "5dcaa50c6284a022",
+                        "properties": {
+                            "destroyOnDeath": false,
+                            "enabled": true,
+                            "health": 100.0,
+                            "invulnerableTime": 0.5,
+                            "maxHealth": 100.0,
+                            "onDamaged": [],
+                            "onDied": [],
+                            "onHealed": [],
+                            "onRevived": [],
+                            "regenDelay": 3.0,
+                            "regenPerSecond": 0.0
+                        },
+                        "type": "Health"
+                    },
+                    {
+                        "id": "d213730b55c68eb0",
+                        "properties": {
+                            "delay": 1.0,
+                            "enabled": true,
+                            "onRespawned": [],
+                            "spawnPoint": "fe2542351d7ed2ea"
+                        },
+                        "type": "Respawner"
+                    },
+                    {
+                        "id": "8afc063451aa252d",
+                        "properties": {
+                            "blockLower": false,
+                            "cursor": "Locked",
+                            "cursorHoldAction": "",
+                            "enabled": true,
+                            "groups": [
+                                "Gameplay",
+                                "Camera"
+                            ],
+                            "priority": 0
+                        },
+                        "type": "InputContext"
+                    },
+                    {
+                        "id": "a51090b38ab4e004",
+                        "properties": {
+                            "camera": "15d50ab9f3a73ac2",
+                            "enabled": true,
+                            "holdDistance": 1.7999999523162842,
+                            "holdHeight": 1.2999999523162842,
+                            "throwSpeed": 12.0
+                        },
+                        "type": "Carrier"
+                    }
+                ],
+                "id": "1d2037b184afaa51",
+                "properties": {
+                    "active": true,
+                    "groups": [
+                        "player"
+                    ],
+                    "layer": 0,
+                    "name": "Player"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "a8c127e99ff16990",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                2.0999999046325684,
+                                10.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "3c60b2b6e3b1bf7c",
+                        "properties": {
+                            "blend": "Default",
+                            "blendIn": {
+                                "curve": "EaseInOut",
+                                "seconds": 1.0
+                            },
+                            "collisionMask": -1,
+                            "collisionRadius": 0.20000000298023224,
+                            "collisionRecovery": 0.30000001192092896,
+                            "distance": 4.0,
+                            "enabled": true,
+                            "fov": 0.0,
+                            "inputEnabled": true,
+                            "invertY": false,
+                            "lookSpeed": 150.0,
+                            "lookXAction": "LookX",
+                            "lookYAction": "LookY",
+                            "maxDistance": 10.0,
+                            "maxPitch": 30.0,
+                            "minDistance": 1.0,
+                            "minPitch": -70.0,
+                            "pivotOffset": [
+                                0.0,
+                                1.600000023841858,
+                                0.0
+                            ],
+                            "positionSmoothing": 0.0,
+                            "priority": 1,
+                            "recenterDelay": 0.0,
+                            "recenterTime": 0.5,
+                            "rotationSmoothing": 0.0,
+                            "sensitivity": 1.0,
+                            "shoulderOffset": 0.0,
+                            "target": "1d2037b184afaa51",
+                            "unscaledTime": false,
+                            "zoomAction": "Zoom",
+                            "zoomSpeed": 4.0,
+                            "zoomStep": 0.5
+                        },
+                        "type": "ThirdPersonCamera"
+                    }
+                ],
+                "id": "00166473932b6d1d",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Third Person Rig"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "77caccc39526cb8d",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                14.100000381469727,
+                                12.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "90c530bd6e31101c",
+                        "properties": {
+                            "blend": "Default",
+                            "blendIn": {
+                                "curve": "EaseInOut",
+                                "seconds": 1.0
+                            },
+                            "enabled": true,
+                            "fov": 0.0,
+                            "lookAtTarget": true,
+                            "offset": [
+                                0.0,
+                                14.0,
+                                7.0
+                            ],
+                            "offsetSpace": "World",
+                            "positionSmoothing": 0.0,
+                            "priority": 0,
+                            "rotationSmoothing": 0.0,
+                            "target": "1d2037b184afaa51",
+                            "unscaledTime": false
+                        },
+                        "type": "FollowCamera"
+                    }
+                ],
+                "id": "223c1647c4a2f68d",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Top Down Rig"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "13a390e17d7f321b",
+                                "properties": {
+                                    "anchorMax": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "anchorMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "57482e713bca71ca",
+                        "properties": {
+                            "active": true,
+                            "clipChildren": false,
+                            "color": [
+                                0.0,
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Flash",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Stop",
+                            "texture": "0000000000000383",
+                            "theme": "0000000000000000"
+                        },
+                        "type": "Panel"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "6afa285de8702eb7",
+                                "properties": {
+                                    "anchorMax": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "anchorMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        284.0,
+                                        46.0
+                                    ],
+                                    "offsetMin": [
+                                        24.0,
+                                        24.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "e72bcb2ce83b59c8",
+                        "properties": {
+                            "active": true,
+                            "clipChildren": false,
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "groups": [],
+                            "layer": 0,
+                            "maxValue": 1.0,
+                            "minValue": 0.0,
+                            "name": "HealthBar",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Ignore",
+                            "theme": "0000000000000000",
+                            "value": 0.0
+                        },
+                        "type": "ProgressBar"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "bbdb2e96111d7af0",
+                                "properties": {
+                                    "anchorMax": [
+                                        1.0,
+                                        0.0
+                                    ],
+                                    "anchorMin": [
+                                        1.0,
+                                        0.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        -24.0,
+                                        52.0
+                                    ],
+                                    "offsetMin": [
+                                        -240.0,
+                                        20.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "06b86edb33b86f17",
+                        "properties": {
+                            "active": true,
+                            "align": "Right",
+                            "clipChildren": false,
+                            "color": [
+                                1.0,
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "font": "00000000000003c1",
+                            "fontSize": 24.0,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Coins",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Ignore",
+                            "richText": true,
+                            "text": "",
+                            "theme": "0000000000000000",
+                            "translate": false,
+                            "verticalAlign": "Top",
+                            "wrap": false
+                        },
+                        "type": "Label"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "b676033b43b5dab8",
+                                "properties": {
+                                    "anchorMax": [
+                                        0.5,
+                                        1.0
+                                    ],
+                                    "anchorMin": [
+                                        0.5,
+                                        1.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        300.0,
+                                        -110.0
+                                    ],
+                                    "offsetMin": [
+                                        -300.0,
+                                        -150.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "f526c5c1feaa6658",
+                        "properties": {
+                            "active": true,
+                            "clipChildren": false,
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "groups": [],
+                            "interactor": {
+                                "component": "71287d27d9ec5b3d",
+                                "node": "1d2037b184afaa51"
+                            },
+                            "layer": 0,
+                            "name": "Prompt",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Ignore",
+                            "theme": "0000000000000000"
+                        },
+                        "type": "InteractionPrompt"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "52896ab518aa1636",
+                                "properties": {
+                                    "anchorMax": [
+                                        0.5,
+                                        1.0
+                                    ],
+                                    "anchorMin": [
+                                        0.5,
+                                        1.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        560.0,
+                                        -40.0
+                                    ],
+                                    "offsetMin": [
+                                        -560.0,
+                                        -96.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "146d031381a5276a",
+                        "properties": {
+                            "active": true,
+                            "align": "Center",
+                            "clipChildren": false,
+                            "color": [
+                                1.0,
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "font": "00000000000003c1",
+                            "fontSize": 22.0,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Hint",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Ignore",
+                            "richText": true,
+                            "text": "",
+                            "theme": "0000000000000000",
+                            "translate": false,
+                            "verticalAlign": "Top",
+                            "wrap": true
+                        },
+                        "type": "Label"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "6c17356d137a78e8",
+                                "properties": {
+                                    "anchorMax": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "anchorMin": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        3.0,
+                                        3.0
+                                    ],
+                                    "offsetMin": [
+                                        -3.0,
+                                        -3.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "de35ed1d34e7d040",
+                        "properties": {
+                            "active": true,
+                            "clipChildren": false,
+                            "color": [
+                                1.0,
+                                1.0,
+                                1.0,
+                                0.800000011920929
+                            ],
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Crosshair",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Stop",
+                            "texture": "0000000000000383",
+                            "theme": "0000000000000000"
+                        },
+                        "type": "Panel"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "fd2b6fcdcde3d9a2",
+                                "properties": {
+                                    "anchorMax": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "anchorMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "f75644d9b83834f8",
+                        "properties": {
+                            "active": true,
+                            "clipChildren": false,
+                            "color": [
+                                0.0,
+                                0.0,
+                                0.0,
+                                1.0
+                            ],
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Fade",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Stop",
+                            "texture": "0000000000000383",
+                            "theme": "0000000000000000"
+                        },
+                        "type": "Panel"
+                    }
+                ],
+                "components": [
+                    {
+                        "id": "8547d47806aba284",
+                        "properties": {
+                            "enabled": true
+                        },
+                        "type": "ShowcaseHud"
+                    }
+                ],
+                "id": "cf53afdedcc8b866",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "match": "Smaller",
+                    "name": "HUD",
+                    "order": 0,
+                    "pixelScale": 1.0,
+                    "referenceResolution": [
+                        1920.0,
+                        1080.0
+                    ],
+                    "scaleMode": "ReferenceResolution",
+                    "theme": "0000000000000000"
+                },
+                "type": "UiCanvas"
+            },
+            {
+                "id": "68ac4a7680e14ef2",
+                "overrides": [
+                    {
+                        "node": "0ae70d62b66f1493",
+                        "property": "name",
+                        "value": "Pause Menu"
+                    }
+                ],
+                "prefab": "e79bc5e1905c19f7"
+            },
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "e58a58205c6c2175",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.0,
+                                5.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "9571a0df56a10eec",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                1.5,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": true,
+                            "material": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "size": [
+                                6.0,
+                                3.0,
+                                6.0
+                            ]
+                        },
+                        "type": "BoxCollider"
+                    },
+                    {
+                        "id": "e21db489f924b276",
+                        "properties": {
+                            "enabled": true,
+                            "seconds": 6.0,
+                            "text": "showcase.hint.cave"
+                        },
+                        "type": "HintZone"
+                    }
+                ],
+                "id": "b0a0249ffd9f92d4",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Cave Hint"
+                },
+                "type": "Node3D"
+            },
+            {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "54fbfe6bf16df52d",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "6a202379769a7404",
+                                "properties": {
+                                    "center": [
+                                        0.0,
+                                        1.2999999523162842,
+                                        0.0
+                                    ],
+                                    "detectStatic": false,
+                                    "enabled": true,
+                                    "isTrigger": true,
+                                    "material": "0000000000000000",
+                                    "onTriggerEnter": [],
+                                    "onTriggerExit": [],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "size": [
+                                        1.600000023841858,
+                                        2.5999999046325684,
+                                        0.800000011920929
+                                    ]
+                                },
+                                "type": "BoxCollider"
+                            },
+                            {
+                                "id": "5ad540fac666cc8b",
+                                "properties": {
+                                    "enabled": true,
+                                    "target": "54d1204e8a13eaf9"
+                                },
+                                "type": "Portal"
+                            }
+                        ],
+                        "id": "1bade3ae1a96977e",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Gate"
+                        },
+                        "type": "Node3D"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "c2a9569dee2dbaa4",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        1.399999976158142,
+                                        0.0
+                                    ],
+                                    "rotation": [
+                                        90.0,
+                                        -0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "951fc1cafae15132",
+                                "properties": {
+                                    "effect": "ebf58d0c0271c78f",
+                                    "enabled": true,
+                                    "playOnStart": true,
+                                    "prewarm": false,
+                                    "seed": 0,
+                                    "simulationSpeed": 1.0
+                                },
+                                "type": "ParticleEmitter"
+                            }
+                        ],
+                        "id": "f4bb8571fe755c7f",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Swirl"
+                        },
+                        "type": "Node3D"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "41ad3f2e9bfda52d",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        1.5,
+                                        0.5
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            }
+                        ],
+                        "id": "06c1198c5690ae2b",
+                        "properties": {
+                            "active": true,
+                            "color": [
+                                0.5,
+                                0.4000000059604645,
+                                1.0
+                            ],
+                            "groups": [],
+                            "intensity": 300.0,
+                            "layer": 0,
+                            "name": "Glow",
+                            "range": 6.0,
+                            "shadowBias": 0.5,
+                            "shadowNormalBias": 1.0,
+                            "shadowSoftness": 1.0,
+                            "shadowStrength": 1.0,
+                            "shadows": "None",
+                            "sourceRadius": 0.05000000074505806
+                        },
+                        "type": "PointLight3D"
+                    },
+                    {
+                        "children": [],
+                        "components": [
+                            {
+                                "id": "0a4b50f8debd3cea",
+                                "properties": {
+                                    "position": [
+                                        0.0,
+                                        0.0,
+                                        3.0
+                                    ],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "scale": [
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ]
+                                },
+                                "type": "Transform3D"
+                            },
+                            {
+                                "id": "e14ae1934a60ba8e",
+                                "properties": {
+                                    "center": [
+                                        0.0,
+                                        1.5,
+                                        0.0
+                                    ],
+                                    "detectStatic": false,
+                                    "enabled": true,
+                                    "isTrigger": true,
+                                    "material": "0000000000000000",
+                                    "onTriggerEnter": [],
+                                    "onTriggerExit": [],
+                                    "rotation": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "size": [
+                                        6.0,
+                                        3.0,
+                                        3.0
+                                    ]
+                                },
+                                "type": "BoxCollider"
+                            },
+                            {
+                                "id": "5a86eb67bab0bec9",
+                                "properties": {
+                                    "enabled": true,
+                                    "seconds": 6.0,
+                                    "text": "showcase.hint.back"
+                                },
+                                "type": "HintZone"
+                            }
+                        ],
+                        "id": "33b3599d5e2823d2",
+                        "properties": {
+                            "active": true,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Portal Hint"
+                        },
+                        "type": "Node3D"
+                    }
+                ],
+                "components": [
+                    {
+                        "id": "46ddbf97b9ac737e",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.0,
+                                9.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "1b294bf17f5ce6ac",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "0000000000000209"
+                            ],
+                            "mesh": "0000000000000000",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    },
+                    {
+                        "id": "abc43b4439dd31da",
+                        "properties": {
+                            "closed": false,
+                            "closedSides": true,
+                            "enabled": true,
+                            "height": 3.0,
+                            "kind": "Arch",
+                            "openingOffset": [
+                                0.0,
+                                0.0
+                            ],
+                            "openingSize": [
+                                1.0,
+                                2.0
+                            ],
+                            "pivot": "Bottom",
+                            "points": [
+                                [
+                                    -2.0,
+                                    0.0
+                                ],
+                                [
+                                    2.0,
+                                    0.0
+                                ]
+                            ],
+                            "radius": 0.5,
+                            "segments": 24,
+                            "size": [
+                                3.0,
+                                3.5,
+                                0.5
+                            ],
+                            "steps": 8,
+                            "thickness": 0.20000000298023224
+                        },
+                        "type": "BlockoutShape"
+                    },
+                    {
+                        "id": "25905687bf383ae9",
+                        "properties": {
+                            "center": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "detectStatic": false,
+                            "enabled": true,
+                            "isTrigger": false,
+                            "material": "0000000000000000",
+                            "mesh": "0000000000000000",
+                            "onTriggerEnter": [],
+                            "onTriggerExit": [],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "source": "Renderer"
+                        },
+                        "type": "MeshCollider"
+                    }
+                ],
+                "id": "4efe173d96f9fa00",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Portal"
+                },
+                "type": "Node3D"
+            }
+        ],
+        "components": [
+            {
+                "id": "13a20e960f8fed3e",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            }
+        ],
+        "id": "61de1f7301a42e5c",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Cave"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

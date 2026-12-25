@@ -42,6 +42,18 @@ constexpr const char* kThemeFile = "themes/dark.json";
 constexpr const char* kProjectListFile = "projects.json";
 constexpr const char* kEditorSettingsFile = "editor.json";
 
+// Мышь или клавиатура не у интерфейса (EditorContext::mouseCaptured,
+// keyboardCaptured): под скрытым курсором кнопки не подсвечиваются и не
+// нажимаются, WASD не печатается в поля ввода.
+void captureInterfaceInput(bool mouse, bool keyboard)
+{
+    constexpr ImGuiConfigFlags kMouse = ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags = mouse ? io.ConfigFlags | kMouse : io.ConfigFlags & ~kMouse;
+    io.ConfigFlags = keyboard ? io.ConfigFlags | ImGuiConfigFlags_NoKeyboard
+                              : io.ConfigFlags & ~ImGuiConfigFlags_NoKeyboard;
+}
+
 } // namespace
 
 EditorApp::EditorApp()
@@ -401,7 +413,7 @@ void EditorApp::onGui()
         return;
     }
 
-    m_actions.handleShortcuts();
+    m_actions.handleShortcuts(m_session.playing() && m_session.playMode().inputFocused());
 
     // Закрытая развёрнутая панель возвращает раскладку.
     if (m_maximized && !m_maximized->visible()) {
@@ -437,6 +449,7 @@ void EditorApp::onGui()
         setMouseWrapping(frame.mouseWrapping);
     }
     setCursorMode(m_session.gameCursor());
+    captureInterfaceInput(frame.mouseCaptured, frame.keyboardCaptured);
 }
 
 void EditorApp::onCloseRequested()
@@ -471,6 +484,7 @@ void EditorApp::closeProject()
     m_session.close();
     m_mouseWrapping = false;
     setMouseWrapping(false);
+    captureInterfaceInput(false, false);
     updateTitle();
     m_projects->refresh();
 }

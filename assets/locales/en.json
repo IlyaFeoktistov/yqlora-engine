@@ -276,6 +276,10 @@
             "name": "Checkpoint",
             "description": "A node with a Respawner that enters the triggers of this node will respawn here."
         },
+        "Pickup": {
+            "name": "Pickup",
+            "description": "An item that is picked up by walking into it: a coin, an egg, ammo. Its event says who picked what and how many; what it gives is decided by the game."
+        },
         "Interactable": {
             "name": "Interactable",
             "description": "An item the player interacts with: a door, a lever, a chest. A press or a hold; events for the interaction, the focus and the hold progress. Needs a collider on its node or below."
@@ -787,7 +791,9 @@
             "physicsMaterial": "Physics material",
             "font": "Font",
             "theme": "Theme",
-            "translation": "Translation"
+            "translation": "Translation",
+            "particleEffect": "Particle effect",
+            "audioClip": "Audio clip"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1334,7 +1340,12 @@
         "normal": "Normal",
         "point": "Point",
         "event": "Event",
-        "inheritVelocity": "Inherit velocity"
+        "inheritVelocity": "Inherit velocity",
+        "item": "Item",
+        "amount": "Amount",
+        "pickerGroup": "Picker group",
+        "destroyOnPick": "Destroy on pick",
+        "onPicked": "On picked"
     },
     "enum": {
         "Point": "Point",
@@ -1397,6 +1408,7 @@
         "Locked": "Locked",
         "Look": "Look",
         "Nearby": "Nearby",
+        "Ahead": "Ahead",
         "Mesh": "Mesh",
         "Renderer": "Renderer",
         "Box": "Box",
@@ -2022,10 +2034,10 @@
         },
         "Interactor": {
             "inputEnabled": "Listen to the action. Off - the item is picked, but only code interacts (interact).",
-            "mode": "Look: a ray from the camera to the screen centre (first person). Nearby: the nearest item in a cone in front of the node (third person).",
-            "distance": "How far the item may be, m: the ray length or the search radius.",
+            "mode": "Look: what the camera looks at, within the distance from the node (first or third person). Nearby: the nearest item in a cone in front of the node. Ahead: the item nearest to the middle of a sphere in front of the node along the camera on the ground plane, its diameter is the distance (third person).",
+            "distance": "How far the item may be, m: the ray length, the search radius or the sphere diameter.",
             "coneAngle": "Half the angle of the search cone around the direction the node faces, degrees.",
-            "camera": "The camera of the ray. Empty - the main camera of the scene.",
+            "camera": "The camera of the ray (Look) or of the direction of the sphere (Ahead). Empty - the main camera of the scene.",
             "layers": "Layers of the colliders the item is searched among; in Look they also block it.",
             "interactAction": "The input action that interacts.",
             "onFocusChanged": "Methods called when the picked item changes, with its node (empty - nothing picked)."
@@ -2295,6 +2307,13 @@
             "event": "When: at the birth of a particle, at its death or when it hits something (Collision).",
             "count": "Particles born each time.",
             "inheritVelocity": "Share of the speed of the parent particle given to the new ones."
+        },
+        "Pickup": {
+            "item": "What the item is for the game: coin, egg, ammo. The event passes it on, so one method of a bag handles every item.",
+            "amount": "How many of the item this pickup gives.",
+            "pickerGroup": "Nodes of this group pick it up (the player is in \"player\"); empty - any node.",
+            "destroyOnPick": "The item leaves the scene when picked; off - it stays (a trigger the game turns off itself).",
+            "onPicked": "Methods called with who picked the item, the item and the amount."
         }
     },
     "category": {

@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <filesystem>
+#include <system_error>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -28,6 +31,33 @@ namespace {
 
 constexpr double kNanosecondsPerSecond = 1e9;
 
+#if defined(__linux__)
+// Драйвер NVIDIA внутри WSL (его кладёт туда Windows) и на обычном Linux.
+constexpr const char* kWslNvidiaLibrary = "/usr/lib/wsl/lib/libcuda.so.1";
+constexpr const char* kNvidiaDriver = "/proc/driver/nvidia/version";
+#endif
+
+// Дискретная видеокарта вместо встроенной, на Windows - YQLORA_PREFER_DISCRETE_GPU
+// в main. Здесь - переменные окружения для драйверов Linux, до первого
+// контекста OpenGL; заданные пользователем не трогаются (setenv без замены).
+void preferDiscreteGpu()
+{
+#if defined(__linux__)
+    std::error_code error;
+    if (std::filesystem::exists(kWslNvidiaLibrary, error)) {
+        // WSL: OpenGL идёт через Mesa поверх DirectX 12, адаптер - по имени.
+        setenv("MESA_D3D12_DEFAULT_ADAPTER_NAME", "NVIDIA", 0);
+    } else if (std::filesystem::exists(kNvidiaDriver, error)) {
+        // Ноутбук с NVIDIA PRIME: отрисовка на ней, вывод через встроенную.
+        setenv("__NV_PRIME_RENDER_OFFLOAD", "1", 0);
+        setenv("__GLX_VENDOR_LIBRARY_NAME", "nvidia", 0);
+    } else {
+        // Две карты на Mesa (встроенная и AMD): вторая; с одной картой ничего не меняет.
+        setenv("DRI_PRIME", "1", 0);
+    }
+#endif
+}
+
 } // namespace
 
 void openConsole()
@@ -46,6 +76,7 @@ void openConsole()
 
 bool initialize()
 {
+    preferDiscreteGpu();
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         log::error("SDL_Init failed: {}", SDL_GetError());
 

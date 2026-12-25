@@ -48,6 +48,13 @@ bool Action::enabled() const
     return !m_enabled || m_enabled();
 }
 
+Action& Action::worksInGame()
+{
+    m_inGame = true;
+
+    return *this;
+}
+
 void Action::run() const
 {
     if (m_run && enabled()) {
@@ -96,10 +103,10 @@ void ActionRegistry::run(std::string_view id) const
     }
 }
 
-void ActionRegistry::handleShortcuts() const
+void ActionRegistry::handleShortcuts(bool gameFocused) const
 {
     for (const auto& action : m_actions) {
-        if (action->shortcutPressed()) {
+        if ((!gameFocused || action->inGame()) && action->shortcutPressed()) {
             action->run();
         }
     }

@@ -1,0 +1,488 @@
+{
+    "root": {
+        "children": [
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "65545590a1e72dd4",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                1.0,
+                                1.0,
+                                1.0
+                            ]
+                        },
+                        "type": "Transform3D"
+                    }
+                ],
+                "id": "4b111b37f071ccd3",
+                "properties": {
+                    "active": true,
+                    "background": [
+                        0.07999999821186066,
+                        0.09000000357627869,
+                        0.11999999731779099,
+                        1.0
+                    ],
+                    "clear": "Sky",
+                    "cullingMask": -1,
+                    "exposure": 15.0,
+                    "far": 1000.0,
+                    "fov": 60.0,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Camera",
+                    "near": 0.10000000149011612,
+                    "order": 0,
+                    "toneMapping": "AgX"
+                },
+                "type": "Camera3D"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "children": [
+                                    {
+                                        "children": [],
+                                        "components": [
+                                            {
+                                                "id": "5f232e4fa762f5a2",
+                                                "properties": {
+                                                    "anchorMax": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "anchorMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "horizontalExpand": false,
+                                                    "horizontalFit": "Fill",
+                                                    "minSize": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "offsetMax": [
+                                                        100.0,
+                                                        100.0
+                                                    ],
+                                                    "offsetMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "pivot": [
+                                                        0.5,
+                                                        0.5
+                                                    ],
+                                                    "rotation": 0.0,
+                                                    "scale": [
+                                                        1.0,
+                                                        1.0
+                                                    ],
+                                                    "stretchRatio": 1.0,
+                                                    "verticalExpand": false,
+                                                    "verticalFit": "Fill"
+                                                },
+                                                "type": "RectTransform"
+                                            }
+                                        ],
+                                        "id": "5cc9fbbc3d664720",
+                                        "properties": {
+                                            "active": true,
+                                            "align": "Left",
+                                            "clipChildren": false,
+                                            "color": [
+                                                1.0,
+                                                1.0,
+                                                1.0,
+                                                1.0
+                                            ],
+                                            "disabled": false,
+                                            "focusDown": "0000000000000000",
+                                            "focusLeft": "0000000000000000",
+                                            "focusRight": "0000000000000000",
+                                            "focusUp": "0000000000000000",
+                                            "focusable": false,
+                                            "font": "00000000000003c1",
+                                            "fontSize": 48.0,
+                                            "groups": [],
+                                            "layer": 0,
+                                            "name": "Title",
+                                            "onFocusEntered": [],
+                                            "onFocusExited": [],
+                                            "onPointerEntered": [],
+                                            "onPointerExited": [],
+                                            "pointerFilter": "Ignore",
+                                            "richText": true,
+                                            "text": "showcase.title",
+                                            "theme": "0000000000000000",
+                                            "translate": true,
+                                            "verticalAlign": "Top",
+                                            "wrap": false
+                                        },
+                                        "type": "Label"
+                                    },
+                                    {
+                                        "children": [],
+                                        "components": [
+                                            {
+                                                "id": "b2e7b9a65dc1a11a",
+                                                "properties": {
+                                                    "anchorMax": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "anchorMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "horizontalExpand": false,
+                                                    "horizontalFit": "Fill",
+                                                    "minSize": [
+                                                        260.0,
+                                                        48.0
+                                                    ],
+                                                    "offsetMax": [
+                                                        100.0,
+                                                        100.0
+                                                    ],
+                                                    "offsetMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "pivot": [
+                                                        0.5,
+                                                        0.5
+                                                    ],
+                                                    "rotation": 0.0,
+                                                    "scale": [
+                                                        1.0,
+                                                        1.0
+                                                    ],
+                                                    "stretchRatio": 1.0,
+                                                    "verticalExpand": false,
+                                                    "verticalFit": "Fill"
+                                                },
+                                                "type": "RectTransform"
+                                            },
+                                            {
+                                                "id": "369d608fe5d97850",
+                                                "properties": {
+                                                    "enabled": true,
+                                                    "inBackground": true,
+                                                    "openOnAction": "",
+                                                    "screen": "0000000000000000",
+                                                    "screenNode": "0000000000000000",
+                                                    "targetScene": "54d1204e8a13eaf9"
+                                                },
+                                                "type": "MenuActions"
+                                            }
+                                        ],
+                                        "id": "949ae6fec6756d86",
+                                        "properties": {
+                                            "active": true,
+                                            "clipChildren": false,
+                                            "disabled": false,
+                                            "focusDown": "0000000000000000",
+                                            "focusLeft": "0000000000000000",
+                                            "focusRight": "0000000000000000",
+                                            "focusUp": "0000000000000000",
+                                            "focusable": true,
+                                            "groups": [],
+                                            "icon": "0000000000000000",
+                                            "layer": 0,
+                                            "name": "Play",
+                                            "onFocusEntered": [],
+                                            "onFocusExited": [],
+                                            "onPointerEntered": [],
+                                            "onPointerExited": [],
+                                            "onPressed": [
+                                                {
+                                                    "method": "loadScene",
+                                                    "target": {
+                                                        "component": "369d608fe5d97850",
+                                                        "node": "949ae6fec6756d86"
+                                                    }
+                                                }
+                                            ],
+                                            "onToggled": [],
+                                            "pointerFilter": "Stop",
+                                            "text": "showcase.play",
+                                            "theme": "0000000000000000",
+                                            "toggleMode": false,
+                                            "toggled": false,
+                                            "translate": true
+                                        },
+                                        "type": "Button"
+                                    },
+                                    {
+                                        "children": [],
+                                        "components": [
+                                            {
+                                                "id": "99e6e12184a53bfd",
+                                                "properties": {
+                                                    "anchorMax": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "anchorMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "horizontalExpand": false,
+                                                    "horizontalFit": "Fill",
+                                                    "minSize": [
+                                                        260.0,
+                                                        48.0
+                                                    ],
+                                                    "offsetMax": [
+                                                        100.0,
+                                                        100.0
+                                                    ],
+                                                    "offsetMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "pivot": [
+                                                        0.5,
+                                                        0.5
+                                                    ],
+                                                    "rotation": 0.0,
+                                                    "scale": [
+                                                        1.0,
+                                                        1.0
+                                                    ],
+                                                    "stretchRatio": 1.0,
+                                                    "verticalExpand": false,
+                                                    "verticalFit": "Fill"
+                                                },
+                                                "type": "RectTransform"
+                                            },
+                                            {
+                                                "id": "883f93a8530ede75",
+                                                "properties": {
+                                                    "enabled": true,
+                                                    "inBackground": false,
+                                                    "openOnAction": "",
+                                                    "screen": "0000000000000000",
+                                                    "screenNode": "0000000000000000",
+                                                    "targetScene": "0000000000000000"
+                                                },
+                                                "type": "MenuActions"
+                                            }
+                                        ],
+                                        "id": "2050a30ab1b7ee27",
+                                        "properties": {
+                                            "active": true,
+                                            "clipChildren": false,
+                                            "disabled": false,
+                                            "focusDown": "0000000000000000",
+                                            "focusLeft": "0000000000000000",
+                                            "focusRight": "0000000000000000",
+                                            "focusUp": "0000000000000000",
+                                            "focusable": true,
+                                            "groups": [],
+                                            "icon": "0000000000000000",
+                                            "layer": 0,
+                                            "name": "Quit",
+                                            "onFocusEntered": [],
+                                            "onFocusExited": [],
+                                            "onPointerEntered": [],
+                                            "onPointerExited": [],
+                                            "onPressed": [
+                                                {
+                                                    "method": "quitGame",
+                                                    "target": {
+                                                        "component": "883f93a8530ede75",
+                                                        "node": "2050a30ab1b7ee27"
+                                                    }
+                                                }
+                                            ],
+                                            "onToggled": [],
+                                            "pointerFilter": "Stop",
+                                            "text": "showcase.quit",
+                                            "theme": "0000000000000000",
+                                            "toggleMode": false,
+                                            "toggled": false,
+                                            "translate": true
+                                        },
+                                        "type": "Button"
+                                    }
+                                ],
+                                "components": [
+                                    {
+                                        "id": "0685e6ad2d3458aa",
+                                        "properties": {
+                                            "anchorMax": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "anchorMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "horizontalExpand": false,
+                                            "horizontalFit": "Fill",
+                                            "minSize": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "offsetMax": [
+                                                100.0,
+                                                100.0
+                                            ],
+                                            "offsetMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "pivot": [
+                                                0.5,
+                                                0.5
+                                            ],
+                                            "rotation": 0.0,
+                                            "scale": [
+                                                1.0,
+                                                1.0
+                                            ],
+                                            "stretchRatio": 1.0,
+                                            "verticalExpand": false,
+                                            "verticalFit": "Fill"
+                                        },
+                                        "type": "RectTransform"
+                                    }
+                                ],
+                                "id": "bdb4a7adc9fa4552",
+                                "properties": {
+                                    "active": true,
+                                    "alignment": "Start",
+                                    "clipChildren": false,
+                                    "disabled": false,
+                                    "focusDown": "0000000000000000",
+                                    "focusLeft": "0000000000000000",
+                                    "focusRight": "0000000000000000",
+                                    "focusUp": "0000000000000000",
+                                    "focusable": false,
+                                    "groups": [],
+                                    "layer": 0,
+                                    "name": "Column",
+                                    "onFocusEntered": [],
+                                    "onFocusExited": [],
+                                    "onPointerEntered": [],
+                                    "onPointerExited": [],
+                                    "pointerFilter": "Ignore",
+                                    "separation": 16.0,
+                                    "theme": "0000000000000000"
+                                },
+                                "type": "VBox"
+                            }
+                        ],
+                        "components": [
+                            {
+                                "id": "7ba117f997c4ea7a",
+                                "properties": {
+                                    "anchorMax": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "anchorMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "horizontalExpand": false,
+                                    "horizontalFit": "Fill",
+                                    "minSize": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMax": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "offsetMin": [
+                                        0.0,
+                                        0.0
+                                    ],
+                                    "pivot": [
+                                        0.5,
+                                        0.5
+                                    ],
+                                    "rotation": 0.0,
+                                    "scale": [
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "stretchRatio": 1.0,
+                                    "verticalExpand": false,
+                                    "verticalFit": "Fill"
+                                },
+                                "type": "RectTransform"
+                            }
+                        ],
+                        "id": "5863bfaebd261cbc",
+                        "properties": {
+                            "active": true,
+                            "clipChildren": false,
+                            "disabled": false,
+                            "focusDown": "0000000000000000",
+                            "focusLeft": "0000000000000000",
+                            "focusRight": "0000000000000000",
+                            "focusUp": "0000000000000000",
+                            "focusable": false,
+                            "groups": [],
+                            "layer": 0,
+                            "name": "Center",
+                            "onFocusEntered": [],
+                            "onFocusExited": [],
+                            "onPointerEntered": [],
+                            "onPointerExited": [],
+                            "pointerFilter": "Ignore",
+                            "theme": "0000000000000000"
+                        },
+                        "type": "Center"
+                    }
+                ],
+                "components": [],
+                "id": "01b6c4e0cb3d18f7",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "match": "Smaller",
+                    "name": "Canvas",
+                    "order": 0,
+                    "pixelScale": 1.0,
+                    "referenceResolution": [
+                        1920.0,
+                        1080.0
+                    ],
+                    "scaleMode": "ReferenceResolution",
+                    "theme": "0000000000000000"
+                },
+                "type": "UiCanvas"
+            }
+        ],
+        "components": [],
+        "id": "f0dfff5716cdb514",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Menu"
+        },
+        "type": "Node"
+    },
+    "version": 1
+}

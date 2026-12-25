@@ -249,6 +249,12 @@ what it does, not by knowing its name.
   pressing it again while waiting cancels Play.
 - Play brings the game view forward; if the scene view was shown before,
   Stop brings it back. An opened project starts with the scene view.
+- While the game view holds the input, editor shortcuts are silent, so the
+  game's keys do not reach the editor; only Play/Stop (Ctrl+P) works
+  (`Action::worksInGame`). While the game holds the cursor (`Locked`) or
+  the scene view camera flies, the mouse and keyboard do not reach the
+  editor interface either: under the hidden cursor buttons do not light up
+  and are not pressed (`EditorContext::mouseCaptured`, `keyboardCaptured`).
 - A successful build whose library changed reloads the module
   (`EditorSession::reloadGameModule`, see [scripts](scripting.md)).
 - The main menu shows "Building scripts..." during a build and a red mark

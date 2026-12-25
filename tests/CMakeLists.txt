@@ -8,6 +8,7 @@ add_executable(yqlora_tests
     test_component.cpp
     test_node.cpp
     test_audio.cpp
+    test_audio_clips.cpp
     test_blockout.cpp
     test_blockout_editing.cpp
     test_camera.cpp
@@ -113,6 +114,7 @@ add_executable(yqlora_tests
     test_rhi.cpp
     test_shaders.cpp
     test_shader_resources.cpp
+    test_showcase.cpp
     test_render_graph.cpp
     test_opengl.cpp
     RecordingDevice.cpp
@@ -122,7 +124,9 @@ target_compile_definitions(yqlora_tests PRIVATE
     YQLORA_LOCALES_DIR="${PROJECT_SOURCE_DIR}/assets/locales"
     YQLORA_SCRIPT_TEMPLATE_DIR="${PROJECT_SOURCE_DIR}/assets/templates/cpp-script"
     YQLORA_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets"
+    YQLORA_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
     YQLORA_CMAKE_COMMAND="${CMAKE_COMMAND}"
+    YQLORA_SHOWCASE_DIR="${PROJECT_SOURCE_DIR}/examples/showcase"
     YQLORA_SDK_DIR="$<TARGET_FILE_DIR:yqlora>/sdk"
     YQLORA_TEST_GAME_MODULE="$<TARGET_FILE:yqlora_test_game>"
     YQLORA_THROWING_GAME_MODULE="$<TARGET_FILE:yqlora_throwing_game>"
@@ -139,6 +143,13 @@ if(TARGET yqlora_example_scripts)
         YQLORA_EXAMPLE_SCRIPTS_MODULE="$<TARGET_FILE:yqlora_example_scripts>"
     )
     add_dependencies(yqlora_tests yqlora_example_scripts)
+endif()
+# Витрина играется со своими скриптами, если их собирают.
+if(TARGET yqlora_showcase_scripts)
+    target_compile_definitions(yqlora_tests PRIVATE
+        YQLORA_SHOWCASE_MODULE="$<TARGET_FILE:yqlora_showcase_scripts>"
+    )
+    add_dependencies(yqlora_tests yqlora_showcase_scripts)
 endif()
 yqlora_set_warnings(yqlora_tests)
 # Перевод шейдеров в GLSL 330 проверяется без контекста OpenGL. Бэкенд

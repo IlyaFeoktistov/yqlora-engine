@@ -22,6 +22,14 @@ public:
     // Без условия действие доступно всегда.
     Action& enabledWhen(std::function<bool()> condition);
     Action& onRun(std::function<void()> run);
+    // Клавиша работает и пока окно игры держит ввод (остановить Play);
+    // остальные молчат, чтобы клавиши игры не задевали редактор.
+    Action& worksInGame();
+
+    bool inGame() const
+    {
+        return m_inGame;
+    }
 
     const std::string& id() const
     {
@@ -53,6 +61,7 @@ private:
     ImGuiKeyChord m_alternativeShortcut = 0;
     std::function<bool()> m_enabled;
     std::function<void()> m_run;
+    bool m_inGame = false;
 };
 
 class ActionRegistry {
@@ -63,8 +72,9 @@ public:
     bool enabled(std::string_view id) const;
     void run(std::string_view id) const;
 
-    // Горячие клавиши всех действий, вызывать раз за кадр.
-    void handleShortcuts() const;
+    // Горячие клавиши всех действий, вызывать раз за кадр; пока игра держит
+    // ввод (gameFocused) - только действий с worksInGame.
+    void handleShortcuts(bool gameFocused) const;
 
     // Пункт меню с подписью на языке интерфейса и клавишами.
     void menuItem(std::string_view id) const;

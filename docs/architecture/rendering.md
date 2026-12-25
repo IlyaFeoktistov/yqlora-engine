@@ -213,6 +213,14 @@ Vulkan itself.
   `createRenderer(api, window)` puts them together, so the editor and
   `Application` did not change. A renderer can be made over the test RHI
   without an interface. **[done]**
+- **The video card**: on a laptop with two cards the program asks for the
+  discrete one. Windows reads that only from variables of the executable,
+  so `main` of the editor and of the player puts
+  `YQLORA_PREFER_DISCRETE_GPU()` (`core/DiscreteGpu.hpp`); on Linux
+  `platform::initialize` sets the driver environment variables before the
+  first context (the NVIDIA adapter under WSL, PRIME offload for NVIDIA,
+  `DRI_PRIME` for two Mesa cards), and variables the user set are not
+  touched. **[done]**
 
 ### Contracts
 
