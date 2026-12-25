@@ -224,8 +224,11 @@ bool SceneEditing::setTransform(Node3D& node, const TransformValues& values)
     const auto index = componentIndex(node, node.transform());
     const TypeInfo* type = m_session.registry().find(node.transform().typeName());
     if (index && type) {
+        // Только то, что видно в инспекторе: скрытый quaternion - тот же поворот.
         for (const Property* property : m_session.registry().properties(*type)) {
-            targets.push_back({.node = node.id(), .component = index, .property = property});
+            if (property->attributes().shown) {
+                targets.push_back({.node = node.id(), .component = index, .property = property});
+            }
         }
     }
 

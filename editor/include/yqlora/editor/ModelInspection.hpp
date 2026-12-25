@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/animation/Animation.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <cstddef>
@@ -20,9 +21,27 @@ struct MeshSummary {
     std::size_t submeshes = 0;
 };
 
+// Анимация файла модели: вложенный ресурс, его имя в файле, длина и число дорожек.
+struct AnimationSummary {
+    ResourceId id = 0;
+    std::string name;
+    float length = 0.0f;
+    std::size_t tracks = 0;
+};
+
+// Цикл анимации модели по её имени в файле (GltfLoader::kAnimationLoopsSetting).
+struct AnimationLoopSetting {
+    std::string name;
+    AnimationLoop loop = AnimationLoop::Loop;
+
+    bool operator==(const AnimationLoopSetting&) const = default;
+};
+
 // Настройки импорта модели, которые редактор показывает и меняет.
 struct ModelImport {
     float scale = 1.0f;
+    // По анимации файла, в его порядке.
+    std::vector<AnimationLoopSetting> animationLoops{};
 
     bool operator==(const ModelImport&) const = default;
 };
@@ -31,6 +50,7 @@ struct ModelImport {
 // настройки импорта, как они записаны в .meta.
 struct ModelInspection {
     std::vector<MeshSummary> meshes;
+    std::vector<AnimationSummary> animations;
     std::size_t nodes = 0;
     ModelImport import;
 };

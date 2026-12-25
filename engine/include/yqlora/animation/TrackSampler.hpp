@@ -41,6 +41,8 @@ public:
 private:
     PropertyType m_type = PropertyType::Float;
     bool m_color = false;
+    // PropertyHint::Quaternion: знаки ключей выровнены, значение нормируется.
+    bool m_quaternion = false;
     // Числа: кривая на компоненту.
     std::vector<Curve> m_components;
     // Ступеньки: время и значение каждого ключа.

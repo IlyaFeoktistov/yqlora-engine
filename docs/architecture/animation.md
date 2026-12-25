@@ -247,6 +247,18 @@ the same step of the MVP: they use the same skeleton.
   the same way as one more component. Animations of the glTF file are
   nested resources of the model (`animation:Run`) with tracks of bone
   transforms.
+- **Animations from model files** are nested `AnimationData` of the
+  model (`animation:Run`): tracks of `Transform3D` `position`, `scale` and
+  `quaternion` (a hidden property: the rotation as x, y, z, w, not shown
+  and not saved, so a bone turns by the short arc instead of through Euler
+  angles; its track keeps the signs of neighbouring keys together and
+  normalises the value). Nodes are named by paths from the root of the
+  model, the same names its prefab gives. `LINEAR`, `STEP` and
+  `CUBICSPLINE` become `Linear`, `Constant` and `Free`. A model with
+  animations gets an `AnimationPlayer` on its root with all of them; which
+  one plays is the game's. They loop by default; the model inspector lists
+  them with their length and sets `None` or `PingPong` per animation (the
+  import setting `animationLoops`).
 - **Blending of poses**, needed by IK and by any character: crossfade,
   layers with bone masks (the upper body shoots while the legs run), and
   additive poses (breathing, a hit reaction on top).
@@ -342,7 +354,7 @@ the same step of the MVP: they use the same skeleton.
   too; a static mesh is drawn as before; a game's own surface shader is
   skinned with no change.
 
-### SK.1c Animations from glTF
+### SK.1c Animations from glTF [done]
 
 - Animations of the file as nested resources (`animation:Run`) with
   tracks of bone transforms, rotations of bones as quaternions, the
@@ -369,10 +381,12 @@ village, with a sign by every place:
   body layer (waving while walking) and an additive breathing pose;
 - a row of the same character playing each animation on its own, for a
   look at every clip.
-- The character is a ready model under CC0 (no conditions, fit for the
-  open repository and for games for sale), its licence in the showcase's
-  credits; a model with other terms (Mixamo and the like) is not put into
-  the repository.
+- The character is the engine's own crash-test dummy: capsule parts (head,
+  chest, pelvis, arms, legs) in one skinned mesh, each part on its bone,
+  with its animations keyed by a Blender script in `tools/`
+  (`tools/make_dummy.py`), which writes `Dummy.glb` into the showcase. The
+  script is in the repository, so the dummy is rebuilt and changed like
+  code, and nothing of other authors needs a licence.
 - A test plays the yard: the door reaches its open angle, the character's
   bones move with walk, a crossfade passes through both poses.
 

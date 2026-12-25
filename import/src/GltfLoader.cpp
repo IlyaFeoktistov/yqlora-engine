@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/import/GltfAnimations.hpp"
 #include "yqlora/import/GltfDocument.hpp"
 #include "yqlora/import/GltfMaterials.hpp"
 #include "yqlora/import/GltfMeshes.hpp"
@@ -120,6 +121,22 @@ LoadResult GltfLoader::load(const LoadRequest& request) const
     }
     for (cgltf_size n = 0; n < data.nodes_count; ++n) {
         model.nodes.push_back(readGltfNode(data, n, scale));
+    }
+    const std::vector<std::string> nodePaths = gltfNodePaths(data);
+    const nlohmann::json& loops = request.import.contains(kAnimationLoopsSetting)
+                                      ? request.import[kAnimationLoopsSetting]
+                                      : nlohmann::json::object();
+    for (cgltf_size a = 0; a < data.animations_count; ++a) {
+        const std::string name = data.animations[a].name ? data.animations[a].name : "";
+        AnimationLoop loop = AnimationLoop::Loop;
+        if (const auto found = loops.find(name); found != loops.end() && found->is_string()) {
+            loop = enumFromName<AnimationLoop>(found->get<std::string>()).value_or(loop);
+        }
+        std::string key = keys.next(AnimationData::kResourceKind, name, a);
+        model.animations.push_back(key);
+        loaded.resources.push_back(
+            makeLoadedResource(std::move(key), readGltfAnimation(data, a, scale, nodePaths, loop))
+        );
     }
     model.roots = gltfRoots(data);
     GltfMaterials materials = readGltfMaterials(data, request.file, keys);

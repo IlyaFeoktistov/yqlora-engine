@@ -11,6 +11,10 @@
 
 namespace yqlora {
 
+// Имя узла модели без имени в файле: так он называется в префабе модели и
+// в путях дорожек её анимаций.
+inline constexpr std::string_view kUnnamedModelNode = "Node3D";
+
 // Узел модели из файла с локальным трансформом относительно родителя.
 struct ModelNode {
     std::string name;
@@ -48,6 +52,15 @@ struct ModelData {
     // свой через SubMesh::sourceMaterial.
     std::vector<std::string> materials;
     std::vector<ModelSkin> skins;
+    // Ключи вложенных анимаций (AnimationData) по индексу анимации в файле:
+    // префаб модели ставит их проигрывателю своего корня.
+    std::vector<std::string> animations;
 };
+
+// Имя узла node в префабе модели.
+inline std::string modelNodeName(const ModelNode& node)
+{
+    return node.name.empty() ? std::string(kUnnamedModelNode) : node.name;
+}
 
 } // namespace yqlora

@@ -1,5 +1,6 @@
 #include "yqlora/resource/SourceFormats.hpp"
 
+#include "yqlora/animation/Animation.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
@@ -16,17 +17,18 @@ namespace yqlora {
 namespace {
 
 constexpr std::array<std::string_view, 2> kGltfExtensions{".gltf", ".glb"};
-constexpr std::array<std::string_view, 4> kGltfNested{
+constexpr std::array<std::string_view, 5> kGltfNested{
     MeshData::kResourceKind,
     MaterialData::kResourceKind,
     TextureData::kResourceKind,
     SkinData::kResourceKind,
+    AnimationData::kResourceKind,
 };
 constexpr std::array<std::string_view, 6> kImageExtensions{".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr"};
 constexpr std::array<std::string_view, 1> kShaderExtensions{kShaderFileExtension};
 // Версии разбора: растут с каждым изменением того, что загрузчик делает из
 // файла (подготовленное прежней версией готовится заново).
-constexpr std::uint32_t kGltfVersion = 2;
+constexpr std::uint32_t kGltfVersion = 3;
 constexpr std::uint32_t kImageVersion = 1;
 
 } // namespace

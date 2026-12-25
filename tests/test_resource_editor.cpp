@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/animation/Animation.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/JsonFile.hpp>
 #include <yqlora/core/JsonId.hpp>
@@ -453,6 +454,40 @@ TEST_CASE_FIXTURE(Fixture, "Resource inspection: meshes of a model, import setti
     CHECK(inspectModel(session, model)->import == ModelImport{0.5f});
     // Масштаб 1 - значение по умолчанию, в .meta его нет.
     REQUIRE(applyModelImport(session, model, ModelImport{}));
+    CHECK(session.project()->resources().importSettings(model) == "{}");
+}
+
+TEST_CASE("Model inspection: animations of a model and their loops, kept in the import settings")
+{
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    std::string error;
+    const auto created = createProject(test::freshDirectory("model_animations"), "Game", serializer, error);
+    REQUIRE_MESSAGE(created, error);
+    test::animatedColumn().writeGltf(created->directory() / "column.gltf");
+    Input input;
+    EngineServices services{input, registry};
+    GameModule gameModule{registry};
+    EditorSession session{services, serializer, gameModule};
+    REQUIRE(session.open(*Project::open(created->directory(), registry)));
+    const ResourceId model = session.project()->resources().id("column.gltf");
+
+    const auto column = inspectModel(session, model);
+    REQUIRE(column);
+    REQUIRE(column->animations.size() == 1);
+    CHECK(column->animations[0].name == "Bend");
+    CHECK(column->animations[0].length == doctest::Approx(1.0f));
+    CHECK(column->animations[0].tracks == 2);
+    REQUIRE(column->import.animationLoops.size() == 1);
+    CHECK(column->import.animationLoops[0].loop == AnimationLoop::Loop);
+
+    ModelImport once = column->import;
+    once.animationLoops[0].loop = AnimationLoop::None;
+    REQUIRE(applyModelImport(session, model, once));
+    CHECK(inspectModel(session, model)->import == once);
+    CHECK(session.resources().find<AnimationData>(column->animations[0].id)->loop == AnimationLoop::None);
+    // Loop - по умолчанию, в .meta его нет.
+    REQUIRE(applyModelImport(session, model, column->import));
     CHECK(session.project()->resources().importSettings(model) == "{}");
 }
 

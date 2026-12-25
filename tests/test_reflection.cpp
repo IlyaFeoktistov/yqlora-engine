@@ -116,10 +116,11 @@ TEST_CASE("TypeRegistry: properties include base types, base first")
         == std::vector<std::string>{"enabled", "mesh", "materials", "castShadows", "receiveShadows"}
     );
     CHECK_FALSE(registry.find("Component")->creatable());
-    // Встроенный компонент выключить нельзя.
+    // Встроенный компонент выключить нельзя. quaternion - тот же поворот для
+    // анимаций костей, скрытый и не сохраняемый.
     CHECK(
         names(registry.properties(*registry.find("Transform3D")))
-        == std::vector<std::string>{"position", "rotation", "scale"}
+        == std::vector<std::string>{"position", "rotation", "scale", "quaternion"}
     );
 }
 

@@ -51,6 +51,9 @@ void registerSceneTypes(TypeRegistry& registry)
         .property("position", &Transform3D::position, &Transform3D::setPosition)
         .property("rotation", &Transform3D::rotationDegrees, &Transform3D::setRotationDegrees, PropertyHint::Angle)
         .property("scale", &Transform3D::scale, &Transform3D::setScale)
+        .property("quaternion", &Transform3D::quaternion, &Transform3D::setQuaternion, PropertyHint::Quaternion)
+        .notShown()
+        .notSaved()
         .method("lookAt", &Transform3D::lookAt, {{"target"}, {"up", math::kWorldUp}});
 
     registry.registerSystem<SceneSystem>();

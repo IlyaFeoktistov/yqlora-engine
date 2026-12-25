@@ -305,3 +305,19 @@ TEST_CASE("Animation: a .yanim file loads through the cache, its switched resour
     CHECK(found == std::vector<ResourceId>{7, 9});
     services.setProject(nullptr);
 }
+
+TEST_CASE("Animation: a quaternion track turns the short way and stays a unit rotation")
+{
+    Property property = Property::field("quaternion", PropertyType::Vector4, PropertyHint::Quaternion);
+    // 0 и 20 градусов вокруг Y, второй записан со знаком минус: тот же поворот.
+    const Quat to = glm::angleAxis(glm::radians(20.0f), Vec3(0.0f, 1.0f, 0.0f));
+    const AnimationTrack animated = track(
+        PropertyType::Vector4,
+        {key(0.0f, Vec4(0.0f, 0.0f, 0.0f, 1.0f), CurveTangent::Linear),
+         key(1.0f, -Vec4(to.x, to.y, to.z, to.w), CurveTangent::Linear)}
+    );
+    const Vec4 half = std::get<Vec4>(sampler(animated, property).sample(0.5f));
+    CHECK(glm::length(half) == doctest::Approx(1.0f));
+    const Quat result(half.w, half.x, half.y, half.z);
+    CHECK(glm::degrees(glm::angle(result)) == doctest::Approx(10.0f).epsilon(0.02));
+}

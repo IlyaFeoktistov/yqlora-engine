@@ -44,6 +44,19 @@ public:
 
     void setPosition(const Vec3& position);
     void setRotation(const Quat& rotation);
+
+    // Поворот кватернионом x, y, z, w одним числовым значением: так его
+    // анимирует дорожка кости (анимации моделей), не проходя через углы
+    // Эйлера. В инспекторе его нет, в файл он не пишется: там rotation.
+    Vec4 quaternion() const
+    {
+        return {m_rotation.x, m_rotation.y, m_rotation.z, m_rotation.w};
+    }
+
+    void setQuaternion(const Vec4& rotation)
+    {
+        setRotation(Quat(rotation.w, rotation.x, rotation.y, rotation.z));
+    }
     void setScale(const Vec3& scale);
 
     // Углы Эйлера в градусах (pitch по X, yaw по Y, roll по Z).

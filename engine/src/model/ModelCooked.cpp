@@ -5,7 +5,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kModelVersion = 2;
+constexpr std::uint32_t kModelVersion = 3;
 // Узел без меша или без скина.
 constexpr std::uint64_t kNoMesh = ~std::uint64_t{0};
 
@@ -65,6 +65,7 @@ void writeModel(const ModelData& model, ByteWriter& out)
         out.writeString(skin.key);
         writeIndices(skin.joints, out);
     }
+    writeStrings(model.animations, out);
 }
 
 void readModel(ByteReader& in, ModelData& model)
@@ -91,6 +92,7 @@ void readModel(ByteReader& in, ModelData& model)
         skin.key = in.readString();
         skin.joints = readIndices(in);
     }
+    model.animations = readStrings(in);
 }
 
 } // namespace

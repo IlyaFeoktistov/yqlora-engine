@@ -1,5 +1,6 @@
 #include "yqlora/model/ModelPrefab.hpp"
 
+#include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/core/JsonId.hpp"
 #include "yqlora/core/StableHash.hpp"
 #include "yqlora/core/Utf8Path.hpp"
@@ -27,8 +28,6 @@ namespace {
 
 using Json = nlohmann::json;
 
-// Узел без имени в файле.
-constexpr const char* kUnnamedNode = "Node3D";
 constexpr const char* kUnnamedMesh = "Mesh";
 // Ключ корня модели: узла файла с таким ключом нет (у них вид "node:").
 constexpr const char* kRootKey = "root";
@@ -151,7 +150,7 @@ struct ModelTreeBuilder {
         const ModelNode& source = model.nodes[index];
         order.push_back(nodeKeys[index]);
         auto node = std::make_unique<Node3D>();
-        node->setName(source.name.empty() ? kUnnamedNode : source.name);
+        node->setName(modelNodeName(source));
         node->transform().setPosition(source.position);
         node->transform().setRotation(source.rotation);
         node->transform().setScale(source.scale);
@@ -213,7 +212,7 @@ std::optional<Json> modelBranch(
         const auto& subresources = resources ? resources->subresources(resource) : kNoSubresources;
         auto root = std::make_unique<Node3D>();
         const auto path = resources ? resources->path(resource) : std::nullopt;
-        root->setName(path ? toUtf8(path->stem()) : kUnnamedNode);
+        root->setName(path ? toUtf8(path->stem()) : std::string(kUnnamedModelNode));
         std::vector<std::string> nodeKeys(model->nodes.size());
         SubresourceKeys keys;
         for (const std::size_t index : model->roots) {
@@ -222,6 +221,16 @@ std::optional<Json> modelBranch(
         ModelTreeBuilder builder{*model, subresources, cache, std::move(nodeKeys), {kRootKey}};
         for (const std::size_t index : model->roots) {
             builder.addNode(*root, index, 0);
+        }
+        // Анимации файла - проигрывателю корня: их дорожки называют узлы
+        // путями от него. Какую играть, решает игра.
+        if (!model->animations.empty()) {
+            auto& player = root->addComponent<AnimationPlayer>();
+            for (const std::string& key : model->animations) {
+                if (const auto found = subresources.find(key); found != subresources.end()) {
+                    player.animations.push_back({found->second});
+                }
+            }
         }
 
         return branchWithIds(registry, *root, builder.order);

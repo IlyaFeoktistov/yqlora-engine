@@ -6,6 +6,7 @@
 #include "yqlora/import/GltfLoader.hpp"
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/resource/ResourceDatabase.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
 namespace yqlora::editor {
@@ -23,6 +24,24 @@ std::optional<ModelInspection> inspectModel(EditorSession& session, ResourceId i
     inspection.nodes = model->nodes.size();
     const nlohmann::json import = importSettingsOf(session, id);
     inspection.import.scale = import.value(GltfLoader::kScaleSetting, GltfLoader::kDefaultScale);
+    const nlohmann::json loops = import.value(GltfLoader::kAnimationLoopsSetting, nlohmann::json::object());
+    const auto& subresources = project->resources().subresources(id);
+    for (const std::string& key : model->animations) {
+        const auto found = subresources.find(key);
+        const AnimationData* data = found != subresources.end() ? cache.find<AnimationData>(found->second) : nullptr;
+        const std::string name(subresourceName(key));
+        inspection.animations.push_back({
+            .id = found != subresources.end() ? found->second : ResourceId{0},
+            .name = name,
+            .length = data ? data->length : 0.0f,
+            .tracks = data ? data->tracks.size() : 0,
+        });
+        AnimationLoop loop = AnimationLoop::Loop;
+        if (const auto setting = loops.find(name); setting != loops.end() && setting->is_string()) {
+            loop = enumFromName<AnimationLoop>(setting->get<std::string>()).value_or(loop);
+        }
+        inspection.import.animationLoops.push_back({name, loop});
+    }
     for (const ResourceId mesh : nestedResources(id, *path, cache)) {
         if (const MeshData* data = cache.find<MeshData>(mesh)) {
             inspection.meshes.push_back({
@@ -45,6 +64,18 @@ bool applyModelImport(EditorSession& session, ResourceId id, const ModelImport& 
         json.erase(GltfLoader::kScaleSetting);
     } else {
         json[GltfLoader::kScaleSetting] = settings.scale;
+    }
+    // Пишутся только отличные от Loop: Loop - по умолчанию.
+    nlohmann::json loops = nlohmann::json::object();
+    for (const AnimationLoopSetting& setting : settings.animationLoops) {
+        if (setting.loop != AnimationLoop::Loop) {
+            loops[setting.name] = enumName(setting.loop);
+        }
+    }
+    if (loops.empty()) {
+        json.erase(GltfLoader::kAnimationLoopsSetting);
+    } else {
+        json[GltfLoader::kAnimationLoopsSetting] = std::move(loops);
     }
 
     return applyImportSettings(session, id, json);

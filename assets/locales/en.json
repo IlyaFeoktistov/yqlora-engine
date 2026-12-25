@@ -791,7 +791,10 @@
             "fallbacks": "Fallback fonts",
             "fallbacksHelp": "Characters missing in this font are taken from these fonts in order, then from the default font.",
             "addFallback": "Add a fallback font",
-            "removeFallback": "Remove the fallback font"
+            "removeFallback": "Remove the fallback font",
+            "animations": "Animations",
+            "length": "Length",
+            "loop": "At the end"
         },
         "material": {
             "shader": "Shader",

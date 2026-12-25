@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/animation/Animation.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/Utf8Path.hpp>
 #include <yqlora/import/GltfLoader.hpp>
@@ -695,4 +696,36 @@ TEST_CASE("GltfLoader: a skin gives the bone stream of the mesh, a nested skelet
     const LoadResult plain = load(plainFile);
     REQUIRE(plain.error.empty());
     CHECK(data<MeshData>(byKey(plain, "mesh:Tri")).skin.empty());
+}
+
+TEST_CASE("GltfLoader: animations of the file are nested animations of bone transforms by node paths")
+{
+    const fs::path file = freshDirectory("gltf_animation") / "column.gltf";
+    animatedColumn().writeGltf(file);
+    const LoadResult result = load(file, {{GltfLoader::kScaleSetting, 2.0f}});
+    REQUIRE_MESSAGE(result.error.empty(), result.error);
+    const ModelData& model = data<ModelData>(byKey(result, ""));
+    CHECK(model.animations == std::vector<std::string>{"animation:Bend"});
+
+    const AnimationData& bend = data<AnimationData>(byKey(result, "animation:Bend"));
+    CHECK(bend.length == 1.0f);
+    CHECK(bend.loop == AnimationLoop::Loop);
+    REQUIRE(bend.tracks.size() == 2);
+    const AnimationTrack& rotation = bend.tracks[0];
+    CHECK(rotation.node == "Lower/Upper");
+    CHECK(rotation.component == "Transform3D");
+    CHECK(rotation.property == "quaternion");
+    CHECK(rotation.type == PropertyType::Vector4);
+    REQUIRE(rotation.keys.size() == 2);
+    CHECK(rotation.keys[0].tangent == CurveTangent::Linear);
+    const AnimationTrack& lift = bend.tracks[1];
+    CHECK(lift.node == "Lower");
+    CHECK(lift.property == "position");
+    CHECK(lift.keys[1].tangent == CurveTangent::Constant);
+    // Положения - в масштабе импорта.
+    CHECK(std::get<Vec3>(lift.keys[1].value).y == doctest::Approx(2.0f));
+
+    const LoadResult once = load(file, {{GltfLoader::kAnimationLoopsSetting, {{"Bend", "None"}}}});
+    REQUIRE(once.error.empty());
+    CHECK(data<AnimationData>(byKey(once, "animation:Bend")).loop == AnimationLoop::None);
 }

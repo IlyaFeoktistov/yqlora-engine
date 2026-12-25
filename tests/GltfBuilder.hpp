@@ -255,4 +255,42 @@ inline GltfBuilder skinnedColumn()
     return gltf;
 }
 
+// Столбик с анимацией Bend: Upper за секунду поворачивается на 90 градусов
+// вокруг Z (LINEAR), Lower в 0.5 с поднимается на 1 (STEP).
+inline GltfBuilder animatedColumn()
+{
+    GltfBuilder gltf = skinnedColumn();
+    const int times = gltf.accessor(
+        gltf.view(std::vector<float>{0.0f, 1.0f}),
+        0,
+        kFloat,
+        2,
+        "SCALAR",
+        {{"min", {0.0}}, {"max", {1.0}}}
+    );
+    const float half = 0.70710678f;
+    const int
+        rotations = gltf.accessor(gltf.view(std::vector<float>{0, 0, 0, 1, 0, 0, half, half}), 0, kFloat, 2, "VEC4");
+    const int stepTimes = gltf.accessor(
+        gltf.view(std::vector<float>{0.0f, 0.5f}),
+        0,
+        kFloat,
+        2,
+        "SCALAR",
+        {{"min", {0.0}}, {"max", {0.5}}}
+    );
+    const int positions = gltf.accessor(gltf.view(std::vector<float>{0, 0, 0, 0, 1, 0}), 0, kFloat, 2, "VEC3");
+    gltf.json["animations"] = {{
+        {"name", "Bend"},
+        {"samplers",
+         {{{"input", times}, {"output", rotations}, {"interpolation", "LINEAR"}},
+          {{"input", stepTimes}, {"output", positions}, {"interpolation", "STEP"}}}},
+        {"channels",
+         {{{"sampler", 0}, {"target", {{"node", 2}, {"path", "rotation"}}}},
+          {{"sampler", 1}, {"target", {{"node", 1}, {"path", "translation"}}}}}},
+    }};
+
+    return gltf;
+}
+
 } // namespace yqlora::test

@@ -21,6 +21,9 @@ public:
     GltfLoader();
 
     static constexpr const char* kScaleSetting = "scale";
+    // Цикл анимаций модели по имени анимации: {"Jump": "None"}. Чего нет -
+    // Loop: анимации персонажей обычно идут по кругу.
+    static constexpr const char* kAnimationLoopsSetting = "animationLoops";
     static constexpr float kDefaultScale = 1.0f;
 
     LoadResult load(const LoadRequest& request) const override;

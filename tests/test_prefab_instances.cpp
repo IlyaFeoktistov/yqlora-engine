@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/animation/AnimationPlayer.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/JsonFile.hpp>
 #include <yqlora/core/JsonId.hpp>
@@ -708,4 +709,31 @@ TEST_CASE_FIXTURE(Fixture, "A skinned model gets a mesh skin whose bones are the
     CHECK(bone[3].x == doctest::Approx(5.0f));
     CHECK(bone[3].y == doctest::Approx(0.0f));
     CHECK(item.bounds.max.x >= 5.0f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "A model with animations gets a player of them, and an animation turns its bone")
+{
+    addImportLoaders(services.resources());
+    services.resources().setMetaPolicy(MetaPolicy::Import);
+    test::animatedColumn().writeGltf(directory / "column.gltf");
+    const ResourceId model = project->resources().add("column.gltf");
+    Scene scene{services};
+    scene.setPlaying(true);
+    auto& root = scene.createRoot<Node3D>("Level");
+    Node* column = scene.instantiate(Ref<Prefab>{model}, root);
+    REQUIRE(column);
+    auto* player = column->getComponent<AnimationPlayer>();
+    REQUIRE(player);
+    REQUIRE(player->animations.size() == 1);
+    player->play(player->animations.front());
+    for (int i = 0; i < 10; ++i) {
+        scene.advance(0.05f);
+    }
+    auto* upper = dynamic_cast<Node3D*>(column->find("Lower/Upper"));
+    auto* lower = dynamic_cast<Node3D*>(column->find("Lower"));
+    REQUIRE(upper);
+    REQUIRE(lower);
+    // Половина поворота на 90 градусов вокруг Z.
+    CHECK(upper->transform().rotationDegrees().z == doctest::Approx(45.0f).epsilon(0.01));
+    CHECK(lower->transform().position().y == doctest::Approx(1.0f));
 }

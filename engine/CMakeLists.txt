@@ -218,6 +218,7 @@ add_library(yqlora SHARED
     src/math/Random.cpp
     src/animation/Animation.cpp
     src/animation/AnimationBinding.cpp
+    src/animation/AnimationCooked.cpp
     src/animation/AnimationFile.cpp
     src/animation/AnimationPlayer.cpp
     src/animation/AnimationTypes.cpp

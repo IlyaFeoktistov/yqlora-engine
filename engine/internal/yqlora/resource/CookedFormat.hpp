@@ -84,6 +84,7 @@ CookedFormat sceneCookedFormat();
 CookedFormat prefabCookedFormat();
 CookedFormat meshCookedFormat();
 CookedFormat skinCookedFormat();
+CookedFormat animationCookedFormat();
 CookedFormat modelCookedFormat();
 CookedFormat materialCookedFormat();
 CookedFormat textureCookedFormat();

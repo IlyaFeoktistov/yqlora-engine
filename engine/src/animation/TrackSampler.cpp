@@ -86,11 +86,19 @@ std::optional<TrackSampler> TrackSampler::make(
     sampler.m_type = track.type;
     if (isInterpolated(track.type)) {
         sampler.m_color = property.hint() == PropertyHint::Color;
+        sampler.m_quaternion = property.hint() == PropertyHint::Quaternion && track.type == PropertyType::Vector4;
+        // q и -q - один поворот: ключ берётся тем знаком, что ближе к
+        // прошлому, тогда числа между ключами идут по кратчайшей дуге.
+        Vec4 previous(0.0f);
         sampler.m_components.resize(static_cast<std::size_t>(interpolatedComponents(track.type)));
         for (const AnimationKey& key : track.keys) {
             Vec4 value = animatedComponents(key.value);
             if (sampler.m_color) {
                 value = toLinear(value);
+            }
+            if (sampler.m_quaternion) {
+                value = glm::dot(value, previous) < 0.0f ? -value : value;
+                previous = value;
             }
             for (std::size_t i = 0; i < sampler.m_components.size(); ++i) {
                 const auto c = static_cast<glm::length_t>(i);
@@ -127,6 +135,11 @@ PropertyValue TrackSampler::sample(float time) const
         Vec4 value(0.0f);
         for (std::size_t i = 0; i < m_components.size(); ++i) {
             value[static_cast<glm::length_t>(i)] = evaluate(m_components[i], time);
+        }
+
+        if (m_quaternion) {
+            const float length = glm::length(value);
+            value = length > 0.0f ? value / length : Vec4(0.0f, 0.0f, 0.0f, 1.0f);
         }
 
         return animatedValue(m_type, m_color ? toSrgb(value) : value);
