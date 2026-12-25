@@ -5,27 +5,16 @@
 
 namespace yqlora {
 
-namespace {
-
-AudioWorld* worldOf(const Component& component)
-{
-    Scene* scene = component.owner() ? component.owner()->scene() : nullptr;
-
-    return scene ? scene->system<AudioWorld>() : nullptr;
-}
-
-} // namespace
-
 void AudioListener::onEnterScene()
 {
-    if (AudioWorld* world = worldOf(*this)) {
+    if (AudioWorld* world = audioWorldOf(*this)) {
         world->add(*this);
     }
 }
 
 void AudioListener::onExitScene()
 {
-    if (AudioWorld* world = worldOf(*this)) {
+    if (AudioWorld* world = audioWorldOf(*this)) {
         world->remove(*this);
     }
 }

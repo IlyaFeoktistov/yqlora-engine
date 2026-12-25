@@ -183,6 +183,7 @@ add_library(yqlora SHARED
     src/audio/AudioClip.cpp
     src/audio/AudioClipLoader.cpp
     src/audio/AudioClipReader.cpp
+    src/audio/AudioDelayLine.cpp
     src/audio/AudioEffectNode.cpp
     src/audio/AudioListener.cpp
     src/audio/AudioMixer.cpp
@@ -195,6 +196,7 @@ add_library(yqlora SHARED
     src/audio/AudioSpatialNode.cpp
     src/audio/AudioVoice.cpp
     src/audio/ReverbSimulation.cpp
+    src/audio/ReverbZone.cpp
     src/audio/SpatialSound.cpp
     src/audio/AudioRuntime.cpp
     src/audio/AudioTypes.cpp
@@ -254,6 +256,7 @@ add_library(yqlora SHARED
     src/scene/Timer.cpp
     src/scene/TimerSystem.cpp
     src/scene/UnknownProperties.cpp
+    src/scene/ZoneShape.cpp
     src/text/FontCache.cpp
     src/text/FontFace.cpp
     src/text/FontLoader.cpp

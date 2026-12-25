@@ -4,6 +4,7 @@
 
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioSource.hpp"
+#include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/blockout/BlockoutShape.hpp"
 #include "yqlora/camera/CameraDirector.hpp"
 #include "yqlora/camera/FirstPersonCamera.hpp"
@@ -122,6 +123,7 @@ const IconRow kIcons[] = {
     {ParticleEmitter::staticTypeName(), icons::kParticleEmitter},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
+    {ReverbZone::staticTypeName(), icons::kReverbZone},
     {InputContext::staticTypeName(), icons::kInputContext},
     {Health::staticTypeName(), icons::kHealth},
     {DamageZone::staticTypeName(), icons::kDamageZone},

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/audio/AudioBus.hpp"
+#include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/audio/SpatialSound.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/Property.hpp"
@@ -18,6 +19,7 @@ namespace yqlora {
 
 class AudioListener;
 class AudioSource;
+class Component;
 class AudioVoice;
 struct AcousticPath;
 
@@ -77,6 +79,12 @@ public:
     void remove(const AudioSource& source);
     void add(AudioListener& listener);
     void remove(const AudioListener& listener);
+    void add(ReverbZone& zone);
+    void remove(const ReverbZone& zone);
+
+    // Звучание зон отзвука в точке слушателя в этот кадр (kNoReverbZone -
+    // зон там нет).
+    const ReverbPreset& zoneReverb() const;
 
     // Голос клипа clip в шине bus, ещё не начатый; nullptr - сцена не
     // звучит, клипа нет или он не открылся.
@@ -109,9 +117,11 @@ private:
     void updateEar(float deltaSeconds);
     // Пути звуков через стены в пределах бюджета лучей и их сглаживание.
     void tracePaths(float deltaSeconds);
-    // Отзвук: создать, отдать геометрию и слушателя, забрать отклик.
+    // Отзвук: создать узел (и расчёт по геометрии, если он включён), отдать
+    // геометрию и слушателя, забрать отклик, смешать зоны.
     void ensureReverb();
     void updateReverb();
+    ReverbPreset blendZones() const;
     // Выход отзвука - в группу master (ma_sound_group*).
     void attachReverbOutput(void* master);
     void applyBuses();
@@ -125,7 +135,11 @@ private:
     std::unique_ptr<State> m_state;
     std::vector<AudioSource*> m_sources;
     std::vector<AudioListener*> m_listeners;
+    std::vector<ReverbZone*> m_zones;
     std::map<std::string, BusOverride, std::less<>> m_overrides;
 };
+
+// Звук сцены, в которой узел компонента component; nullptr - не в сцене.
+YQLORA_API AudioWorld* audioWorldOf(const Component& component);
 
 } // namespace yqlora

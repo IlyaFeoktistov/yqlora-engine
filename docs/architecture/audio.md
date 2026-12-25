@@ -96,10 +96,11 @@ source and in the project.
   scene can bake them into probes in the editor (a grid of points; the
   listener takes the nearest) instead of computing them live.
 - **Reverb zones by hand** for full control or a stylised sound:
-  `ReverbZone` (a shape, a blend distance, a priority and a preset: room
-  size, decay, damping, early and late levels, echo delay and feedback) on
-  top of or instead of the computed reverb, blended like post-processing
-  volumes; a source has a reverb send level.
+  `ReverbZone` (a shape with a blend distance, a priority, a weight and a
+  preset: how much of the computed reverb stays, the level, decay and
+  damping of its tail, the room size, the level, delay and feedback of an
+  echo) on top of or instead of the computed reverb, blended by priority
+  and weight; a source has a reverb send level. **[done]**
 - **Propagation around obstacles**: a sound in another room comes through
   the door, not through the wall: paths found over baked probes (Steam
   Audio pathing) give the direction and the muffling of the indirect
@@ -325,12 +326,32 @@ Split into four parts, a commit each.
   the sounds stop. The Audio section has `reflections` (on);
   `simulateReflectionsNow` computes it at once (tests, a level load).
 
-#### AU.7b Reverb zones by hand
+#### AU.7b Reverb zones by hand [done]
 
 - `ReverbZone` on top of or instead of the computed reverb, blended by
   distance and priority.
-- Tests: a reverb zone blends by its distance; the higher priority wins.
-
+- Tests: a reverb zone blends by its distance; the higher priority wins;
+  a zone rings outdoors; `computed` 0 replaces the computed reverb; the
+  echo repeats the sound after its delay.
+- How it is made: the shape is a `ZoneShape` (`Global`, `Box`, `Sphere`
+  in the axes of the node, a `blendDistance` outside it, the weight falls
+  linearly to 0 over it), shared by every kind of zone. `AudioWorld` blends
+  the zones at the listener each frame (`zoneReverb()`): from no zone
+  (`computed` 1, levels 0) the zones lie in ascending priority; the levels
+  (`computed`, `level`, `echoLevel`) move toward a zone by its weight, the
+  character (`decay`, `damping`, `roomSize`, `echoDelay`, `echoFeedback`)
+  by its share of the weight laid so far, so a single zone at half weight
+  is half as loud with its own character. `AudioReverbNode` scales the
+  input of the computed reverb by `computed`; the zone tail is the
+  parametric reverb of Steam Audio (decay times of three bands: `decay`
+  for the low and middle, shortened by `damping` for the high) after a
+  delay of the way to the walls and back (`roomSize`), in the same
+  ambisonics, so it is decoded with HRTF by the listener's turn; the echo
+  is a feedback delay line added without direction. Levels and delays
+  move over a frame of audio, the delay lines read between samples, so
+  walking between zones has no clicks. The reverb node exists with the
+  first sound even with `reflections` off: zones work without the
+  computed reverb.
 #### AU.7c Ambience
 
 - `AmbientZone`: a looped bed inside a shape with a blend distance,

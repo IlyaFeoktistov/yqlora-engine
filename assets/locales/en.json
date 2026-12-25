@@ -416,6 +416,10 @@
         "SettingsMenu": {
             "name": "Settings menu",
             "description": "Links the controls of a settings menu to the display, graphics, language and key bindings chosen by the player; fills them, applies and keeps the changes."
+        },
+        "ReverbZone": {
+            "name": "Reverb zone",
+            "description": "Sounds heard inside its shape ring with its own reverb and echo, on top of the reverb computed from the world or instead of it; outside the shape it fades over the blend distance. Zones of a higher priority lie over lower ones."
         }
     },
     "editor": {
@@ -1398,7 +1402,16 @@
         "scattering": "Scattering",
         "transmission": "Transmission",
         "reflections": "Reverb from the geometry",
-        "reverbSend": "Reverb send"
+        "reverbSend": "Reverb send",
+        "computed": "Computed",
+        "level": "Level",
+        "decay": "Decay",
+        "echoLevel": "Echo level",
+        "echoDelay": "Echo delay",
+        "echoFeedback": "Echo feedback",
+        "weight": "Weight",
+        "preset": "Sound",
+        "blendDistance": "Blend distance"
     },
     "enum": {
         "Point": "Point",
@@ -1527,7 +1540,9 @@
         "Glass": "Glass",
         "Metal": "Metal",
         "Fabric": "Fabric",
-        "Earth": "Earth"
+        "Earth": "Earth",
+        "Global": "Global",
+        "Sphere": "Sphere"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2455,6 +2470,28 @@
         },
         "AudioListener": {
             "ignore": "One more node whose bodies do not muffle sounds for this listener: the player body when the camera with the ears hangs behind it. The bodies of the listener node and its parents never muffle."
+        },
+        "ReverbZone": {
+            "shape": "Where the zone acts and how far outside it fades.",
+            "priority": "Zones of a higher priority lie over lower ones where they overlap.",
+            "weight": "How much of the zone is heard, 0..1: a game fades a zone in and out by changing it.",
+            "preset": "How the zone sounds: the reverb tail, the echo, and how much of the computed reverb stays."
+        },
+        "ZoneShape": {
+            "type": "Global - everywhere; Box and Sphere - inside the shape around the node.",
+            "size": "Size of the box along the axes of the node, metres.",
+            "radius": "Radius of the sphere, metres.",
+            "blendDistance": "Width of the edge outside the shape, metres: the zone fades from full at the shape to nothing at this distance."
+        },
+        "ReverbPreset": {
+            "computed": "How much of the reverb computed from the world stays: 1 - the zone sounds on top of it, 0 - instead of it.",
+            "level": "Loudness of the reverb tail of the zone, 0..1.",
+            "decay": "Seconds for the tail to die by 60 dB in the middle frequencies: 0.5 a living room, 2 a church, 5 a cave.",
+            "damping": "How much faster the highs die than the middle: 0 - tiles and stone, 1 - carpets and furniture.",
+            "roomSize": "Distance to the walls, metres: the tail starts when the sound has gone there and back.",
+            "echoLevel": "Loudness of the echo, 0..1: a canyon, a well.",
+            "echoDelay": "Seconds between the repeats of the echo.",
+            "echoFeedback": "Share of the loudness each next repeat keeps: 0 - one repeat, closer to 1 - a long fading echo."
         }
     },
     "category": {

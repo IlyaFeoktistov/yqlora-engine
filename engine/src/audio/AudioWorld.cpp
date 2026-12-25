@@ -20,6 +20,7 @@
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/scene/ZoneShape.hpp"
 
 #include <miniaudio.h>
 
@@ -99,6 +100,7 @@ struct AudioWorld::State {
     std::unique_ptr<AudioReverbNode> reverbNode;
     std::uint64_t reverbOutputRevision = 0;
     bool reverbAttached = false;
+    ReverbPreset zone = kNoReverbZone;
 
     ~State()
     {
@@ -154,6 +156,38 @@ void AudioWorld::add(AudioListener& listener)
 void AudioWorld::remove(const AudioListener& listener)
 {
     std::erase(m_listeners, &listener);
+}
+
+void AudioWorld::add(ReverbZone& zone)
+{
+    if (std::ranges::find(m_zones, &zone) == m_zones.end()) {
+        m_zones.push_back(&zone);
+    }
+}
+
+void AudioWorld::remove(const ReverbZone& zone)
+{
+    std::erase(m_zones, &zone);
+}
+
+const ReverbPreset& AudioWorld::zoneReverb() const
+{
+    return m_state->zone;
+}
+
+ReverbPreset AudioWorld::blendZones() const
+{
+    const Vec3& point = m_state->frame.ear.position;
+    std::vector<ReverbZoneSample> samples;
+    for (const ReverbZone* zone : m_zones) {
+        const auto* node = dynamic_cast<const Node3D*>(zone->owner());
+        if (!node || !zone->activeAndEnabled()) {
+            continue;
+        }
+        samples.push_back({zone->priority, zone->weight * zoneWeight(zone->shape, *node, point), zone->preset});
+    }
+
+    return blendReverbZones(std::move(samples));
 }
 
 Vec3 AudioWorld::listenerPosition() const
@@ -371,29 +405,36 @@ void AudioWorld::limitVoices()
 void AudioWorld::ensureReverb()
 {
     const EngineServices& services = scene().services();
-    if (m_state->reverbNode || !audioSettingsOf(services).reflections()) {
-        return;
-    }
     const Acoustics& acoustics = services.audio().acoustics();
     if (!acoustics.ready()) {
         return;
     }
-    auto reverb = std::make_unique<ReverbSimulation>(acoustics);
-    auto node = std::make_unique<AudioReverbNode>(services.audio().engine(), acoustics);
-    if (reverb->valid() && node->valid()) {
-        m_state->reverb = std::move(reverb);
+    // Узел нужен и зонам без расчёта по геометрии.
+    if (!m_state->reverbNode) {
+        auto node = std::make_unique<AudioReverbNode>(services.audio().engine(), acoustics);
+        if (!node->valid()) {
+            return;
+        }
         m_state->reverbNode = std::move(node);
         m_state->reverbAttached = false;
+    }
+    if (!m_state->reverb && audioSettingsOf(services).reflections()) {
+        auto reverb = std::make_unique<ReverbSimulation>(acoustics);
+        if (reverb->valid()) {
+            m_state->reverb = std::move(reverb);
+        }
     }
 }
 
 void AudioWorld::updateReverb()
 {
+    m_state->zone = blendZones();
     // Отзвук появляется с первым звуком (makeVoice): сцене без звуков он
     // ничего не стоит.
-    if (!audioSettingsOf(scene().services()).reflections() || !m_state->reverbNode) {
+    if (!m_state->reverbNode) {
         return;
     }
+    ensureReverb();
     const AudioMixer& mixer = scene().services().audio().mixer();
     // Отзвук - в Master, как и всё; группа могла быть создана заново.
     if (!m_state->reverbAttached || m_state->reverbOutputRevision != mixer.revision()) {
@@ -404,14 +445,18 @@ void AudioWorld::updateReverb()
         }
     }
     const AudioSettings& settings = audioSettingsOf(scene().services());
-    if (PhysicsWorld* physics = scene().system<PhysicsWorld>()) {
-        m_state->reverb->setGeometry(physics->staticGeometryRevision(), [&](const auto& visit) {
-            physics->forEachStaticTriangle(settings.occlusionLayers(), visit);
-        });
-    }
+    const bool reflections = settings.reflections() && m_state->reverb;
     const AudioListenerFrame& frame = m_state->frame;
-    m_state->reverb->setListener(frame.ear);
-    m_state->reverbNode->setParams({m_state->reverb->response(), frame.ear, frame.binaural});
+    if (reflections) {
+        if (PhysicsWorld* physics = scene().system<PhysicsWorld>()) {
+            m_state->reverb->setGeometry(physics->staticGeometryRevision(), [&](const auto& visit) {
+                physics->forEachStaticTriangle(settings.occlusionLayers(), visit);
+            });
+        }
+        m_state->reverb->setListener(frame.ear);
+    }
+    const ReverbResponse response = reflections ? m_state->reverb->response() : ReverbResponse{};
+    m_state->reverbNode->setParams({response, m_state->zone, frame.ear, frame.binaural});
 }
 
 void AudioWorld::attachReverbOutput(void* master)
@@ -422,10 +467,11 @@ void AudioWorld::attachReverbOutput(void* master)
 void AudioWorld::simulateReflectionsNow()
 {
     ensureReverb();
+    // Первый раз - отдать геометрию и слушателя, второй - забрать отклик.
     updateReverb();
     if (m_state->reverb) {
         m_state->reverb->simulateNow();
-        m_state->reverbNode->setParams({m_state->reverb->response(), m_state->frame.ear, m_state->frame.binaural});
+        updateReverb();
     }
 }
 
@@ -566,6 +612,13 @@ void AudioWorld::lateUpdate(float deltaSeconds)
             source->finishFrame();
         }
     }
+}
+
+AudioWorld* audioWorldOf(const Component& component)
+{
+    Scene* scene = component.owner() ? component.owner()->scene() : nullptr;
+
+    return scene ? scene->system<AudioWorld>() : nullptr;
 }
 
 } // namespace yqlora

@@ -18,13 +18,6 @@ namespace {
 // Ниже звук стоит на месте (AudioVoice прижимает так же).
 constexpr float kMinSourcePitch = 0.01f;
 
-AudioWorld* worldOf(const Component& component)
-{
-    Scene* scene = component.owner() ? component.owner()->scene() : nullptr;
-
-    return scene ? scene->system<AudioWorld>() : nullptr;
-}
-
 } // namespace
 
 AudioSource::AudioSource() = default;
@@ -66,7 +59,7 @@ void AudioSource::setSpatialSound(const SpatialSound& spatial)
 
 void AudioSource::play()
 {
-    AudioWorld* world = worldOf(*this);
+    AudioWorld* world = audioWorldOf(*this);
     if (!world || !world->audible() || !activeAndEnabled()) {
         return;
     }
@@ -174,7 +167,7 @@ void AudioSource::onStart()
 
 void AudioSource::onEnterScene()
 {
-    if (AudioWorld* world = worldOf(*this)) {
+    if (AudioWorld* world = audioWorldOf(*this)) {
         world->add(*this);
     }
 }
@@ -182,7 +175,7 @@ void AudioSource::onEnterScene()
 void AudioSource::onExitScene()
 {
     m_voice.reset();
-    if (AudioWorld* world = worldOf(*this)) {
+    if (AudioWorld* world = audioWorldOf(*this)) {
         world->remove(*this);
     }
 }

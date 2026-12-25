@@ -4,6 +4,7 @@
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
+#include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -56,6 +57,14 @@ void registerAudioTypes(TypeRegistry& registry)
         .category(std::string(categories::kAudio))
         .requiresNode<Node3D>()
         .property("ignore", &AudioListener::ignore);
+    registry.registerComponent<ReverbZone>()
+        .category(std::string(categories::kAudio))
+        .requiresNode<Node3D>()
+        .property("shape", &ReverbZone::shape)
+        .property("priority", &ReverbZone::priority)
+        .property("weight", &ReverbZone::weight)
+        .range(0.0f, 1.0f)
+        .property("preset", &ReverbZone::preset);
     registry.registerComponent<AudioSource>()
         .category(std::string(categories::kAudio))
         .property("clip", &AudioSource::clip, &AudioSource::setClip)

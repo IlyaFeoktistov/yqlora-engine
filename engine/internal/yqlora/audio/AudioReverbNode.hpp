@@ -2,6 +2,7 @@
 
 #include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/audio/ReverbSimulation.hpp"
+#include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/core/Export.hpp"
 
 #include <memory>
@@ -12,19 +13,22 @@ namespace yqlora {
 
 class Acoustics;
 
-// Что узел отзвука делает сейчас: отклик помещения, куда смотрит слушатель
-// (отклик - в осях мира) и HRTF или колонки.
+// Что узел отзвука делает сейчас: отклик помещения (в осях мира), звучание
+// зон в точке слушателя, куда он смотрит и HRTF или колонки.
 struct ReverbNodeParams {
     ReverbResponse response;
+    ReverbPreset zone = kNoReverbZone;
     AudioEar ear;
     bool binaural = true;
 };
 
 // Отзвук вокруг слушателя, узел графа miniaudio: вход - сумма долей звуков
 // в отзвук (моно, второй выход узлов пространства голосов), выход -
-// стерео. Смешанный отзвук Steam Audio (свёртка начала и искусственный
-// хвост) в амбисонике, затем HRTF или
-// колонки по повороту слушателя. Хвост доигрывает и без входа.
+// стерео. Посчитанный отзвук Steam Audio (свёртка начала и искусственный
+// хвост, доля zone.computed) и хвост зон (искусственный хвост Steam Audio по
+// zone.decay и zone.damping после задержки до стен) в амбисонике, затем HRTF
+// или колонки по повороту слушателя; эхо зон - поверх, без направления.
+// Громкости меняются плавно за кадр. Хвост доигрывает и без входа.
 class YQLORA_API AudioReverbNode {
 public:
     AudioReverbNode(ma_engine& engine, const Acoustics& acoustics);
