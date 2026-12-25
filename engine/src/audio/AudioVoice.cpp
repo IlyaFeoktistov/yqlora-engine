@@ -2,6 +2,7 @@
 
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/audio/AudioClipReader.hpp"
+#include "yqlora/audio/AudioSpatialNode.hpp"
 
 #include <miniaudio.h>
 
@@ -26,23 +27,38 @@ AudioVoice::AudioVoice(
     ma_engine& engine,
     std::shared_ptr<const AudioClipData> clip,
     ma_sound* group,
-    std::uint64_t revision
+    std::uint64_t revision,
+    const Acoustics* acoustics
 )
     : m_engine(engine)
     , m_clip(std::move(clip))
     , m_reader(std::make_unique<AudioClipReader>(m_clip))
     , m_sound(std::make_unique<Sound>())
 {
-    // Пространство считает движок (spatialize), а не miniaudio: так spatial
-    // смешивает плоский звук с объёмным.
-    m_ready = m_reader->valid()
-              && ma_sound_init_from_data_source(
-                     &engine,
-                     m_reader->dataSource(),
-                     MA_SOUND_FLAG_NO_SPATIALIZATION,
-                     group,
-                     &m_sound->sound
-                 ) == MA_SUCCESS;
+    if (!m_reader->valid()) {
+        return;
+    }
+    // Пространство считает движок (spatialize, узел Steam Audio), а не
+    // miniaudio: так spatial смешивает плоский звук с объёмным.
+    ma_sound_config config = ma_sound_config_init_2(&engine);
+    config.pDataSource = m_reader->dataSource();
+    config.flags = MA_SOUND_FLAG_NO_SPATIALIZATION;
+    if (acoustics && acoustics->ready()) {
+        auto spatial = std::make_unique<AudioSpatialNode>(engine, *acoustics, m_clip->channels);
+        if (spatial->valid()) {
+            m_spatial = std::move(spatial);
+        }
+    }
+    if (m_spatial) {
+        // Каналы клипа как есть: моно в узел приходит моно.
+        config.channelsOut = MA_SOUND_SOURCE_CHANNEL_COUNT;
+        config.pInitialAttachment = m_spatial->node();
+        void* target = group ? static_cast<void*>(group) : static_cast<void*>(ma_engine_get_endpoint(&engine));
+        ma_node_attach_output_bus(m_spatial->node(), 0, target, 0);
+    } else if (group) {
+        config.pInitialAttachment = group;
+    }
+    m_ready = ma_sound_init_ex(&engine, &config, &m_sound->sound) == MA_SUCCESS;
     m_group = group;
     m_groupRevision = revision;
 }
@@ -71,7 +87,15 @@ void AudioVoice::setOutput(ma_sound* group, std::uint64_t revision)
     m_group = group;
     m_groupRevision = revision;
     void* target = group ? static_cast<void*>(group) : static_cast<void*>(ma_engine_get_endpoint(&m_engine));
-    ma_node_attach_output_bus(&m_sound->sound, 0, target, 0);
+    void* output = m_spatial ? m_spatial->node() : static_cast<void*>(&m_sound->sound);
+    ma_node_attach_output_bus(output, 0, target, 0);
+}
+
+void AudioVoice::setSpatial(const SpatialNodeParams& params)
+{
+    if (m_spatial) {
+        m_spatial->setParams(params);
+    }
 }
 
 void AudioVoice::apply(float volume, float pan, float pitch)
@@ -80,7 +104,8 @@ void AudioVoice::apply(float volume, float pan, float pitch)
     m_pitch = std::max(pitch, kMinPitch);
     if (m_ready) {
         ma_sound_set_volume(&m_sound->sound, m_volume);
-        ma_sound_set_pan(&m_sound->sound, std::clamp(pan, -1.0f, 1.0f));
+        // С узлом Steam Audio направление - его дело (setSpatial).
+        ma_sound_set_pan(&m_sound->sound, m_spatial ? 0.0f : std::clamp(pan, -1.0f, 1.0f));
         ma_sound_set_pitch(&m_sound->sound, m_pitch);
     }
 }

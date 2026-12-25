@@ -10,8 +10,8 @@
 
 namespace yqlora {
 
-// Громкости шин, которые выбрал игрок (меню настроек), поверх громкостей
-// шин раздела Audio. Скрипт задаёт их через audio().setBusVolume, владелец
+// Звук, который выбрал игрок (меню настроек): громкости шин поверх раздела
+// Audio и наушники или колонки. Скрипт задаёт их через audio().setBusVolume, владелец
 // окна хранит выбор в папке данных пользователя, когда revision меняется.
 // Как GraphicsChoice для графики.
 class YQLORA_API AudioChoice {
@@ -27,6 +27,20 @@ public:
         return m_volumes;
     }
 
+    // Наушники (HRTF) или колонки (панорама); nullopt - как в проекте.
+    const std::optional<bool>& chosenHeadphones() const
+    {
+        return m_headphones;
+    }
+
+    void setHeadphones(bool headphones);
+
+    // Что действует: выбор игрока, а без него - projectBinaural.
+    bool headphones(bool projectBinaural) const
+    {
+        return m_headphones.value_or(projectBinaural);
+    }
+
     // Забыть выбор игрока: снова как в проекте.
     void reset();
 
@@ -38,6 +52,7 @@ public:
 
 private:
     std::map<std::string, float, std::less<>> m_volumes;
+    std::optional<bool> m_headphones;
     std::uint64_t m_revision = 0;
 };
 

@@ -22,10 +22,19 @@ void AudioChoice::setVolume(std::string_view bus, float volume)
     ++m_revision;
 }
 
+void AudioChoice::setHeadphones(bool headphones)
+{
+    if (m_headphones != headphones) {
+        m_headphones = headphones;
+        ++m_revision;
+    }
+}
+
 void AudioChoice::reset()
 {
-    if (!m_volumes.empty()) {
+    if (!m_volumes.empty() || m_headphones) {
         m_volumes.clear();
+        m_headphones.reset();
         ++m_revision;
     }
 }

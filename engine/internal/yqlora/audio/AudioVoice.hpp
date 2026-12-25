@@ -10,8 +10,11 @@ struct ma_sound;
 
 namespace yqlora {
 
+class Acoustics;
 class AudioClipReader;
+class AudioSpatialNode;
 struct AudioClipData;
+struct SpatialNodeParams;
 
 // Одно воспроизведение звука: ma_sound над своим AudioClipReader. Звучит,
 // пока играет и его ничто не держит: ни своя пауза, ни пауза игры, ни
@@ -22,12 +25,15 @@ struct AudioClipData;
 class YQLORA_API AudioVoice {
 public:
     // group - группа шины (AudioMixer::group), nullptr - прямо на выход;
-    // revision - номер групп микшера, см. setOutput.
+    // revision - номер групп микшера, см. setOutput. С acoustics между
+    // звуком и шиной встаёт узел пространства Steam Audio (AudioSpatialNode),
+    // без него направление - простая панорама.
     AudioVoice(
         ma_engine& engine,
         std::shared_ptr<const AudioClipData> clip,
         ma_sound* group = nullptr,
-        std::uint64_t revision = 0
+        std::uint64_t revision = 0,
+        const Acoustics* acoustics = nullptr
     );
     ~AudioVoice();
 
@@ -48,7 +54,11 @@ public:
     void setOutput(ma_sound* group, std::uint64_t revision);
 
     // Громкость (уже с расстоянием и конусом), панорама и высота этого кадра.
+    // Панораму берёт только голос без узла пространства.
     void apply(float volume, float pan, float pitch);
+
+    // Направление, воздух и задержка этого кадра для узла пространства.
+    void setSpatial(const SpatialNodeParams& params);
 
     // С начала.
     void play();
@@ -102,6 +112,7 @@ private:
     ma_engine& m_engine;
     std::shared_ptr<const AudioClipData> m_clip;
     std::unique_ptr<AudioClipReader> m_reader;
+    std::unique_ptr<AudioSpatialNode> m_spatial;
     struct Sound;
     std::unique_ptr<Sound> m_sound;
     bool m_ready = false;

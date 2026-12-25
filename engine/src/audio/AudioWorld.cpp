@@ -1,13 +1,14 @@
 #include "yqlora/audio/AudioWorld.hpp"
 
+#include "yqlora/audio/Acoustics.hpp"
 #include "yqlora/audio/AudioChoice.hpp"
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioMixer.hpp"
+#include "yqlora/audio/AudioPlacement.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
-#include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/audio/AudioVoice.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/render/Camera3D.hpp"
@@ -42,7 +43,7 @@ struct AudioWorld::State {
         SpatialSound spatial;
     };
 
-    AudioEar ear;
+    AudioListenerFrame frame;
     bool hasEar = false;
     std::vector<OneShot> oneShots;
 };
@@ -96,7 +97,7 @@ void AudioWorld::remove(const AudioListener& listener)
 
 Vec3 AudioWorld::listenerPosition() const
 {
-    return m_state->ear.position;
+    return m_state->frame.ear.position;
 }
 
 std::vector<AudioBus> AudioWorld::effectiveBuses() const
@@ -196,12 +197,19 @@ void AudioWorld::updateEar(float deltaSeconds)
         const RenderSystem* render = scene().system<RenderSystem>();
         node = render ? render->mainCamera() : nullptr;
     }
-    AudioEar& ear = m_state->ear;
+    AudioListenerFrame& frame = m_state->frame;
+    AudioEar& ear = frame.ear;
     const Vec3 position = node ? node->worldPosition() : Vec3(0.0f);
     ear.velocity = m_state->hasEar && deltaSeconds > 0.0f ? (position - ear.position) / deltaSeconds : Vec3(0.0f);
     ear.position = position;
-    ear.right = node ? glm::normalize(node->worldRight()) : AudioEar{}.right;
+    const AudioEar axes;
+    ear.right = node ? glm::normalize(node->worldRight()) : axes.right;
+    ear.up = node ? glm::normalize(node->worldUp()) : axes.up;
+    ear.forward = node ? glm::normalize(node->worldForward()) : axes.forward;
     m_state->hasEar = true;
+    const EngineServices& services = scene().services();
+    frame.binaural = services.audioChoice().headphones(audioSettingsOf(services).binaural());
+    frame.acoustics = &services.audio().acoustics();
 }
 
 std::unique_ptr<AudioVoice> AudioWorld::makeVoice(Ref<AudioClipAsset> clip, std::string_view bus)
@@ -220,7 +228,8 @@ std::unique_ptr<AudioVoice> AudioWorld::makeVoice(Ref<AudioClipAsset> clip, std:
         services.audio().engine(),
         std::move(data),
         mixer.group(bus),
-        mixer.revision()
+        mixer.revision(),
+        &services.audio().acoustics()
     );
 
     return voice->valid() ? std::move(voice) : nullptr;
@@ -231,7 +240,7 @@ void AudioWorld::place(AudioSource& source)
     if (!m_state->hasEar) {
         updateEar(0.0f);
     }
-    source.updateVoice(m_state->ear, 0.0f, heldBus(source.bus()));
+    source.updateVoice(m_state->frame, 0.0f, heldBus(source.bus()));
 }
 
 bool AudioWorld::playOneShot(
@@ -256,8 +265,7 @@ bool AudioWorld::playOneShot(
     if (!m_state->hasEar) {
         updateEar(0.0f);
     }
-    const SpatialMix mix = spatialize(shot.spatial, shot.emitter, m_state->ear);
-    shot.voice->apply(shot.volume * mix.gain, mix.pan, mix.pitch);
+    placeVoice(*shot.voice, shot.spatial, shot.emitter, shot.volume, 1.0f, m_state->frame);
     shot.voice->setHeld(heldBus(bus));
     shot.voice->play();
     m_state->oneShots.push_back(std::move(shot));
@@ -306,14 +314,13 @@ void AudioWorld::lateUpdate(float deltaSeconds)
     updateEar(deltaSeconds);
     const AudioMixer& mixer = scene().services().audio().mixer();
     for (AudioSource* source : m_sources) {
-        source->updateVoice(m_state->ear, deltaSeconds, heldBus(source->bus()));
+        source->updateVoice(m_state->frame, deltaSeconds, heldBus(source->bus()));
         if (AudioVoice* voice = source->voice()) {
             voice->setOutput(mixer.group(source->bus()), mixer.revision());
         }
     }
     for (State::OneShot& shot : m_state->oneShots) {
-        const SpatialMix mix = spatialize(shot.spatial, shot.emitter, m_state->ear);
-        shot.voice->apply(shot.volume * mix.gain, mix.pan, mix.pitch);
+        placeVoice(*shot.voice, shot.spatial, shot.emitter, shot.volume, 1.0f, m_state->frame);
         shot.voice->setHeld(heldBus(shot.bus));
         shot.voice->setOutput(mixer.group(shot.bus), mixer.revision());
         shot.voice->advance(deltaSeconds);

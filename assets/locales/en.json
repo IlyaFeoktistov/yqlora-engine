@@ -1382,7 +1382,12 @@
         "parent": "Parent",
         "pausedWithGame": "Paused with the game",
         "volumes": "Volumes",
-        "volumeBuses": "Volume buses"
+        "volumeBuses": "Volume buses",
+        "airAbsorption": "Air absorption",
+        "binaural": "HRTF for headphones",
+        "headphones": "Headphones",
+        "rolloffCurve": "Rolloff curve",
+        "speedOfSoundDelay": "Delay by the speed of sound"
     },
     "enum": {
         "Point": "Point",
@@ -2255,7 +2260,8 @@
             "bindings": "A container (VBox) the menu fills with a row per action: its name and a button per binding that waits for a new key.",
             "status": "A Label for messages: press a key, the key is taken by another action.",
             "volumes": "The container the menu fills with a row per bus: its name and a volume slider. Empty - no volumes in the menu.",
-            "volumeBuses": "Which buses get a volume row, in order. Empty - every bus of the Audio section."
+            "volumeBuses": "Which buses get a volume row, in order. Empty - every bus of the Audio section.",
+            "headphones": "A check box: headphones (HRTF) or speakers (panning)."
         },
         "ParticleEffectData": {
             "duration": "Seconds of one cycle of the effect: start values and bursts follow it.",
@@ -2363,7 +2369,8 @@
         },
         "AudioSettings": {
             "maxVoices": "How many sounds play at once. The rest go silent but keep running and come back when there is room: the least important and the quietest first. 32 is usual.",
-            "buses": "Buses the sounds go through: each has a volume, mute and a chain of effects, and goes into its parent; Master goes to the output. Sources and one-shots choose a bus by name."
+            "buses": "Buses the sounds go through: each has a volume, mute and a chain of effects, and goes into its parent; Master goes to the output. Sources and one-shots choose a bus by name.",
+            "binaural": "Place sounds with an HRTF: in headphones a sound is heard above, below and behind, not only left and right. The player may choose speakers in the settings menu, then sounds are panned."
         },
         "AudioSource": {
             "clip": "The sound to play: WAV, FLAC, MP3 or Ogg Vorbis.",
@@ -2381,7 +2388,10 @@
             "coneOuterAngle": "Outside this full angle the sound is at the volume outside the cone; between the angles it changes smoothly.",
             "coneOuterVolume": "Share of the volume behind the cone: a loudspeaker heard from behind.",
             "onFinished": "Methods called when the sound plays to its end (not on stop, not when looping).",
-            "bus": "The bus of the Audio section the sound goes through: Music, Effects, Voice, Interface. No such bus - Master."
+            "bus": "The bus of the Audio section the sound goes through: Music, Effects, Voice, Interface. No such bus - Master.",
+            "airAbsorption": "The air takes the high frequencies with distance: a far shot is a dull thud.",
+            "rolloffCurve": "The share of loudness by distance in metres, with the Custom rolloff.",
+            "speedOfSoundDelay": "The sound comes late by the speed of sound (343 m/s): thunder, a far explosion. Off for most sounds."
         },
         "AudioBus": {
             "name": "Name of the bus: sources and code find it by this name.",
@@ -2403,6 +2413,16 @@
             "width": "Stereo width of the reverb: 0 - mono, 1 - wide.",
             "ceiling": "The loudness the sum never goes above, 0..1.",
             "release": "Seconds for the loudness to come back after a peak."
+        },
+        "Curve": {
+            "keys": "Points of the curve: the value at each time; between them the curve goes smoothly by their tangents."
+        },
+        "CurveKey": {
+            "time": "Where the point is along the curve.",
+            "value": "The value at this point.",
+            "tangent": "How the curve leaves the point: smooth through the neighbours, straight to the next, a step, or its own slopes.",
+            "inSlope": "The slope coming into the point, with Free tangents.",
+            "outSlope": "The slope going out of the point, with Free tangents."
         }
     },
     "category": {
@@ -2623,7 +2643,8 @@
         "resume": "Resume",
         "mainMenu": "Main menu",
         "paused": "Paused",
-        "volume": "Volume"
+        "volume": "Volume",
+        "headphones": "Headphones (3D sound)"
     },
     "particleModule": {
         "Emission": "Emission",

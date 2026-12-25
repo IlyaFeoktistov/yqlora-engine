@@ -11,6 +11,7 @@ add_executable(yqlora_tests
     test_audio_buses.cpp
     test_audio_clips.cpp
     test_audio_sources.cpp
+    test_audio_space.cpp
     test_blockout.cpp
     test_blockout_editing.cpp
     test_camera.cpp
@@ -134,6 +135,7 @@ target_compile_definitions(yqlora_tests PRIVATE
     YQLORA_THROWING_GAME_MODULE="$<TARGET_FILE:yqlora_throwing_game>"
     YQLORA_PLAYER="$<TARGET_FILE:yqlora_player>"
     YQLORA_ENGINE_LIBRARY_FILE="$<TARGET_FILE_NAME:yqlora>"
+    YQLORA_STEAM_AUDIO_FILE="${YQLORA_STEAM_AUDIO_FILE}"
 )
 # Тесты загружают модули и запускают проигрыватель сами, во время работы,
 # поэтому только зависимость сборки.

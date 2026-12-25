@@ -71,12 +71,12 @@ source and in the project.
 - **Binaural sound (HRTF)**: with headphones a sound is placed in all
   directions, above, below and behind, not only left and right; with
   speakers the usual panning. A player choice (headphones or speakers),
-  on by default for headphones.
+  on by default for headphones. **[done]**
 - **Distance**: besides the rolloff, air absorbs high frequencies by
   distance (three bands, by Steam Audio's air model), so a far shot is a
   dull thud; an optional delay by the speed of sound (343 m/s, a switch
   per source) for thunder and far explosions; doppler from velocities.
-  The rolloff may also be a `Curve` of the source.
+  The rolloff may also be a `Curve` of the source. **[done]**
 - **Occlusion and transmission**: rays from the source to the listener
   through the physics world (the same colliders, by an `acoustics` layer
   mask) decide how much of the source is blocked; several rays over the
@@ -231,10 +231,34 @@ settings menu shows.
   silences all; a pause stops `Effects` and not `Interface`; a low-pass
   cuts a high tone; the player's volume survives a restart.
 
-### AU.5 Spatial sound with Steam Audio
+### AU.5 Spatial sound with Steam Audio [done]
 
 - Steam Audio in the build, HRTF with the player choice, air absorption by
   distance, the delay by the speed of sound, the rolloff curve.
+- How it is made: the release libraries of Steam Audio 4.8.1
+  (`cmake/SteamAudio.cmake`): the archive is downloaded once into
+  `YQLORA_DEPS_CACHE` (`.deps` of the repository, outside git) and checked
+  by its hash; only the headers, the Linux and Windows library and the
+  licenses are kept. The library goes next to the programs and into the
+  built game; the engine library finds it by its own `$ORIGIN`. Its
+  license and the licenses of its libraries (Intel IPP among them, binary
+  only, free for commercial games) are in `licenses.txt`.
+- `Acoustics` (one per audio runtime) holds the Steam Audio context and
+  the default HRTF and computes the air for a distance; if it does not
+  start, sounds are panned as in AU.3. Each voice gets an
+  `AudioSpatialNode` between its sound and its bus: the air (the direct
+  effect, three bands), the delay line by the speed of sound (up to 3 s,
+  sliding without clicks when the distance changes), then the binaural
+  effect or the panning effect for speakers, blended with the original
+  sound by `spatial`. Steam Audio works in frames of 256 samples, so the
+  node keeps one frame of latency (about 5 ms). `placeVoice` gives a
+  voice its volume, pitch and these parameters from the listener frame
+  (`AudioListenerFrame`), the same for sources and one-shots.
+- The source has `airAbsorption` (on), `speedOfSoundDelay` (off) and the
+  `Custom` rolloff with `rolloffCurve` (time - metres, value - the share of
+  loudness). The Audio section has `binaural` (on); the player's choice
+  of headphones or speakers is in `AudioChoice` and in the ready
+  `SettingsMenu` (`headphones`).
 - Tests (frames from the null device): a source above the listener differs
   from one below with HRTF and not with panning; the high band of a far
   source is quieter than of a near one at the same loudness; with the

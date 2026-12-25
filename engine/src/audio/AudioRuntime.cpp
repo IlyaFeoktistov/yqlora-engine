@@ -1,5 +1,6 @@
 #include "yqlora/audio/AudioRuntime.hpp"
 
+#include "yqlora/audio/Acoustics.hpp"
 #include "yqlora/audio/AudioMixer.hpp"
 #include "yqlora/core/Log.hpp"
 
@@ -14,6 +15,7 @@ struct AudioRuntime::State {
     AudioOutput output = AudioOutput::None;
     // Шины держат узлы графа движка: уходят раньше него.
     std::unique_ptr<AudioMixer> mixer;
+    std::unique_ptr<Acoustics> acoustics;
     // ma_engine_init прошёл: иначе снимать нечего.
     bool initialized = false;
 
@@ -24,6 +26,7 @@ struct AudioRuntime::State {
     ~State()
     {
         mixer.reset();
+        acoustics.reset();
         if (initialized) {
             ma_engine_uninit(&engine);
         }
@@ -79,6 +82,7 @@ void AudioRuntime::start()
     }
     state->initialized = true;
     state->mixer = std::make_unique<AudioMixer>(state->engine);
+    state->acoustics = std::make_unique<Acoustics>(kAudioSampleRate);
     m_state = std::move(state);
     setMuted(m_muted);
     setPaused(m_paused);
@@ -129,6 +133,13 @@ ma_engine& AudioRuntime::engine()
     start();
 
     return m_state->engine;
+}
+
+const Acoustics& AudioRuntime::acoustics()
+{
+    start();
+
+    return *m_state->acoustics;
 }
 
 AudioMixer& AudioRuntime::mixer()

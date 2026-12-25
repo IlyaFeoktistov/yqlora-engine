@@ -133,6 +133,7 @@ TEST_CASE("Game build: the folder holds the player under the game name, the engi
     CHECK(fs::exists(result.executable));
     CHECK(fs::exists(output / "MyGame.ypak"));
     CHECK(fs::exists(output / YQLORA_ENGINE_LIBRARY_FILE));
+    CHECK(fs::exists(output / YQLORA_STEAM_AUDIO_FILE));
     CHECK(fs::exists(output / "assets" / "shaders.ycook"));
     CHECK(fs::exists(output / "assets" / "locales" / "en.json"));
     CHECK(fs::exists(output / "licenses.txt"));

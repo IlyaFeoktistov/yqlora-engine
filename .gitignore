@@ -74,3 +74,7 @@ Testing/
 # Service folder of game projects (import cache, Play settings): the
 # editor makes it again, as in examples/showcase opened in the editor.
 .build/
+
+# Large dependencies downloaded once for every build folder (Steam Audio):
+# cmake/SteamAudio.cmake.
+.deps/

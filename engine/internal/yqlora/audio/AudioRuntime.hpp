@@ -10,6 +10,7 @@ struct ma_engine;
 
 namespace yqlora {
 
+class Acoustics;
 class AudioMixer;
 
 // Частота и число каналов звука движка: стерео 48 кГц, как у большинства
@@ -77,6 +78,9 @@ public:
 
     // Шины движка (запускает его, если ещё нет).
     AudioMixer& mixer();
+
+    // Steam Audio движка (запускает его, если ещё нет).
+    const Acoustics& acoustics();
 
 private:
     struct State;

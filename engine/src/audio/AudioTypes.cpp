@@ -39,6 +39,7 @@ void registerAudioTypes(TypeRegistry& registry)
     registry.registerSystem<AudioWorld>();
     registry.registerSettings<AudioSettings>("audio")
         .property("buses", &AudioSettings::buses, &AudioSettings::setBuses)
+        .property("binaural", &AudioSettings::binaural, &AudioSettings::setBinaural)
         .property("maxVoices", &AudioSettings::maxVoices, &AudioSettings::setMaxVoices)
         .range(kMinVoices, kMaxVoices);
     registry.registerComponent<AudioListener>().category(std::string(categories::kAudio)).requiresNode<Node3D>();
@@ -72,6 +73,22 @@ void registerAudioTypes(TypeRegistry& registry)
             "rolloff",
             getSpatial<AudioRolloff, &SpatialSound::rolloff>(),
             setSpatial<AudioRolloff, &SpatialSound::rolloff>()
+        )
+        .property(
+            "rolloffCurve",
+            getSpatial<Curve, &SpatialSound::rolloffCurve>(),
+            setSpatial<Curve, &SpatialSound::rolloffCurve>()
+        )
+        .shownWhen("rolloff", {"Custom"})
+        .property(
+            "airAbsorption",
+            getSpatial<bool, &SpatialSound::airAbsorption>(),
+            setSpatial<bool, &SpatialSound::airAbsorption>()
+        )
+        .property(
+            "speedOfSoundDelay",
+            getSpatial<bool, &SpatialSound::speedOfSoundDelay>(),
+            setSpatial<bool, &SpatialSound::speedOfSoundDelay>()
         )
         .property(
             "dopplerFactor",

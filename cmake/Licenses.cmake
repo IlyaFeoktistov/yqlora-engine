@@ -21,6 +21,8 @@ set(YQLORA_GAME_LICENSES
     "AMD FidelityFX FSR 1|${ffx_fsr_SOURCE_DIR}/license.txt"
     "miniaudio|${miniaudio_SOURCE_DIR}/LICENSE"
     "stb_vorbis|${stb_SOURCE_DIR}/LICENSE"
+    "Steam Audio|${YQLORA_STEAM_AUDIO_DIR}/LICENSE.md"
+    "Steam Audio third-party libraries (Intel IPP and others)|${YQLORA_STEAM_AUDIO_DIR}/THIRDPARTY.md"
 )
 set(YQLORA_LICENSES_FILE ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/licenses.txt)
 set(licenses_text "")

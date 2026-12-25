@@ -176,6 +176,7 @@ add_library(yqlora SHARED
     src/input/InputSettings.cpp
     src/input/InputBindings.cpp
     src/input/InputTypes.cpp
+    src/audio/Acoustics.cpp
     src/audio/AudioBus.cpp
     src/audio/AudioChoice.cpp
     src/audio/AudioClip.cpp
@@ -184,9 +185,11 @@ add_library(yqlora SHARED
     src/audio/AudioEffectNode.cpp
     src/audio/AudioListener.cpp
     src/audio/AudioMixer.cpp
+    src/audio/AudioPlacement.cpp
     src/audio/AudioSettings.cpp
     src/audio/AudioSource.cpp
     src/audio/AudioSpatial.cpp
+    src/audio/AudioSpatialNode.cpp
     src/audio/AudioVoice.cpp
     src/audio/SpatialSound.cpp
     src/audio/AudioRuntime.cpp
@@ -445,14 +448,14 @@ add_library(yqlora::yqlora ALIAS yqlora)
 target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # Jolt - физика, FreeType, HarfBuzz и msdfgen - текст интерфейса игрока,
 # bc7_codec - распаковка сжатых текстур, zstd_decompress - записей пакета,
-# miniaudio и stb_vorbis - звук.
+# miniaudio и stb_vorbis - звук, Steam Audio - звук в пространстве.
 # Разбор исходников (glTF, картинки, шейдеры) - в библиотеке импорта
 # (import/), игре он не нужен.
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
         yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec zstd_decompress
-        Jolt freetype harfbuzz msdfgen miniaudio_headers stb_headers
+        Jolt freetype harfbuzz msdfgen miniaudio_headers stb_headers steam_audio
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")
 target_compile_definitions(yqlora INTERFACE
@@ -463,6 +466,9 @@ if(UNIX AND NOT APPLE)
     # SDL помечает свои функции видимыми даже в статической сборке: прячем
     # всё, что пришло из статических архивов, наружу им незачем.
     target_link_options(yqlora PRIVATE "LINKER:--exclude-libs,ALL")
+    # Steam Audio лежит рядом с библиотекой движка: RUNPATH не переходит от
+    # программы к её библиотекам, поэтому свой $ORIGIN нужен и движку.
+    set_target_properties(yqlora PROPERTIES BUILD_RPATH "\$ORIGIN")
 endif()
 yqlora_set_warnings(yqlora)
 

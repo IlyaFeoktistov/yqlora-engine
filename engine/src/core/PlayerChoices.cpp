@@ -29,6 +29,9 @@ constexpr const char* kShadowQualityKey = "shadowQuality";
 constexpr const char* kRenderScaleKey = "renderScale";
 constexpr const char* kSharpnessKey = "sharpness";
 
+constexpr const char* kVolumesKey = "volumes";
+constexpr const char* kHeadphonesKey = "headphones";
+
 const nlohmann::json* member(const nlohmann::json& json, const char* key)
 {
     if (!json.is_object()) {
@@ -135,8 +138,12 @@ void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json)
 nlohmann::json audioChoiceToJson(const AudioChoice& audio)
 {
     nlohmann::json json = nlohmann::json::object();
+    nlohmann::json& volumes = json[kVolumesKey] = nlohmann::json::object();
     for (const auto& [bus, volume] : audio.chosenVolumes()) {
-        json[bus] = volume;
+        volumes[bus] = volume;
+    }
+    if (const auto& headphones = audio.chosenHeadphones()) {
+        json[kHeadphonesKey] = *headphones;
     }
 
     return json;
@@ -145,13 +152,15 @@ nlohmann::json audioChoiceToJson(const AudioChoice& audio)
 void readAudioChoice(AudioChoice& audio, const nlohmann::json& json)
 {
     audio.reset();
-    if (!json.is_object()) {
-        return;
-    }
-    for (const auto& [bus, volume] : json.items()) {
-        if (volume.is_number()) {
-            audio.setVolume(bus, volume.get<float>());
+    if (const nlohmann::json* volumes = member(json, kVolumesKey); volumes && volumes->is_object()) {
+        for (const auto& [bus, volume] : volumes->items()) {
+            if (volume.is_number()) {
+                audio.setVolume(bus, volume.get<float>());
+            }
         }
+    }
+    if (const auto headphones = boolMember(json, kHeadphonesKey)) {
+        audio.setHeadphones(*headphones);
     }
 }
 

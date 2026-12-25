@@ -230,3 +230,17 @@ TEST_CASE_FIXTURE(Fixture, "SettingsMenu: volumeBuses picks which buses get a ro
     CHECK(rows.children()[0]->name() == kMusicBus);
     CHECK(rows.children()[1]->name() == kEffectsBus);
 }
+
+TEST_CASE_FIXTURE(Fixture, "SettingsMenu: the headphones box chooses HRTF or speakers")
+{
+    auto& page = canvas->addChild<VBox>("Settings");
+    auto& box = page.addChild<CheckBox>("Headphones");
+    auto& menu = page.addComponent<SettingsMenu>();
+    menu.headphones = {box.id()};
+    frame();
+    // По умолчанию - как в проекте: HRTF.
+    CHECK(box.toggled());
+    CHECK_FALSE(services.audioChoice().chosenHeadphones());
+    box.press();
+    CHECK(services.audioChoice().chosenHeadphones() == false);
+}

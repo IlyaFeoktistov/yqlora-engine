@@ -43,9 +43,22 @@ public:
     // Шина по имени; nullptr - нет такой.
     const AudioBus* bus(std::string_view name) const;
 
+    // Звук в пространстве через HRTF: в наушниках слышно и сверху, и снизу,
+    // и сзади. Игрок может выбрать колонки (AudioChoice), тогда панорама.
+    bool binaural() const
+    {
+        return m_binaural;
+    }
+
+    void setBinaural(bool binaural)
+    {
+        m_binaural = binaural;
+    }
+
 private:
     int m_maxVoices = kDefaultMaxVoices;
     std::vector<AudioBus> m_buses = defaultAudioBuses();
+    bool m_binaural = true;
 };
 
 // Раздел Audio открытого проекта, а без проекта - значения по умолчанию.

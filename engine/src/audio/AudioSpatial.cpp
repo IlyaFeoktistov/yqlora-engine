@@ -47,15 +47,17 @@ float dopplerPitch(float factor, const Vec3& toSource, const AudioEmitter& emitt
 
 } // namespace
 
-float rolloffGain(AudioRolloff rolloff, float distance, float minDistance, float maxDistance)
+float rolloffGain(const SpatialSound& sound, float distance)
 {
-    const float near = std::max(minDistance, math::kEpsilon);
-    const float far = std::max(maxDistance, near);
+    const float near = std::max(sound.minDistance, math::kEpsilon);
+    const float far = std::max(sound.maxDistance, near);
     const float d = std::clamp(distance, near, far);
-    switch (rolloff) {
+    switch (sound.rolloff) {
     case AudioRolloff::Inverse: return near / d;
     case AudioRolloff::Linear: return far > near ? 1.0f - (d - near) / (far - near) : 1.0f;
     case AudioRolloff::Exponential: return (near / d) * (near / d);
+    case AudioRolloff::Custom:
+        return sound.rolloffCurve.keys.empty() ? 1.0f : std::clamp(evaluate(sound.rolloffCurve, distance), 0.0f, 1.0f);
     }
 
     return 1.0f;
@@ -65,14 +67,20 @@ SpatialMix spatialize(const SpatialSound& sound, const AudioEmitter& emitter, co
 {
     const float spatial = std::clamp(sound.spatial, 0.0f, 1.0f);
     if (spatial <= 0.0f) {
-        return {};
+        return SpatialMix{};
     }
     const Vec3 offset = emitter.position - ear.position;
     const float distance = glm::length(offset);
     SpatialMix full;
-    full.gain = rolloffGain(sound.rolloff, distance, sound.minDistance, sound.maxDistance);
+    full.gain = rolloffGain(sound, distance);
+    full.distance = distance;
     if (distance > math::kEpsilon) {
         const Vec3 toSource = offset / distance;
+        full.direction = {
+            glm::dot(ear.right, toSource),
+            glm::dot(ear.up, toSource),
+            -glm::dot(ear.forward, toSource),
+        };
         // Панорама - синус угла от взгляда слушателя: справа 1, слева -1.
         full.pan = std::clamp(glm::dot(ear.right, toSource), -1.0f, 1.0f);
         full.gain *= coneGain(sound, glm::normalize(emitter.forward), -toSource);
@@ -83,6 +91,8 @@ SpatialMix spatialize(const SpatialSound& sound, const AudioEmitter& emitter, co
         .gain = 1.0f + (full.gain - 1.0f) * spatial,
         .pan = full.pan * spatial,
         .pitch = 1.0f + (full.pitch - 1.0f) * spatial,
+        .direction = full.direction,
+        .distance = full.distance,
     };
 }
 

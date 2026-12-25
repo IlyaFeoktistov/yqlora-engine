@@ -25,15 +25,37 @@
 using namespace yqlora;
 using namespace yqlora::test;
 
+namespace {
+
+// Тон для направления, Гц.
+constexpr float kDirectionTone = 2000.0f;
+
+} // namespace
+
 TEST_CASE("Audio sources: rolloff, cone and doppler of the spatial mix")
 {
-    CHECK(rolloffGain(AudioRolloff::Inverse, 0.5f, 1.0f, 50.0f) == doctest::Approx(1.0f));
-    CHECK(rolloffGain(AudioRolloff::Inverse, 4.0f, 1.0f, 50.0f) == doctest::Approx(0.25f));
+    const auto gainAt = [](AudioRolloff rolloff, float distance) {
+        SpatialSound sound;
+        sound.rolloff = rolloff;
+
+        return rolloffGain(sound, distance);
+    };
+    CHECK(gainAt(AudioRolloff::Inverse, 0.5f) == doctest::Approx(1.0f));
+    CHECK(gainAt(AudioRolloff::Inverse, 4.0f) == doctest::Approx(0.25f));
     // Обратное за maxDistance не падает, ровное - ноль.
-    CHECK(rolloffGain(AudioRolloff::Inverse, 100.0f, 1.0f, 50.0f) == doctest::Approx(0.02f));
-    CHECK(rolloffGain(AudioRolloff::Linear, 25.5f, 1.0f, 50.0f) == doctest::Approx(0.5f));
-    CHECK(rolloffGain(AudioRolloff::Linear, 60.0f, 1.0f, 50.0f) == doctest::Approx(0.0f));
-    CHECK(rolloffGain(AudioRolloff::Exponential, 2.0f, 1.0f, 50.0f) < 0.5f);
+    CHECK(gainAt(AudioRolloff::Inverse, 100.0f) == doctest::Approx(0.02f));
+    CHECK(gainAt(AudioRolloff::Linear, 25.5f) == doctest::Approx(0.5f));
+    CHECK(gainAt(AudioRolloff::Linear, 60.0f) == doctest::Approx(0.0f));
+    CHECK(gainAt(AudioRolloff::Exponential, 2.0f) < 0.5f);
+    // Своя кривая: время - метры.
+    SpatialSound custom;
+    custom.rolloff = AudioRolloff::Custom;
+    custom.rolloffCurve.keys = {
+        {.time = 0.0f, .value = 1.0f, .tangent = CurveTangent::Linear},
+        {.time = 10.0f, .value = 0.0f, .tangent = CurveTangent::Linear}
+    };
+    CHECK(rolloffGain(custom, 5.0f) == doctest::Approx(0.5f));
+    CHECK(rolloffGain(custom, 20.0f) == doctest::Approx(0.0f));
 
     const AudioEar ear;
     // Громкоговоритель смотрит от слушателя: сзади слышно долю outer.
@@ -62,7 +84,9 @@ TEST_CASE("Audio sources: rolloff, cone and doppler of the spatial mix")
 
 TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a source to the right of the listener is louder in the right channel")
 {
-    AudioSource& right = source("Right", {3.0f, 0.0f, 0.0f}, clip(1.0f));
+    // Тон, а не ровный звук: разницу между ушами HRTF даёт на средних и
+    // высоких частотах.
+    AudioSource& right = source("Right", {3.0f, 0.0f, 0.0f}, clip(1.0f, kDirectionTone));
     right.setLoop(true);
     right.play();
     const Loudness heard = run(0.2f);

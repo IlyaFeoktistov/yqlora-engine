@@ -33,7 +33,7 @@ YQLORA_API void readDisplayChoice(Display& display, const nlohmann::json& json);
 YQLORA_API nlohmann::json graphicsChoiceToJson(const GraphicsChoice& graphics);
 YQLORA_API void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json);
 
-// Громкости шин: {"Music": 0.5}.
+// Звук: {"volumes": {"Music": 0.5}, "headphones": true}.
 YQLORA_API nlohmann::json audioChoiceToJson(const AudioChoice& audio);
 YQLORA_API void readAudioChoice(AudioChoice& audio, const nlohmann::json& json);
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/math/Curve.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 
 #include <cstdint>
@@ -15,6 +16,9 @@ enum class AudioRolloff : std::uint8_t {
     Linear,
     // Быстрее обратного: звук держится у источника и быстро гаснет.
     Exponential,
+    // По своей кривой rolloffCurve: время - расстояние в метрах, значение -
+    // доля громкости.
+    Custom,
 };
 
 // Скорость звука в воздухе, м/с: от неё допплер.
@@ -40,6 +44,13 @@ struct SpatialSound {
     float coneInnerAngle = kFullConeAngle;
     float coneOuterAngle = kFullConeAngle;
     float coneOuterVolume = 0.0f;
+    // Кривая затухания у Custom.
+    Curve rolloffCurve;
+    // Воздух гасит высокие частоты с расстоянием (три полосы): дальний
+    // выстрел - глухой удар.
+    bool airAbsorption = true;
+    // Звук приходит с задержкой по скорости звука: гром, дальний взрыв.
+    bool speedOfSoundDelay = false;
 
     bool operator==(const SpatialSound&) const = default;
 };
@@ -50,4 +61,4 @@ YQLORA_API SpatialSound clamped(const SpatialSound& sound);
 
 } // namespace yqlora
 
-YQLORA_ENUM_NAMES(yqlora::AudioRolloff, "Inverse", "Linear", "Exponential")
+YQLORA_ENUM_NAMES(yqlora::AudioRolloff, "Inverse", "Linear", "Exponential", "Custom")

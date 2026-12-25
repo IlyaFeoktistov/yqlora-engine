@@ -1,6 +1,6 @@
 #include "yqlora/audio/AudioSource.hpp"
 
-#include "yqlora/audio/AudioSpatial.hpp"
+#include "yqlora/audio/AudioPlacement.hpp"
 #include "yqlora/audio/AudioVoice.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
 #include "yqlora/core/EngineServices.hpp"
@@ -134,7 +134,7 @@ AudioVoice* AudioSource::voice() const
     return m_voice && m_voice->playing() ? m_voice.get() : nullptr;
 }
 
-void AudioSource::updateVoice(const AudioEar& ear, float deltaSeconds, bool held)
+void AudioSource::updateVoice(const AudioListenerFrame& frame, float deltaSeconds, bool held)
 {
     if (!m_voice) {
         return;
@@ -153,8 +153,7 @@ void AudioSource::updateVoice(const AudioEar& ear, float deltaSeconds, bool held
         // Узел без положения звучит плоско.
         spatial.spatial = 0.0f;
     }
-    const SpatialMix mix = spatialize(spatial, emitter, ear);
-    m_voice->apply(m_volume * mix.gain, mix.pan, m_pitch * mix.pitch);
+    placeVoice(*m_voice, spatial, emitter, m_volume, m_pitch, frame);
     m_voice->setHeld(held);
     m_voice->advance(deltaSeconds);
 }

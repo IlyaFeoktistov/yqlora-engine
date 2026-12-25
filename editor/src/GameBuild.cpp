@@ -288,6 +288,7 @@ void GameBuild::run(const GameBuildSetup& setup, Project& project, const TypeReg
                       setup.engineDirectory / YQLORA_ENGINE_LIBRARY_FILE,
                       staging / YQLORA_ENGINE_LIBRARY_FILE
                   )
+                  && copyFile(m_log, setup.engineDirectory / YQLORA_STEAM_AUDIO_FILE, staging / YQLORA_STEAM_AUDIO_FILE)
                   && copyFile(m_log, assets / kShaderPackFile, staging / kAssetsFolder / kShaderPackFile)
                   && copyFile(m_log, setup.engineDirectory / kLicensesFile, staging / kLicensesFile);
     if (copied && icon) {

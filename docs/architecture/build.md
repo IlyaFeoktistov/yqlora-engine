@@ -114,7 +114,8 @@ platform; nothing here is new.
   (on by default) turns it off; the game may add its own splash screens
   after it (pictures with their durations), in the same section.
 - **The built folder**: the player renamed to the game, the game module,
-  the engine library (SDL is inside it), the package, the shader pack and
+  the engine library (SDL is inside it), the Steam Audio library, the
+  package, the shader pack and
   the translations of the engine, `licenses.txt` (the engine and its
   libraries), on Windows the runtime libraries of MinGW and the icon of
   the game in the executable. The player started with neither a project

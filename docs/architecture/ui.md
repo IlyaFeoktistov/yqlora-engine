@@ -413,7 +413,8 @@ testing never touches the choices of a released game.
   container gets a row per bus (its name by the key `bus.<name>` and a
   slider) of `volumeBuses`, empty means every bus of the Audio section;
   a slider sets the player's volume of the bus (see
-  [audio](audio.md)) **[done]**.
+  [audio](audio.md)); a `headphones` check box chooses HRTF or speakers
+  **[done]**.
 - `scenes().quit()`: a built game closes, Play in the editor stops.
 - `Button::translate`: the text of a button is a key of the translations
   of the game, like `Label::translate`.

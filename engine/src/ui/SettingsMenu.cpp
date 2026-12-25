@@ -126,6 +126,18 @@ void SettingsMenu::connectControls()
             )
             .release();
     }
+    if (auto* box = current.find<CheckBox>(headphones)) {
+        box->onToggled
+            .connect(
+                *this,
+                [this](bool on) {
+                    if (!m_refreshing) {
+                        owner()->scene()->services().audioChoice().setHeadphones(on);
+                    }
+                }
+            )
+            .release();
+    }
     if (auto* list = current.find<Dropdown>(shadowQuality)) {
         list->onSelected
             .connect(
@@ -330,6 +342,9 @@ void SettingsMenu::refresh()
         list->setSelected(found != codes.end() ? static_cast<int>(found - codes.begin()) : -1);
     }
     const AudioSettings& audio = audioSettingsOf(services);
+    if (auto* box = current.find<CheckBox>(headphones)) {
+        box->setToggled(services.audioChoice().headphones(audio.binaural()));
+    }
     for (const VolumeSlider& entry : m_volumeSliders) {
         if (auto* slider = current.find<Slider>(NodeRef{entry.slider})) {
             const AudioBus* bus = audio.bus(entry.bus);

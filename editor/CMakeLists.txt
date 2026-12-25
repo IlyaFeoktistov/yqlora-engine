@@ -108,11 +108,13 @@ target_link_libraries(yqlora_editor
     PRIVATE nlohmann_json::nlohmann_json miniz
 )
 yqlora_set_warnings(yqlora_editor)
-# Сборка игры копирует проигрыватель и библиотеку движка из папки редактора:
-# имена их файлов на этой системе и у этого компилятора знает только CMake.
+# Сборка игры копирует проигрыватель, библиотеку движка и Steam Audio из
+# папки редактора: имена их файлов на этой системе и у этого компилятора
+# знает только CMake.
 target_compile_definitions(yqlora_editor PRIVATE
     YQLORA_PLAYER_FILE="$<TARGET_FILE_NAME:yqlora_player>"
     YQLORA_ENGINE_LIBRARY_FILE="$<TARGET_FILE_NAME:yqlora>"
+    YQLORA_STEAM_AUDIO_FILE="${YQLORA_STEAM_AUDIO_FILE}"
 )
 
 # Интерфейс редактора на ImGui: панели, диалоги, гизмо, тема. Только вызывает

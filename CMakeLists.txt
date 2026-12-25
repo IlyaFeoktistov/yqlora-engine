@@ -30,6 +30,7 @@ option(YQLORA_BUILD_TESTS "Build unit tests" ON)
 option(YQLORA_BUILD_EXAMPLES "Build the example game modules" ON)
 
 include(cmake/Dependencies.cmake)
+include(cmake/SteamAudio.cmake)
 include(cmake/CompilerWarnings.cmake)
 include(cmake/YqloraGameModule.cmake)
 include(cmake/Licenses.cmake)
