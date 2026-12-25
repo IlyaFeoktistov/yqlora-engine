@@ -1,6 +1,7 @@
 #include "yqlora/audio/AcousticScene.hpp"
 
 #include "yqlora/audio/AcousticMaterial.hpp"
+#include "yqlora/audio/Acoustics.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/physics/PhysicsQuery.hpp"
@@ -29,6 +30,12 @@ IPLVector3 toIpl(const Vec3& v)
 void AcousticSceneData::release()
 {
     if (mesh) {
+        // Сцена Embree держит добавленный меш, пока его не снимут и не
+        // закоммитят сцену: иначе не отпускаются ни меш, ни сцена.
+        if (scene) {
+            iplStaticMeshRemove(mesh, scene);
+            iplSceneCommit(scene);
+        }
         iplStaticMeshRelease(&mesh);
     }
     if (scene) {
@@ -36,7 +43,12 @@ void AcousticSceneData::release()
     }
 }
 
-AcousticSceneData buildAcousticScene(IPLContext context, const TriangleSource& collect)
+int acousticSceneType(const Acoustics& acoustics)
+{
+    return acoustics.embree() ? IPL_SCENETYPE_EMBREE : IPL_SCENETYPE_DEFAULT;
+}
+
+AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const TriangleSource& collect)
 {
     std::vector<IPLVector3> vertices;
     std::vector<IPLTriangle> triangles;
@@ -65,8 +77,9 @@ AcousticSceneData buildAcousticScene(IPLContext context, const TriangleSource& c
 
     AcousticSceneData data;
     IPLSceneSettings settings{};
-    settings.type = IPL_SCENETYPE_DEFAULT;
-    if (iplSceneCreate(context, &settings, &data.scene) != IPL_STATUS_SUCCESS) {
+    settings.type = static_cast<IPLSceneType>(acousticSceneType(acoustics));
+    settings.embreeDevice = acoustics.embree();
+    if (iplSceneCreate(acoustics.context(), &settings, &data.scene) != IPL_STATUS_SUCCESS) {
         data.scene = nullptr;
 
         return data;

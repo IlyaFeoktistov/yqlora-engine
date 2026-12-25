@@ -30,11 +30,20 @@ void AudioChoice::setHeadphones(bool headphones)
     }
 }
 
+void AudioChoice::setAcoustics(bool acoustics)
+{
+    if (m_acoustics != acoustics) {
+        m_acoustics = acoustics;
+        ++m_revision;
+    }
+}
+
 void AudioChoice::reset()
 {
-    if (!m_volumes.empty() || m_headphones) {
+    if (!m_volumes.empty() || m_headphones || m_acoustics) {
         m_volumes.clear();
         m_headphones.reset();
+        m_acoustics.reset();
         ++m_revision;
     }
 }

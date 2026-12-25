@@ -1,4 +1,4 @@
-#include "yqlora/audio/ReverbProbeData.hpp"
+#include "yqlora/audio/AcousticProbeData.hpp"
 
 #include "yqlora/platform/Files.hpp"
 
@@ -15,7 +15,7 @@ constexpr std::size_t kWordBytes = 4;
 constexpr std::size_t kHeaderBytes = kMagic.size() + 2 * kWordBytes;
 constexpr unsigned kByteBits = 8;
 constexpr std::uint32_t kByteMask = 0xFF;
-constexpr std::array<std::string_view, 1> kExtensions{kReverbProbesFileExtension};
+constexpr std::array<std::string_view, 1> kExtensions{kAcousticProbesFileExtension};
 
 // Слова файла - от младшего байта, на любой машине одинаково.
 void putWord(std::vector<std::uint8_t>& out, std::uint32_t word)
@@ -37,7 +37,7 @@ std::uint32_t wordAt(std::string_view bytes, std::size_t offset)
 
 } // namespace
 
-std::vector<std::uint8_t> reverbProbeFileBytes(const ReverbProbeData& data)
+std::vector<std::uint8_t> acousticProbeFileBytes(const AcousticProbeData& data)
 {
     std::vector<std::uint8_t> out(kMagic.begin(), kMagic.end());
     out.reserve(kHeaderBytes + data.batch.size());
@@ -48,7 +48,7 @@ std::vector<std::uint8_t> reverbProbeFileBytes(const ReverbProbeData& data)
     return out;
 }
 
-std::optional<ReverbProbeData> reverbProbesFromBytes(std::string_view bytes, std::string& error)
+std::optional<AcousticProbeData> acousticProbesFromBytes(std::string_view bytes, std::string& error)
 {
     if (bytes.size() < kHeaderBytes || bytes.substr(0, kMagic.size()) != kMagic) {
         error = "not a file of baked reverb probes";
@@ -61,7 +61,7 @@ std::optional<ReverbProbeData> reverbProbesFromBytes(std::string_view bytes, std
 
         return std::nullopt;
     }
-    ReverbProbeData data;
+    AcousticProbeData data;
     data.probeCount = static_cast<int>(wordAt(bytes, kMagic.size() + kWordBytes));
     const std::string_view batch = bytes.substr(kHeaderBytes);
     data.batch.assign(batch.begin(), batch.end());
@@ -69,27 +69,27 @@ std::optional<ReverbProbeData> reverbProbesFromBytes(std::string_view bytes, std
     return data;
 }
 
-bool writeReverbProbeFile(const std::filesystem::path& file, const ReverbProbeData& data)
+bool writeAcousticProbeFile(const std::filesystem::path& file, const AcousticProbeData& data)
 {
-    const std::vector<std::uint8_t> bytes = reverbProbeFileBytes(data);
+    const std::vector<std::uint8_t> bytes = acousticProbeFileBytes(data);
 
     return platform::writeFileAtomically(file, {reinterpret_cast<const char*>(bytes.data()), bytes.size()});
 }
 
-std::span<const std::string_view> ReverbProbeLoader::extensions() const
+std::span<const std::string_view> AcousticProbeLoader::extensions() const
 {
     return kExtensions;
 }
 
-std::string_view ReverbProbeLoader::kind() const
+std::string_view AcousticProbeLoader::kind() const
 {
-    return ReverbProbeData::kResourceKind;
+    return AcousticProbeData::kResourceKind;
 }
 
-LoadResult ReverbProbeLoader::load(const LoadRequest& request) const
+LoadResult AcousticProbeLoader::load(const LoadRequest& request) const
 {
     std::string error;
-    auto data = reverbProbesFromBytes(request.bytes, error);
+    auto data = acousticProbesFromBytes(request.bytes, error);
     if (!data) {
         return loadError(std::move(error));
     }

@@ -1,5 +1,8 @@
 #include "yqlora/audio/AudioWorld.hpp"
 
+#include "yqlora/audio/AcousticProbeData.hpp"
+#include "yqlora/audio/AcousticProbes.hpp"
+#include "yqlora/audio/AcousticSimulation.hpp"
 #include "yqlora/audio/Acoustics.hpp"
 #include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioChoice.hpp"
@@ -13,9 +16,6 @@
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioVoice.hpp"
-#include "yqlora/audio/ReverbProbeData.hpp"
-#include "yqlora/audio/ReverbProbes.hpp"
-#include "yqlora/audio/ReverbSimulation.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/render/Camera3D.hpp"
@@ -51,15 +51,6 @@ constexpr float kOcclusionDistanceScale = 10.0f;
 // звук, ушедший за стену, глохнет за доли секунды, а не скачком.
 constexpr float kOcclusionResponse = 8.0f;
 
-// Звук, которому нужен путь через стены в этот кадр.
-struct PathCandidate {
-    const AudioVoice* voice = nullptr;
-    Vec3 position{0.0f};
-    NodeId node = 0;
-    const SpatialSound* sound = nullptr;
-    int priority = 0;
-};
-
 // Фон плоский: без расстояния, направления, стен и отзвука.
 SpatialSound ambientSound()
 {
@@ -76,18 +67,55 @@ SpatialSound ambientSound()
 // без края, включённая зона и смена слушателя не дают скачка.
 constexpr float kAmbientFadeSeconds = 0.5f;
 
+// Тише этого обход уже не слышно: эффект пути можно не считать.
+constexpr float kAroundSilence = 1e-4f;
+
+float mix(float from, float to, float t)
+{
+    return from + (to - from) * t;
+}
+
+// Отзвук и обход действуют, если включены и в проекте, и у игрока.
+bool reflectionsOn(const EngineServices& services)
+{
+    return audioSettingsOf(services).reflections() && services.audioChoice().acoustics();
+}
+
+bool pathingOn(const EngineServices& services)
+{
+    return audioSettingsOf(services).pathing() && services.audioChoice().acoustics();
+}
+
 AcousticPath blend(const AcousticPath& from, const AcousticPath& to, float t)
 {
     AcousticPath result;
-    result.occlusion = from.occlusion + (to.occlusion - from.occlusion) * t;
+    result.occlusion = mix(from.occlusion, to.occlusion, t);
     for (std::size_t band = 0; band < kAcousticBands; ++band) {
-        result.transmission[band] = from.transmission[band] + (to.transmission[band] - from.transmission[band]) * t;
+        result.transmission[band] = mix(from.transmission[band], to.transmission[band], t);
+        result.around.eq[band] = mix(from.around.eq[band], to.around.eq[band], t);
     }
+    // Новый обход звучит сразу со своего направления, ушедший - гаснет.
+    const AroundPath& directions = to.around.found ? to.around : from.around;
+    for (std::size_t channel = 0; channel < kAroundChannels; ++channel) {
+        result.around.directions[channel] = from.around.found && to.around.found
+                                                ? mix(from.around.directions[channel], to.around.directions[channel], t)
+                                                : directions.directions[channel];
+    }
+    result.around.found = to.around.found || std::ranges::max(result.around.eq) > kAroundSilence;
 
     return result;
 }
 
 } // namespace
+
+// Звук, которому нужен путь через стены в этот кадр.
+struct AudioWorld::PathCandidate {
+    const AudioVoice* voice = nullptr;
+    Vec3 position{0.0f};
+    NodeId node = 0;
+    const SpatialSound* sound = nullptr;
+    int priority = 0;
+};
 
 struct AudioWorld::State {
     struct OneShot {
@@ -104,6 +132,8 @@ struct AudioWorld::State {
         AcousticPath current;
         // Сколько секунд прошло с расчёта.
         float waited = 0.0f;
+        // Источник путей вокруг препятствий в расчёте звука; 0 - нет.
+        AcousticSimulation::PathSourceId aroundSource = 0;
         bool traced = false;
         bool seen = false;
     };
@@ -125,7 +155,7 @@ struct AudioWorld::State {
     int raysLastFrame = 0;
     // Отзвук вокруг слушателя: расчёт и узел, в который голоса шлют долю.
     // Узел уходит раньше расчёта: его отклик держит расчёт.
-    std::unique_ptr<ReverbSimulation> reverb;
+    std::unique_ptr<AcousticSimulation> simulation;
     std::unique_ptr<AudioReverbNode> reverbNode;
     std::uint64_t reverbOutputRevision = 0;
     bool reverbAttached = false;
@@ -137,7 +167,7 @@ struct AudioWorld::State {
         oneShots.clear();
         ambience.clear();
         reverbNode.reset();
-        reverb.reset();
+        simulation.reset();
     }
 };
 
@@ -200,31 +230,31 @@ void AudioWorld::remove(const ReverbZone& zone)
     std::erase(m_zones, &zone);
 }
 
-void AudioWorld::add(ReverbProbes& probes)
+void AudioWorld::add(AcousticProbes& probes)
 {
     if (std::ranges::find(m_probes, &probes) == m_probes.end()) {
         m_probes.push_back(&probes);
     }
 }
 
-void AudioWorld::remove(const ReverbProbes& probes)
+void AudioWorld::remove(const AcousticProbes& probes)
 {
     std::erase(m_probes, &probes);
 }
 
 bool AudioWorld::reverbBaked() const
 {
-    return m_state->reverb && m_state->reverb->baked();
+    return m_state->simulation && m_state->simulation->baked();
 }
 
-std::shared_ptr<const ReverbProbeData> AudioWorld::probesAtListener() const
+std::shared_ptr<const AcousticProbeData> AudioWorld::probesAtListener() const
 {
     const Vec3& point = m_state->frame.ear.position;
-    for (const ReverbProbes* probes : m_probes) {
+    for (const AcousticProbes* probes : m_probes) {
         if (probes->data.id == 0 || !probes->activeAndEnabled() || !probes->contains(point)) {
             continue;
         }
-        if (auto data = scene().services().resources().share<ReverbProbeData>(probes->data.id)) {
+        if (auto data = scene().services().resources().share<AcousticProbeData>(probes->data.id)) {
             return data;
         }
     }
@@ -559,15 +589,15 @@ void AudioWorld::ensureReverb()
         m_state->reverbNode = std::move(node);
         m_state->reverbAttached = false;
     }
-    if (!m_state->reverb && audioSettingsOf(services).reflections()) {
-        auto reverb = std::make_unique<ReverbSimulation>(acoustics);
-        if (reverb->valid()) {
-            m_state->reverb = std::move(reverb);
+    if (!m_state->simulation && (reflectionsOn(services) || pathingOn(services))) {
+        auto simulation = std::make_unique<AcousticSimulation>(acoustics);
+        if (simulation->valid()) {
+            m_state->simulation = std::move(simulation);
         }
     }
 }
 
-void AudioWorld::updateReverb()
+void AudioWorld::updateReverb(bool immediately)
 {
     m_state->zone = blendZones();
     // Отзвук появляется с первым звуком (makeVoice): сцене без звуков он
@@ -586,18 +616,23 @@ void AudioWorld::updateReverb()
         }
     }
     const AudioSettings& settings = audioSettingsOf(scene().services());
-    const bool reflections = settings.reflections() && m_state->reverb;
+    const bool reflections = reflectionsOn(scene().services()) && m_state->simulation;
     const AudioListenerFrame& frame = m_state->frame;
-    if (reflections) {
+    if (m_state->simulation) {
+        m_state->simulation->setEnabled(reflections, pathingOn(scene().services()));
         if (PhysicsWorld* physics = scene().system<PhysicsWorld>()) {
-            m_state->reverb->setGeometry(physics->staticGeometryRevision(), [&](const auto& visit) {
-                physics->forEachStaticTriangle(settings.occlusionLayers(), visit);
-            });
+            m_state->simulation->setGeometry(
+                physics->staticGeometryRevision(),
+                [&](const auto& visit) {
+                    physics->forEachStaticTriangle(settings.occlusionLayers(), visit);
+                },
+                immediately
+            );
         }
-        m_state->reverb->setListener(frame.ear);
-        m_state->reverb->setProbes(probesAtListener());
+        m_state->simulation->setListener(frame.ear);
+        m_state->simulation->setProbes(probesAtListener());
     }
-    const ReverbResponse response = reflections ? m_state->reverb->response() : ReverbResponse{};
+    const ReverbResponse response = reflections ? m_state->simulation->response() : ReverbResponse{};
     m_state->reverbNode->setParams({response, m_state->zone, frame.ear, frame.binaural});
 }
 
@@ -610,9 +645,9 @@ void AudioWorld::simulateReflectionsNow()
 {
     ensureReverb();
     // Первый раз - отдать геометрию и слушателя, второй - забрать отклик.
-    updateReverb();
-    if (m_state->reverb) {
-        m_state->reverb->simulateNow();
+    updateReverb(true);
+    if (m_state->simulation) {
+        m_state->simulation->simulateNow();
         updateReverb();
     }
 }
@@ -704,13 +739,39 @@ void AudioWorld::tracePaths(float deltaSeconds)
         path.waited = 0.0f;
     }
     m_state->raysLastFrame = rays;
+    traceAround(candidates);
     const float t = std::min(1.0f, deltaSeconds * kOcclusionResponse);
     std::erase_if(m_state->paths, [&](auto& entry) {
         auto& [voice, path] = entry;
         path.current = blend(path.current, path.target, t);
+        if (!path.seen && path.aroundSource != 0 && m_state->simulation) {
+            m_state->simulation->removePathSource(path.aroundSource);
+        }
 
         return !path.seen;
     });
+}
+
+void AudioWorld::traceAround(const std::vector<PathCandidate>& candidates)
+{
+    AcousticSimulation* simulation = m_state->simulation.get();
+    const bool pathing = simulation && pathingOn(scene().services());
+    for (const PathCandidate& candidate : candidates) {
+        State::VoicePath& path = m_state->paths[candidate.voice];
+        if (!pathing || candidate.sound->spatial <= 0.0f) {
+            if (path.aroundSource != 0 && simulation) {
+                simulation->removePathSource(path.aroundSource);
+            }
+            path.aroundSource = 0;
+            path.target.around = {};
+            continue;
+        }
+        if (path.aroundSource == 0) {
+            path.aroundSource = simulation->addPathSource();
+        }
+        simulation->setPathSource(path.aroundSource, candidate.position);
+        path.target.around = simulation->around(path.aroundSource);
+    }
 }
 
 void AudioWorld::lateUpdate(float deltaSeconds)

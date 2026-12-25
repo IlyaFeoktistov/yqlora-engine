@@ -47,10 +47,20 @@ Acoustics::Acoustics(std::uint32_t sampleRate)
         log::warn("Steam Audio HRTF is not created: sound is panned");
         m_hrtf = nullptr;
     }
+    // Embree точнее встроенного трассировщика на стыках коробок уровня
+    // (луч вдоль общей грани двух коробок у него проскальзывает) и быстрее.
+    IPLEmbreeDeviceSettings embree{};
+    if (iplEmbreeDeviceCreate(m_context, &embree, &m_embree) != IPL_STATUS_SUCCESS) {
+        log::warn("Steam Audio: Embree did not start, its own ray tracer is used");
+        m_embree = nullptr;
+    }
 }
 
 Acoustics::~Acoustics()
 {
+    if (m_embree) {
+        iplEmbreeDeviceRelease(&m_embree);
+    }
     if (m_hrtf) {
         iplHRTFRelease(&m_hrtf);
     }

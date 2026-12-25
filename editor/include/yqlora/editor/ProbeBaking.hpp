@@ -11,9 +11,9 @@
 
 namespace yqlora {
 
-class ReverbProbes;
+class AcousticProbes;
 struct AcousticSceneData;
-struct ReverbProbeData;
+struct AcousticProbeData;
 
 } // namespace yqlora
 
@@ -21,22 +21,22 @@ namespace yqlora::editor {
 
 class EditorSession;
 
-// Запекание отзвука в пробы ReverbProbes из редактора. Геометрию берёт
+// Запекание отзвука в пробы AcousticProbes из редактора. Геометрию берёт
 // сразу (коллайдеры редактируемой сцены), долгий расчёт идёт в своём потоке,
 // редактор не замирает. Готовые пробы пишутся в файл .yprobes рядом со
 // сценой (или в прежний файл компонента) и ставятся в его data одной
 // правкой, которую можно отменить. Одно запекание за раз.
-class ReverbBaking {
+class ProbeBaking {
 public:
-    explicit ReverbBaking(EditorSession& session);
-    ~ReverbBaking();
+    explicit ProbeBaking(EditorSession& session);
+    ~ProbeBaking();
 
-    ReverbBaking(const ReverbBaking&) = delete;
-    ReverbBaking& operator=(const ReverbBaking&) = delete;
+    ProbeBaking(const ProbeBaking&) = delete;
+    ProbeBaking& operator=(const ProbeBaking&) = delete;
 
     // Начать для probes. false - уже идёт другое, идёт Play, у сцены нет
     // файла или Steam Audio не готов.
-    bool start(ReverbProbes& probes);
+    bool start(AcousticProbes& probes);
 
     bool running() const
     {
@@ -44,7 +44,7 @@ public:
     }
 
     // Запекаются ли эти пробы.
-    bool bakes(const ReverbProbes& probes) const;
+    bool bakes(const AcousticProbes& probes) const;
 
     // 0..1.
     float progress() const
@@ -58,7 +58,7 @@ public:
     void update();
 
 private:
-    void finish(const ReverbProbeData& data);
+    void finish(const AcousticProbeData& data);
 
     EditorSession& m_session;
     NodeId m_node = 0;
@@ -69,7 +69,7 @@ private:
     std::atomic<bool> m_done{false};
     std::atomic<float> m_progress{0.0f};
     std::mutex m_resultLock;
-    std::unique_ptr<ReverbProbeData> m_result;
+    std::unique_ptr<AcousticProbeData> m_result;
 };
 
 } // namespace yqlora::editor

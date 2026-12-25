@@ -22,9 +22,9 @@ class AudioListener;
 class AudioSource;
 class Component;
 class AudioVoice;
-class ReverbProbes;
+class AcousticProbes;
 struct AcousticPath;
-struct ReverbProbeData;
+struct AcousticProbeData;
 
 // Звук сцены: её источники, слушатель, разовые звуки и шины. Звучит только
 // идущая игра - копия Play и собранная игра; редактируемая сцена молчит,
@@ -85,11 +85,11 @@ public:
     void add(ReverbZone& zone);
     void remove(const ReverbZone& zone);
 
-    void add(ReverbProbes& probes);
-    void remove(const ReverbProbes& probes);
+    void add(AcousticProbes& probes);
+    void remove(const AcousticProbes& probes);
 
     // Отзвук сейчас берётся из запечённых проб (слушатель в коробке
-    // ReverbProbes с данными), а не считается на ходу.
+    // AcousticProbes с данными), а не считается на ходу.
     bool reverbBaked() const;
 
     void add(AmbientZone& zone);
@@ -125,6 +125,9 @@ public:
     void place(AudioSource& source);
 
 private:
+    // Звук, которому нужен путь до слушателя в этот кадр.
+    struct PathCandidate;
+
     // То, что код поменял в шине до конца сцены.
     struct BusOverride {
         std::optional<bool> muted;
@@ -134,12 +137,15 @@ private:
     void updateEar(float deltaSeconds);
     // Пути звуков через стены в пределах бюджета лучей и их сглаживание.
     void tracePaths(float deltaSeconds);
+    // Обход препятствий по пробам: источник путей на каждый звук в мире.
+    void traceAround(const std::vector<PathCandidate>& candidates);
     // Отзвук: создать узел (и расчёт по геометрии, если он включён), отдать
     // геометрию и слушателя, забрать отклик, смешать зоны.
     void ensureReverb();
-    void updateReverb();
+    // immediately - геометрия мира сейчас же, без паузы между перестройками.
+    void updateReverb(bool immediately = false);
     // Запечённые пробы, в коробке которых слушатель; nullptr - их нет.
-    std::shared_ptr<const ReverbProbeData> probesAtListener() const;
+    std::shared_ptr<const AcousticProbeData> probesAtListener() const;
     ReverbPreset blendZones() const;
     // Фон: громкости зон в точке слушателя, их голоса.
     void updateAmbience(float deltaSeconds);
@@ -158,7 +164,7 @@ private:
     std::vector<AudioListener*> m_listeners;
     std::vector<ReverbZone*> m_zones;
     std::vector<AmbientZone*> m_ambientZones;
-    std::vector<ReverbProbes*> m_probes;
+    std::vector<AcousticProbes*> m_probes;
     std::map<std::string, BusOverride, std::less<>> m_overrides;
 };
 

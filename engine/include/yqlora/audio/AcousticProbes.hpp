@@ -20,17 +20,19 @@ inline constexpr float kDefaultProbeHeight = 1.6f;
 // коробке, отклик берётся из ближних проб, а не лучами каждые четверть
 // секунды; снаружи - снова на ходу. Запечённое лежит в файле data; после
 // правок геометрии пробы запекают заново.
-class YQLORA_API ReverbProbes final : public Component {
+class YQLORA_API AcousticProbes final : public Component {
 public:
-    YQLORA_TYPE(ReverbProbes, Component)
+    YQLORA_TYPE(AcousticProbes, Component)
 
     Vec3 size{kDefaultProbeVolume};
     float spacing = kDefaultProbeSpacing;
     float height = kDefaultProbeHeight;
-    Ref<ReverbProbesAsset> data;
+    Ref<AcousticProbesAsset> data;
 
-    // Коробка в мире: единичный куб 0..1, перенесённый в неё (для
-    // запекания); единичная матрица - узел не в 3D.
+    // Коробка сетки проб в мире: единичный куб с центром в нуле
+    // (-0.5..0.5), перенесённый в неё (для запекания); по полу она уже
+    // коробки на шаг, чтобы пробы стояли посреди клеток. Единичная матрица -
+    // узел не в 3D.
     Mat4 volume() const;
 
     // Точка point (мир) в коробке.

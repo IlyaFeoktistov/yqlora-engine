@@ -21,6 +21,14 @@ constexpr std::uint32_t kSendBus = 1;
 // На сколько отсчётов за отсчёт может сдвинуться задержка, когда источник
 // движется: плавно, без щелчков (высота при этом гуляет не больше чем на 5%).
 constexpr float kDelaySlew = 0.05f;
+// Порядок амбисоники направлений обхода: четыре коэффициента.
+constexpr IPLint32 kAroundOrder = 1;
+static_assert((kAroundOrder + 1) * (kAroundOrder + 1) == static_cast<IPLint32>(kAroundChannels));
+
+IPLVector3 toIpl(const Vec3& v)
+{
+    return {v.x, v.y, v.z};
+}
 
 } // namespace
 
@@ -42,6 +50,7 @@ struct AudioSpatialNode::State {
     IPLDirectEffect direct = nullptr;
     IPLBinauralEffect binaural = nullptr;
     IPLPanningEffect panning = nullptr;
+    IPLPathEffect path = nullptr;
 
     // Параметры от главного потока и их копия аудиопотока.
     std::mutex paramsLock;
@@ -54,6 +63,8 @@ struct AudioSpatialNode::State {
     std::vector<float> wet;
     std::vector<float> left;
     std::vector<float> right;
+    std::vector<float> aroundLeft;
+    std::vector<float> aroundRight;
 
     // Линия задержки по скорости звука; растёт один раз, под paramsLock.
     std::vector<float> delayLine;
@@ -74,6 +85,9 @@ struct AudioSpatialNode::State {
         }
         if (panning) {
             iplPanningEffectRelease(&panning);
+        }
+        if (path) {
+            iplPathEffectRelease(&path);
         }
     }
 
@@ -98,6 +112,29 @@ struct AudioSpatialNode::State {
         delayWrite = (delayWrite + 1) % size;
 
         return delayLine[first] + (delayLine[second] - delayLine[first]) * t;
+    }
+
+    // Звук, обошедший препятствия, - поверх прямого в left и right.
+    void applyAround()
+    {
+        const std::uint32_t n = frameSize;
+        float* monoData = mono.data();
+        IPLAudioBuffer monoBuffer{1, static_cast<IPLint32>(n), &monoData};
+        float* outData[kOutputChannels] = {aroundLeft.data(), aroundRight.data()};
+        IPLAudioBuffer outBuffer{static_cast<IPLint32>(kOutputChannels), static_cast<IPLint32>(n), outData};
+        IPLPathEffectParams params{};
+        std::copy(current.around.eq.begin(), current.around.eq.end(), params.eqCoeffs);
+        params.shCoeffs = current.around.directions.data();
+        params.order = kAroundOrder;
+        params.binaural = current.binaural && hrtf ? IPL_TRUE : IPL_FALSE;
+        params.hrtf = hrtf;
+        const AudioEar& ear = current.ear;
+        params.listener = {toIpl(ear.right), toIpl(ear.up), toIpl(ear.forward), toIpl(ear.position)};
+        iplPathEffectApply(path, &params, &monoBuffer, &outBuffer);
+        for (std::uint32_t i = 0; i < n; ++i) {
+            left[i] += aroundLeft[i];
+            right[i] += aroundRight[i];
+        }
     }
 
     // Один кадр Steam Audio: очередной кадр входа очереди - в её выход.
@@ -157,6 +194,9 @@ struct AudioSpatialNode::State {
             } else {
                 IPLPanningEffectParams panningParams{toSource};
                 iplPanningEffectApply(panning, &panningParams, &wetBuffer, &outBuffer);
+            }
+            if (current.around.found && path) {
+                applyAround();
             }
             for (std::uint32_t i = 0; i < n; ++i) {
                 left[i] *= spatial;
@@ -233,11 +273,22 @@ AudioSpatialNode::AudioSpatialNode(ma_engine& engine, const Acoustics& acoustics
         || iplPanningEffectCreate(state.context, &audio, &panningSettings, &state.panning) != IPL_STATUS_SUCCESS) {
         return;
     }
+    IPLPathEffectSettings pathSettings{};
+    pathSettings.maxOrder = kAroundOrder;
+    pathSettings.spatialize = IPL_TRUE;
+    pathSettings.speakerLayout.type = IPL_SPEAKERLAYOUTTYPE_STEREO;
+    pathSettings.hrtf = state.hrtf;
+    // Без эффекта пути звук идёт только прямой: обход - не повод молчать.
+    if (iplPathEffectCreate(state.context, &audio, &pathSettings, &state.path) != IPL_STATUS_SUCCESS) {
+        state.path = nullptr;
+    }
     state.queue = AudioFrameQueue(state.inputChannels, kOutputChannels, state.frameSize);
     state.mono.resize(state.frameSize);
     state.wet.resize(state.frameSize);
     state.left.resize(state.frameSize);
     state.right.resize(state.frameSize);
+    state.aroundLeft.resize(state.frameSize);
+    state.aroundRight.resize(state.frameSize);
 
     const ma_uint32 inChannels = state.inputChannels;
     const ma_uint32 outChannels[] = {kOutputChannels, kSendChannels};

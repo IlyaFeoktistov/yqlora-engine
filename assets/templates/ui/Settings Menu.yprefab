@@ -1924,6 +1924,228 @@
                                 "type": "HBox"
                             },
                             {
+                                "children": [
+                                    {
+                                        "children": [],
+                                        "components": [
+                                            {
+                                                "id": "8e0c2936f21080b5",
+                                                "properties": {
+                                                    "anchorMax": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "anchorMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "horizontalExpand": false,
+                                                    "horizontalFit": "Fill",
+                                                    "minSize": [
+                                                        480.0,
+                                                        0.0
+                                                    ],
+                                                    "offsetMax": [
+                                                        100.0,
+                                                        100.0
+                                                    ],
+                                                    "offsetMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "pivot": [
+                                                        0.5,
+                                                        0.5
+                                                    ],
+                                                    "rotation": 0.0,
+                                                    "scale": [
+                                                        1.0,
+                                                        1.0
+                                                    ],
+                                                    "stretchRatio": 1.0,
+                                                    "verticalExpand": false,
+                                                    "verticalFit": "Fill"
+                                                },
+                                                "type": "RectTransform"
+                                            }
+                                        ],
+                                        "id": "9cceef93ee4cf45e",
+                                        "properties": {
+                                            "active": true,
+                                            "align": "Left",
+                                            "clipChildren": false,
+                                            "color": [
+                                                1.0,
+                                                1.0,
+                                                1.0,
+                                                1.0
+                                            ],
+                                            "disabled": false,
+                                            "focusDown": "0000000000000000",
+                                            "focusLeft": "0000000000000000",
+                                            "focusRight": "0000000000000000",
+                                            "focusUp": "0000000000000000",
+                                            "focusable": false,
+                                            "font": "00000000000003c1",
+                                            "fontSize": 32.0,
+                                            "groups": [],
+                                            "layer": 0,
+                                            "name": "Label",
+                                            "onFocusEntered": [],
+                                            "onFocusExited": [],
+                                            "onPointerEntered": [],
+                                            "onPointerExited": [],
+                                            "pointerFilter": "Ignore",
+                                            "richText": true,
+                                            "text": "menu.acoustics",
+                                            "theme": "0000000000000000",
+                                            "translate": true,
+                                            "verticalAlign": "Top",
+                                            "wrap": false
+                                        },
+                                        "type": "Label"
+                                    },
+                                    {
+                                        "children": [],
+                                        "components": [
+                                            {
+                                                "id": "661020fabff8fa65",
+                                                "properties": {
+                                                    "anchorMax": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "anchorMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "horizontalExpand": false,
+                                                    "horizontalFit": "Fill",
+                                                    "minSize": [
+                                                        360.0,
+                                                        0.0
+                                                    ],
+                                                    "offsetMax": [
+                                                        100.0,
+                                                        100.0
+                                                    ],
+                                                    "offsetMin": [
+                                                        0.0,
+                                                        0.0
+                                                    ],
+                                                    "pivot": [
+                                                        0.5,
+                                                        0.5
+                                                    ],
+                                                    "rotation": 0.0,
+                                                    "scale": [
+                                                        1.0,
+                                                        1.0
+                                                    ],
+                                                    "stretchRatio": 1.0,
+                                                    "verticalExpand": false,
+                                                    "verticalFit": "Fill"
+                                                },
+                                                "type": "RectTransform"
+                                            }
+                                        ],
+                                        "id": "e4468b79db812950",
+                                        "properties": {
+                                            "active": true,
+                                            "clipChildren": false,
+                                            "disabled": false,
+                                            "focusDown": "0000000000000000",
+                                            "focusLeft": "0000000000000000",
+                                            "focusRight": "0000000000000000",
+                                            "focusUp": "0000000000000000",
+                                            "focusable": true,
+                                            "groups": [],
+                                            "icon": "0000000000000000",
+                                            "layer": 0,
+                                            "name": "Acoustics",
+                                            "onFocusEntered": [],
+                                            "onFocusExited": [],
+                                            "onPointerEntered": [],
+                                            "onPointerExited": [],
+                                            "onPressed": [],
+                                            "onToggled": [],
+                                            "pointerFilter": "Stop",
+                                            "text": "",
+                                            "theme": "0000000000000000",
+                                            "toggleMode": true,
+                                            "toggled": false,
+                                            "translate": false
+                                        },
+                                        "type": "CheckBox"
+                                    }
+                                ],
+                                "components": [
+                                    {
+                                        "id": "791b4f9fe2fa1a0d",
+                                        "properties": {
+                                            "anchorMax": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "anchorMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "horizontalExpand": false,
+                                            "horizontalFit": "Fill",
+                                            "minSize": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "offsetMax": [
+                                                100.0,
+                                                100.0
+                                            ],
+                                            "offsetMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "pivot": [
+                                                0.5,
+                                                0.5
+                                            ],
+                                            "rotation": 0.0,
+                                            "scale": [
+                                                1.0,
+                                                1.0
+                                            ],
+                                            "stretchRatio": 1.0,
+                                            "verticalExpand": false,
+                                            "verticalFit": "Fill"
+                                        },
+                                        "type": "RectTransform"
+                                    }
+                                ],
+                                "id": "e61395ee31ca3f24",
+                                "properties": {
+                                    "active": true,
+                                    "alignment": "Start",
+                                    "clipChildren": false,
+                                    "disabled": false,
+                                    "focusDown": "0000000000000000",
+                                    "focusLeft": "0000000000000000",
+                                    "focusRight": "0000000000000000",
+                                    "focusUp": "0000000000000000",
+                                    "focusable": false,
+                                    "groups": [],
+                                    "layer": 0,
+                                    "name": "Acoustics",
+                                    "onFocusEntered": [],
+                                    "onFocusExited": [],
+                                    "onPointerEntered": [],
+                                    "onPointerExited": [],
+                                    "pointerFilter": "Ignore",
+                                    "separation": 12.0,
+                                    "theme": "0000000000000000"
+                                },
+                                "type": "HBox"
+                            },
+                            {
                                 "children": [],
                                 "components": [
                                     {
@@ -2726,6 +2948,7 @@
             {
                 "id": "6137c77cd167cf57",
                 "properties": {
+                    "acoustics": "e4468b79db812950",
                     "bindings": "b0a242e1884d6da3",
                     "enabled": true,
                     "headphones": "375675fe83d41413",

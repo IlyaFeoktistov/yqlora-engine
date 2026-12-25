@@ -33,6 +33,8 @@ void placeVoice(
     params.reverbSend = sound.reverbSend;
     params.occlusion = path.occlusion;
     params.transmission = path.transmission;
+    params.around = path.around;
+    params.ear = frame.ear;
     voice.setSpatial(params);
 }
 

@@ -2,8 +2,8 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClip.hpp"
-#include "yqlora/audio/ReverbProbeData.hpp"
 #include "yqlora/editor/ProjectFiles.hpp"
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
@@ -46,7 +46,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {TranslationData::kResourceKind, icons::kTranslationFile},
     {ParticleEffectData::kResourceKind, icons::kParticleEffectFile},
     {AudioClipData::kResourceKind, icons::kAudioFile},
-    {ReverbProbeData::kResourceKind, icons::kReverbProbes},
+    {AcousticProbeData::kResourceKind, icons::kAcousticProbes},
 };
 
 } // namespace

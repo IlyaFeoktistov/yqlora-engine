@@ -6,6 +6,9 @@
 #include "yqlora/scene/Layers.hpp"
 #include "yqlora/scene/NodeId.hpp"
 
+#include <array>
+#include <cstddef>
+
 namespace yqlora {
 
 class Scene;
@@ -13,11 +16,27 @@ class Scene;
 // Лучей на один расчёт пути звука: в центр источника и по кругу его радиуса.
 inline constexpr int kOcclusionRays = 9;
 
+// Амбисоника первого порядка направлений обхода: четыре коэффициента.
+inline constexpr std::size_t kAroundChannels = 4;
+
+// Звук, обошедший препятствия по запечённым пробам (через дверь, за угол):
+// сколько его доходит по полосам и откуда он приходит (сферические
+// гармоники в осях мира). found == false - обхода нет, только прямой звук.
+struct AroundPath {
+    bool found = false;
+    AcousticBands eq{0.0f, 0.0f, 0.0f};
+    std::array<float, kAroundChannels> directions{};
+
+    bool operator==(const AroundPath&) const = default;
+};
+
 // Сколько прямого звука доходит до слушателя: доля незакрытых лучей
-// (1 - открыто, 0 - закрыто целиком) и что пропускают стены по полосам.
+// (1 - открыто, 0 - закрыто целиком) и что пропускают стены по полосам; и
+// звук, обошедший препятствия.
 struct AcousticPath {
     float occlusion = 1.0f;
     AcousticBands transmission{1.0f, 1.0f, 1.0f};
+    AroundPath around;
 
     bool operator==(const AcousticPath&) const = default;
 };

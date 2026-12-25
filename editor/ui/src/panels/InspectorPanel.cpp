@@ -8,7 +8,7 @@
 #include "yqlora/editor/ui/style/Theme.hpp"
 #include "yqlora/editor/ui/style/TypeIcons.hpp"
 
-#include "yqlora/audio/ReverbProbes.hpp"
+#include "yqlora/audio/AcousticProbes.hpp"
 #include "yqlora/editor/ColliderEditing.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/Inspection.hpp"
@@ -147,16 +147,16 @@ void drawColliderFit(EditorSession& session, Component& component)
 }
 
 // Запекание отзвука в пробы: кнопка, а пока идёт - ход и отмена.
-void drawReverbBake(EditorSession& session, Component& component)
+void drawProbeBake(EditorSession& session, Component& component)
 {
-    auto* probes = dynamic_cast<ReverbProbes*>(&component);
+    auto* probes = dynamic_cast<AcousticProbes*>(&component);
     if (!probes) {
         return;
     }
-    ReverbBaking& baking = session.reverbBaking();
+    ProbeBaking& baking = session.probeBaking();
     if (baking.bakes(*probes)) {
         ImGui::ProgressBar(baking.progress(), ImVec2(-FLT_MIN, 0.0f));
-        if (ImGui::Button(tr("editor.inspector.reverbProbes.cancel").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+        if (ImGui::Button(tr("editor.inspector.acousticProbes.cancel").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
             baking.cancel();
         }
 
@@ -164,13 +164,13 @@ void drawReverbBake(EditorSession& session, Component& component)
     }
     const bool can = !baking.running() && !session.playing();
     ImGui::BeginDisabled(!can);
-    if (ImGui::Button(tr("editor.inspector.reverbProbes.bake").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+    if (ImGui::Button(tr("editor.inspector.acousticProbes.bake").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
         baking.start(*probes);
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip(
         "%s",
-        tr(can ? "editor.inspector.reverbProbes.bakeTooltip" : "editor.inspector.reverbProbes.busy").c_str()
+        tr(can ? "editor.inspector.acousticProbes.bakeTooltip" : "editor.inspector.acousticProbes.busy").c_str()
     );
 }
 
@@ -228,7 +228,7 @@ bool drawComponent(
             overrides ? &*overrides : nullptr
         );
         drawColliderFit(session, inspected.component);
-        drawReverbBake(session, inspected.component);
+        drawProbeBake(session, inspected.component);
     } else if (open) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("editor.inspector.missingType").c_str());

@@ -8,6 +8,7 @@
 // Ручки Steam Audio (DECLARE_OPAQUE_HANDLE в phonon.h).
 struct _IPLContext_t;
 struct _IPLHRTF_t;
+struct _IPLEmbreeDevice_t;
 
 namespace yqlora {
 
@@ -42,6 +43,12 @@ public:
         return m_hrtf;
     }
 
+    // Трассировщик лучей сцен (Embree); nullptr - встроенный Steam Audio.
+    _IPLEmbreeDevice_t* embree() const
+    {
+        return m_embree;
+    }
+
     std::uint32_t sampleRate() const
     {
         return m_sampleRate;
@@ -56,6 +63,7 @@ private:
     std::uint32_t m_sampleRate = 0;
     _IPLContext_t* m_context = nullptr;
     _IPLHRTF_t* m_hrtf = nullptr;
+    _IPLEmbreeDevice_t* m_embree = nullptr;
 };
 
 } // namespace yqlora

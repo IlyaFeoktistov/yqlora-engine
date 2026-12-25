@@ -84,6 +84,19 @@ public:
         m_reflections = reflections;
     }
 
+    // Звук обходит препятствия по запечённым пробам (AcousticProbes): из
+    // соседней комнаты он приходит через дверь, а не сквозь стену. Без проб
+    // или выключено - только прямой звук, заглушённый стенами.
+    bool pathing() const
+    {
+        return m_pathing;
+    }
+
+    void setPathing(bool pathing)
+    {
+        m_pathing = pathing;
+    }
+
     // Слои коллайдеров, которые закрывают и отражают звук.
     LayerMask occlusionLayers() const
     {
@@ -109,6 +122,7 @@ private:
     int m_maxVoices = kDefaultMaxVoices;
     bool m_occlusion = true;
     bool m_reflections = true;
+    bool m_pathing = true;
     LayerMask m_occlusionLayers = kAllLayers;
     int m_acousticRays = kDefaultAcousticRays;
     std::vector<AudioBus> m_buses = defaultAudioBuses();

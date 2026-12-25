@@ -1,6 +1,8 @@
 #pragma once
 
 #include "yqlora/audio/Acoustics.hpp"
+#include "yqlora/audio/AudioOcclusion.hpp"
+#include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
 
@@ -33,12 +35,17 @@ struct SpatialNodeParams {
     AcousticBands transmission{1.0f, 1.0f, 1.0f};
     // Доля звука в отзвук слушателя (второй выход узла), ещё умножается на spatial.
     float reverbSend = 1.0f;
+    // Звук, обошедший препятствия, и слушатель, к которому его поворачивать
+    // (направления обхода - в осях мира).
+    AroundPath around;
+    AudioEar ear;
 };
 
 // Пространство одного голоса на Steam Audio, узел графа miniaudio между
 // звуком и его шиной: воздух гасит высокие (прямой эффект), задержка по
 // скорости звука, затем HRTF или панорама и смесь с исходным звуком по
-// spatial. Второй выход узла (моно) - доля звука в отзвук слушателя
+// spatial; поверх - звук, обошедший препятствия (эффект пути Steam Audio:
+// полосы и направления обхода, HRTF или панорама по повороту слушателя). Второй выход узла (моно) - доля звука в отзвук слушателя
 // (AudioReverbNode). Steam Audio считает кадрами Acoustics::frameSize, поэтому узел
 // копит звук и отдаёт его с задержкой в один такой кадр. Параметры задаёт
 // главный поток, аудиопоток берёт их, не ожидая.

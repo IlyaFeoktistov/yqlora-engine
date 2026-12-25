@@ -425,9 +425,9 @@
             "name": "Ambient zone",
             "description": "The sound of a place: wind in a field, a stream, crickets at night. Inside its shape its clip plays in a loop, flat, without direction; outside it fades over the blend distance. Zones of a higher priority cover lower ones: walking from a forest into a house, the forest fades out as the house fades in."
         },
-        "ReverbProbes": {
-            "name": "Reverb probes",
-            "description": "Reverb baked in the editor instead of computed live: probes stand on the floor of its box at the height of the ears, and while the listener is in the box the reverb comes from the nearest of them. Outside the box it is computed live. Bake again after changing the walls."
+        "AcousticProbes": {
+            "name": "Acoustic probes",
+            "description": "Sound of places baked in the editor: probes stand on the floor of the box at the height of the ears. While the listener is in the box, the reverb comes from the nearest probes, and sounds go around obstacles along paths between them: from the next room through the door. Bake again after changing the walls."
         }
     },
     "editor": {
@@ -556,10 +556,10 @@
             },
             "element": "Element {}",
             "lockedBy": "Set by {} while the scene runs",
-            "reverbProbes": {
-                "bake": "Bake reverb",
+            "acousticProbes": {
+                "bake": "Bake sound",
                 "cancel": "Cancel",
-                "bakeTooltip": "Places probes on the floor in the box and computes the reverb at each; the file goes next to the scene. Bake again after changing the walls",
+                "bakeTooltip": "Places probes on the floor in the box, computes the reverb at each and the paths between them; the file goes next to the scene. Bake again after changing the walls",
                 "busy": "Another bake is running, or the game is playing"
             }
         },
@@ -824,7 +824,7 @@
             "translation": "Translation",
             "particleEffect": "Particle effect",
             "audioClip": "Audio clip",
-            "reverbProbes": "Reverb probes"
+            "acousticProbes": "Acoustic probes"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1428,7 +1428,9 @@
         "preset": "Sound",
         "blendDistance": "Blend distance",
         "spacing": "Spacing",
-        "data": "Data"
+        "data": "Data",
+        "acoustics": "Sound of places",
+        "pathing": "Sound around obstacles"
     },
     "enum": {
         "Point": "Point",
@@ -2315,7 +2317,8 @@
             "status": "A Label for messages: press a key, the key is taken by another action.",
             "volumes": "The container the menu fills with a row per bus: its name and a volume slider. Empty - no volumes in the menu.",
             "volumeBuses": "Which buses get a volume row, in order. Empty - every bus of the Audio section.",
-            "headphones": "A check box: headphones (HRTF) or speakers (panning)."
+            "headphones": "A check box: headphones (HRTF) or speakers (panning).",
+            "acoustics": "A check box: the reverb from the world and sound around obstacles; off on weak machines."
         },
         "ParticleEffectData": {
             "duration": "Seconds of one cycle of the effect: start values and bursts follow it.",
@@ -2428,7 +2431,8 @@
             "acousticRaysPerFrame": "How many wall rays all sounds may cast per frame (9 per sound). Over it sounds wait for the next frame, the important and near first. 0 - walls are not checked.",
             "occlusion": "Walls between a source and the listener muffle it by their physics material. Off - for the whole project.",
             "occlusionLayers": "Layers of the colliders that muffle sounds. Leave characters out if they should not muffle.",
-            "reflections": "The reverb of the place around the listener is computed from the world geometry (static colliders of the muffling layers and their materials): a small wooden room sounds dry, a stone hall rings. Off - for the whole project."
+            "reflections": "The reverb of the place around the listener is computed from the world geometry (static colliders of the muffling layers and their materials): a small wooden room sounds dry, a stone hall rings. Off - for the whole project.",
+            "pathing": "Sounds go around obstacles over the baked acoustic probes: from the next room a sound comes through the door, not through the wall. Without probes or off - only the direct sound, muffled by walls. Off - for the whole project."
         },
         "AudioSource": {
             "clip": "The sound to play: WAV, FLAC, MP3 or Ogg Vorbis.",
@@ -2518,11 +2522,11 @@
             "priority": "Zones of a higher priority cover lower ones where they overlap; zones of the same priority sound together.",
             "weight": "How much of the zone is heard, 0..1: a game fades the ambience in and out by changing it (crickets at night)."
         },
-        "ReverbProbes": {
+        "AcousticProbes": {
             "size": "Size of the box along the axes of the node, metres; the node is its centre.",
             "spacing": "Distance between the probes, metres: smaller - finer, the bake is longer and the file larger.",
             "height": "Height of the probes above the floor, metres: where the ears of the player are.",
-            "data": "The baked probes; the bake button writes them. Empty - the reverb is computed live everywhere."
+            "data": "The baked probes; the bake button writes them. Empty - the reverb is computed live, sounds do not go around obstacles."
         }
     },
     "category": {
@@ -2744,7 +2748,8 @@
         "mainMenu": "Main menu",
         "paused": "Paused",
         "volume": "Volume",
-        "headphones": "Headphones (3D sound)"
+        "headphones": "Headphones (3D sound)",
+        "acoustics": "Sound of places (echo, sound through doors)"
     },
     "particleModule": {
         "Emission": "Emission",

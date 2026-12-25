@@ -177,6 +177,7 @@ TEST_CASE("Audio buses: the player's volume survives a restart")
     {
         EngineServices services(input, registry);
         services.audioChoice().setVolume(kMusicBus, 0.25f);
+        services.audioChoice().setAcoustics(false);
         CHECK(services.audioChoice().chosenVolume(kEffectsBus) == std::nullopt);
         REQUIRE(writePlayerChoices(services, file));
     }
@@ -184,4 +185,5 @@ TEST_CASE("Audio buses: the player's volume survives a restart")
     readPlayerChoices(again, file);
     REQUIRE(again.audioChoice().chosenVolume(kMusicBus));
     CHECK(*again.audioChoice().chosenVolume(kMusicBus) == doctest::Approx(0.25f));
+    CHECK_FALSE(again.audioChoice().acoustics());
 }

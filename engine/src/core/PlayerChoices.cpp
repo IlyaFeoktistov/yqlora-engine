@@ -31,6 +31,7 @@ constexpr const char* kSharpnessKey = "sharpness";
 
 constexpr const char* kVolumesKey = "volumes";
 constexpr const char* kHeadphonesKey = "headphones";
+constexpr const char* kAcousticsKey = "acoustics";
 
 const nlohmann::json* member(const nlohmann::json& json, const char* key)
 {
@@ -145,6 +146,9 @@ nlohmann::json audioChoiceToJson(const AudioChoice& audio)
     if (const auto& headphones = audio.chosenHeadphones()) {
         json[kHeadphonesKey] = *headphones;
     }
+    if (const auto& acoustics = audio.chosenAcoustics()) {
+        json[kAcousticsKey] = *acoustics;
+    }
 
     return json;
 }
@@ -161,6 +165,9 @@ void readAudioChoice(AudioChoice& audio, const nlohmann::json& json)
     }
     if (const auto headphones = boolMember(json, kHeadphonesKey)) {
         audio.setHeadphones(*headphones);
+    }
+    if (const auto acoustics = boolMember(json, kAcousticsKey)) {
+        audio.setAcoustics(*acoustics);
     }
 }
 

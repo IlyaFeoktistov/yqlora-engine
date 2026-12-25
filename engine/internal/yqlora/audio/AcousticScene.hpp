@@ -5,12 +5,12 @@
 #include <functional>
 
 // Ручки Steam Audio (DECLARE_OPAQUE_HANDLE в phonon.h).
-struct _IPLContext_t;
 struct _IPLScene_t;
 struct _IPLStaticMesh_t;
 
 namespace yqlora {
 
+class Acoustics;
 struct StaticTriangle;
 
 // Треугольники мира: collect зовёт visit для каждого.
@@ -26,8 +26,12 @@ struct YQLORA_API AcousticSceneData {
     void release();
 };
 
+// Вид сцен Steam Audio (IPLSceneType): Embree, если он запущен. Один и тот
+// же для сцены, симулятора и запекания.
+YQLORA_API int acousticSceneType(const Acoustics& acoustics);
+
 // Сцена из треугольников collect; без треугольников - пустая (отражать
 // нечему), scene == nullptr - Steam Audio её не создал.
-YQLORA_API AcousticSceneData buildAcousticScene(_IPLContext_t* context, const TriangleSource& collect);
+YQLORA_API AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const TriangleSource& collect);
 
 } // namespace yqlora

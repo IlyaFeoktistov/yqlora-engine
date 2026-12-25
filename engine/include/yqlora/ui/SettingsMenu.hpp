@@ -35,6 +35,7 @@ public:
     NodeRef bindings;      // контейнер строк привязок
     NodeRef volumes;       // контейнер строк громкостей шин
     NodeRef headphones;    // CheckBox: наушники (HRTF) или колонки
+    NodeRef acoustics;     // CheckBox: звук мест (отзвук и обход препятствий)
     // Какие шины в строках громкостей, по порядку; пусто - все шины раздела Audio.
     std::vector<std::string> volumeBuses;
     NodeRef status; // Label: "Нажмите клавишу", "Занято: Прыжок"

@@ -1,7 +1,7 @@
 #include "yqlora/resource/EngineLoaders.hpp"
 
+#include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClipLoader.hpp"
-#include "yqlora/audio/ReverbProbeData.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/material/MaterialLoader.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
@@ -27,7 +27,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<TranslationLoader>());
     cache.addLoader(std::make_unique<ParticleEffectLoader>());
     cache.addLoader(std::make_unique<AudioClipLoader>());
-    cache.addLoader(std::make_unique<ReverbProbeLoader>());
+    cache.addLoader(std::make_unique<AcousticProbeLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {

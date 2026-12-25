@@ -2,18 +2,27 @@
 
 #include "EngineRegistry.hpp"
 
+#include <doctest/doctest.h>
+
+#include <yqlora/audio/AcousticProbes.hpp>
+#include <yqlora/audio/AcousticScene.hpp>
+#include <yqlora/audio/Acoustics.hpp>
 #include <yqlora/audio/AudioClip.hpp>
 #include <yqlora/audio/AudioListener.hpp>
 #include <yqlora/audio/AudioRuntime.hpp>
+#include <yqlora/audio/AudioSettings.hpp>
 #include <yqlora/audio/AudioSource.hpp>
+#include <yqlora/audio/ProbeBake.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/Transform3D.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <numbers>
 #include <string>
@@ -90,6 +99,37 @@ struct AudioFixture {
         result.setClip(sound);
 
         return result;
+    }
+
+    // Пробы в коробке size с центром в center, запечённые по стенам сцены.
+    AcousticProbes& bakedProbes(const Vec3& center, const Vec3& size, float spacing = kDefaultProbeSpacing)
+    {
+        auto& node = scene.root()->addChild<Node3D>("Probes");
+        node.transform().setPosition(center);
+        auto& probes = node.addComponent<AcousticProbes>();
+        probes.size = size;
+        probes.spacing = spacing;
+        scene.advance(kFrame);
+        const Acoustics& acoustics = services.audio().acoustics();
+        PhysicsWorld& physics = *scene.system<PhysicsWorld>();
+        const LayerMask layers = AudioSettings{}.occlusionLayers();
+        AcousticSceneData geometry = buildAcousticScene(acoustics, [&](const auto& visit) {
+            physics.forEachStaticTriangle(layers, visit);
+        });
+        std::vector<ProbePoint> points = placeProbes(
+            acoustics,
+            geometry,
+            {probes.volume(), probes.spacing, probes.height}
+        );
+        dropProbesInside(points, physics, layers);
+        const std::atomic<bool> cancel{false};
+        auto data = bakeAcousticProbes(acoustics, geometry, points, cancel);
+        geometry.release();
+        REQUIRE(data);
+        CHECK(data->probeCount > 0);
+        probes.data = Ref<AcousticProbesAsset>{services.resources().addRuntime(std::move(*data))};
+
+        return probes;
     }
 
     // Кадр игры и его звук.

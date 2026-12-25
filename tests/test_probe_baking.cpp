@@ -3,12 +3,12 @@
 
 #include <doctest/doctest.h>
 
-#include <yqlora/audio/ReverbProbeData.hpp>
-#include <yqlora/audio/ReverbProbes.hpp>
+#include <yqlora/audio/AcousticProbeData.hpp>
+#include <yqlora/audio/AcousticProbes.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/ProbeBaking.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
-#include <yqlora/editor/ReverbBaking.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/project/Project.hpp>
@@ -58,14 +58,14 @@ struct Fixture {
                 wall.addComponent<BoxCollider>().setSize(Vec3(kRoom + 2.0f * kWall) - axis * (kRoom + kWall));
             }
         }
-        probes = &root.addChild<Node3D>("Probes").addComponent<ReverbProbes>();
+        probes = &root.addChild<Node3D>("Probes").addComponent<AcousticProbes>();
         probes->size = Vec3(kRoom);
     }
 
     // Запечь и дождаться конца, как кадры редактора.
     void bake()
     {
-        ReverbBaking& baking = session.reverbBaking();
+        ProbeBaking& baking = session.probeBaking();
         REQUIRE(baking.start(*probes));
         CHECK(baking.bakes(*probes));
         const auto deadline = std::chrono::steady_clock::now() + kBakeLimit;
@@ -83,22 +83,22 @@ struct Fixture {
     GameModule gameModule{registry};
     EditorSession session{services, serializer, gameModule};
     fs::path directory;
-    ReverbProbes* probes = nullptr;
+    AcousticProbes* probes = nullptr;
 };
 
 } // namespace
 
-TEST_CASE_FIXTURE(Fixture, "Reverb baking: the editor writes the probes next to the scene and sets them")
+TEST_CASE_FIXTURE(Fixture, "Probe baking: the editor writes the probes next to the scene and sets them")
 {
     bake();
     const ResourceId baked = probes->data.id;
     REQUIRE(baked != 0);
     const auto file = session.project()->resources().path(baked);
     REQUIRE(file);
-    CHECK(file->extension() == kReverbProbesFileExtension);
+    CHECK(file->extension() == kAcousticProbesFileExtension);
     CHECK(file->parent_path() == session.scenePath().parent_path());
     CHECK(fs::exists(directory / *file));
-    const auto* data = session.resources().find<ReverbProbeData>(baked);
+    const auto* data = session.resources().find<AcousticProbeData>(baked);
     REQUIRE(data);
     CHECK(data->probeCount > 0);
 
@@ -113,9 +113,9 @@ TEST_CASE_FIXTURE(Fixture, "Reverb baking: the editor writes the probes next to 
     CHECK(probes->data.id == baked);
 }
 
-TEST_CASE_FIXTURE(Fixture, "Reverb baking: a cancelled bake writes nothing")
+TEST_CASE_FIXTURE(Fixture, "Probe baking: a cancelled bake writes nothing")
 {
-    ReverbBaking& baking = session.reverbBaking();
+    ProbeBaking& baking = session.probeBaking();
     REQUIRE(baking.start(*probes));
     CHECK_FALSE(baking.start(*probes));
     baking.cancel();

@@ -62,7 +62,7 @@ add_library(yqlora_editor STATIC
     src/Inspection.cpp
     src/LayerUsage.cpp
     src/ResourceEditing.cpp
-    src/ReverbBaking.cpp
+    src/ProbeBaking.cpp
     src/MaterialPreview.cpp
     src/PlayMode.cpp
     src/ReferenceFields.cpp

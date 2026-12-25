@@ -93,7 +93,7 @@ source and in the project.
   when they change), on a worker thread, a few times a second, and applied
   by convolution: a small wooden room sounds dry and close, a stone hall
   rings, a canyon gives an echo, with no zones placed by hand. For speed a
-  scene can bake them into probes in the editor (`ReverbProbes`: a grid of
+  scene can bake them into probes in the editor (`AcousticProbes`: a grid of
   points on the floor of a box; the listener in the box takes the nearest)
   instead of computing them live. **[done]**
 - **Reverb zones by hand** for full control or a stylised sound:
@@ -106,12 +106,13 @@ source and in the project.
   the door, not through the wall: paths found over baked probes (Steam
   Audio pathing) give the direction and the muffling of the indirect
   sound. Baked in the editor with the probes; without a bake only direct
-  occlusion works.
+  occlusion works. **[done]**
 - **Cost under control**: the acoustics of a source are recomputed at a
   rate by its priority and distance, a budget of rays per frame (Audio
   section), and far or quiet sources fall back to distance only.
   Everything has a switch: the project can turn off reflections or
-  pathing for weak machines, and a player choice lowers the quality.
+  pathing for weak machines, and a player choice ("Sound of places" in the
+  settings menu) turns both off. **[done]**
 - **Ambience**: an `AmbientZone` plays a looped bed of sound inside a shape
   with a blend distance (wind in a field, a stream, crickets at night),
   crossfading between zones as the listener walks; a zone of a higher
@@ -312,7 +313,7 @@ Split into four parts, a commit each.
   its collider, so a surface has one shape and one material for physics
   and sound; `staticGeometryRevision` tells when to build the Steam Audio
   scene again, at most once a second (a static body moved by a script
-  does not rebuild it every frame). `ReverbSimulation` (one per playing
+  does not rebuild it every frame). `AcousticSimulation` (one per playing
   scene, made with its first sound) builds the
   scene on the main thread and hands it over; its worker thread runs the
   Steam Audio simulator four times a second with one source at the
@@ -381,11 +382,11 @@ Split into four parts, a commit each.
   of the probes the live simulation runs; the editor writes the probes
   next to the scene as one edit that can be undone, a new bake rewrites
   the same file; a cancelled bake writes nothing.
-- How it is made: `ReverbProbes` (on a node) is a box in the axes of the
+- How it is made: `AcousticProbes` (on a node) is a box in the axes of the
   node, a `spacing` and a `height` (the ears above the floor) and `data`,
   a `.yprobes` file (a mark, the format version 1, the number of probes
   and the probe batch as Steam Audio saves it). The bake
-  (`bakeReverbProbes`) builds the same acoustic scene from the static
+  (`bakeAcousticProbes`) builds the same acoustic scene from the static
   colliders as the live reverb (`buildAcousticScene`, one code for both),
   places the probes with Steam Audio's uniform floor generation and bakes
   the listener-centric reverb with the same rays, bounces and length as
@@ -394,18 +395,44 @@ Split into four parts, a commit each.
   the inspector of the component has a bake button: the geometry is taken
   at once, the bake runs on its own thread with a progress bar and a
   cancel button, then the file is written next to the scene
-  (`<scene> Reverb.yprobes`, or the file the component already has) and
+  (`<scene> Acoustics.yprobes`, or the file the component already has) and
   set into `data` as one edit. In the game, while the listener is in the
   box of probes with data, the reverb thread adds their batch to the
   simulator and takes the reverb from them (`reverbBaked()`), otherwise it
   traces rays as before. After walls change the probes are baked again.
-### AU.8 Propagation around obstacles
+### AU.8 Propagation around obstacles [done]
 
 - Baking pathing probes in the editor, indirect paths for sources, the
   project and player switches of quality.
 - Tests: a source in a room behind a wall with a door is heard from the
   direction of the door; closing the door (its collider enabled) muffles
-  it; with pathing off only direct occlusion applies.
+  it to the sound through the wall alone; with pathing off only direct
+  occlusion applies; the player's "Sound of places" off acts the same and
+  is kept in the player's settings.
+- How it is made: the probes of `AcousticProbes` carry two layers: the
+  reverb and the paths between probes that see each other (Steam Audio
+  path bake, visibility by spheres of `kPathVisRadius` around the probes).
+  The probes are placed in the middle of grid cells (the grid box is a
+  step narrower than the component's box) and the ones inside colliders
+  are dropped before the bake (`dropProbesInside`, a physics query on the
+  main thread): Steam Audio places probes inside thick walls and on the
+  seams of level boxes, and such a probe sees both sides of a wall. The
+  live simulation is `AcousticSimulation`: one simulator, one scene and
+  one thread for the reverb around the listener and the paths of every
+  sound in the world (a Steam Audio source per voice, added and removed
+  by the thread between runs; `AudioWorld::traceAround`). Baked paths are
+  validated against the current scene and searched again when blocked,
+  so a door closed after the bake cuts its path; the scene is rebuilt at
+  most once a second, at once in `simulateReflectionsNow`. The scenes use
+  Embree when it starts (it is more exact on the seams of boxes and
+  faster), else Steam Audio's own ray tracer. A path found carries three
+  bands and first order directions in the axes of the world
+  (`AroundPath` in `AcousticPath`, smoothed with the occlusion); the
+  voice's spatial node renders it with the Steam Audio path effect (HRTF
+  or panning by the listener's turn) on top of the occluded direct sound.
+  Without a path Steam Audio reports bands of 1 and no directions: that is
+  read as no path. Switches: the Audio section's `pathing`; the player's
+  `AudioChoice::acoustics` turns off the reflections and the paths.
 
 ### AU.9 Editor
 

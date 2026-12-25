@@ -1,11 +1,11 @@
 #include "yqlora/audio/AudioTypes.hpp"
 
+#include "yqlora/audio/AcousticProbes.hpp"
 #include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
-#include "yqlora/audio/ReverbProbes.hpp"
 #include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -45,6 +45,7 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("binaural", &AudioSettings::binaural, &AudioSettings::setBinaural)
         .property("occlusion", &AudioSettings::occlusion, &AudioSettings::setOcclusion)
         .property("reflections", &AudioSettings::reflections, &AudioSettings::setReflections)
+        .property("pathing", &AudioSettings::pathing, &AudioSettings::setPathing)
         .property(
             "occlusionLayers",
             &AudioSettings::occlusionLayers,
@@ -67,15 +68,15 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("weight", &ReverbZone::weight)
         .range(0.0f, 1.0f)
         .property("preset", &ReverbZone::preset);
-    registry.registerComponent<ReverbProbes>()
+    registry.registerComponent<AcousticProbes>()
         .category(std::string(categories::kAudio))
         .requiresNode<Node3D>()
-        .property("size", &ReverbProbes::size)
-        .property("spacing", &ReverbProbes::spacing)
+        .property("size", &AcousticProbes::size)
+        .property("spacing", &AcousticProbes::spacing)
         .min(kMinProbeSpacing)
-        .property("height", &ReverbProbes::height)
+        .property("height", &AcousticProbes::height)
         .min(0.0f)
-        .property("data", &ReverbProbes::data);
+        .property("data", &AcousticProbes::data);
     registry.registerComponent<AmbientZone>()
         .category(std::string(categories::kAudio))
         .requiresNode<Node3D>()
