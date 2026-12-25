@@ -56,6 +56,7 @@ PhysicsWorld::Impl::Impl(Scene& scene, PhysicsRuntime& physicsRuntime, const Phy
     , characters(system, bodies, {objectVsBroadPhase, pairs}, physicsRuntime.tempAllocator())
     , joints(scene, system, bodies, ignores)
     , chains(scene, system, bodies, physicsRuntime.materials())
+    , ragdolls(scene, system, bodies, physicsRuntime.materials(), ignores)
     , contacts(scene, bodies)
     , queries(system, bodies)
 {
@@ -131,6 +132,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.bodies.flush();
     world.joints.sync();
     world.chains.sync();
+    world.ragdolls.sync();
     world.characters.sync();
     PhysicsMaterialCache& materials = world.runtime.materials();
     materials.refresh(scene().services().resources());
@@ -138,9 +140,11 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
         world.materials = materials.generation();
         world.bodies.wakeAll();
         world.chains.wakeAll();
+        world.ragdolls.wakeAll();
     }
     world.bodies.beforeStep(stepSeconds);
     world.chains.beforeStep();
+    world.ragdolls.beforeStep(stepSeconds);
     const JPH::EPhysicsUpdateError errors = world.system.Update(
         stepSeconds,
         kCollisionStepsPerStep,
@@ -152,6 +156,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.joints.afterStep(stepSeconds);
     const std::vector<RawContact> touches = world.listener.take();
     world.chains.afterStep(touches);
+    world.ragdolls.afterStep();
     world.contacts.deliver(touches);
     // У флагов Jolt нет operator~: новые ошибки - побитово по числам.
     using Flags = std::underlying_type_t<JPH::EPhysicsUpdateError>;
@@ -236,6 +241,24 @@ const PhysicsChains* PhysicsWorldJolt::chainsOf(const Component& component)
     return &impl->chains;
 }
 
+PhysicsRagdolls* PhysicsWorldJolt::ragdollsOf(const Component& component)
+{
+    PhysicsWorld::Impl* impl = existingImplOf(component);
+    if (!impl) {
+        return nullptr;
+    }
+    impl->ragdolls.sync();
+
+    return &impl->ragdolls;
+}
+
+PhysicsRagdolls* PhysicsWorldJolt::ragdollsOf(Scene& scene)
+{
+    PhysicsWorld* world = scene.system<PhysicsWorld>();
+
+    return world && world->m_impl ? &world->m_impl->ragdolls : nullptr;
+}
+
 JoltWorld PhysicsWorldJolt::worldOf(const Component& component)
 {
     PhysicsWorld::Impl* impl = createdImplOf(component);
@@ -279,6 +302,27 @@ void PhysicsWorldAccess::changed(PhysicsChain& chain)
 {
     if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::createdImplOf(chain)) {
         impl->chains.changed(chain);
+    }
+}
+
+void PhysicsWorldAccess::changed(Ragdoll& ragdoll)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::createdImplOf(ragdoll)) {
+        impl->ragdolls.changed(ragdoll);
+    }
+}
+
+void PhysicsWorldAccess::left(Ragdoll& ragdoll)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(ragdoll)) {
+        impl->ragdolls.left(ragdoll);
+    }
+}
+
+void PhysicsWorldAccess::tuned(Ragdoll& ragdoll)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(ragdoll)) {
+        impl->ragdolls.tuned(ragdoll);
     }
 }
 

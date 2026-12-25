@@ -12,6 +12,7 @@
 
 namespace yqlora {
 class Collider;
+class Ragdoll;
 class MeshRenderer;
 struct Ray;
 class Camera3D;
@@ -96,6 +97,9 @@ public:
     // Подгоняет коллайдер под меши его узла одним шагом истории (см.
     // fitCollider в ColliderEditing.hpp). false, если подгонять не подо что.
     bool fitCollider(Collider& collider);
+    // Части рэгдолла заново по мешу со скином в ветке его узла (ragdollParts),
+    // с прежней общей массой. false, если меша со скином нет.
+    bool fitRagdoll(Ragdoll& ragdoll);
 
     // Ставит материал в слот slot рендерера одним шагом истории; список
     // слотов дорастает до slot пустыми. false, если ничего не поменялось.

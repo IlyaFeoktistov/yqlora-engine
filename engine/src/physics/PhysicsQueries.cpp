@@ -45,7 +45,8 @@ private:
     LayerMask m_mask;
 };
 
-// Датчики триггеров - только по просьбе; тела узла filter.ignore - никогда.
+// Датчики триггеров - только по просьбе; тела узла filter.ignore и его
+// ветки (рэгдолл персонажа, то, что он несёт) - никогда.
 class BodiesFilter final : public JPH::BodyFilter {
 public:
     BodiesFilter(const QueryFilter& filter, const PhysicsBodies& bodies)
@@ -61,7 +62,7 @@ public:
             return false;
         }
 
-        return m_ignore == 0 || m_bodies.ownerOf(body.GetID().GetIndexAndSequenceNumber()) != m_ignore;
+        return m_ignore == 0 || !m_bodies.ownedWithin(body.GetID().GetIndexAndSequenceNumber(), m_ignore);
     }
 
 private:

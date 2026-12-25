@@ -13,6 +13,7 @@ class Collider;
 class Joint;
 class PhysicsChain;
 class PhysicsWorld;
+class Ragdoll;
 class RigidBody;
 
 // Закрытая часть мира для компонентов физики движка (тела, коллайдеры) и
@@ -37,6 +38,10 @@ struct YQLORA_API PhysicsWorldAccess {
     // мышцы: они применяются к готовым перед следующим шагом.
     static void tuned(Joint& joint);
     static void tuned(PhysicsChain& chain);
+    // Рэгдолл вошёл в сцену или его части изменились, ушёл, сменил режим или мышцы.
+    static void changed(Ragdoll& ragdoll);
+    static void left(Ragdoll& ragdoll);
+    static void tuned(Ragdoll& ragdoll);
 
     // Для проверок: число тел и масса тела узла-хозяина (0 - тела нет).
     // Тела перестраиваются перед шагом, поэтому числа - на последний шаг.

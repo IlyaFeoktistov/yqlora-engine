@@ -39,6 +39,31 @@ Node3D* nodeOf(const CharacterController& controller)
     return dynamic_cast<Node3D*>(controller.owner());
 }
 
+// Персонаж не сталкивается с телами своей ветки: его рэгдолл и то, что
+// висит на его узлах, идут вместе с ним.
+class OwnBranchFilter final : public JPH::BodyFilter {
+public:
+    OwnBranchFilter(const PhysicsBodies& bodies, NodeId root)
+        : m_bodies(bodies)
+        , m_root(root)
+    {
+    }
+
+    bool ShouldCollide(const JPH::BodyID& id) const override
+    {
+        return !m_bodies.ownedWithin(id.GetIndexAndSequenceNumber(), m_root);
+    }
+
+    bool ShouldCollideLocked(const JPH::Body& body) const override
+    {
+        return ShouldCollide(body.GetID());
+    }
+
+private:
+    const PhysicsBodies& m_bodies;
+    NodeId m_root;
+};
+
 // Половина прямой части капсулы, без полусфер.
 float halfLineOf(float radius, float height)
 {
@@ -246,10 +271,11 @@ void PhysicsCharacters::move(CharacterController& controller, const Vec3& veloci
     const PhysicsObjectLayer layer = layerOf(node);
     const JPH::DefaultBroadPhaseLayerFilter broadPhase(m_filters.broadPhase, layer);
     const JPH::DefaultObjectLayerFilter objects(m_filters.pairs, layer);
+    const OwnBranchFilter own(m_bodies, node.id());
     const Vec3 from = fromJolt(virtualCharacter.GetPosition());
     m_hits.clear();
     virtualCharacter
-        .ExtendedUpdate(deltaSeconds, m_system.GetGravity(), settings, broadPhase, objects, {}, {}, m_allocator);
+        .ExtendedUpdate(deltaSeconds, m_system.GetGravity(), settings, broadPhase, objects, own, {}, m_allocator);
     const Vec3 to = fromJolt(virtualCharacter.GetPosition());
     character->velocity = (to - from) / deltaSeconds;
     node.setWorldPosition(to);
@@ -268,12 +294,13 @@ bool PhysicsCharacters::tryCapsule(const CharacterController& controller, float 
     const PhysicsObjectLayer layer = layerOf(*nodeOf(controller));
     const JPH::DefaultBroadPhaseLayerFilter broadPhase(m_filters.broadPhase, layer);
     const JPH::DefaultObjectLayerFilter objects(m_filters.pairs, layer);
+    const OwnBranchFilter own(m_bodies, nodeOf(controller)->id());
     const bool fits = virtualCharacter.SetShape(
         shape,
         kResizePenetrationShare * virtualCharacter.GetCharacterPadding(),
         broadPhase,
         objects,
-        {},
+        own,
         {},
         m_allocator
     );

@@ -199,9 +199,10 @@ is wired as its documentation and samples recommend; nothing here is new.
   includes its hemispheres, as in `CapsuleCollider`); `overlapSphere`,
   `overlapBox`, `overlapCapsule` give the colliders inside, by node and
   collider IDs. `QueryFilter` holds the layer mask, `includeTriggers`
-  (triggers are skipped by default) and `ignore` - a node whose bodies the
-  query does not see (a ray from oneself: the camera behind the player, a
-  character's sight), even on the same layer as the walls. Query shapes are built by the same
+  (triggers are skipped by default) and `ignore` - a node whose bodies and
+  the bodies of its branch the query does not see (a ray from oneself: the
+  camera behind the player, a character's sight, past its own ragdoll),
+  even on the same layer as the walls. Query shapes are built by the same
   code as collider shapes.
 - Queries see bodies as the last step left them and may be called from
   any phase of the frame; changed bodies are rebuilt before a query. In a
@@ -217,7 +218,8 @@ is wired as its documentation and samples recommend; nothing here is new.
   without the jitter of a dynamic body. Properties: the capsule (`radius`,
   `height`, `center`), `slopeLimit`, `stepHeight`, `skinWidth`, `mass` and
   `pushForce` for pushing dynamic bodies; it collides by the layer of its
-  node, as bodies do.
+  node, as bodies do, but not with the bodies of its own branch (its
+  ragdoll, see [animation](animation.md#ragdolls-done)): they move with it.
 - `move(velocity, delta)` moves it with sliding along walls, climbing
   steps and slopes up to the limit, sticking to the ground going down;
   `isGrounded()`, `groundNormal()`, `groundVelocity()` (a moving platform

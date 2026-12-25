@@ -3,6 +3,7 @@
 #include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/animation/CharacterAnimator.hpp"
 #include "yqlora/animation/InverseKinematics.hpp"
+#include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -91,6 +92,27 @@ void registerAnimationTypes(TypeRegistry& registry)
         .range(0.0f, 180.0f)
         .property("weight", &AimIK::weight)
         .range(0.0f, 1.0f);
+    // После IK: тела рэгдолла тянутся к позе, которую дали анимация и IK.
+    registry.registerSystem<RagdollSystem>();
+    registry.registerComponent<Ragdoll>()
+        .category(std::string(categories::kAnimation))
+        .requiresNode<Node3D>()
+        .property("mode", &Ragdoll::mode, &Ragdoll::setMode)
+        .property("parts", &Ragdoll::parts, &Ragdoll::setParts)
+        .property("stiffness", &Ragdoll::stiffness, &Ragdoll::setStiffness)
+        .min(0.0f)
+        .property("damping", &Ragdoll::damping, &Ragdoll::setDamping)
+        .min(0.0f)
+        .property("maxTorque", &Ragdoll::maxTorque, &Ragdoll::setMaxTorque)
+        .min(0.0f)
+        .property("material", &Ragdoll::material, &Ragdoll::setMaterial)
+        .event("onCollisionEnter", &Ragdoll::onCollisionEnter, {"collision"})
+        .event("onCollisionStay", &Ragdoll::onCollisionStay, {"collision"})
+        .event("onCollisionExit", &Ragdoll::onCollisionExit, {"collision"})
+        .method("partOf", &Ragdoll::partOf, {{"bone"}})
+        .method("addImpulse", &Ragdoll::addImpulse, {{"index"}, {"impulse"}, {"point"}})
+        .method("partPosition", &Ragdoll::partPosition, {{"index"}})
+        .method("partVelocity", &Ragdoll::partVelocity, {{"index"}});
     registry.registerComponent<CharacterAnimator>()
         .category(std::string(categories::kAnimation))
         .requiresNode<Node3D>()

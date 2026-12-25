@@ -1,5 +1,6 @@
 #include "yqlora/editor/SceneEditing.hpp"
 
+#include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/editor/ColliderEditing.hpp"
 #include "yqlora/editor/ComponentSetup.hpp"
 #include "yqlora/editor/ComponentSnapshot.hpp"
@@ -308,6 +309,30 @@ bool SceneEditing::fitCollider(Collider& collider)
     }
 
     return commitComponentEdit(collider, before);
+}
+
+bool SceneEditing::fitRagdoll(Ragdoll& ragdoll)
+{
+    const auto* node = dynamic_cast<const Node3D*>(ragdoll.owner());
+    if (!node) {
+        return false;
+    }
+    float mass = 0.0f;
+    for (const RagdollPart& part : ragdoll.parts()) {
+        mass += part.mass;
+    }
+    std::vector<RagdollPart> parts = ragdollParts(
+        *node,
+        m_session.resources(),
+        mass > 0.0f ? mass : kDefaultRagdollMass
+    );
+    if (parts.empty()) {
+        return false;
+    }
+    const ComponentSnapshot before(m_session.registry(), ragdoll);
+    ragdoll.setParts(std::move(parts));
+
+    return commitComponentEdit(ragdoll, before);
 }
 
 bool SceneEditing::makeMainCamera(Camera3D& camera)

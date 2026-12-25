@@ -11,6 +11,7 @@
 #include "yqlora/physics/PhysicsContacts.hpp"
 #include "yqlora/physics/PhysicsJoints.hpp"
 #include "yqlora/physics/PhysicsQueries.hpp"
+#include "yqlora/physics/PhysicsRagdolls.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 
 #include <Jolt/Physics/EPhysicsUpdateError.h>
@@ -45,6 +46,8 @@ struct PhysicsWorld::Impl {
     PhysicsJoints joints;
     // После тел: звенья уходят раньше мира тел, который знает их как звенья.
     PhysicsChains chains;
+    // После тел и скреплений мира: тела рэгдоллов уходят раньше них.
+    PhysicsRagdolls ragdolls;
     PhysicsContacts contacts;
     PhysicsQueries queries;
     // Поколение материалов, которое мир уже видел (PhysicsMaterialCache::generation).
@@ -74,6 +77,9 @@ struct PhysicsWorldJolt {
     static const PhysicsJoints* jointsOf(const Component& component);
     // Цепи тел мира сцены компонента, готовые к чтению; nullptr - мира нет.
     static const PhysicsChains* chainsOf(const Component& component);
+    // Рэгдоллы мира сцены, готовые к чтению; nullptr - мира нет.
+    static PhysicsRagdolls* ragdollsOf(const Component& component);
+    static PhysicsRagdolls* ragdollsOf(Scene& scene);
 
     // Мир Jolt сцены компонента; created создаёт его, если его нет, existing
     // - нет. nullptr - компонент не в сцене (или мира нет).

@@ -8,6 +8,7 @@
 #include "yqlora/editor/ui/style/Theme.hpp"
 #include "yqlora/editor/ui/style/TypeIcons.hpp"
 
+#include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/audio/AcousticProbes.hpp"
 #include "yqlora/editor/AnimationEditing.hpp"
 #include "yqlora/editor/ColliderEditing.hpp"
@@ -187,6 +188,19 @@ void drawColliderFit(EditorSession& session, Component& component)
     );
 }
 
+// Части рэгдолла заново по мешу со скином.
+void drawRagdollFit(EditorSession& session, Component& component)
+{
+    auto* ragdoll = dynamic_cast<Ragdoll*>(&component);
+    if (!ragdoll) {
+        return;
+    }
+    if (ImGui::Button(tr("editor.inspector.ragdoll.fit").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+        session.editing().fitRagdoll(*ragdoll);
+    }
+    ImGui::SetItemTooltip("%s", tr("editor.inspector.ragdoll.fitTooltip").c_str());
+}
+
 // Запекание отзвука в пробы: кнопка, а пока идёт - ход и отмена.
 void drawProbeBake(EditorSession& session, Component& component)
 {
@@ -270,6 +284,7 @@ bool drawComponent(
         );
         drawColliderFit(session, inspected.component);
         drawProbeBake(session, inspected.component);
+        drawRagdollFit(session, inspected.component);
     } else if (open) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("editor.inspector.missingType").c_str());

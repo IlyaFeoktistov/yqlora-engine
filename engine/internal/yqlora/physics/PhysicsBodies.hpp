@@ -112,6 +112,9 @@ public:
     std::optional<ContactSide> sideOf(std::uint32_t joltId, std::uint32_t part) const;
     // Узел-хозяин тела Jolt joltId; 0 - тела нет.
     NodeId ownerOf(std::uint32_t joltId) const;
+    // Хозяин тела Jolt joltId - узел root или узел в его ветке (тела
+    // рэгдолла под персонажем).
+    bool ownedWithin(std::uint32_t joltId, NodeId root) const;
 
     // Тело стороны касания есть и не движется (спит или неподвижно): Jolt о
     // его касаниях молчит, но они продолжаются.

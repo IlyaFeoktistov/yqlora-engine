@@ -18,6 +18,7 @@
 #include <yqlora/animation/AnimationPlayer.hpp>
 #include <yqlora/animation/CharacterAnimator.hpp>
 #include <yqlora/animation/InverseKinematics.hpp>
+#include <yqlora/animation/Ragdoll.hpp>
 #include <yqlora/audio/AcousticProbeData.hpp>
 #include <yqlora/audio/AcousticProbes.hpp>
 #include <yqlora/audio/AcousticScene.hpp>
@@ -241,6 +242,13 @@ constexpr Text kTexts[] = {
     {"showcase.hint.yardReacher",
      "Limb IK: the hand reaches for the floating ball, the elbow bends toward its pole",
      "IK конечности: рука тянется к плавающему шару, локоть гнётся к полюсу"},
+    {"showcase.hint.yardPuppet",
+     "Ragdoll with muscles: the hips follow the animation, the ball knocks the body aside and the muscles bring it "
+     "back",
+     "Рэгдолл с мышцами: таз идёт за анимацией, шар сбивает тело, а мышцы возвращают его в позу"},
+    {"showcase.hint.yardSleeper",
+     "Limp ragdoll: no muscles, the dummy falls from the crate and lies as it fell",
+     "Обмякший рэгдолл: мышц нет, манекен падает с ящика и лежит, как упал"},
     {"showcase.hint.yardStairs",
      "Foot IK: on the stairs each foot stands on its own step and the hips go down",
      "IK ног: на лестнице каждая стопа стоит на своей ступени, а таз опускается"},
@@ -2074,6 +2082,46 @@ void buildYard(const Generator& generator, Scene& scene)
     orbit.setPeriod(5.0f);
     cable.target = NodeRef{lure.id()};
     hint(generator, root, "Cable Hint", {12.0f, 0.0f, 10.5f}, {3.0f, 3.0f, 3.0f}, "showcase.hint.yardCable");
+
+    // Рэгдоллы: манекен с мышцами стоит под ударами шара и выпрямляется,
+    // обмякший падает с ящика.
+    const auto ragdolled = [&](const std::string& name, const Vec3& position, RagdollMode mode) -> Node3D& {
+        auto* dummy = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.dummy}, root));
+        REQUIRE(dummy);
+        dummy->setName(name);
+        dummy->transform().setPosition(position);
+        dummy->getComponent<AnimationPlayer>()->autoplay = {assets.dummyAnimations.at("Idle")};
+        auto& ragdoll = dummy->addComponent<Ragdoll>();
+        ragdoll.setParts(ragdollParts(*dummy, scene.services().resources(), kDefaultRagdollMass));
+        REQUIRE_FALSE(ragdoll.parts().empty());
+        ragdoll.setMode(mode);
+
+        return *dummy;
+    };
+    Node3D& puppet = ragdolled("Puppet", {8.0f, 0.0f, 13.0f}, RagdollMode::Powered);
+    puppet.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    // Мышцы мягче, чем по умолчанию: удар видно, и поза всё равно возвращается.
+    auto& muscles = *puppet.getComponent<Ragdoll>();
+    muscles.setStiffness(250.0f);
+    Node3D& swinger = meshNode(root, "Swinger", builtin::kSphereMesh, assets.coinMaterial, {9.6f, 1.35f, 13.0f});
+    swinger.transform().setScale(Vec3(0.5f));
+    swinger.addComponent<RigidBody>().setMotion(BodyMotion::Kinematic);
+    swinger.addComponent<SphereCollider>();
+    auto& swing = swinger.addComponent<Oscillator>();
+    swing.setPositionAmplitude({1.4f, 0.0f, 0.0f});
+    swing.setPeriod(3.0f);
+    hint(generator, root, "Puppet Hint", {8.5f, 0.0f, 12.0f}, {4.0f, 3.0f, 3.0f}, "showcase.hint.yardPuppet");
+
+    block(
+        root,
+        "Ledge Crate",
+        BlockoutKind::Box,
+        {1.0f, 1.0f, 1.0f},
+        {-9.0f, 0.0f, 13.0f},
+        builtin::kBlockoutOrangeMaterial
+    );
+    ragdolled("Sleeper", {-8.75f, 1.0f, 13.0f}, RagdollMode::Limp);
+    hint(generator, root, "Sleeper Hint", {-8.5f, 0.0f, 12.0f}, {4.0f, 3.0f, 3.0f}, "showcase.hint.yardSleeper");
 }
 
 void buildMenu(const Generator& generator, Scene& scene)
@@ -2777,6 +2825,25 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     REQUIRE(tip);
     REQUIRE(lure);
     CHECK(glm::length(tip->worldPosition() - lure->worldPosition()) < 0.05f);
+
+    // Рэгдоллы по мешу манекена: тело на каждую из 17 костей, бедро - капсула.
+    // Обмякший упал с ящика, у того, что с мышцами, голова на месте.
+    auto* sleeper = findInLevel<Ragdoll>(showcase, "Sleeper");
+    auto* puppet = findInLevel<Ragdoll>(showcase, "Puppet");
+    REQUIRE(sleeper);
+    REQUIRE(puppet);
+    CHECK(puppet->parts().size() == 17);
+    Node* thighBone = findInLevel<Node>(showcase, "Puppet/Dummy/Hips/Thigh.L");
+    REQUIRE(thighBone);
+    const int thighPart = puppet->partOf(NodeRef{thighBone->id()});
+    REQUIRE(thighPart >= 0);
+    CHECK(puppet->parts()[static_cast<std::size_t>(thighPart)].shape == RagdollShape::Capsule);
+    auto* sleeperHips = findInLevel<Node3D>(showcase, "Sleeper/Dummy/Hips");
+    auto* puppetHead = findInLevel<Node3D>(showcase, "Puppet/Dummy/Hips/Spine/Chest/Neck/Head");
+    REQUIRE(sleeperHips);
+    REQUIRE(puppetHead);
+    CHECK(sleeperHips->worldPosition().y < 0.6f);
+    CHECK(puppetHead->worldPosition().y > 1.4f);
 }
 
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")

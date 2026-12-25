@@ -766,6 +766,21 @@ NodeId PhysicsBodies::ownerOf(std::uint32_t joltId) const
     return found != m_byJoltId.end() ? found->second.owner : 0;
 }
 
+bool PhysicsBodies::ownedWithin(std::uint32_t joltId, NodeId root) const
+{
+    const NodeId owner = ownerOf(joltId);
+    if (owner == 0 || root == 0) {
+        return false;
+    }
+    for (const Node* node = m_scene.find(owner); node; node = node->parent()) {
+        if (node->id() == root) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool PhysicsBodies::resting(const ContactSide& side) const
 {
     if (side.link != kNoLink) {

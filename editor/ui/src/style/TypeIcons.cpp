@@ -5,6 +5,7 @@
 #include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/animation/CharacterAnimator.hpp"
 #include "yqlora/animation/InverseKinematics.hpp"
+#include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/audio/AcousticProbes.hpp"
 #include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioListener.hpp"
@@ -137,6 +138,7 @@ const IconRow kIcons[] = {
     {AimIK::staticTypeName(), icons::kAimIK},
     {ChainIK::staticTypeName(), icons::kChainIK},
     {FootIK::staticTypeName(), icons::kFootIK},
+    {Ragdoll::staticTypeName(), icons::kRagdoll},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},

@@ -412,7 +412,12 @@ void PhysicsChains::afterStep(const std::vector<RawContact>& contacts)
         if (!side || side->trigger) {
             return;
         }
-        Link& link = m_chains.at(chainId).links[static_cast<std::size_t>(index)];
+        // Тела частей рэгдолла тоже записаны как звенья, но цепи у них нет.
+        const auto chain = m_chains.find(chainId);
+        if (chain == m_chains.end()) {
+            return;
+        }
+        Link& link = chain->second.links[static_cast<std::size_t>(index)];
         link.groundNormal += normal;
         link.ground = JPH::BodyID(other);
     };

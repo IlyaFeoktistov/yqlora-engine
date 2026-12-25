@@ -1,5 +1,6 @@
 #include "yqlora/editor/ComponentSetup.hpp"
 
+#include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/editor/ColliderEditing.hpp"
 #include "yqlora/physics/Collider.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -32,6 +33,13 @@ std::vector<PropertyEdit> addedComponentSetup(
 )
 {
     const auto* spatial = dynamic_cast<const Node3D*>(&node);
+    if (spatial && &type == registry.find<Ragdoll>()) {
+        Ragdoll fresh;
+        const ComponentSnapshot before(registry, fresh);
+        fresh.setParts(ragdollParts(*spatial, resources, kDefaultRagdollMass));
+
+        return before.changes(fresh);
+    }
     // Компонент создаётся только у типов с настройкой: конструктор скрипта
     // игры зря не вызывается.
     if (!spatial || !derivesFrom(registry, type, registry.find<Collider>())) {

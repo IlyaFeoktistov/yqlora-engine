@@ -3,6 +3,7 @@
 
 #include "yqlora/physics/PhysicsContacts.hpp"
 
+#include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/physics/Collider.hpp"
 #include "yqlora/physics/Collision.hpp"
 #include "yqlora/physics/PhysicsChain.hpp"
@@ -29,7 +30,7 @@ ComponentRef<Collider> colliderRef(const BodyPart& part)
 
 } // namespace
 
-// Вход, продолжение или выход у RigidBody или PhysicsChain: события у них одноимённые.
+// Вход, продолжение или выход у RigidBody, PhysicsChain или Ragdoll: события у них одноимённые.
 template <typename Owner>
 void PhysicsContacts::emitPhase(Phase phase, Owner& owner, const Collision& collision)
 {
@@ -175,11 +176,15 @@ void PhysicsContacts::emitCollision(Phase phase, const Touch& touch)
             .relativeVelocity = touch.relativeVelocity * -sign,
             .impulse = touch.impulse,
         };
-        // События - у того, кто владеет телом стороны: цепи для звена, иначе RigidBody.
+        // События - у того, кто владеет телом стороны: цепи или рэгдолла
+        // для звена (части), иначе RigidBody.
         if (self.link != kNoLink) {
             auto* chain = node->getComponent<PhysicsChain>();
+            auto* ragdoll = node->getComponent<Ragdoll>();
             if (chain && chain->activeAndEnabled()) {
                 emitPhase(phase, *chain, collision);
+            } else if (ragdoll && ragdoll->activeAndEnabled()) {
+                emitPhase(phase, *ragdoll, collision);
             }
         } else if (auto* body = node->getComponent<RigidBody>(); body && body->activeAndEnabled()) {
             emitPhase(phase, *body, collision);

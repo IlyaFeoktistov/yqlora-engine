@@ -225,6 +225,8 @@ add_library(yqlora SHARED
     src/animation/AnimationTypes.cpp
     src/animation/CharacterAnimator.cpp
     src/animation/InverseKinematics.cpp
+    src/animation/Ragdoll.cpp
+    src/animation/RagdollControl.cpp
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
     src/particles/ParticleBuffer.cpp
@@ -437,6 +439,7 @@ add_library(yqlora SHARED
     src/physics/PhysicsSettings.cpp
     src/physics/PhysicsTypes.cpp
     src/physics/PhysicsQueries.cpp
+    src/physics/PhysicsRagdolls.cpp
     src/physics/PhysicsWorld.cpp
     src/physics/PhysicsWorldQueries.cpp
     src/physics/RigidBodyControl.cpp

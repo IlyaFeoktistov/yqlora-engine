@@ -11,8 +11,9 @@ namespace yqlora {
 class Collider;
 
 // Что запрос к физике видит: коллайдеры на узлах слоёв mask; триггеры -
-// только с includeTriggers; тела узла ignore - нет (луч от себя: камера за
-// игроком, взгляд персонажа), даже на том же слое, что и стены.
+// только с includeTriggers; тела узла ignore и узлов его ветки - нет (луч
+// от себя: камера за игроком, взгляд персонажа, мимо его рэгдолла), даже
+// на том же слое, что и стены.
 struct QueryFilter {
     LayerMask mask = kAllLayers;
     bool includeTriggers = false;

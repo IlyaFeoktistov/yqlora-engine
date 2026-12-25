@@ -326,22 +326,64 @@ the same step of the MVP: they use the same skeleton.
   slope, lowers the hips so the lower foot reaches, and smooths it all so
   stairs do not jitter. Hands on a ledge or a door handle are
   `TwoBoneIK` with a target from a game.
-- **Ragdolls** (see "Later") use the same skeleton.
+
+### Ragdolls [done]
+
+- **`Ragdoll`** (on the node of a model, the root of its skeleton): a body
+  per part (`parts`: a bone, a capsule, box or sphere in the axes of the
+  bone with its center, turn and size, a mass, `swing` and `twist`
+  limits), built as a Jolt `Ragdoll`: every body is a joint of a Jolt
+  skeleton, parents before children (the nearest bone above that has a
+  part), held to its parent by a `SwingTwistConstraint` at the start of
+  its bone, twisting about the Y axis of its shape. Jolt evens the masses
+  of neighbours (`Stabilize`) and stops parents, children and bodies that
+  overlap in the built pose from colliding. The limits count from the pose
+  the bones have when the ragdoll enters the scene, the bind pose of a
+  model. A body stands where its bone stands (without scale), the shape is
+  moved inside the body, so a bone and its body share one pose.
+- **`mode`**:
+  - `Animated` - the bodies are kinematic and follow the animated pose;
+    they push others and rays hit them (a shot in the arm), the bones stay
+    as the animation put them;
+  - `Powered` - the root body (the hips) follows the animation, the rest
+    are dynamic, and the motors of the joints pull each body to its
+    rotation relative to the parent in the animated pose, springs with
+    `stiffness`, `damping` and `maxTorque` as the muscles of a body chain;
+    a hit moves a part and it comes back, the bones follow the bodies;
+  - `Limp` - all dynamic without motors: the body falls.
+  A change of mode keeps the velocities: from `Animated` to `Limp` the body
+  falls with the speed the animation carried it at.
+- **Order in a frame**: physics steps first, then animation and IK write
+  the pose, then `RagdollSystem` (in `systems.update` after `IkSystem`)
+  reads the animated pose of every part bone as the target of the next
+  step and, except in `Animated`, writes the bones from the bodies,
+  interpolated between the last two steps. A bone unchanged since the
+  bodies wrote it keeps its earlier animated pose as the target, the way
+  IK restores bones, so a ragdoll with no animation playing does not chase
+  its own pose.
+- **Parts from a mesh**: `ragdollParts(root, resources, mass)` finds the
+  skinned mesh in the branch, takes every vertex into the space of its
+  strongest bone in the bind pose and fits a shape to the vertices of each
+  bone: a capsule along the longest side when it is clearly longer than
+  the others, a box otherwise; the mass is shared by volume. Adding the
+  component in the editor fills `parts` this way, "Parts from the skeleton"
+  in the inspector builds them again with the same total mass.
+- **Bodies of the world**: contacts and queries see a part as the ragdoll
+  node with the part number in `Collision::link` and `RaycastHit::link`;
+  contacts go to `onCollisionEnter`, `onCollisionStay` and
+  `onCollisionExit` of the ragdoll. A `CharacterController` above the
+  ragdoll does not collide with its bodies, and queries with that node in
+  `ignore` do not see them. From code: `partOf(bone)`,
+  `addImpulse(part, impulse, point)` (a hit), `partPosition(part)`,
+  `partVelocity(part)`, `setMode`.
 
 ## Later
 
 - Animations from glTF as nested resources of a model (`animation:Name`)
   with tracks of node transforms, then skinning (bones, weights in
   `Vertex`, skinned meshes) and morph targets.
-- **Ragdolls**, with skinning, since they need a skeleton: a body (capsule
-  or box) on each bone and `SwingTwist` joints with limits between them
-  (Jolt `Ragdoll`), set up from the skeleton of a model with one command
-  and tuned in the inspector. Motors make it active: the bodies follow the
-  pose of the animation and still react to hits, so a character stumbles
-  instead of passing through; turning the motors off, or a blend from the
-  animated pose, makes it fall limp. A body chain of
-  [physics](physics.md#body-chains-done) drives the bones of one
-  bending mesh the same way.
+- A body chain of [physics](physics.md#body-chains-done) drives the bones
+  of one bending mesh, as a ragdoll does.
 - Blending and cross fading (`player.crossFade(run, 0.3f)`), layers, a state
   machine resource with transitions by parameters.
 - Tracks of material values through `MaterialOverrides`, tracks of whole
@@ -461,7 +503,7 @@ village, with a sign by every place:
   difference; on a slope the foot turns to the normal; standing still on
   stairs the feet do not move between frames.
 
-### RD.1 Ragdolls
+### RD.1 Ragdolls [done]
 
 - A ragdoll from the skeleton of a model with one command (a capsule or
   box body per bone, `SwingTwist` joints with limits between them, Jolt

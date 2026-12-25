@@ -474,6 +474,13 @@
         "FootIK": {
             "name": "Foot IK",
             "description": "Puts the feet of a character on the ground: on steps and slopes a foot stands on what is under it and turns to its slope, the hips go down so the lower leg reaches. Smoothly, without jitter."
+        },
+        "Ragdoll": {
+            "name": "Ragdoll",
+            "description": "Bodies on the bones of a skeleton held by joints with limits: follows the animation, reacts to hits with muscles or falls limp."
+        },
+        "RagdollSystem": {
+            "description": "Ragdolls of the scene: after the animation and IK the bones follow the bodies, and the bodies get the pose to follow."
         }
     },
     "editor": {
@@ -608,6 +615,10 @@
                 "cancel": "Cancel",
                 "bakeTooltip": "Places probes on the floor in the box, computes the reverb at each and the paths between them; the file goes next to the scene. Bake again after changing the walls",
                 "busy": "Another bake is running, or the game is playing"
+            },
+            "ragdoll": {
+                "fit": "Parts from the skeleton",
+                "fitTooltip": "Build the parts again from the skinned mesh: a shape per bone by its vertices, the same total mass."
             }
         },
         "viewport": {
@@ -1580,7 +1591,11 @@
         "rayHeight": "Ray height",
         "maxDrop": "Max drop",
         "smoothing": "Smoothing",
-        "alignToSlope": "Align to slope"
+        "alignToSlope": "Align to slope",
+        "parts": "Parts",
+        "bone": "Bone",
+        "swing": "Swing",
+        "twist": "Twist"
     },
     "enum": {
         "Point": "Point",
@@ -1718,7 +1733,11 @@
         "Constant": "Constant",
         "Free": "Free",
         "Override": "Override",
-        "Additive": "Additive"
+        "Additive": "Additive",
+        "Animated": "Animated",
+        "Powered": "Powered",
+        "Limp": "Limp",
+        "Capsule": "Capsule"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2784,6 +2803,27 @@
             "smoothing": "How fast the feet and the hips follow the ground (per second): more is sharper, less is softer.",
             "alignToSlope": "Turn the feet to the slope of the ground.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
+        },
+        "Ragdoll": {
+            "mode": "Animated - the bodies follow the animation and push others; Powered - the hips follow the animation, muscles pull the rest to its pose, a hit moves a part and it comes back; Limp - no muscles, the body falls.",
+            "parts": "A body per bone with its shape, mass and joint limits. Adding the component fills them from the skinned mesh.",
+            "stiffness": "Muscle stiffness, N*m per radian: how hard a part is pulled back to the animated pose.",
+            "damping": "Muscle damping, N*m*s per radian: less swinging around the pose.",
+            "maxTorque": "The strongest torque of a muscle, N*m.",
+            "material": "Friction and bounce of the bodies. Empty - the default of the project.",
+            "onCollisionEnter": "A part touched a collider of another body; the part number is in link.",
+            "onCollisionStay": "A part keeps touching after a physics step.",
+            "onCollisionExit": "A part stopped touching."
+        },
+        "RagdollPart": {
+            "bone": "The bone node the body follows (and the bone follows the body).",
+            "shape": "Capsule, box or sphere.",
+            "center": "Center of the shape in the axes of the bone.",
+            "rotation": "Turn of the shape in the axes of the bone, degrees; the joint twists about the Y axis of the shape.",
+            "size": "Box - its sides; capsule - x is the diameter, y the whole length; sphere - x is the diameter.",
+            "mass": "Mass of the body, kg.",
+            "swing": "How far the part may tilt from its parent (half of the cone), degrees.",
+            "twist": "How far the part may twist about its axis both ways, degrees."
         }
     },
     "category": {
