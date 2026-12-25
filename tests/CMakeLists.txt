@@ -8,6 +8,7 @@ add_executable(yqlora_tests
     test_component.cpp
     test_node.cpp
     test_audio.cpp
+    test_audio_buses.cpp
     test_audio_clips.cpp
     test_audio_sources.cpp
     test_blockout.cpp

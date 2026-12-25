@@ -1368,7 +1368,21 @@
         "coneOuterAngle": "Cone outer angle",
         "coneOuterVolume": "Volume outside the cone",
         "maxVoices": "Sounds at once",
-        "onFinished": "On finished"
+        "onFinished": "On finished",
+        "cutoff": "Cutoff, Hz",
+        "feedback": "Feedback",
+        "wet": "Wet",
+        "roomSize": "Room size",
+        "ceiling": "Ceiling",
+        "release": "Release, s",
+        "bus": "Bus",
+        "buses": "Buses",
+        "effects": "Effects",
+        "mute": "Mute",
+        "parent": "Parent",
+        "pausedWithGame": "Paused with the game",
+        "volumes": "Volumes",
+        "volumeBuses": "Volume buses"
     },
     "enum": {
         "Point": "Point",
@@ -1485,7 +1499,12 @@
         "Low": "Low",
         "Medium": "Medium",
         "High": "High",
-        "Ultra": "Ultra"
+        "Ultra": "Ultra",
+        "LowPass": "Low-pass",
+        "HighPass": "High-pass",
+        "Delay": "Delay",
+        "Reverb": "Reverb",
+        "Limiter": "Limiter"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2234,7 +2253,9 @@
             "renderScale": "A Slider of the render scale, 0.5 to 1.",
             "language": "A Dropdown of the languages of the game.",
             "bindings": "A container (VBox) the menu fills with a row per action: its name and a button per binding that waits for a new key.",
-            "status": "A Label for messages: press a key, the key is taken by another action."
+            "status": "A Label for messages: press a key, the key is taken by another action.",
+            "volumes": "The container the menu fills with a row per bus: its name and a volume slider. Empty - no volumes in the menu.",
+            "volumeBuses": "Which buses get a volume row, in order. Empty - every bus of the Audio section."
         },
         "ParticleEffectData": {
             "duration": "Seconds of one cycle of the effect: start values and bursts follow it.",
@@ -2341,7 +2362,8 @@
             "onPicked": "Methods called with who picked the item, the item and the amount."
         },
         "AudioSettings": {
-            "maxVoices": "How many sounds play at once. The rest go silent but keep running and come back when there is room: the least important and the quietest first. 32 is usual."
+            "maxVoices": "How many sounds play at once. The rest go silent but keep running and come back when there is room: the least important and the quietest first. 32 is usual.",
+            "buses": "Buses the sounds go through: each has a volume, mute and a chain of effects, and goes into its parent; Master goes to the output. Sources and one-shots choose a bus by name."
         },
         "AudioSource": {
             "clip": "The sound to play: WAV, FLAC, MP3 or Ogg Vorbis.",
@@ -2358,7 +2380,29 @@
             "coneInnerAngle": "Inside this full angle around the forward (-Z) of the node the sound is at full volume. 360 - in all directions.",
             "coneOuterAngle": "Outside this full angle the sound is at the volume outside the cone; between the angles it changes smoothly.",
             "coneOuterVolume": "Share of the volume behind the cone: a loudspeaker heard from behind.",
-            "onFinished": "Methods called when the sound plays to its end (not on stop, not when looping)."
+            "onFinished": "Methods called when the sound plays to its end (not on stop, not when looping).",
+            "bus": "The bus of the Audio section the sound goes through: Music, Effects, Voice, Interface. No such bus - Master."
+        },
+        "AudioBus": {
+            "name": "Name of the bus: sources and code find it by this name.",
+            "parent": "The bus this one goes into. Empty, missing or in a circle - Master.",
+            "volume": "Loudness of everything in the bus, 0..1. The volume the player chooses in the settings menu replaces it.",
+            "mute": "Silence everything in the bus.",
+            "pausedWithGame": "Its sounds stop while the game is paused: on for game sounds, off for the menu so its clicks are heard.",
+            "effects": "Effects applied to the bus in order: low-pass, high-pass, delay, reverb, limiter."
+        },
+        "AudioEffect": {
+            "type": "Low-pass cuts highs (under water, behind a door), high-pass cuts lows (radio, phone), delay repeats (echo in the mountains), reverb gives the sound of a room, limiter keeps the sum from distorting.",
+            "enabled": "Off - the sound passes the effect unchanged.",
+            "cutoff": "Frequency the filter cuts from, Hz: low-pass 500-1500 for a muffled sound, high-pass 300-800 for a thin one.",
+            "delay": "How many seconds later the repeat comes.",
+            "feedback": "Share of the loudness each next repeat keeps: 0 - one repeat, closer to 1 - long fading echo.",
+            "wet": "How much of the processed sound is added to the original: 0 - none, 1 - full.",
+            "roomSize": "Size of the room: 0 - a closet, 1 - a hall or a cave.",
+            "damping": "How fast the highs die in the reverb: soft walls damp more.",
+            "width": "Stereo width of the reverb: 0 - mono, 1 - wide.",
+            "ceiling": "The loudness the sum never goes above, 0..1.",
+            "release": "Seconds for the loudness to come back after a peak."
         }
     },
     "category": {
@@ -2541,6 +2585,13 @@
         "takenBy": "Taken by: {}",
         "noBinding": "-"
     },
+    "bus": {
+        "Master": "Master volume",
+        "Music": "Music",
+        "Effects": "Effects",
+        "Voice": "Voice",
+        "Interface": "Interface"
+    },
     "action": {
         "MoveX": "Move left and right",
         "MoveY": "Move forward and back",
@@ -2571,7 +2622,8 @@
         "quit": "Quit",
         "resume": "Resume",
         "mainMenu": "Main menu",
-        "paused": "Paused"
+        "paused": "Paused",
+        "volume": "Volume"
     },
     "particleModule": {
         "Emission": "Emission",

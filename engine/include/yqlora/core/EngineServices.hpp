@@ -10,6 +10,7 @@ class AudioRuntime;
 class Cursor;
 class Display;
 class GameLanguage;
+class AudioChoice;
 class GraphicsChoice;
 class InputBindings;
 class FontCache;
@@ -103,6 +104,13 @@ public:
         return *m_graphics;
     }
 
+    // Громкости шин, которые выбрал игрок, см. AudioChoice. Свои у каждых
+    // служб: копия Play не меняет выбор редактора.
+    AudioChoice& audioChoice() const
+    {
+        return *m_audioChoice;
+    }
+
     // Привязки ввода игры: раздел Input с переназначением игрока поверх, см.
     // InputBindings. Свои у каждых служб, как экран.
     InputBindings& inputBindings() const
@@ -150,6 +158,7 @@ private:
     std::shared_ptr<Cursor> m_cursor;
     std::shared_ptr<Display> m_display;
     std::shared_ptr<GraphicsChoice> m_graphics;
+    std::shared_ptr<AudioChoice> m_audioChoice;
     std::shared_ptr<InputBindings> m_inputBindings;
     std::shared_ptr<GameLanguage> m_language;
     std::shared_ptr<InputContexts> m_inputContexts;

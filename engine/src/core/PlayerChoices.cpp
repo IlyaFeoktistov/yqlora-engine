@@ -14,6 +14,7 @@ namespace {
 
 constexpr const char* kDisplaySection = "display";
 constexpr const char* kGraphicsSection = "graphics";
+constexpr const char* kAudioSection = "audio";
 constexpr const char* kInputSection = "input";
 // Тот же ключ, что у языка движка (Settings): выбор игрока один.
 constexpr const char* kLanguageKey = "language";
@@ -131,6 +132,29 @@ void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json)
     }
 }
 
+nlohmann::json audioChoiceToJson(const AudioChoice& audio)
+{
+    nlohmann::json json = nlohmann::json::object();
+    for (const auto& [bus, volume] : audio.chosenVolumes()) {
+        json[bus] = volume;
+    }
+
+    return json;
+}
+
+void readAudioChoice(AudioChoice& audio, const nlohmann::json& json)
+{
+    audio.reset();
+    if (!json.is_object()) {
+        return;
+    }
+    for (const auto& [bus, volume] : json.items()) {
+        if (volume.is_number()) {
+            audio.setVolume(bus, volume.get<float>());
+        }
+    }
+}
+
 nlohmann::json inputChoicesToJson(const InputBindings::Choices& choices)
 {
     nlohmann::json json = nlohmann::json::object();
@@ -175,6 +199,8 @@ void readPlayerChoices(EngineServices& services, const std::filesystem::path& fi
     const nlohmann::json* graphics = member(json, kGraphicsSection);
     readDisplayChoice(services.display(), display ? *display : none);
     readGraphicsChoice(services.graphics(), graphics ? *graphics : none);
+    const nlohmann::json* audio = member(json, kAudioSection);
+    readAudioChoice(services.audioChoice(), audio ? *audio : none);
     const nlohmann::json* input = member(json, kInputSection);
     services.inputBindings().setChoices(inputChoicesFromJson(input ? *input : none));
     const nlohmann::json* language = member(json, kLanguageKey);
@@ -192,6 +218,7 @@ bool writePlayerChoices(const EngineServices& services, const std::filesystem::p
     }
     json[kDisplaySection] = displayChoiceToJson(services.display());
     json[kGraphicsSection] = graphicsChoiceToJson(services.graphics());
+    json[kAudioSection] = audioChoiceToJson(services.audioChoice());
     json[kInputSection] = inputChoicesToJson(services.inputBindings().choices());
     if (const auto& language = services.language().chosen()) {
         json[kLanguageKey] = *language;
@@ -202,8 +229,8 @@ bool writePlayerChoices(const EngineServices& services, const std::filesystem::p
 
 std::uint64_t playerChoicesRevision(const EngineServices& services)
 {
-    return services.display().revision() + services.graphics().revision() + services.inputBindings().revision()
-           + services.language().revision();
+    return services.display().revision() + services.graphics().revision() + services.audioChoice().revision()
+           + services.inputBindings().revision() + services.language().revision();
 }
 
 } // namespace yqlora

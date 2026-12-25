@@ -10,6 +10,8 @@ struct ma_engine;
 
 namespace yqlora {
 
+class AudioMixer;
+
 // Частота и число каналов звука движка: стерео 48 кГц, как у большинства
 // устройств, поэтому пересчёт частоты почти никогда не нужен.
 inline constexpr std::uint32_t kAudioSampleRate = 48000;
@@ -72,6 +74,9 @@ public:
     }
 
     ma_engine& engine();
+
+    // Шины движка (запускает его, если ещё нет).
+    AudioMixer& mixer();
 
 private:
     struct State;

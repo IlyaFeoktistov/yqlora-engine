@@ -50,9 +50,10 @@ its documentation recommends. Nothing here is new.
   game buses, off for `Interface`, so menu sounds play during a pause) and
   a chain of effects: low-pass, high-pass, delay, reverb (Freeverb, public
   domain), and a limiter on `Master`, as nodes of the miniaudio node graph.
+  **[done]**
 - **The player's volumes** (the settings menu, see [game interface](ui.md))
   are set through `audio().setBusVolume(bus, value)` and kept in the user
-  data folder; the project values are the defaults.
+  data folder; the project values are the defaults. **[done]**
 - **A changed output device** (headphones plugged in or out) moves the
   output to the new default device; sounds keep playing.
 - **Events**: `AudioSource.onFinished` (see [events](events.md)).
@@ -198,10 +199,34 @@ settings menu shows.
   right time; `onFinished` once; a scene destroyed while playing frees
   its sounds (asan).
 
-### AU.4 Buses and effects
+### AU.4 Buses and effects [done]
 
 - The Audio section with the bus tree, volumes, mute, `pausedWithGame`,
   effect chains, the limiter; `setBusVolume` with the user storage.
+- How it is made: the buses are a list of `AudioBus` records in the Audio
+  section (a name, a parent, volume, mute, `pausedWithGame` and a list of
+  `AudioEffect` records whose fields are shown by their type). An
+  `AudioMixer` per audio runtime keeps a sound group per bus and a chain
+  of effect nodes (`AudioEffectNode`) from the group to the parent bus,
+  from `Master` to the output; `apply` keeps the groups of the same
+  names (their sounds go on), creates and removes the others, changes
+  effect parameters live and rebuilds a chain only when its effects are
+  different (or a delay changes its length). A parent that is missing,
+  empty or in a circle means `Master`. The groups have no pitch and no
+  spatializer: they add no resampler latency. Low-pass, high-pass and
+  delay are miniaudio nodes, the reverb is the reverb node of the
+  miniaudio extras (verblib, Freeverb, MIT-0 or public domain), the
+  limiter is a node of the engine (a peak over the ceiling lowers the
+  gain at once, the gain comes back in `release` seconds).
+- Each frame `AudioWorld` gives the mixer the buses of the section with
+  the player's volumes (`AudioChoice` in `EngineServices`, kept in the
+  `audio` section of the player's settings file) and what code changed
+  until the end of the scene: `setBusMuted`, `setBusEffect`. A voice is
+  created in the group of its bus and moves when the bus of its source
+  changes or the group is created anew (`AudioMixer::revision`). A paused
+  game holds only the voices of buses with `pausedWithGame`. A source has
+  `bus` (`Effects` by default), `playOneShot` takes a bus too. The ready
+  `SettingsMenu` gets a row per bus with a volume slider.
 - Tests: a bus at 0.5 halves the amplitude of its sounds; muting `Master`
   silences all; a pause stops `Effects` and not `Interface`; a low-pass
   cuts a high tone; the player's volume survives a restart.

@@ -409,8 +409,11 @@ testing never touches the choices of a released game.
   choices of the player; a change applies and is kept at once; a
   container gets a row per action (UI actions left out) with a button per
   binding that waits for a new key, a status label tells "press a key" and
-  "taken by"; `resetAll` returns everything to the project. Audio volumes
-  come with step 7.
+  "taken by"; `resetAll` returns everything to the project. A `volumes`
+  container gets a row per bus (its name by the key `bus.<name>` and a
+  slider) of `volumeBuses`, empty means every bus of the Audio section;
+  a slider sets the player's volume of the bus (see
+  [audio](audio.md)) **[done]**.
 - `scenes().quit()`: a built game closes, Play in the editor stops.
 - `Button::translate`: the text of a button is a key of the translations
   of the game, like `Label::translate`.
@@ -436,7 +439,8 @@ testing never touches the choices of a released game.
     (`loadScene`), Quit.
   - Settings Menu: the settings screen alone, for `MenuActions::screen`:
     resolution, window mode, vsync, shadows, shadow quality, render
-    scale, language, the controls in a scroll, Reset and Back.
+    scale, language, the volumes of the buses, the controls in a scroll,
+    Reset and Back.
   - Their texts are keys (`menu.play`, `menu.settings`) with English and
     Russian among the texts of the engine; a translation of the game may
     give them its own text.

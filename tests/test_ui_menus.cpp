@@ -2,6 +2,8 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/audio/AudioBus.hpp>
+#include <yqlora/audio/AudioChoice.hpp>
 #include <yqlora/core/Display.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
@@ -180,4 +182,51 @@ TEST_CASE_FIXTURE(Fixture, "SettingsMenu: controls show the choices of the playe
     CHECK_FALSE(services.graphics().chosenShadows());
     CHECK(binding->text() == "Space");
     CHECK(shadows.toggled());
+}
+
+TEST_CASE_FIXTURE(Fixture, "SettingsMenu: a volume row per bus shows and sets the volume the player chose")
+{
+    auto& page = canvas->addChild<VBox>("Settings");
+    auto& rows = page.addChild<VBox>("Volumes");
+    auto& menu = page.addComponent<SettingsMenu>();
+    menu.volumes = {rows.id()};
+    services.audioChoice().setVolume(kMusicBus, 0.4f);
+    frame();
+
+    // Без списка шин - все шины раздела Audio, по порядку.
+    REQUIRE(rows.children().size() == defaultAudioBuses().size());
+    CHECK(rows.children()[0]->name() == kMasterBus);
+    const auto sliderOf = [&](std::string_view bus) {
+        const auto row = std::ranges::find(rows.children(), std::string(bus), [](const auto& child) {
+            return child->name();
+        });
+        REQUIRE(row != rows.children().end());
+        auto* slider = dynamic_cast<Slider*>((*row)->findChild("Volume"));
+        REQUIRE(slider);
+
+        return slider;
+    };
+    CHECK(sliderOf(kMusicBus)->value() == doctest::Approx(0.4f));
+    CHECK(sliderOf(kEffectsBus)->value() == doctest::Approx(1.0f));
+    // Показ значения - не выбор игрока.
+    CHECK_FALSE(services.audioChoice().chosenVolume(kEffectsBus));
+    sliderOf(kEffectsBus)->setValue(0.25f);
+    CHECK(services.audioChoice().chosenVolume(kEffectsBus) == doctest::Approx(0.25f));
+
+    menu.resetAll();
+    CHECK(services.audioChoice().chosenVolumes().empty());
+    CHECK(sliderOf(kMusicBus)->value() == doctest::Approx(1.0f));
+}
+
+TEST_CASE_FIXTURE(Fixture, "SettingsMenu: volumeBuses picks which buses get a row")
+{
+    auto& page = canvas->addChild<VBox>("Settings");
+    auto& rows = page.addChild<VBox>("Volumes");
+    auto& menu = page.addComponent<SettingsMenu>();
+    menu.volumes = {rows.id()};
+    menu.volumeBuses = {std::string(kMusicBus), std::string(kEffectsBus)};
+    frame();
+    REQUIRE(rows.children().size() == 2);
+    CHECK(rows.children()[0]->name() == kMusicBus);
+    CHECK(rows.children()[1]->name() == kEffectsBus);
 }

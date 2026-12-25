@@ -1,7 +1,9 @@
 #include "yqlora/audio/AudioWorld.hpp"
 
+#include "yqlora/audio/AudioChoice.hpp"
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/audio/AudioListener.hpp"
+#include "yqlora/audio/AudioMixer.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
@@ -34,6 +36,7 @@ struct VoiceRank {
 struct AudioWorld::State {
     struct OneShot {
         std::unique_ptr<AudioVoice> voice;
+        std::string bus;
         AudioEmitter emitter;
         float volume = 1.0f;
         SpatialSound spatial;
@@ -60,6 +63,11 @@ bool AudioWorld::audible() const
 bool AudioWorld::held() const
 {
     return scene().time().scale() <= 0.0f;
+}
+
+bool AudioWorld::heldBus(std::string_view bus) const
+{
+    return held() && scene().services().audio().mixer().pausedWithGame(bus);
 }
 
 void AudioWorld::add(AudioSource& source)
@@ -91,6 +99,88 @@ Vec3 AudioWorld::listenerPosition() const
     return m_state->ear.position;
 }
 
+std::vector<AudioBus> AudioWorld::effectiveBuses() const
+{
+    const EngineServices& services = scene().services();
+    std::vector<AudioBus> buses = audioSettingsOf(services).buses();
+    for (AudioBus& bus : buses) {
+        bus.volume = services.audioChoice().chosenVolume(bus.name).value_or(bus.volume);
+        const auto found = m_overrides.find(bus.name);
+        if (found == m_overrides.end()) {
+            continue;
+        }
+        bus.mute = found->second.muted.value_or(bus.mute);
+        for (const auto& [index, effect] : found->second.effects) {
+            if (index < bus.effects.size()) {
+                bus.effects[index] = effect;
+            }
+        }
+    }
+
+    return buses;
+}
+
+void AudioWorld::applyBuses()
+{
+    scene().services().audio().mixer().apply(effectiveBuses());
+}
+
+void AudioWorld::setBusVolume(std::string_view bus, float volume)
+{
+    scene().services().audioChoice().setVolume(bus, volume);
+}
+
+float AudioWorld::busVolume(std::string_view bus) const
+{
+    const EngineServices& services = scene().services();
+    const AudioBus* project = audioSettingsOf(services).bus(bus);
+
+    return services.audioChoice().chosenVolume(bus).value_or(project ? project->volume : 1.0f);
+}
+
+void AudioWorld::setBusMuted(std::string_view bus, bool muted)
+{
+    m_overrides[std::string(bus)].muted = muted;
+}
+
+bool AudioWorld::busMuted(std::string_view bus) const
+{
+    const auto found = m_overrides.find(bus);
+    if (found != m_overrides.end() && found->second.muted) {
+        return *found->second.muted;
+    }
+    const AudioBus* project = audioSettingsOf(scene().services()).bus(bus);
+
+    return project && project->mute;
+}
+
+bool AudioWorld::setBusEffect(std::string_view bus, std::size_t index, const AudioEffect& effect)
+{
+    const AudioBus* project = audioSettingsOf(scene().services()).bus(bus);
+    if (!project || index >= project->effects.size()) {
+        return false;
+    }
+    m_overrides[std::string(bus)].effects[index] = effect;
+
+    return true;
+}
+
+std::optional<AudioEffect> AudioWorld::busEffect(std::string_view bus, std::size_t index) const
+{
+    const auto found = m_overrides.find(bus);
+    if (found != m_overrides.end()) {
+        if (const auto effect = found->second.effects.find(index); effect != found->second.effects.end()) {
+            return effect->second;
+        }
+    }
+    const AudioBus* project = audioSettingsOf(scene().services()).bus(bus);
+    if (!project || index >= project->effects.size()) {
+        return std::nullopt;
+    }
+
+    return project->effects[index];
+}
+
 void AudioWorld::updateEar(float deltaSeconds)
 {
     const Node3D* node = nullptr;
@@ -114,38 +204,61 @@ void AudioWorld::updateEar(float deltaSeconds)
     m_state->hasEar = true;
 }
 
+std::unique_ptr<AudioVoice> AudioWorld::makeVoice(Ref<AudioClipAsset> clip, std::string_view bus)
+{
+    if (!audible() || clip.id == 0) {
+        return nullptr;
+    }
+    const EngineServices& services = scene().services();
+    auto data = services.resources().share<AudioClipData>(clip.id);
+    if (!data) {
+        return nullptr;
+    }
+    applyBuses();
+    AudioMixer& mixer = services.audio().mixer();
+    auto voice = std::make_unique<AudioVoice>(
+        services.audio().engine(),
+        std::move(data),
+        mixer.group(bus),
+        mixer.revision()
+    );
+
+    return voice->valid() ? std::move(voice) : nullptr;
+}
+
 void AudioWorld::place(AudioSource& source)
 {
     if (!m_state->hasEar) {
         updateEar(0.0f);
     }
-    source.updateVoice(m_state->ear, 0.0f, held());
+    source.updateVoice(m_state->ear, 0.0f, heldBus(source.bus()));
 }
 
-bool AudioWorld::playOneShot(Ref<AudioClipAsset> clip, const Vec3& position, float volume, const SpatialSound& spatial)
+bool AudioWorld::playOneShot(
+    Ref<AudioClipAsset> clip,
+    const Vec3& position,
+    std::string_view bus,
+    float volume,
+    const SpatialSound& spatial
+)
 {
-    if (!audible() || clip.id == 0) {
-        return false;
-    }
-    auto data = scene().services().resources().share<AudioClipData>(clip.id);
-    if (!data) {
+    auto voice = makeVoice(clip, bus);
+    if (!voice) {
         return false;
     }
     State::OneShot shot{
-        .voice = std::make_unique<AudioVoice>(scene().services().audio().engine(), std::move(data)),
+        .voice = std::move(voice),
+        .bus = std::string(bus),
         .emitter = AudioEmitter{.position = position},
         .volume = std::clamp(volume, 0.0f, 1.0f),
         .spatial = clamped(spatial),
     };
-    if (!shot.voice->valid()) {
-        return false;
-    }
     if (!m_state->hasEar) {
         updateEar(0.0f);
     }
     const SpatialMix mix = spatialize(shot.spatial, shot.emitter, m_state->ear);
     shot.voice->apply(shot.volume * mix.gain, mix.pan, mix.pitch);
-    shot.voice->setHeld(held());
+    shot.voice->setHeld(heldBus(bus));
     shot.voice->play();
     m_state->oneShots.push_back(std::move(shot));
 
@@ -189,15 +302,20 @@ void AudioWorld::lateUpdate(float deltaSeconds)
     if (!audible()) {
         return;
     }
+    applyBuses();
     updateEar(deltaSeconds);
-    const bool paused = held();
+    const AudioMixer& mixer = scene().services().audio().mixer();
     for (AudioSource* source : m_sources) {
-        source->updateVoice(m_state->ear, deltaSeconds, paused);
+        source->updateVoice(m_state->ear, deltaSeconds, heldBus(source->bus()));
+        if (AudioVoice* voice = source->voice()) {
+            voice->setOutput(mixer.group(source->bus()), mixer.revision());
+        }
     }
     for (State::OneShot& shot : m_state->oneShots) {
         const SpatialMix mix = spatialize(shot.spatial, shot.emitter, m_state->ear);
         shot.voice->apply(shot.volume * mix.gain, mix.pan, mix.pitch);
-        shot.voice->setHeld(paused);
+        shot.voice->setHeld(heldBus(shot.bus));
+        shot.voice->setOutput(mixer.group(shot.bus), mixer.revision());
         shot.voice->advance(deltaSeconds);
     }
     limitVoices();

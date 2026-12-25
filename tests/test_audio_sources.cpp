@@ -1,4 +1,4 @@
-#include "EngineRegistry.hpp"
+#include "AudioFixture.hpp"
 
 #include <doctest/doctest.h>
 
@@ -23,103 +23,7 @@
 #include <vector>
 
 using namespace yqlora;
-
-namespace {
-
-constexpr float kFrame = 1.0f / 60.0f;
-// Кадров звука движка на кадр игры.
-constexpr std::size_t kFramesPerTick = kAudioSampleRate / 60;
-// Отсчёт ровного звука клипов: тишину от звука отличить легко.
-constexpr float kLevel = 0.5f;
-// Тише этого - тишина.
-constexpr float kSilence = 1e-4f;
-
-// Сумма модулей отсчётов по каналам за прочитанное.
-struct Loudness {
-    float left = 0.0f;
-    float right = 0.0f;
-    // Кадров, где хоть один канал звучал.
-    std::size_t soundingFrames = 0;
-
-    float total() const
-    {
-        return left + right;
-    }
-};
-
-// Звук движка без устройства: игрок слушает из начала координат, взгляд -Z.
-struct Fixture {
-    Fixture()
-    {
-        scene.setPlaying(true);
-        scene.createRoot<Node3D>("Root");
-        ear = &scene.root()->addChild<Node3D>("Ear");
-        ear->addComponent<AudioListener>();
-        services.audio().start();
-    }
-
-    // Ровный моно-звук на частоте движка: seconds секунд.
-    Ref<AudioClipAsset> clip(float seconds)
-    {
-        AudioClipData data;
-        data.channels = 1;
-        data.sampleRate = kAudioSampleRate;
-        data.frames = static_cast<std::uint64_t>(seconds * kAudioSampleRate);
-        data.samples.assign(data.frames, kLevel);
-
-        return Ref<AudioClipAsset>{services.resources().addRuntime(std::move(data))};
-    }
-
-    AudioSource& source(const std::string& name, const Vec3& position, Ref<AudioClipAsset> sound)
-    {
-        auto& node = scene.root()->addChild<Node3D>(name);
-        node.transform().setPosition(position);
-        auto& result = node.addComponent<AudioSource>();
-        result.setPlayOnStart(false);
-        result.setClip(sound);
-
-        return result;
-    }
-
-    // Кадр игры и его звук.
-    Loudness tick()
-    {
-        scene.advance(kFrame);
-        std::vector<float> out(kFramesPerTick * kAudioChannels);
-        services.audio().read(out);
-        Loudness loudness;
-        for (std::size_t frame = 0; frame < kFramesPerTick; ++frame) {
-            const float left = std::abs(out[frame * kAudioChannels]);
-            const float right = std::abs(out[frame * kAudioChannels + 1]);
-            loudness.left += left;
-            loudness.right += right;
-            loudness.soundingFrames += left > kSilence || right > kSilence ? 1 : 0;
-        }
-
-        return loudness;
-    }
-
-    Loudness run(float seconds)
-    {
-        Loudness sum;
-        for (int i = 0; i < static_cast<int>(std::lround(seconds / kFrame)); ++i) {
-            const Loudness one = tick();
-            sum.left += one.left;
-            sum.right += one.right;
-            sum.soundingFrames += one.soundingFrames;
-        }
-
-        return sum;
-    }
-
-    test::EngineRegistry registry;
-    Input input;
-    EngineServices services{input, registry};
-    Scene scene{services};
-    Node3D* ear = nullptr;
-};
-
-} // namespace
+using namespace yqlora::test;
 
 TEST_CASE("Audio sources: rolloff, cone and doppler of the spatial mix")
 {
@@ -156,7 +60,7 @@ TEST_CASE("Audio sources: rolloff, cone and doppler of the spatial mix")
     CHECK(none.pitch == 1.0f);
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: a source to the right of the listener is louder in the right channel")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a source to the right of the listener is louder in the right channel")
 {
     AudioSource& right = source("Right", {3.0f, 0.0f, 0.0f}, clip(1.0f));
     right.setLoop(true);
@@ -172,7 +76,7 @@ TEST_CASE_FIXTURE(Fixture, "Audio sources: a source to the right of the listener
     CHECK(turned.left > turned.right * 2.0f);
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: past maxDistance a linear rolloff is silent, an inverse one is not")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: past maxDistance a linear rolloff is silent, an inverse one is not")
 {
     AudioSource& far = source("Far", {0.0f, 0.0f, -60.0f}, clip(1.0f));
     far.setLoop(true);
@@ -189,7 +93,7 @@ TEST_CASE_FIXTURE(Fixture, "Audio sources: past maxDistance a linear rolloff is 
     CHECK(run(0.2f).total() > kSilence);
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: pitch 2 halves the length")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: pitch 2 halves the length")
 {
     const auto lengthAt = [&](float pitch) {
         AudioSource& sound = source("Sound", Vec3(0.0f), clip(0.25f));
@@ -211,7 +115,7 @@ TEST_CASE_FIXTURE(Fixture, "Audio sources: pitch 2 halves the length")
 }
 
 TEST_CASE_FIXTURE(
-    Fixture,
+    AudioFixture,
     "Audio sources: over the limit the least important goes virtual and comes back at the right time"
 )
 {
@@ -240,7 +144,7 @@ TEST_CASE_FIXTURE(
     CHECK(quiet.time() == doctest::Approx(0.5f + 2.0f * kFrame).epsilon(0.05));
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: onFinished comes once, a loop never finishes, stop is not a finish")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: onFinished comes once, a loop never finishes, stop is not a finish")
 {
     AudioSource& shot = source("Shot", Vec3(0.0f), clip(0.1f));
     int finished = 0;
@@ -271,7 +175,7 @@ TEST_CASE_FIXTURE(Fixture, "Audio sources: onFinished comes once, a loop never f
     CHECK(finished == 2);
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: a paused game and a paused runtime hold the sound where it was")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a paused game and a paused runtime hold the sound where it was")
 {
     AudioSource& music = source("Music", Vec3(0.0f), clip(2.0f));
     music.play();
@@ -294,7 +198,7 @@ TEST_CASE_FIXTURE(Fixture, "Audio sources: a paused game and a paused runtime ho
     CHECK(run(0.1f).total() > kSilence);
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: one-shots play out and go, the edited scene stays silent")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: one-shots play out and go, the edited scene stays silent")
 {
     AudioWorld* world = scene.system<AudioWorld>();
     REQUIRE(world);
@@ -315,7 +219,7 @@ TEST_CASE_FIXTURE(Fixture, "Audio sources: one-shots play out and go, the edited
     CHECK_FALSE(edited.system<AudioWorld>()->playOneShot(clip(0.1f), Vec3(0.0f)));
 }
 
-TEST_CASE_FIXTURE(Fixture, "Audio sources: a scene destroyed while playing frees its sounds")
+TEST_CASE_FIXTURE(AudioFixture, "Audio sources: a scene destroyed while playing frees its sounds")
 {
     const Ref<AudioClipAsset> sound = clip(1.0f);
     {

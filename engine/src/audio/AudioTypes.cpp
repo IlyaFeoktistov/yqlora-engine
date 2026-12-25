@@ -38,6 +38,7 @@ void registerAudioTypes(TypeRegistry& registry)
 {
     registry.registerSystem<AudioWorld>();
     registry.registerSettings<AudioSettings>("audio")
+        .property("buses", &AudioSettings::buses, &AudioSettings::setBuses)
         .property("maxVoices", &AudioSettings::maxVoices, &AudioSettings::setMaxVoices)
         .range(kMinVoices, kMaxVoices);
     registry.registerComponent<AudioListener>().category(std::string(categories::kAudio)).requiresNode<Node3D>();
@@ -50,6 +51,7 @@ void registerAudioTypes(TypeRegistry& registry)
         .min(0.0f)
         .property("loop", &AudioSource::loop, &AudioSource::setLoop)
         .property("playOnStart", &AudioSource::playOnStart, &AudioSource::setPlayOnStart)
+        .property("bus", &AudioSource::bus, &AudioSource::setBus)
         .property("priority", &AudioSource::priority, &AudioSource::setPriority)
         .range(0, kMaxAudioPriority)
         .property("spatial", getSpatial<float, &SpatialSound::spatial>(), setSpatial<float, &SpatialSound::spatial>())

@@ -1,7 +1,11 @@
 #pragma once
 
+#include "yqlora/audio/AudioBus.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/SettingsSection.hpp"
+
+#include <string_view>
+#include <vector>
 
 namespace yqlora {
 
@@ -11,8 +15,8 @@ inline constexpr int kDefaultMaxVoices = 32;
 inline constexpr int kMinVoices = 1;
 inline constexpr int kMaxVoices = 256;
 
-// Раздел Audio настроек проекта. Применяется сразу, в том числе во время
-// Play: мир звука читает его каждый кадр.
+// Раздел Audio настроек проекта: шины и сколько звуков сразу. Применяется
+// сразу, в том числе во время Play: мир звука читает его каждый кадр.
 class YQLORA_API AudioSettings final : public SettingsSection {
 public:
     YQLORA_TYPE(AudioSettings, SettingsSection)
@@ -27,8 +31,21 @@ public:
     // Прижимается к [kMinVoices, kMaxVoices].
     void setMaxVoices(int voices);
 
+    // Дерево шин списком: у каждой имя и родитель. Master есть всегда:
+    // если его нет в списке, он - с громкостью 1 и без эффектов.
+    const std::vector<AudioBus>& buses() const
+    {
+        return m_buses;
+    }
+
+    void setBuses(std::vector<AudioBus> buses);
+
+    // Шина по имени; nullptr - нет такой.
+    const AudioBus* bus(std::string_view name) const;
+
 private:
     int m_maxVoices = kDefaultMaxVoices;
+    std::vector<AudioBus> m_buses = defaultAudioBuses();
 };
 
 // Раздел Audio открытого проекта, а без проекта - значения по умолчанию.

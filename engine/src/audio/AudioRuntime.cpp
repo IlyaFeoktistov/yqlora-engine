@@ -1,5 +1,6 @@
 #include "yqlora/audio/AudioRuntime.hpp"
 
+#include "yqlora/audio/AudioMixer.hpp"
 #include "yqlora/core/Log.hpp"
 
 #include <miniaudio.h>
@@ -11,6 +12,10 @@ namespace yqlora {
 struct AudioRuntime::State {
     ma_engine engine{};
     AudioOutput output = AudioOutput::None;
+    // Шины держат узлы графа движка: уходят раньше него.
+    std::unique_ptr<AudioMixer> mixer;
+    // ma_engine_init прошёл: иначе снимать нечего.
+    bool initialized = false;
 
     State() = default;
     State(const State&) = delete;
@@ -18,7 +23,10 @@ struct AudioRuntime::State {
 
     ~State()
     {
-        ma_engine_uninit(&engine);
+        mixer.reset();
+        if (initialized) {
+            ma_engine_uninit(&engine);
+        }
     }
 };
 
@@ -69,6 +77,8 @@ void AudioRuntime::start()
             return;
         }
     }
+    state->initialized = true;
+    state->mixer = std::make_unique<AudioMixer>(state->engine);
     m_state = std::move(state);
     setMuted(m_muted);
     setPaused(m_paused);
@@ -119,6 +129,13 @@ ma_engine& AudioRuntime::engine()
     start();
 
     return m_state->engine;
+}
+
+AudioMixer& AudioRuntime::mixer()
+{
+    start();
+
+    return *m_state->mixer;
 }
 
 } // namespace yqlora

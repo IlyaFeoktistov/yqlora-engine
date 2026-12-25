@@ -1,5 +1,6 @@
 #include "yqlora/core/EngineServices.hpp"
 
+#include "yqlora/audio/AudioChoice.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 
 #include "yqlora/core/Display.hpp"
@@ -25,6 +26,7 @@ EngineServices::EngineServices(const Input& input, const TypeRegistry& registry)
     , m_cursor(std::make_shared<Cursor>())
     , m_display(std::make_shared<Display>())
     , m_graphics(std::make_shared<GraphicsChoice>())
+    , m_audioChoice(std::make_shared<AudioChoice>())
     , m_inputBindings(std::make_shared<InputBindings>(*this))
     , m_language(std::make_shared<GameLanguage>(*this))
     , m_inputContexts(std::make_shared<InputContexts>())
@@ -45,6 +47,7 @@ EngineServices::EngineServices(const Input& input, const EngineServices& shared)
     , m_cursor(std::make_shared<Cursor>())
     , m_display(std::make_shared<Display>())
     , m_graphics(std::make_shared<GraphicsChoice>())
+    , m_audioChoice(std::make_shared<AudioChoice>())
     , m_inputBindings(std::make_shared<InputBindings>(*this))
     , m_language(std::make_shared<GameLanguage>(*this))
     , m_inputContexts(std::make_shared<InputContexts>())

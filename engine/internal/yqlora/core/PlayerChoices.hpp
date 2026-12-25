@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/audio/AudioChoice.hpp"
 #include "yqlora/core/Display.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/input/InputBindings.hpp"
@@ -21,7 +22,7 @@ class EngineServices;
 inline constexpr std::string_view kUserSettingsFile = "settings.json";
 
 // Выбор игрока по разделам одного файла (settings.json в папке данных
-// пользователя игры): display, graphics, input и language - выбранный язык
+// пользователя игры): display, graphics, audio, input и language - выбранный язык
 // игры, под тем же ключом, под которым язык движка пишет Language.
 // Чего в файле нет или что в нём неверно - не выбрано; чужие ключи файла
 // остаются при записи.
@@ -31,6 +32,10 @@ YQLORA_API void readDisplayChoice(Display& display, const nlohmann::json& json);
 
 YQLORA_API nlohmann::json graphicsChoiceToJson(const GraphicsChoice& graphics);
 YQLORA_API void readGraphicsChoice(GraphicsChoice& graphics, const nlohmann::json& json);
+
+// Громкости шин: {"Music": 0.5}.
+YQLORA_API nlohmann::json audioChoiceToJson(const AudioChoice& audio);
+YQLORA_API void readAudioChoice(AudioChoice& audio, const nlohmann::json& json);
 
 // Переназначения: {"Jump": {"0": "Space"}} - элемент по номеру привязки.
 YQLORA_API nlohmann::json inputChoicesToJson(const InputBindings::Choices& choices);

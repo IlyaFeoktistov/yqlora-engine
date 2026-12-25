@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/audio/AudioBus.hpp"
 #include "yqlora/audio/SpatialSound.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
@@ -9,6 +10,7 @@
 #include "yqlora/scene/Event.hpp"
 
 #include <memory>
+#include <string>
 
 namespace yqlora {
 
@@ -73,6 +75,14 @@ public:
         m_playOnStart = play;
     }
 
+    // Шина, в которую идёт звук (раздел Audio); нет такой - Master.
+    const std::string& bus() const
+    {
+        return m_bus;
+    }
+
+    void setBus(std::string bus);
+
     // Важность при лимите голосов: больше - важнее, 0..255. Сверх лимита
     // виртуальными становятся менее важные, а среди равных - тихие.
     int priority() const
@@ -126,6 +136,7 @@ private:
     bool m_loop = false;
     bool m_playOnStart = true;
     int m_priority = kDefaultAudioPriority;
+    std::string m_bus = std::string(kEffectsBus);
     SpatialSound m_spatial;
 
     std::unique_ptr<AudioVoice> m_voice;

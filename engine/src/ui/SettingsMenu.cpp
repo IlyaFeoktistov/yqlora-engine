@@ -1,5 +1,7 @@
 #include "yqlora/ui/SettingsMenu.hpp"
 
+#include "yqlora/audio/AudioChoice.hpp"
+#include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/core/Display.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
@@ -28,10 +30,12 @@ namespace {
 
 // Ширина названия действия в строке привязок, в единицах холста.
 constexpr float kActionLabelWidth = 360.0f;
-// Шаг ползунка масштаба рендера.
+// Шаг ползунков масштаба рендера и громкости.
 constexpr float kRenderScaleStep = 0.05f;
+constexpr float kVolumeStep = 0.05f;
 // Префиксы ключей текстов меню: подписи действий и значений.
 constexpr std::string_view kActionPrefix = "action.";
+constexpr std::string_view kBusPrefix = "bus.";
 constexpr std::string_view kEnumPrefix = "enum.";
 constexpr std::string_view kPressKey = "settings.pressKey";
 constexpr std::string_view kTakenBy = "settings.takenBy";
@@ -65,6 +69,7 @@ std::string SettingsMenu::text(std::string_view key) const
 void SettingsMenu::onStart()
 {
     buildBindingRows();
+    buildVolumeRows();
     connectControls();
     refresh();
 }
@@ -199,6 +204,43 @@ void SettingsMenu::buildBindingRows()
     }
 }
 
+void SettingsMenu::buildVolumeRows()
+{
+    auto* container = owner()->scene()->find(volumes);
+    if (!container) {
+        return;
+    }
+    std::vector<std::string> buses = volumeBuses;
+    if (buses.empty()) {
+        for (const AudioBus& bus : audioSettingsOf(owner()->scene()->services()).buses()) {
+            buses.push_back(bus.name);
+        }
+    }
+    for (const std::string& bus : buses) {
+        auto& row = container->addChild<HBox>(bus);
+        auto& title = row.addChild<Label>("Bus");
+        title.setText(std::string(kBusPrefix) + bus);
+        title.setTranslate(true);
+        title.rectTransform().setMinSize(Vec2(kActionLabelWidth, 0.0f));
+        auto& slider = row.addChild<Slider>("Volume");
+        slider.setMinValue(0.0f);
+        slider.setMaxValue(1.0f);
+        slider.setStep(kVolumeStep);
+        slider.rectTransform().setHorizontalExpand(true);
+        m_volumeSliders.push_back({.bus = bus, .slider = slider.id()});
+        slider.onValueChanged
+            .connect(
+                *this,
+                [this, bus](float value) {
+                    if (!m_refreshing) {
+                        owner()->scene()->services().audioChoice().setVolume(bus, value);
+                    }
+                }
+            )
+            .release();
+    }
+}
+
 void SettingsMenu::refreshBindings()
 {
     const EngineServices& services = owner()->scene()->services();
@@ -287,6 +329,13 @@ void SettingsMenu::refresh()
         const auto found = std::ranges::find(codes, game.current());
         list->setSelected(found != codes.end() ? static_cast<int>(found - codes.begin()) : -1);
     }
+    const AudioSettings& audio = audioSettingsOf(services);
+    for (const VolumeSlider& entry : m_volumeSliders) {
+        if (auto* slider = current.find<Slider>(NodeRef{entry.slider})) {
+            const AudioBus* bus = audio.bus(entry.bus);
+            slider->setValue(services.audioChoice().chosenVolume(entry.bus).value_or(bus ? bus->volume : 1.0f));
+        }
+    }
     refreshBindings();
     m_refreshing = false;
 }
@@ -296,6 +345,7 @@ void SettingsMenu::resetAll()
     const EngineServices& services = owner()->scene()->services();
     services.display().reset();
     services.graphics().reset();
+    services.audioChoice().reset();
     services.language().reset();
     services.inputBindings().resetAll();
     refresh();

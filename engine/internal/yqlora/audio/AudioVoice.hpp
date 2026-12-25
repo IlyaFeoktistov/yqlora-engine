@@ -2,9 +2,11 @@
 
 #include "yqlora/core/Export.hpp"
 
+#include <cstdint>
 #include <memory>
 
 struct ma_engine;
+struct ma_sound;
 
 namespace yqlora {
 
@@ -19,7 +21,14 @@ struct AudioClipData;
 // Только главный поток.
 class YQLORA_API AudioVoice {
 public:
-    AudioVoice(ma_engine& engine, std::shared_ptr<const AudioClipData> clip);
+    // group - группа шины (AudioMixer::group), nullptr - прямо на выход;
+    // revision - номер групп микшера, см. setOutput.
+    AudioVoice(
+        ma_engine& engine,
+        std::shared_ptr<const AudioClipData> clip,
+        ma_sound* group = nullptr,
+        std::uint64_t revision = 0
+    );
     ~AudioVoice();
 
     AudioVoice(const AudioVoice&) = delete;
@@ -32,6 +41,11 @@ public:
     }
 
     void setLooping(bool loop);
+
+    // Звук идёт в группу group (nullptr - прямо на выход); revision - номер
+    // групп микшера (AudioMixer::revision): та же группа с другим номером
+    // могла быть создана заново, и звук подключается снова.
+    void setOutput(ma_sound* group, std::uint64_t revision);
 
     // Громкость (уже с расстоянием и конусом), панорама и высота этого кадра.
     void apply(float volume, float pan, float pitch);
@@ -85,6 +99,7 @@ private:
     void sync();
     bool audible() const;
 
+    ma_engine& m_engine;
     std::shared_ptr<const AudioClipData> m_clip;
     std::unique_ptr<AudioClipReader> m_reader;
     struct Sound;
@@ -99,6 +114,8 @@ private:
     bool m_restart = false;
     float m_volume = 1.0f;
     float m_pitch = 1.0f;
+    ma_sound* m_group = nullptr;
+    std::uint64_t m_groupRevision = 0;
     // Часы виртуального голоса, секунды клипа.
     double m_virtualTime = 0.0;
 };

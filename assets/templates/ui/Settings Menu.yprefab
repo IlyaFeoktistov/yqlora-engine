@@ -1625,6 +1625,154 @@
                                 "children": [],
                                 "components": [
                                     {
+                                        "id": "05924f05dae4ad63",
+                                        "properties": {
+                                            "anchorMax": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "anchorMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "horizontalExpand": false,
+                                            "horizontalFit": "Fill",
+                                            "minSize": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "offsetMax": [
+                                                100.0,
+                                                100.0
+                                            ],
+                                            "offsetMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "pivot": [
+                                                0.5,
+                                                0.5
+                                            ],
+                                            "rotation": 0.0,
+                                            "scale": [
+                                                1.0,
+                                                1.0
+                                            ],
+                                            "stretchRatio": 1.0,
+                                            "verticalExpand": false,
+                                            "verticalFit": "Fill"
+                                        },
+                                        "type": "RectTransform"
+                                    }
+                                ],
+                                "id": "4cf457e6aced8d99",
+                                "properties": {
+                                    "active": true,
+                                    "align": "Center",
+                                    "clipChildren": false,
+                                    "color": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                    ],
+                                    "disabled": false,
+                                    "focusDown": "0000000000000000",
+                                    "focusLeft": "0000000000000000",
+                                    "focusRight": "0000000000000000",
+                                    "focusUp": "0000000000000000",
+                                    "focusable": false,
+                                    "font": "00000000000003c1",
+                                    "fontSize": 32.0,
+                                    "groups": [],
+                                    "layer": 0,
+                                    "name": "VolumeTitle",
+                                    "onFocusEntered": [],
+                                    "onFocusExited": [],
+                                    "onPointerEntered": [],
+                                    "onPointerExited": [],
+                                    "pointerFilter": "Ignore",
+                                    "richText": true,
+                                    "text": "menu.volume",
+                                    "theme": "0000000000000000",
+                                    "translate": true,
+                                    "verticalAlign": "Top",
+                                    "wrap": false
+                                },
+                                "type": "Label"
+                            },
+                            {
+                                "children": [],
+                                "components": [
+                                    {
+                                        "id": "223406ca14455d37",
+                                        "properties": {
+                                            "anchorMax": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "anchorMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "horizontalExpand": false,
+                                            "horizontalFit": "Fill",
+                                            "minSize": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "offsetMax": [
+                                                100.0,
+                                                100.0
+                                            ],
+                                            "offsetMin": [
+                                                0.0,
+                                                0.0
+                                            ],
+                                            "pivot": [
+                                                0.5,
+                                                0.5
+                                            ],
+                                            "rotation": 0.0,
+                                            "scale": [
+                                                1.0,
+                                                1.0
+                                            ],
+                                            "stretchRatio": 1.0,
+                                            "verticalExpand": false,
+                                            "verticalFit": "Fill"
+                                        },
+                                        "type": "RectTransform"
+                                    }
+                                ],
+                                "id": "a75f5f0912b0c5e2",
+                                "properties": {
+                                    "active": true,
+                                    "alignment": "Start",
+                                    "clipChildren": false,
+                                    "disabled": false,
+                                    "focusDown": "0000000000000000",
+                                    "focusLeft": "0000000000000000",
+                                    "focusRight": "0000000000000000",
+                                    "focusUp": "0000000000000000",
+                                    "focusable": false,
+                                    "groups": [],
+                                    "layer": 0,
+                                    "name": "Volumes",
+                                    "onFocusEntered": [],
+                                    "onFocusExited": [],
+                                    "onPointerEntered": [],
+                                    "onPointerExited": [],
+                                    "pointerFilter": "Ignore",
+                                    "separation": 6.0,
+                                    "theme": "0000000000000000"
+                                },
+                                "type": "VBox"
+                            },
+                            {
+                                "children": [],
+                                "components": [
+                                    {
                                         "id": "fc1fb65bcc53b019",
                                         "properties": {
                                             "anchorMax": [
@@ -2364,6 +2512,8 @@
                     "shadowQuality": "a180f6af2b51860a",
                     "shadows": "bade5911550c3767",
                     "status": "0392a93a58429a85",
+                    "volumeBuses": [],
+                    "volumes": "a75f5f0912b0c5e2",
                     "vsync": "4769996f75197013",
                     "windowMode": "26bc68492aaa78b4"
                 },

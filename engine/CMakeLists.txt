@@ -176,10 +176,14 @@ add_library(yqlora SHARED
     src/input/InputSettings.cpp
     src/input/InputBindings.cpp
     src/input/InputTypes.cpp
+    src/audio/AudioBus.cpp
+    src/audio/AudioChoice.cpp
     src/audio/AudioClip.cpp
     src/audio/AudioClipLoader.cpp
     src/audio/AudioClipReader.cpp
+    src/audio/AudioEffectNode.cpp
     src/audio/AudioListener.cpp
+    src/audio/AudioMixer.cpp
     src/audio/AudioSettings.cpp
     src/audio/AudioSource.cpp
     src/audio/AudioSpatial.cpp

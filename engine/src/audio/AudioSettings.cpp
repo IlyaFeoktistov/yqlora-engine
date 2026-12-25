@@ -4,12 +4,25 @@
 #include "yqlora/project/Project.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace yqlora {
 
 void AudioSettings::setMaxVoices(int voices)
 {
     m_maxVoices = std::clamp(voices, kMinVoices, kMaxVoices);
+}
+
+void AudioSettings::setBuses(std::vector<AudioBus> buses)
+{
+    m_buses = std::move(buses);
+}
+
+const AudioBus* AudioSettings::bus(std::string_view name) const
+{
+    const auto found = std::ranges::find(m_buses, name, &AudioBus::name);
+
+    return found != m_buses.end() ? &*found : nullptr;
 }
 
 const AudioSettings& audioSettingsOf(const EngineServices& services)

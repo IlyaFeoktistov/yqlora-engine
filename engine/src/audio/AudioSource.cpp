@@ -1,17 +1,15 @@
 #include "yqlora/audio/AudioSource.hpp"
 
-#include "yqlora/audio/AudioClip.hpp"
-#include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/audio/AudioVoice.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
-#include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace yqlora {
 
@@ -51,6 +49,11 @@ void AudioSource::setLoop(bool loop)
     }
 }
 
+void AudioSource::setBus(std::string bus)
+{
+    m_bus = std::move(bus);
+}
+
 void AudioSource::setPriority(int priority)
 {
     m_priority = std::clamp(priority, 0, kMaxAudioPriority);
@@ -71,19 +74,13 @@ void AudioSource::play()
     if (m_clip.id == 0) {
         return;
     }
-    Scene& scene = *owner()->scene();
-    auto clip = scene.services().resources().share<AudioClipData>(m_clip.id);
-    if (!clip) {
+    m_voice = world->makeVoice(m_clip, m_bus);
+    if (!m_voice) {
         log::warn("AudioSource on '{}': the clip is not loaded, nothing plays", owner()->name());
 
         return;
     }
-    auto voice = std::make_unique<AudioVoice>(scene.services().audio().engine(), std::move(clip));
-    if (!voice->valid()) {
-        return;
-    }
-    voice->setLooping(m_loop);
-    m_voice = std::move(voice);
+    m_voice->setLooping(m_loop);
     m_hasLastPosition = false;
     world->place(*this);
     m_voice->play();

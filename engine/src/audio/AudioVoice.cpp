@@ -22,8 +22,14 @@ struct AudioVoice::Sound {
     ma_sound sound{};
 };
 
-AudioVoice::AudioVoice(ma_engine& engine, std::shared_ptr<const AudioClipData> clip)
-    : m_clip(std::move(clip))
+AudioVoice::AudioVoice(
+    ma_engine& engine,
+    std::shared_ptr<const AudioClipData> clip,
+    ma_sound* group,
+    std::uint64_t revision
+)
+    : m_engine(engine)
+    , m_clip(std::move(clip))
     , m_reader(std::make_unique<AudioClipReader>(m_clip))
     , m_sound(std::make_unique<Sound>())
 {
@@ -34,9 +40,11 @@ AudioVoice::AudioVoice(ma_engine& engine, std::shared_ptr<const AudioClipData> c
                      &engine,
                      m_reader->dataSource(),
                      MA_SOUND_FLAG_NO_SPATIALIZATION,
-                     nullptr,
+                     group,
                      &m_sound->sound
                  ) == MA_SUCCESS;
+    m_group = group;
+    m_groupRevision = revision;
 }
 
 AudioVoice::~AudioVoice()
@@ -53,6 +61,17 @@ void AudioVoice::setLooping(bool loop)
     if (m_ready) {
         ma_sound_set_looping(&m_sound->sound, loop ? MA_TRUE : MA_FALSE);
     }
+}
+
+void AudioVoice::setOutput(ma_sound* group, std::uint64_t revision)
+{
+    if (!m_ready || (group == m_group && revision == m_groupRevision)) {
+        return;
+    }
+    m_group = group;
+    m_groupRevision = revision;
+    void* target = group ? static_cast<void*>(group) : static_cast<void*>(ma_engine_get_endpoint(&m_engine));
+    ma_node_attach_output_bus(&m_sound->sound, 0, target, 0);
 }
 
 void AudioVoice::apply(float volume, float pan, float pitch)
