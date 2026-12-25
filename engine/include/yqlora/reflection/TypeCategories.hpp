@@ -12,6 +12,7 @@ inline constexpr char kSeparator = '/';
 inline constexpr std::string_view kLogic = "Logic";
 inline constexpr std::string_view kRendering = "Rendering";
 inline constexpr std::string_view kEffects = "Effects";
+inline constexpr std::string_view kAudio = "Audio";
 inline constexpr std::string_view kCameras = "Cameras";
 inline constexpr std::string_view kGameplay = "Gameplay";
 inline constexpr std::string_view kBlockout = "Blockout";

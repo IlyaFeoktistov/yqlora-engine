@@ -20,6 +20,7 @@ class GraphicsChoice;
 class InputBindings;
 class Input;
 class DebugDraw;
+class AudioWorld;
 class PhysicsWorld;
 class SaveData;
 class SceneRequests;
@@ -97,6 +98,8 @@ protected:
     Timers timers();
     // Физический мир сцены: запросы, гравитация, пары без столкновений.
     PhysicsWorld& physics() const;
+    // Звук сцены: разовые звуки (playOneShot), слушатель.
+    AudioWorld& audio() const;
     // Отладочная отрисовка сцены: линии, стрелки и фигуры поверх мира.
     DebugDraw& debugDraw() const;
 };

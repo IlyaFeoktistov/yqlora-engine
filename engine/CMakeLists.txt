@@ -179,6 +179,12 @@ add_library(yqlora SHARED
     src/audio/AudioClip.cpp
     src/audio/AudioClipLoader.cpp
     src/audio/AudioClipReader.cpp
+    src/audio/AudioListener.cpp
+    src/audio/AudioSettings.cpp
+    src/audio/AudioSource.cpp
+    src/audio/AudioSpatial.cpp
+    src/audio/AudioVoice.cpp
+    src/audio/SpatialSound.cpp
     src/audio/AudioRuntime.cpp
     src/audio/AudioTypes.cpp
     src/audio/AudioWorld.cpp

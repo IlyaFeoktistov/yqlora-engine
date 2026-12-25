@@ -1,5 +1,6 @@
 #include "yqlora/editor/PlayMode.hpp"
 
+#include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/PlayerChoices.hpp"
@@ -69,6 +70,7 @@ void PlayMode::stop()
     }
     m_scene->stop();
     m_scene.reset();
+    m_services->audio().setPaused(false);
     m_services.reset();
     m_paused = false;
 }
@@ -76,6 +78,10 @@ void PlayMode::stop()
 void PlayMode::setPaused(bool paused)
 {
     m_paused = playing() && paused;
+    // Сцену на паузе не двигают, и её звуки сами не замрут: стоит весь звук.
+    if (m_services) {
+        m_services->audio().setPaused(m_paused);
+    }
 }
 
 void PlayMode::setInputFocused(bool focused)

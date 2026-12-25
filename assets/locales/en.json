@@ -252,6 +252,17 @@
         "AudioWorld": {
             "description": "Sound of the scene: its sources and listener. Only a playing game sounds; the edited scene is silent."
         },
+        "AudioSource": {
+            "name": "Audio source",
+            "description": "Plays a sound clip on the node: volume, pitch, loop, and how it sounds in space by the distance and direction to the listener."
+        },
+        "AudioListener": {
+            "name": "Audio listener",
+            "description": "The ears of the game, usually on the main camera: sound is heard from here and with this turn. Without one the main camera listens."
+        },
+        "AudioSettings": {
+            "description": "Sound of the game: how many sounds play at once."
+        },
         "InputContext": {
             "name": "Input context",
             "description": "A game state with its own input needs: the player, a pause menu, a dialogue, a vehicle. The top context sets the cursor; only actions of the groups the contexts let through work. Defaults to the player: the cursor is locked, walking and looking work."
@@ -694,6 +705,7 @@
             "projectVersion": "Project version:",
             "projectVersionHint": "Version of the project file format. It changes only when the project is upgraded to a newer engine, never by hand.",
             "TimeSettings": "Time",
+            "AudioSettings": "Audio",
             "LayerSettings": "Layers",
             "layerNodes": "{}: {} node(s) in scenes",
             "clearLayerTitle": "Clear layer name",
@@ -1345,7 +1357,18 @@
         "amount": "Amount",
         "pickerGroup": "Picker group",
         "destroyOnPick": "Destroy on pick",
-        "onPicked": "On picked"
+        "onPicked": "On picked",
+        "clip": "Clip",
+        "volume": "Volume",
+        "pitch": "Pitch",
+        "spatial": "Spatial",
+        "rolloff": "Rolloff",
+        "dopplerFactor": "Doppler",
+        "coneInnerAngle": "Cone inner angle",
+        "coneOuterAngle": "Cone outer angle",
+        "coneOuterVolume": "Volume outside the cone",
+        "maxVoices": "Sounds at once",
+        "onFinished": "On finished"
     },
     "enum": {
         "Point": "Point",
@@ -1389,6 +1412,8 @@
         "Custom": "Custom",
         "Cut": "Cut",
         "Linear": "Linear",
+        "Inverse": "Inverse",
+        "Exponential": "Exponential",
         "EaseInOut": "Ease in and out",
         "Target": "Target",
         "World": "World",
@@ -2314,12 +2339,33 @@
             "pickerGroup": "Nodes of this group pick it up (the player is in \"player\"); empty - any node.",
             "destroyOnPick": "The item leaves the scene when picked; off - it stays (a trigger the game turns off itself).",
             "onPicked": "Methods called with who picked the item, the item and the amount."
+        },
+        "AudioSettings": {
+            "maxVoices": "How many sounds play at once. The rest go silent but keep running and come back when there is room: the least important and the quietest first. 32 is usual."
+        },
+        "AudioSource": {
+            "clip": "The sound to play: WAV, FLAC, MP3 or Ogg Vorbis.",
+            "volume": "Loudness from 0 (silent) to 1 (as recorded).",
+            "pitch": "Pitch and speed: 2 - an octave higher and twice as short, 0.5 - lower and longer.",
+            "loop": "Start again from the beginning at the end: ambience, an engine, music.",
+            "playOnStart": "Start playing when the game starts. Off - a script or an event starts it with play().",
+            "priority": "Importance when there are more sounds than the limit: bigger is more important (0..255). Over the limit the less important and the quieter go silent.",
+            "spatial": "0 - a flat sound heard the same everywhere (music, interface), 1 - a sound in the world with distance and direction, between - a blend.",
+            "minDistance": "Closer than this, m, the sound is at full volume.",
+            "maxDistance": "Farther than this, m, the sound gets no quieter; with Linear it is silent.",
+            "rolloff": "How volume falls with distance. Inverse: twice as far - half as loud, as in life. Linear: evenly to silence at the max distance. Exponential: holds near the source and fades fast.",
+            "dopplerFactor": "Pitch shift of moving sounds: a passing car sounds higher, then lower. 0 - none, 1 - as in life.",
+            "coneInnerAngle": "Inside this full angle around the forward (-Z) of the node the sound is at full volume. 360 - in all directions.",
+            "coneOuterAngle": "Outside this full angle the sound is at the volume outside the cone; between the angles it changes smoothly.",
+            "coneOuterVolume": "Share of the volume behind the cone: a loudspeaker heard from behind.",
+            "onFinished": "Methods called when the sound plays to its end (not on stop, not when looping)."
         }
     },
     "category": {
         "Logic": "Logic",
         "Rendering": "Rendering",
         "Effects": "Effects",
+        "Audio": "Audio",
         "Physics": "Physics",
         "Colliders": "Colliders",
         "Joints": "Joints",

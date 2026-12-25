@@ -28,20 +28,21 @@ its documentation recommends. Nothing here is new.
 - **`AudioSource`** (a component on a node): `clip`, `volume` (0..1),
   `pitch`, `loop`, `playOnStart`, `bus`, `priority`, `spatial` (0 a flat
   sound, 1 a sound in space, between for a blend), `minDistance` and
-  `maxDistance`, `rolloff` (inverse, linear, exponential as miniaudio
-  gives), `dopplerFactor`, a cone (inner and outer angle, outer volume).
+  `maxDistance`, `rolloff` (inverse, linear, exponential),
+  `dopplerFactor`, a cone (inner and outer angle, outer volume).
   Its position and velocity come from its node every frame, in
-  `systems.lateUpdate` after scripts moved things.
+  `systems.lateUpdate` after scripts moved things. **[done]**, `bus` in
+  AU.4
 - **`AudioListener`** (on a node, usually the main camera): the first
   active one is used; without one the main camera is the listener. A new
-  scene has one on its camera.
+  scene has one on its camera. **[done]**
 - **One-shot sounds**: `audio().playOneShot(clip, position, bus, volume)`
   for shots and footsteps without a component; the voice lives until the
-  sound ends.
+  sound ends. **[done]**, `bus` in AU.4
 - **Voices**: at most `maxVoices` sound at once (Audio section); above it
   the voices of the lowest priority and the quietest at the listener are
   made virtual: they keep their position in time and come back when there
-  is room, so a long ambience does not restart.
+  is room, so a long ambience does not restart. **[done]**
 - **Buses**: the Audio section of the project settings holds a tree of
   buses with `Master` at the root and `Music`, `Effects`, `Voice`,
   `Interface` under it by default (miniaudio sound groups). A bus has a
@@ -170,10 +171,26 @@ settings menu shows.
   streamed clip and a decompressed one give the same samples; a broken
   file is a resource error.
 
-### AU.3 Sources, the listener, one-shots
+### AU.3 Sources, the listener, one-shots [done]
 
 - `AudioSource`, `AudioListener`, spatial parameters from nodes, one-shots,
   voice limits with virtual voices, `onFinished`.
+- How it is made: the engine computes the space itself (`spatialize` in
+  `audio/AudioSpatial`: the gain by distance and cone, the pan by the
+  direction in the listener's space, the doppler pitch from the
+  velocities of the node and the listener), and a voice (`AudioVoice`, a
+  `ma_sound` over its `AudioClipReader` without miniaudio's spatializer)
+  only applies the volume, pan and pitch. So `spatial` blends a flat sound
+  with a spatial one in a straight line, and the binaural stage of AU.5
+  replaces only the pan. The fields of `SpatialSound` are separate
+  properties of the source, kept and clamped as one record; one-shots
+  take the same record. A virtual voice stops its `ma_sound` and counts
+  its own clock by game time and pitch; when it comes back it seeks to
+  where it would be (wrapped for a loop) or finishes. A paused game (time
+  scale 0) holds every voice in place; the editor's Pause stops the whole
+  runtime (`AudioRuntime::setPaused`), because a paused scene is not
+  advanced. The Audio section of the project settings appears here with
+  `maxVoices` (32); the buses come in AU.4.
 - Tests (reading frames from the null device): a source to the right of
   the listener is louder in the right channel; past `maxDistance` it is
   silent with linear rolloff; `pitch` 2 halves the length; the

@@ -1,5 +1,6 @@
 #include "yqlora/editor/NewScene.hpp"
 
+#include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
@@ -24,6 +25,8 @@ void buildNewScene(Scene& scene, std::string rootName)
     auto& camera = root.addChild<Camera3D>("Camera");
     camera.transform().setPosition(kCameraPosition);
     camera.transform().lookAt(kNewSceneFocus);
+    // Уши игры там же, где глаза.
+    camera.addComponent<AudioListener>();
     addDefaultLighting(root);
 }
 

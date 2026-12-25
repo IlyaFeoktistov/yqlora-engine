@@ -3,7 +3,7 @@
         "children": [],
         "components": [
             {
-                "id": "e98a08bdb644a876",
+                "id": "bb9971ede5772e11",
                 "properties": {
                     "position": [
                         0.0,
@@ -24,12 +24,12 @@
                 "type": "Transform3D"
             },
             {
-                "id": "9733fb427c77cb65",
+                "id": "763b38228b2fff17",
                 "properties": {
                     "castShadows": true,
                     "enabled": true,
                     "materials": [
-                        "6757e487e424d391"
+                        "4dea5d5e2c294a6c"
                     ],
                     "mesh": "0000000000000001",
                     "receiveShadows": true
@@ -37,7 +37,7 @@
                 "type": "MeshRenderer"
             },
             {
-                "id": "47ede561a8d5097b",
+                "id": "e828ca5e4eefdce2",
                 "properties": {
                     "angularDamping": 0.05000000074505806,
                     "continuousCollision": false,
@@ -65,7 +65,7 @@
                 "type": "RigidBody"
             },
             {
-                "id": "af46c587341722ac",
+                "id": "c7716a4a06c2d7b8",
                 "properties": {
                     "center": [
                         0.0,
@@ -92,7 +92,7 @@
                 "type": "BoxCollider"
             },
             {
-                "id": "4a87ab681e4de8c1",
+                "id": "faa8a8952b8e8d26",
                 "properties": {
                     "enabled": true,
                     "holdTime": 0.0,
@@ -105,14 +105,14 @@
                 "type": "Interactable"
             },
             {
-                "id": "62b22f26d960431e",
+                "id": "69cd36fce1b2c7cb",
                 "properties": {
                     "enabled": true
                 },
                 "type": "Carriable"
             }
         ],
-        "id": "57df7d89c2577ab2",
+        "id": "230085527f0b6cc8",
         "properties": {
             "active": true,
             "groups": [],

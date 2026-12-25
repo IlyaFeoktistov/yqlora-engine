@@ -4,6 +4,8 @@
 
 #include <miniaudio.h>
 
+#include <algorithm>
+
 namespace yqlora {
 
 struct AudioRuntime::State {
@@ -69,6 +71,7 @@ void AudioRuntime::start()
     }
     m_state = std::move(state);
     setMuted(m_muted);
+    setPaused(m_paused);
 }
 
 AudioOutput AudioRuntime::output() const
@@ -82,6 +85,11 @@ void AudioRuntime::read(std::span<float> out)
     if (!m_state || m_state->output != AudioOutput::None) {
         return;
     }
+    if (m_paused) {
+        std::ranges::fill(out, 0.0f);
+
+        return;
+    }
     ma_engine_read_pcm_frames(&m_state->engine, out.data(), out.size() / kAudioChannels, nullptr);
 }
 
@@ -90,6 +98,19 @@ void AudioRuntime::setMuted(bool muted)
     m_muted = muted;
     if (m_state) {
         ma_engine_set_volume(&m_state->engine, muted ? 0.0f : 1.0f);
+    }
+}
+
+void AudioRuntime::setPaused(bool paused)
+{
+    m_paused = paused;
+    if (m_state && m_state->output == AudioOutput::Device) {
+        // Стоящее устройство не просит звук: звуки замирают на своих местах.
+        if (paused) {
+            ma_engine_stop(&m_state->engine);
+        } else {
+            ma_engine_start(&m_state->engine);
+        }
     }
 }
 

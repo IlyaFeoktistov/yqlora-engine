@@ -61,6 +61,16 @@ public:
         return m_muted;
     }
 
+    // Весь звук стоит на месте и потом идёт дальше с того же места (Pause
+    // редактора во время Play); без устройства read отдаёт тишину, не
+    // двигая звуки.
+    void setPaused(bool paused);
+
+    bool paused() const
+    {
+        return m_paused;
+    }
+
     ma_engine& engine();
 
 private:
@@ -69,6 +79,7 @@ private:
     std::unique_ptr<State> m_state;
     AudioOutput m_wanted = AudioOutput::None;
     bool m_muted = false;
+    bool m_paused = false;
 };
 
 } // namespace yqlora

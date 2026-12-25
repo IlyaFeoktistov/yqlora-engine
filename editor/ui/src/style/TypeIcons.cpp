@@ -2,6 +2,8 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/audio/AudioListener.hpp"
+#include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/blockout/BlockoutShape.hpp"
 #include "yqlora/camera/CameraDirector.hpp"
 #include "yqlora/camera/FirstPersonCamera.hpp"
@@ -118,6 +120,8 @@ const IconRow kIcons[] = {
     {Rotator::staticTypeName(), icons::kRotator},
     {Oscillator::staticTypeName(), icons::kOscillator},
     {ParticleEmitter::staticTypeName(), icons::kParticleEmitter},
+    {AudioSource::staticTypeName(), icons::kAudioSource},
+    {AudioListener::staticTypeName(), icons::kAudioListener},
     {InputContext::staticTypeName(), icons::kInputContext},
     {Health::staticTypeName(), icons::kHealth},
     {DamageZone::staticTypeName(), icons::kDamageZone},

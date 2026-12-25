@@ -1,13 +1,111 @@
 #include "yqlora/audio/AudioTypes.hpp"
 
+#include "yqlora/audio/AudioListener.hpp"
+#include "yqlora/audio/AudioSettings.hpp"
+#include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
+#include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/scene/Node3D.hpp"
 
 namespace yqlora {
+
+namespace {
+
+// Поле SpatialSound источника как его свойство: в инспекторе и в коде по
+// отдельности, а хранится и прижимается одной записью.
+template <typename T, T SpatialSound::* Field>
+auto getSpatial()
+{
+    return [](const AudioSource& source) {
+        return source.spatialSound().*Field;
+    };
+}
+
+template <typename T, T SpatialSound::* Field>
+auto setSpatial()
+{
+    return [](AudioSource& source, T value) {
+        SpatialSound spatial = source.spatialSound();
+        spatial.*Field = value;
+        source.setSpatialSound(spatial);
+    };
+}
+
+} // namespace
 
 void registerAudioTypes(TypeRegistry& registry)
 {
     registry.registerSystem<AudioWorld>();
+    registry.registerSettings<AudioSettings>("audio")
+        .property("maxVoices", &AudioSettings::maxVoices, &AudioSettings::setMaxVoices)
+        .range(kMinVoices, kMaxVoices);
+    registry.registerComponent<AudioListener>().category(std::string(categories::kAudio)).requiresNode<Node3D>();
+    registry.registerComponent<AudioSource>()
+        .category(std::string(categories::kAudio))
+        .property("clip", &AudioSource::clip, &AudioSource::setClip)
+        .property("volume", &AudioSource::volume, &AudioSource::setVolume)
+        .range(0.0f, 1.0f)
+        .property("pitch", &AudioSource::pitch, &AudioSource::setPitch)
+        .min(0.0f)
+        .property("loop", &AudioSource::loop, &AudioSource::setLoop)
+        .property("playOnStart", &AudioSource::playOnStart, &AudioSource::setPlayOnStart)
+        .property("priority", &AudioSource::priority, &AudioSource::setPriority)
+        .range(0, kMaxAudioPriority)
+        .property("spatial", getSpatial<float, &SpatialSound::spatial>(), setSpatial<float, &SpatialSound::spatial>())
+        .range(0.0f, 1.0f)
+        .property(
+            "minDistance",
+            getSpatial<float, &SpatialSound::minDistance>(),
+            setSpatial<float, &SpatialSound::minDistance>()
+        )
+        .min(0.0f)
+        .property(
+            "maxDistance",
+            getSpatial<float, &SpatialSound::maxDistance>(),
+            setSpatial<float, &SpatialSound::maxDistance>()
+        )
+        .min(0.0f)
+        .property(
+            "rolloff",
+            getSpatial<AudioRolloff, &SpatialSound::rolloff>(),
+            setSpatial<AudioRolloff, &SpatialSound::rolloff>()
+        )
+        .property(
+            "dopplerFactor",
+            getSpatial<float, &SpatialSound::dopplerFactor>(),
+            setSpatial<float, &SpatialSound::dopplerFactor>()
+        )
+        .min(0.0f)
+        .property(
+            "coneInnerAngle",
+            getSpatial<float, &SpatialSound::coneInnerAngle>(),
+            setSpatial<float, &SpatialSound::coneInnerAngle>(),
+            PropertyHint::Angle
+        )
+        .range(0.0f, kFullConeAngle)
+        .property(
+            "coneOuterAngle",
+            getSpatial<float, &SpatialSound::coneOuterAngle>(),
+            setSpatial<float, &SpatialSound::coneOuterAngle>(),
+            PropertyHint::Angle
+        )
+        .range(0.0f, kFullConeAngle)
+        .property(
+            "coneOuterVolume",
+            getSpatial<float, &SpatialSound::coneOuterVolume>(),
+            setSpatial<float, &SpatialSound::coneOuterVolume>()
+        )
+        .range(0.0f, 1.0f)
+        .method("play", &AudioSource::play)
+        .method("stop", &AudioSource::stop)
+        .method("pause", &AudioSource::pause)
+        .method("resume", &AudioSource::resume)
+        .method("isPlaying", &AudioSource::isPlaying)
+        .method("isPaused", &AudioSource::isPaused)
+        .method("time", &AudioSource::time)
+        .method("seek", &AudioSource::seek, {{"seconds"}})
+        .event("onFinished", &AudioSource::onFinished);
 }
 
 } // namespace yqlora

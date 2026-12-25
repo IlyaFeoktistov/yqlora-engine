@@ -32,6 +32,9 @@ AudioClipReader::AudioClipReader(std::shared_ptr<const AudioClipData> clip)
                 &m_state->buffer
             )
             == MA_SUCCESS) {
+            // Буфер miniaudio частоты не знает (0): без неё время в секундах
+            // бесконечно, а звук не приводится к частоте устройства.
+            m_state->buffer.sampleRate = m_clip->sampleRate;
             m_source = &m_state->buffer;
         }
 

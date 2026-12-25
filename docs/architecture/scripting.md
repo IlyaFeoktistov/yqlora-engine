@@ -261,6 +261,9 @@ bindings without extra work.
   bodies, joints, the character controller and body chains are moved and
   read through their methods, see [physics](physics.md#from-code-done).
   Picking of the editor stays in the editor.
+- **Sound** **[done]**: `audio()` of a script gives one-shot sounds
+  (`playOneShot`) and the listener position; sources are played through
+  `AudioSource`, see [audio](audio.md).
 - **Debug drawing** **[done]** (step 6): `debugDraw().line`, `arrow`,
   `sphere` and other shapes over the world by channel, see
   [rendering](rendering.md#debug-drawing-done). For now from C++; Luau

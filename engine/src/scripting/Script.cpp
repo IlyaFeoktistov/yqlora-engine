@@ -1,5 +1,7 @@
 #include "yqlora/scripting/Script.hpp"
 
+#include "yqlora/audio/AudioWorld.hpp"
+
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
@@ -102,6 +104,14 @@ PhysicsWorld& Script::physics() const
 {
     PhysicsWorld* world = scene().system<PhysicsWorld>();
     assert(world && "physics: PhysicsWorld is registered with the engine types");
+
+    return *world;
+}
+
+AudioWorld& Script::audio() const
+{
+    AudioWorld* world = scene().system<AudioWorld>();
+    assert(world && "audio: AudioWorld is registered with the engine types");
 
     return *world;
 }
