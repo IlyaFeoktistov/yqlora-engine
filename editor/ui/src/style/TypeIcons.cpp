@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/audio/AcousticProbes.hpp"
 #include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioListener.hpp"
@@ -125,6 +126,7 @@ const IconRow kIcons[] = {
     {Rotator::staticTypeName(), icons::kRotator},
     {Oscillator::staticTypeName(), icons::kOscillator},
     {ParticleEmitter::staticTypeName(), icons::kParticleEmitter},
+    {AnimationPlayer::staticTypeName(), icons::kAnimationPlayer},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},

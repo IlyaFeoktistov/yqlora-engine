@@ -18,6 +18,15 @@ class TypeRegistry;
 // показывает инспектор, со свойствами базовых типов. Так к объектам
 // обращаются Luau и визуальные скрипты; код на C++ зовёт сеттеры напрямую.
 
+// Свойство объекта по имени, а если такого нет - по прежнему имени
+// (PropertyAttributes::formerly); nullptr, если нет ни того, ни другого.
+YQLORA_API const Property* findProperty(const Node& node, std::string_view name, const TypeRegistry& registry);
+YQLORA_API const Property* findProperty(
+    const Component& component,
+    std::string_view name,
+    const TypeRegistry& registry
+);
+
 // nullopt, если у типа объекта нет такого свойства.
 YQLORA_API std::optional<PropertyValue> getProperty(
     const Node& node,

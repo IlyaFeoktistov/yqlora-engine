@@ -117,7 +117,7 @@ A `.yanim` file (JSON, `FileFormat` version 1):
 ```cpp
 auto& player = node().component<AnimationPlayer>();
 player.play(walk);              // a resource reference
-player.setSpeed(1.5f);
+player.speed = 1.5f;
 player.seek(0.5f);
 if (!player.isPlaying()) { ... }
 player.stop();                  // to the start, values stay as they are
@@ -128,23 +128,33 @@ player.stop();                  // to the start, values stay as they are
   (negative plays backwards), `root` (a node reference, the owner when
   empty), `unscaled` (plays by real time: menus animate while the game is
   paused by the time scale of `GameTime`; by default animations follow the
-  scale, slow motion included). Methods are registered, so scripts in every language and the
-  visual palette get them.
+  scale, slow motion included). Methods are registered, so scripts in
+  every language and the visual palette get them.
 - `onFinished` is an event of the player for scripts (`None` loop only).
 - While no animation plays, the player writes nothing: properties keep the
   values set by scripts or the scene.
 - Resolving paths to nodes and properties is done when an animation starts
-  and again after a change of the tree (`Scene` tells the player through
-  the deferred tree changes), not every frame.
+  (`AnimationBinding`, which keeps IDs, not pointers), and again when the
+  tree changes (`AnimationSystem::onBranchChanged`: a node moved, turned
+  on or off) or a target left the scene, not every frame. A track without
+  a target is skipped with one message per start of the animation.
+- Events: a frame going forward calls the events in `[from, to)`, so an
+  event exactly at the start is called and none twice; a one-shot (`None`)
+  also calls the event exactly at its end. A loop calls them on every
+  pass, up to 16 passes per frame (a frame of a minute over an animation
+  of a hundredth of a second would call them thousands of times; the time
+  stays right). `seek` jumps without events.
 - A reload of the resource (a new revision) resolves the tracks again and
   keeps the time.
 
 ## From code
 
 Everything the inspector and the panel do is in the API: `AnimationPlayer`
-methods `play`, `stop`, `pause`, `resume`, `seek`, `setSpeed`, `time`,
-`isPlaying`, `current`, and the `onFinished` event; an animation made in
-code (`AnimationData` with tracks and keys) plays like one from a file,
+methods `play`, `stop`, `pause`, `resume`, `seek`, `time`, `length`,
+`isPlaying`, `isPaused`, `current`, its fields, and the `onFinished`
+event; an animation made in code (`AnimationData` with tracks and keys,
+`addRuntimeAnimation`, changed with `updateRuntimeAnimation`) plays like
+one from a file,
 so a game can build a short animation on the fly (a door opening by the
 angle the player pushed it). A test of every phase checks the effect, not
 only the call.

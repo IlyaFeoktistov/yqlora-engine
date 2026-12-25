@@ -80,6 +80,7 @@ inline constexpr const char* kAmbientZone = "\uE2F5";        // trees
 inline constexpr const char* kAcousticProbes = "\uE3B1";     // grip
 inline constexpr const char* kImpactSound = "\uE55D";        // drum
 inline constexpr const char* kFootstepSounds = "\uE3B9";     // footprints
+inline constexpr const char* kAnimationPlayer = "\uE29B";    // clapperboard
 inline constexpr const char* kInputContext = "\uE0DF";       // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";             // heart
 inline constexpr const char* kDamageZone = "\uE0D2";         // flame

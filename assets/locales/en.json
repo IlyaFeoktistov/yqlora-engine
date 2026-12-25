@@ -436,6 +436,13 @@
         "FootstepSounds": {
             "name": "Footstep sounds",
             "description": "Footsteps: a sound every stride walked on the ground, chosen by the physics material under the feet, and a louder step on landing after a fall. Usually on the player or a character."
+        },
+        "AnimationPlayer": {
+            "name": "Animation Player",
+            "description": "Plays animations (.yanim): changes properties of nodes and components under its node over time and calls the events of an animation. A door, a lift, a blinking lamp, moving interface."
+        },
+        "AnimationSystem": {
+            "description": "Animations of the scene: moves the time of the players after scripts update, on game time or real time."
         }
     },
     "editor": {
@@ -1469,7 +1476,10 @@
         "landingVolume": "Landing volume",
         "groundLayers": "Ground layers",
         "groundDistance": "Ground distance",
-        "hearFrom": "Hear from"
+        "hearFrom": "Hear from",
+        "animations": "Animations",
+        "autoplay": "Autoplay",
+        "root": "Root"
     },
     "enum": {
         "Point": "Point",
@@ -2596,6 +2606,14 @@
             "pitchVariation": "Each step is a little higher or lower by up to this share, so steps do not sound the same.",
             "groundLayers": "Layers that count as ground for steps and their material.",
             "groundDistance": "How far below the node the ground may be, metres. The node of a character usually stands at its feet."
+        },
+        "AnimationPlayer": {
+            "animations": "Animations of this player: they are chosen in the Animation panel and started by a script with play().",
+            "autoplay": "An animation that starts on its own when the game starts. Empty - a script or an event starts one.",
+            "speed": "Speed multiplier: 2 is twice as fast, 0.5 twice as slow, negative plays backwards.",
+            "root": "The node from which the tracks find nodes by their paths. Empty - the node of the player.",
+            "unscaled": "Count real time: the animation runs during a pause and ignores slow motion. For menus and interface.",
+            "onFinished": "Methods called when an animation without a loop reaches its end."
         }
     },
     "category": {
@@ -2610,7 +2628,8 @@
         "Cameras": "Cameras",
         "Gameplay": "Gameplay",
         "Blockout": "Blockout",
-        "Interface": "Interface"
+        "Interface": "Interface",
+        "Animation": "Animation"
     },
     "shaderField": {
         "standard": {
