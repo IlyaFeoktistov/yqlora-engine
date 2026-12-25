@@ -91,8 +91,8 @@ The rest of the MVP, in this order; each stage has its plan with phases
 8. **Running a game without the editor** (step 9) **[done]**: [building](build.md), the guide [building a game](../guide/build.md).
 9. **Particles** **[done]**: [particles](particles.md), the guide [fire and smoke](../guide/fire-and-smoke.md); the module `Noise`
    comes with noise after the MVP.
-10. **Audio** (step 7) **[next]**: [audio](audio.md).
-11. **Animation and skeletons**: [animation](animation.md) (A.1 to A.4,
+10. **Audio** (step 7) **[done]**: [audio](audio.md), the guide [sound and music](../guide/audio.md).
+11. **Animation and skeletons** **[next]**: [animation](animation.md) (A.1 to A.4,
    SK.1, SK.2): without it a prototype has no characters.
 12. **Post-processing**: [post-processing](post-processing.md), realistic
    by default, stylised (cartoon, pixels) by its parameters.
@@ -165,7 +165,7 @@ engine/include/yqlora/render/      Camera3D, MeshRenderer, RenderSystem, lights,
 engine/include/yqlora/material/    MaterialOverrides, SharedMaterial (materials from scripts)
 engine/include/yqlora/physics/     RigidBody, colliders, joints, PhysicsChain, PhysicsWorld
 engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector, CameraSystem
-engine/include/yqlora/audio/       AudioSource, AudioListener, AudioWorld              [step 7]
+engine/include/yqlora/audio/       AudioSource, AudioListener, zones, AudioWorld, buses
 engine/include/yqlora/ui/          Control, UiCanvas, containers, UiSystem; Label, Button [step 8]
 import/internal/yqlora/import/     yqlora_import: glTF, images, texture cooking, shader compiler
 examples/scripts/                  example game module (Rotator), built as game.dll / libgame.so

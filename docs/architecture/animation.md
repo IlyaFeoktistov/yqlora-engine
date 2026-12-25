@@ -205,7 +205,7 @@ and AI.
 - Blending and cross fading (`player.crossFade(run, 0.3f)`), layers, a state
   machine resource with transitions by parameters.
 - Tracks of material values through `MaterialOverrides`, tracks of whole
-  resources (switching a mesh, a texture), audio events after step 7.
+  resources (switching a mesh, a texture), audio events.
 
 ## Phases (a commit per phase)
 

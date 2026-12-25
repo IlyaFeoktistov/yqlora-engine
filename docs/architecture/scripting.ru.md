@@ -137,7 +137,7 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   `.description("...")`, иначе комментарий `//` прямо над `class Имя` в
   заголовке рядом с этим файлом (или в самом файле); см.
   [редактор](editor.ru.md#добавление-компонентов-и-узлов-done).
-- **API скрипта** (`node()`, `transform()`, `input()`, `cursor()`,
+- **API скрипта** (`node()`, `node3D()`, `transform()`, `input()`, `cursor()`,
   `display()`, `graphics()`, `inputBindings()`, `language()`, `scenes()`, `saveData()`, `time()`, `scene()`, поиск узлов, лог) - удобство поверх контекста движка, который у
   компонента уже есть через его сцену; `Script` не владеет ни одной
   подсистемой.
@@ -260,8 +260,11 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   методами, см. [физику](physics.ru.md#из-кода-done). Выбор объектов
   редактора остаётся в редакторе.
 - **Звук** **[done]**: `audio()` скрипта даёт разовые звуки
-  (`playOneShot`) и положение слушателя; источники играют через
-  `AudioSource`, см. [звук](audio.ru.md).
+  (`playOneShot`), положение слушателя, громкости шин игрока
+  (`setBusVolume`) и до конца сцены выключение и эффекты шины
+  (`setBusMuted`, `setBusEffect`: фильтр под водой); источники играют,
+  встают на паузу и перематываются через `AudioSource`, см.
+  [звук](audio.ru.md#из-кода-done).
 - **Отладочная отрисовка** **[done]** (шаг 6): `debugDraw().line`,
   `arrow`, `sphere` и другие фигуры поверх мира по каналам, см.
   [рендер](rendering.ru.md#отладочная-отрисовка-done). Пока из C++; Luau
@@ -289,7 +292,6 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
 - **Язык** **[done]** (UI.10c): `language()` перечисляет языки игры и
   переключает их, `tr(key)` даёт текст игры на текущем языке, см.
   [локализацию](localization.ru.md#переводы-игры-done).
-- **Звук и интерфейс игры**: шаги 7 и 8.
 - **Luau**: после MVP (ниже).
 
 ## Доступ к сцене из кода [done]

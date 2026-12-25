@@ -92,8 +92,8 @@
 8. **Запуск игры без редактора** (шаг 9) **[done]**: [сборка](build.ru.md), руководство [сборка игры](../guide/build.ru.md).
 9. **Частицы** **[done]**: [частицы](particles.ru.md), руководство [огонь и дым](../guide/fire-and-smoke.ru.md); модуль `Noise`
    придёт с шумами после MVP.
-10. **Звук** (шаг 7) **[next]**: [звук](audio.ru.md).
-11. **Анимация и скелеты**: [анимация](animation.ru.md) (A.1-A.4, SK.1,
+10. **Звук** (шаг 7) **[done]**: [звук](audio.ru.md), руководство [звук и музыка](../guide/audio.ru.md).
+11. **Анимация и скелеты** **[next]**: [анимация](animation.ru.md) (A.1-A.4, SK.1,
    SK.2): без неё в прототипе нет персонажей.
 12. **Постобработка**: [постобработка](post-processing.ru.md), по умолчанию
    реалистичная, стилизованная (мультяшная, пиксельная) - её параметрами.
@@ -166,7 +166,7 @@ engine/include/yqlora/render/      Camera3D, MeshRenderer, RenderSystem, све�
 engine/include/yqlora/material/    MaterialOverrides, SharedMaterial (материалы из скриптов)
 engine/include/yqlora/physics/     RigidBody, colliders, joints, PhysicsChain, PhysicsWorld
 engine/include/yqlora/camera/      CameraRig, rigs, CameraDirector, CameraSystem
-engine/include/yqlora/audio/       AudioSource, AudioListener, AudioWorld              [step 7]
+engine/include/yqlora/audio/       AudioSource, AudioListener, zones, AudioWorld, buses
 engine/include/yqlora/ui/          Control, UiCanvas, контейнеры, UiSystem; Label, Button [step 8]
 import/internal/yqlora/import/     yqlora_import: glTF, картинки, подготовка текстур, компилятор шейдеров
 examples/scripts/                  example game module (Rotator), built as game.dll / libgame.so

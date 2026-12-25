@@ -199,7 +199,8 @@ needs is in the engine, what each game wants is in its prefabs.
     action of the same group), reset to the project defaults;
   - language, with the game's own translations (`.ytr` resources, one per
     language; `language()`, see [localization](localization.md));
-  - audio: volumes of the buses (step 7).
+  - audio: volumes of the buses, headphones or speakers, the sound of
+    places (`audio()`, see [audio](audio.md)).
 - **Templates** **[done]**: Create in Files offers "Main menu", "Pause menu" and
   "Settings menu": prefabs from `assets/templates/ui/` wired to the APIs
   above, ready to restyle with a theme. They are game content made with
@@ -440,7 +441,8 @@ testing never touches the choices of a released game.
     (`loadScene`), Quit.
   - Settings Menu: the settings screen alone, for `MenuActions::screen`:
     resolution, window mode, vsync, shadows, shadow quality, render
-    scale, language, the volumes of the buses, the controls in a scroll,
+    scale, language, the volumes of the buses, headphones or speakers,
+    the sound of places, the controls in a scroll,
     Reset and Back.
   - Their texts are keys (`menu.play`, `menu.settings`) with English and
     Russian among the texts of the engine; a translation of the game may

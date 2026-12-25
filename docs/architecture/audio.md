@@ -8,7 +8,7 @@ interface, mixed through buses with their volumes and effects, on
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, step 7]
+## Decisions [done]
 
 The design is the established one for game audio: clips as resources,
 sources and a listener as components, a tree of buses with effects, voices
@@ -55,10 +55,12 @@ its documentation recommends. Nothing here is new.
   are set through `audio().setBusVolume(bus, value)` and kept in the user
   data folder; the project values are the defaults. **[done]**
 - **A changed output device** (headphones plugged in or out) moves the
-  output to the new default device; sounds keep playing.
-- **Events**: `AudioSource.onFinished` (see [events](events.md)).
+  output to the new default device; sounds keep playing. miniaudio does
+  it by itself for the default device: on Windows it reroutes the WASAPI
+  stream, on Linux the sound server moves it. **[done]**
+- **Events**: `AudioSource.onFinished` (see [events](events.md)). **[done]**
 
-## Sound in a world [planned, step 7]
+## Sound in a world [done]
 
 What makes sound real beyond volume by distance: a sound behind a wall is
 muffled, a far one loses its highs and comes late, a cave echoes, a sound
@@ -89,8 +91,8 @@ source and in the project.
   **[done]**
 - **Reflections and reverb from the geometry**: early reflections and the
   reverb tail are computed from the scene around the listener (static
-  colliders and meshes marked `acoustic`, sent to Steam Audio as a scene
-  when they change), on a worker thread, a few times a second, and applied
+  colliders on `occlusionLayers` with their physics materials, sent to
+  Steam Audio as a scene when they change), on a worker thread, a few times a second, and applied
   by convolution: a small wooden room sounds dry and close, a stone hall
   rings, a canyon gives an echo, with no zones placed by hand. For speed a
   scene can bake them into probes in the editor (`AcousticProbes`: a grid of
@@ -118,7 +120,7 @@ source and in the project.
   crossfading between zones as the listener walks; a zone of a higher
   priority covers lower ones (from a forest into a house). **[done]**
 
-## From code
+## From code [done]
 
 Every property is set in the inspector and from code with one setter; on
 top of it: `play()`, `stop()`, `pause()`, `resume()`, `isPlaying()`,
@@ -133,7 +135,7 @@ player's volumes. The game decides which sound plays when, the music of
 each place and its transitions, footsteps by surface, and which buses its
 settings menu shows.
 
-## Editor [planned, step 7]
+## Editor [done]
 
 - The inspector of an `AudioClip` shows its length, channels, rate and a
   waveform, with a play button. **[done]**
@@ -143,7 +145,7 @@ settings menu shows.
   fields of clips take drops from Files, fields of buses pick from the
   buses of the project. **[done]**
 
-## Phases (a commit per phase)
+## Phases (a commit per phase) [done]
 
 ### AU.1 The audio engine [done]
 
@@ -435,7 +437,7 @@ Split into four parts, a commit each.
   read as no path. Switches: the Audio section's `pathing`; the player's
   `AudioChoice::acoustics` turns off the reflections and the paths.
 
-### AU.9 Editor
+### AU.9 Editor [done]
 
 Split into three parts, a commit each.
 
@@ -492,7 +494,7 @@ Split into three parts, a commit each.
   a source and of an ambient zone, the parent of a bus) pick from the
   buses of the project.
 
-### AU.10 Documents
+### AU.10 Documents [done]
 
 This file, scene (audio components), physics (acoustic fields of physics
 materials), project settings (Audio), scripting (`audio()`), the guide

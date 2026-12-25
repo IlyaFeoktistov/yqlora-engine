@@ -172,6 +172,25 @@ Where a camera looks is decided by rigs, see [cameras](cameras.md):
 - A rig's pose and a transition in progress are run-time state and are not
   saved; the properties are.
 
+### Audio components [done]
+
+How sound plays, moves through space and is mixed is in
+[audio](audio.md); in the scene it is components:
+
+- **`AudioSource`** plays a clip through a bus of the Audio section. On a
+  `Node3D` it sounds from the node, as `spatial` sets; on any other node
+  (a menu) it is a flat sound.
+- **`AudioListener`** stands on a `Node3D`, usually the main camera: the
+  first active one hears; without one the main camera does.
+- **`AmbientZone`** plays a looped bed of sound inside its shape,
+  **`ReverbZone`** sets the reverb by hand inside its shape, and
+  **`AcousticProbes`** holds a box of probes baked in the editor for the
+  reverb and paths around obstacles. All three stand on a `Node3D` and
+  take its position, turn and scale.
+- What is playing, where in the clip and the computed acoustics live in
+  the audio world and are not saved; the properties and the baked probe
+  file are.
+
 ## Lifecycle
 
 | Call | Where | What for |

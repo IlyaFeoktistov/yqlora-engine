@@ -136,7 +136,7 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
   own. Its description is `.description("...")`, otherwise the `//` comment
   right above `class Name` in the header next to that file (or in the file
   itself); see [editor](editor.md#adding-components-and-nodes-done).
-- **The script API** (`node()`, `transform()`, `input()`, `cursor()`,
+- **The script API** (`node()`, `node3D()`, `transform()`, `input()`, `cursor()`,
   `display()`, `graphics()`, `inputBindings()`, `language()`, `scenes()`, `saveData()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
   context the component already has through its scene; `Script` owns no
   subsystem.
@@ -262,8 +262,11 @@ bindings without extra work.
   read through their methods, see [physics](physics.md#from-code-done).
   Picking of the editor stays in the editor.
 - **Sound** **[done]**: `audio()` of a script gives one-shot sounds
-  (`playOneShot`) and the listener position; sources are played through
-  `AudioSource`, see [audio](audio.md).
+  (`playOneShot`), the listener position, the player's bus volumes
+  (`setBusVolume`) and, until the scene ends, mute and effects of a bus
+  (`setBusMuted`, `setBusEffect`: a low-pass under water); sources are
+  played, paused and sought through `AudioSource`, see
+  [audio](audio.md#from-code-done).
 - **Debug drawing** **[done]** (step 6): `debugDraw().line`, `arrow`,
   `sphere` and other shapes over the world by channel, see
   [rendering](rendering.md#debug-drawing-done). For now from C++; Luau
@@ -294,7 +297,6 @@ bindings without extra work.
   game and switches them, `tr(key)` gives a text of the game in the
   current language, see
   [localization](localization.md#translations-of-a-game-done).
-- **Audio and the game interface**: steps 7 and 8.
 - **Luau**: after the MVP (below).
 
 ## Scene access from code [done]
