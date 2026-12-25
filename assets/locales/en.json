@@ -420,6 +420,10 @@
         "ReverbZone": {
             "name": "Reverb zone",
             "description": "Sounds heard inside its shape ring with its own reverb and echo, on top of the reverb computed from the world or instead of it; outside the shape it fades over the blend distance. Zones of a higher priority lie over lower ones."
+        },
+        "AmbientZone": {
+            "name": "Ambient zone",
+            "description": "The sound of a place: wind in a field, a stream, crickets at night. Inside its shape its clip plays in a loop, flat, without direction; outside it fades over the blend distance. Zones of a higher priority cover lower ones: walking from a forest into a house, the forest fades out as the house fades in."
         }
     },
     "editor": {
@@ -2492,6 +2496,14 @@
             "echoLevel": "Loudness of the echo, 0..1: a canyon, a well.",
             "echoDelay": "Seconds between the repeats of the echo.",
             "echoFeedback": "Share of the loudness each next repeat keeps: 0 - one repeat, closer to 1 - a long fading echo."
+        },
+        "AmbientZone": {
+            "shape": "Where the ambience is heard and how far outside it fades.",
+            "clip": "The looped bed of sound: WAV, FLAC, MP3 or Ogg Vorbis.",
+            "volume": "Loudness inside the zone, 0..1.",
+            "bus": "The bus of the Audio section the sound goes through. No such bus - Master.",
+            "priority": "Zones of a higher priority cover lower ones where they overlap; zones of the same priority sound together.",
+            "weight": "How much of the zone is heard, 0..1: a game fades the ambience in and out by changing it (crickets at night)."
         }
     },
     "category": {

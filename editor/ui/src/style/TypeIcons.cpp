@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/ReverbZone.hpp"
@@ -124,6 +125,7 @@ const IconRow kIcons[] = {
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},
+    {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {InputContext::staticTypeName(), icons::kInputContext},
     {Health::staticTypeName(), icons::kHealth},
     {DamageZone::staticTypeName(), icons::kDamageZone},

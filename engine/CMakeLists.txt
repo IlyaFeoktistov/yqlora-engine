@@ -178,6 +178,7 @@ add_library(yqlora SHARED
     src/input/InputTypes.cpp
     src/audio/AcousticMaterial.cpp
     src/audio/Acoustics.cpp
+    src/audio/AmbientZone.cpp
     src/audio/AudioBus.cpp
     src/audio/AudioChoice.cpp
     src/audio/AudioClip.cpp

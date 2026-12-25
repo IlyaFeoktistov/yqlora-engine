@@ -1,6 +1,7 @@
 #include "yqlora/audio/AudioWorld.hpp"
 
 #include "yqlora/audio/Acoustics.hpp"
+#include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioChoice.hpp"
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/audio/AudioListener.hpp"
@@ -57,6 +58,22 @@ struct PathCandidate {
     int priority = 0;
 };
 
+// Фон плоский: без расстояния, направления, стен и отзвука.
+SpatialSound ambientSound()
+{
+    SpatialSound sound;
+    sound.spatial = 0.0f;
+    sound.dopplerFactor = 0.0f;
+    sound.airAbsorption = false;
+    sound.occlusion = false;
+    sound.reverbSend = 0.0f;
+
+    return sound;
+}
+// За сколько секунд фон из тишины выходит на полную громкость: вход в зону
+// без края, включённая зона и смена слушателя не дают скачка.
+constexpr float kAmbientFadeSeconds = 0.5f;
+
 AcousticPath blend(const AcousticPath& from, const AcousticPath& to, float t)
 {
     AcousticPath result;
@@ -89,8 +106,18 @@ struct AudioWorld::State {
         bool seen = false;
     };
 
+    // Голос фона зоны: создаётся, когда зону стало слышно, стоит на паузе,
+    // пока её не слышно.
+    struct AmbientVoice {
+        std::unique_ptr<AudioVoice> voice;
+        ResourceId clip = 0;
+        std::string bus;
+        float volume = 0.0f;
+    };
+
     AudioListenerFrame frame;
     bool hasEar = false;
+    std::unordered_map<const AmbientZone*, AmbientVoice> ambience;
     std::vector<OneShot> oneShots;
     std::unordered_map<const AudioVoice*, VoicePath> paths;
     int raysLastFrame = 0;
@@ -106,6 +133,7 @@ struct AudioWorld::State {
     {
         // Сначала голоса, подключённые к узлу отзвука, потом он сам.
         oneShots.clear();
+        ambience.clear();
         reverbNode.reset();
         reverb.reset();
     }
@@ -168,6 +196,80 @@ void AudioWorld::add(ReverbZone& zone)
 void AudioWorld::remove(const ReverbZone& zone)
 {
     std::erase(m_zones, &zone);
+}
+
+void AudioWorld::add(AmbientZone& zone)
+{
+    if (std::ranges::find(m_ambientZones, &zone) == m_ambientZones.end()) {
+        m_ambientZones.push_back(&zone);
+    }
+}
+
+void AudioWorld::remove(const AmbientZone& zone)
+{
+    std::erase(m_ambientZones, &zone);
+    m_state->ambience.erase(&zone);
+}
+
+float AudioWorld::ambientVolume(const AmbientZone& zone) const
+{
+    const auto found = m_state->ambience.find(&zone);
+
+    return found == m_state->ambience.end() ? 0.0f : found->second.volume;
+}
+
+void AudioWorld::updateAmbience(float deltaSeconds)
+{
+    const Vec3& point = m_state->frame.ear.position;
+    std::vector<AmbientZoneSample> samples;
+    samples.reserve(m_ambientZones.size());
+    for (const AmbientZone* zone : m_ambientZones) {
+        const auto* node = dynamic_cast<const Node3D*>(zone->owner());
+        const bool heard = node && zone->activeAndEnabled() && zone->clip.id != 0;
+        samples.push_back({zone->priority, heard ? zone->weight * zoneWeight(zone->shape, *node, point) : 0.0f});
+    }
+    const std::vector<float> shares = blendAmbientZones(samples);
+    const float step = deltaSeconds / kAmbientFadeSeconds;
+    const AudioMixer& mixer = scene().services().audio().mixer();
+    for (std::size_t i = 0; i < m_ambientZones.size(); ++i) {
+        const AmbientZone& zone = *m_ambientZones[i];
+        State::AmbientVoice& ambient = m_state->ambience[&zone];
+        const float target = std::clamp(zone.volume, 0.0f, 1.0f) * shares[i];
+        ambient.volume = target > ambient.volume ? std::min(ambient.volume + step, target)
+                                                 : std::max(ambient.volume - step, target);
+        // Другой клип или шина - новый голос.
+        if (ambient.voice && (ambient.clip != zone.clip.id || ambient.bus != zone.bus)) {
+            ambient.voice.reset();
+        }
+        if (ambient.volume <= 0.0f) {
+            if (ambient.voice) {
+                ambient.voice->setPaused(true);
+            }
+            continue;
+        }
+        if (!ambient.voice) {
+            ambient.voice = makeVoice(zone.clip, zone.bus);
+            if (!ambient.voice) {
+                continue;
+            }
+            ambient.clip = zone.clip.id;
+            ambient.bus = zone.bus;
+            ambient.voice->setLooping(true);
+            ambient.voice->play();
+        }
+        ambient.voice->setPaused(false);
+        placeVoice(
+            *ambient.voice,
+            ambientSound(),
+            AudioEmitter{.position = point},
+            ambient.volume,
+            1.0f,
+            m_state->frame
+        );
+        ambient.voice->setHeld(heldBus(zone.bus));
+        ambient.voice->setOutput(mixer.group(zone.bus), mixer.revision());
+        ambient.voice->advance(deltaSeconds);
+    }
 }
 
 const ReverbPreset& AudioWorld::zoneReverb() const
@@ -388,6 +490,11 @@ void AudioWorld::limitVoices()
             ranks.push_back({shot.voice.get(), kDefaultAudioPriority});
         }
     }
+    for (const auto& [zone, ambient] : m_state->ambience) {
+        if (ambient.voice && ambient.voice->playing() && !ambient.voice->paused()) {
+            ranks.push_back({ambient.voice.get(), kDefaultAudioPriority});
+        }
+    }
     // Стабильно: из равных остаются звучать те, что уже звучали раньше в списке.
     std::ranges::stable_sort(ranks, [](const VoiceRank& a, const VoiceRank& b) {
         if (a.priority != b.priority) {
@@ -580,6 +687,7 @@ void AudioWorld::lateUpdate(float deltaSeconds)
     updateEar(deltaSeconds);
     tracePaths(deltaSeconds);
     updateReverb();
+    updateAmbience(deltaSeconds);
     const AudioMixer& mixer = scene().services().audio().mixer();
     for (AudioSource* source : m_sources) {
         source->updateVoice(m_state->frame, pathOf(source->voice()), deltaSeconds, heldBus(source->bus()));

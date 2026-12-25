@@ -17,6 +17,7 @@
 
 namespace yqlora {
 
+class AmbientZone;
 class AudioListener;
 class AudioSource;
 class Component;
@@ -82,6 +83,13 @@ public:
     void add(ReverbZone& zone);
     void remove(const ReverbZone& zone);
 
+    void add(AmbientZone& zone);
+    void remove(const AmbientZone& zone);
+
+    // Громкость фона зоны zone, которая звучит сейчас (с её volume, краем
+    // формы, закрытием старшими зонами и плавным переходом).
+    float ambientVolume(const AmbientZone& zone) const;
+
     // Звучание зон отзвука в точке слушателя в этот кадр (kNoReverbZone -
     // зон там нет).
     const ReverbPreset& zoneReverb() const;
@@ -122,6 +130,8 @@ private:
     void ensureReverb();
     void updateReverb();
     ReverbPreset blendZones() const;
+    // Фон: громкости зон в точке слушателя, их голоса.
+    void updateAmbience(float deltaSeconds);
     // Выход отзвука - в группу master (ma_sound_group*).
     void attachReverbOutput(void* master);
     void applyBuses();
@@ -136,6 +146,7 @@ private:
     std::vector<AudioSource*> m_sources;
     std::vector<AudioListener*> m_listeners;
     std::vector<ReverbZone*> m_zones;
+    std::vector<AmbientZone*> m_ambientZones;
     std::map<std::string, BusOverride, std::less<>> m_overrides;
 };
 

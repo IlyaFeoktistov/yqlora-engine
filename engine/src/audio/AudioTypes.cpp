@@ -1,5 +1,6 @@
 #include "yqlora/audio/AudioTypes.hpp"
 
+#include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
@@ -65,6 +66,17 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("weight", &ReverbZone::weight)
         .range(0.0f, 1.0f)
         .property("preset", &ReverbZone::preset);
+    registry.registerComponent<AmbientZone>()
+        .category(std::string(categories::kAudio))
+        .requiresNode<Node3D>()
+        .property("shape", &AmbientZone::shape)
+        .property("clip", &AmbientZone::clip)
+        .property("volume", &AmbientZone::volume)
+        .range(0.0f, 1.0f)
+        .property("bus", &AmbientZone::bus)
+        .property("priority", &AmbientZone::priority)
+        .property("weight", &AmbientZone::weight)
+        .range(0.0f, 1.0f);
     registry.registerComponent<AudioSource>()
         .category(std::string(categories::kAudio))
         .property("clip", &AudioSource::clip, &AudioSource::setClip)

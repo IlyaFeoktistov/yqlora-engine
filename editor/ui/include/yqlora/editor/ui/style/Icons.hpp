@@ -76,6 +76,7 @@ inline constexpr const char* kCameraDirector = "\uE0D0";     // film
 inline constexpr const char* kAudioSource = "\uE1AB";        // volume-2
 inline constexpr const char* kAudioListener = "\uE0F1";      // headphones
 inline constexpr const char* kReverbZone = "\uE142";         // radio
+inline constexpr const char* kAmbientZone = "\uE2F5";        // trees
 inline constexpr const char* kInputContext = "\uE0DF";       // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";             // heart
 inline constexpr const char* kDamageZone = "\uE0D2";         // flame

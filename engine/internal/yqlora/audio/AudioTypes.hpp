@@ -4,7 +4,7 @@ namespace yqlora {
 
 class TypeRegistry;
 
-// AudioWorld, раздел Audio, AudioSource, AudioListener и ReverbZone.
+// AudioWorld, раздел Audio, AudioSource, AudioListener, ReverbZone и AmbientZone.
 void registerAudioTypes(TypeRegistry& registry);
 
 } // namespace yqlora

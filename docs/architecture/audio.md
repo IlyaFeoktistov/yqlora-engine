@@ -113,7 +113,8 @@ source and in the project.
   pathing for weak machines, and a player choice lowers the quality.
 - **Ambience**: an `AmbientZone` plays a looped bed of sound inside a shape
   with a blend distance (wind in a field, a stream, crickets at night),
-  crossfading between zones as the listener walks.
+  crossfading between zones as the listener walks; a zone of a higher
+  priority covers lower ones (from a forest into a house). **[done]**
 
 ## From code
 
@@ -352,12 +353,24 @@ Split into four parts, a commit each.
   walking between zones has no clicks. The reverb node exists with the
   first sound even with `reflections` off: zones work without the
   computed reverb.
-#### AU.7c Ambience
+#### AU.7c Ambience [done]
 
 - `AmbientZone`: a looped bed inside a shape with a blend distance,
   crossfading between zones.
 - Tests: an ambient zone fades in as the listener enters and out as it
-  leaves.
+  leaves; a zone of a higher priority covers a lower one; zones of one
+  priority sound together.
+- How it is made: the zone is data (a `ZoneShape`, `clip`, `volume`,
+  `bus`, `priority`, `weight`); `AudioWorld` keeps a voice per zone. Each
+  frame the zones go from the higher priority to the lower: a zone takes
+  its weight at the listener (`weight` by the shape) from what the higher
+  ones left open, zones of one priority sound together and close the
+  lower ones by the heaviest of them. The volume moves toward the target
+  over half a second at most, so entering a zone without an edge or
+  turning one on does not jump. The bed is flat (no distance, direction,
+  walls or reverb send: it is recorded with its place); its voice is made
+  when the zone is first heard, paused while it is silent and counted in
+  the voice limit. `ambientVolume(zone)` tells what sounds now.
 
 #### AU.7d Baked probes
 
