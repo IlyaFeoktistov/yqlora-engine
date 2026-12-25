@@ -38,7 +38,8 @@ private:
     std::map<std::string_view, ReferenceFinder, std::less<>> m_finders;
 };
 
-// Ссылки видов движка: сцены и префабы, материалы, темы, шрифты, эффекты частиц.
+// Ссылки видов движка: сцены и префабы, материалы, темы, шрифты, эффекты
+// частиц, анимации.
 YQLORA_API void addEngineResourceReferences(ResourceReferences& references);
 
 // Ресурсы в значении свойства, и в списках и записях внутри него.
@@ -51,5 +52,6 @@ void materialReferences(const void* data, const ReferenceContext& context, std::
 void themeReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void fontReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void particleEffectReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
+void animationReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 
 } // namespace yqlora

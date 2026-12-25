@@ -72,7 +72,7 @@ std::optional<std::vector<PropertyValue>> Method::complete(std::span<const Prope
                 return std::nullopt;
             }
             result.push_back(*parameter.defaultValue);
-        } else if (static_cast<PropertyType>(arguments[i].index()) != parameter.type) {
+        } else if (propertyTypeOf(arguments[i]) != parameter.type) {
             return std::nullopt;
         }
     }

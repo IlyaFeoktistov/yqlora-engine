@@ -1,5 +1,6 @@
 #include "yqlora/resource/EngineLoaders.hpp"
 
+#include "yqlora/animation/AnimationFile.hpp"
 #include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClipLoader.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
@@ -26,6 +27,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<ThemeLoader>());
     cache.addLoader(std::make_unique<TranslationLoader>());
     cache.addLoader(std::make_unique<ParticleEffectLoader>());
+    cache.addLoader(std::make_unique<AnimationLoader>());
     cache.addLoader(std::make_unique<AudioClipLoader>());
     cache.addLoader(std::make_unique<AcousticProbeLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));

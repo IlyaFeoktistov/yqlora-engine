@@ -22,9 +22,17 @@ Status marks: see [README](README.md).
   path from the root node of the player (`Body/Arm`), so one animation fits
   every copy of a model or a scene with the same tree.
 - **Values are interpolated by their type**, never by a guess: numbers and
-  vectors linearly or by a curve, colours in linear RGB, rotations as
-  quaternions (shortest path), and bool, int, enum, string, node and
-  resource references only step.
+  vectors by the same curve as `Curve` (`math/Curve.hpp`: tangents `Auto`,
+  `Linear`, `Constant`, `Free` with slopes), each component on its own;
+  colours in linear RGB; bool, int, enum, string, node and resource
+  references only step.
+- **Angles are interpolated as numbers**: `Transform3D.rotation` is Euler
+  degrees, so keys 0 and 720 spin a wheel twice. The short way is chosen
+  when a key is made, not when it plays: the editor writes a new rotation
+  key as the angles closest to the neighbouring key
+  (`math::closestEulerDegrees`), so 350 then 10 is stored as 350 then 370
+  and passes through 0. Bones of skeletons (SK.1) have their own rotation
+  tracks of quaternions.
 - **Animation runs in the update phase**, as the scene system
   `AnimationSystem` in `systems.update`, after `onUpdate` of scripts:
   scripts start, stop and seek animations in `onUpdate` and see the
@@ -46,23 +54,25 @@ A `.yanim` file (JSON, `FileFormat` version 1):
 ```json
 {
     "length": 2.0,
-    "loop": "loop",
+    "loop": "Loop",
     "tracks": [
         {
             "node": "Body/Arm",
-            "component": "",
-            "property": "rotationDegrees",
+            "component": "Transform3D",
+            "property": "rotation",
+            "type": "Vector3",
             "keys": [
-                {"time": 0.0, "value": [0, 0, 0], "interpolation": "linear"},
-                {"time": 1.0, "value": [0, 90, 0], "interpolation": "cubic",
-                 "in": [-0.3, 0.0], "out": [0.3, 0.0]},
-                {"time": 2.0, "value": [0, 0, 0], "interpolation": "linear"}
+                {"time": 0.0, "value": [0, 0, 0], "tangent": "Linear"},
+                {"time": 1.0, "value": [0, 90, 0], "tangent": "Free",
+                 "inSlope": [0, 0, 0], "outSlope": [0, 45, 0]},
+                {"time": 2.0, "value": [0, 0, 0]}
             ]
         },
         {
             "node": "Body",
             "component": "MeshRenderer",
             "property": "visible",
+            "type": "Bool",
             "keys": [{"time": 1.5, "value": false}]
         }
     ],
@@ -71,17 +81,25 @@ A `.yanim` file (JSON, `FileFormat` version 1):
 }
 ```
 
-- `length` in seconds; `loop`: `none` (stops at the end and keeps the last
-  values), `loop`, `pingPong`.
+- `length` in seconds; `loop`: `None` (stops at the end and keeps the last
+  values), `Loop`, `PingPong`.
 - A track: `node` (a path from the root of the player, empty for the root
   itself), `component` (the type name, empty for a property of the node;
   the first component of that type, `#n` for another one: `Light3D#1`),
-  `property` (its registered name), `keys` sorted by time.
+  `property` (its registered name), `type` (the `PropertyType` of the
+  property: the cache of resources has no type registry, since components
+  of scripts register later, so the keys are read by this type), `keys`
+  sorted by time. Lists, records and component references are not
+  animated: they have no single value that changes over time.
+- Key values of enums are value names (the order in code may change), key
+  values of node references are paths from the root of the player (so the
+  animation fits every copy of the tree); both become values of the
+  property when the animation starts.
 - A key: `time`, `value` (the same JSON as the property in a scene file),
-  `interpolation` of the segment after it: `constant`, `linear`, `cubic`
-  (`in` and `out` are the tangent handles, time and value offsets, for
-  numbers; vectors and colours have one handle pair per key, for the whole
-  value, so the curve is an easing curve).
+  `tangent` as in `CurveKey` (`Auto` by default), and for `Free` the slopes
+  `inSlope` and `outSlope` of the value's type (one per component of a
+  vector or colour). Values that only step ignore the tangent. The segment
+  between two keys is the Hermite spline of `Curve`, one code for both.
 - Events call a registered method without arguments on a component at a
   time; an event is called once per pass over its time, also when a frame
   jumps over it.
@@ -89,8 +107,10 @@ A `.yanim` file (JSON, `FileFormat` version 1):
   one is written, as in scene files. A track whose node, component or
   property is not found is skipped with one message in the log and kept in
   the file unchanged.
-- The type of the values of a track is checked against the property on
-  load: a key of another type is an error of the track, not converted.
+- A track whose keys are not of its type, or whose type is not animated,
+  is an error of the track: it is skipped with a message in the log and
+  kept in the file as it was. The type of a track is checked against the
+  property when the animation starts; another type is not converted.
 
 ## Playing
 
@@ -106,9 +126,11 @@ player.stop();                  // to the start, values stay as they are
 - `AnimationPlayer` properties: `animations` (a list of `.yanim`
   references), `autoplay` (one of them, started in `onStart`), `speed`
   (negative plays backwards), `root` (a node reference, the owner when
-  empty). Methods are registered, so scripts in every language and the
+  empty), `unscaled` (plays by real time: menus animate while the game is
+  paused by the time scale of `GameTime`; by default animations follow the
+  scale, slow motion included). Methods are registered, so scripts in every language and the
   visual palette get them.
-- `onFinished` is an event of the player for scripts (`none` loop only).
+- `onFinished` is an event of the player for scripts (`None` loop only).
 - While no animation plays, the player writes nothing: properties keep the
   values set by scripts or the scene.
 - Resolving paths to nodes and properties is done when an animation starts
@@ -116,6 +138,25 @@ player.stop();                  // to the start, values stay as they are
   the deferred tree changes), not every frame.
 - A reload of the resource (a new revision) resolves the tracks again and
   keeps the time.
+
+## From code
+
+Everything the inspector and the panel do is in the API: `AnimationPlayer`
+methods `play`, `stop`, `pause`, `resume`, `seek`, `setSpeed`, `time`,
+`isPlaying`, `current`, and the `onFinished` event; an animation made in
+code (`AnimationData` with tracks and keys) plays like one from a file,
+so a game can build a short animation on the fly (a door opening by the
+angle the player pushed it). A test of every phase checks the effect, not
+only the call.
+
+## Where the engine ends and the game begins
+
+The engine stores animations, interpolates any registered property, plays
+them on a player and calls events at their times; the editor makes them.
+The game decides what plays when: a door script starts `open`, an enemy
+script switches `walk` and `attack`. Blending, layers and state machines
+of characters come with skeletons (SK.2) as engine primitives; which
+states a character has is the game's.
 
 ## Editor: the Animation panel
 
@@ -150,9 +191,10 @@ A panel at the bottom, a tab next to Files and Log.
   first preview and written back when the preview stops, the panel closes,
   the scene is saved or compared for "unsaved", so a preview never makes the
   scene changed and never gets into the file.
-- **Curves** of a track (the value over time with the cubic handles) are a
-  second view of the panel, switched by a button; the first version opens
-  them for float tracks and the components of vectors.
+- **Curves** of a track (the value over time with the tangent handles) are
+  a second view of the panel, switched by a button; it opens float tracks
+  and the components of vectors and draws and edits them with the code of
+  the curve fields (`CurveEditing`).
 - The logic (selection of keys, commands, snapping, preview with restoring)
   lives in `editor/src` without ImGui; the panel in `editor/ui` only draws
   it.
@@ -213,17 +255,20 @@ and AI.
 
 - `AnimationData` (tracks, keys, events), the `.yanim` loader and writer,
   the resource kind.
-- Interpolation by `PropertyValue` type: constant, linear, cubic, colours in
-  linear RGB, rotations through quaternions.
-- **Tests**: linear and cubic values between keys; step for bool, enum and
-  references; a rotation from 350 to 10 degrees goes through 0, not 180; a
-  key of a wrong type is an error of the track; the file goes through JSON
-  and back keeping unknown tracks.
+- Interpolation by `PropertyValue` type with the segments of `Curve` (its
+  Hermite code shared, not copied), colours in linear RGB, angles as
+  numbers.
+- **Tests**: values between keys match `evaluate` of the same `Curve` for
+  every tangent; each component of a vector on its own; step for bool,
+  enum and references; colours halfway are the linear mix, not the sRGB
+  one; keys 0 and 720 degrees give 360 halfway; a key of a wrong type is
+  an error of the track; the file goes through JSON and back keeping
+  unknown tracks.
 
 ### A.2 Playing
 
 - `AnimationPlayer`, `AnimationSystem` in `systems.update`, resolving
-  paths, `none`, `loop`, `pingPong`, negative speed, events, `onFinished`.
+  paths, `None`, `Loop`, `PingPong`, negative speed, events, `onFinished`.
 - **Tests**: after `advance` the property has the value of the time; a
   script sees animated values in `onLateUpdate`; a renamed node skips its
   track with one message; an event is called once when a frame jumps over
@@ -234,8 +279,9 @@ and AI.
 - The panel, the time line, keys and their commands in the history,
   the key button in the inspector, Rec, preview with restoring.
 - **Tests** (editor logic): adding, moving and deleting keys are undone;
-  Rec adds a key when a property changes; after the preview the scene is not
-  changed; snapping of time.
+  Rec adds a key when a property changes; a rotation key of 10 degrees after
+  one of 350 is stored as 370; after the preview the scene is not changed;
+  snapping of time.
 
 ### A.4 Curves and documents
 
@@ -257,6 +303,25 @@ and AI.
 - Tests: halfway through a crossfade a bone is halfway between the poses;
   a masked layer changes only its bones; an additive pose of zero weight
   changes nothing.
+
+### SK.3 The animation corner of the showcase
+
+A scene "Animation yard" of the showcase, through a portal from the
+village, with a sign by every place:
+
+- a door, a lift and a lamp animated by `.yanim` files made in the
+  Animation panel (keys, curves, an event playing a sound);
+- a character with a skeleton: idle, walk, run, crouch, crouched walk and
+  jump from glTF, driven by the player's input with crossfades, an upper
+  body layer (waving while walking) and an additive breathing pose;
+- a row of the same character playing each animation on its own, for a
+  look at every clip.
+- The character is a ready model under CC0 (no conditions, fit for the
+  open repository and for games for sale), its licence in the showcase's
+  credits; a model with other terms (Mixamo and the like) is not put into
+  the repository.
+- A test plays the yard: the door reaches its open angle, the character's
+  bones move with walk, a crossfade passes through both poses.
 
 ### IK.1 Limbs, look and aim
 

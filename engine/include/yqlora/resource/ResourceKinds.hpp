@@ -22,6 +22,7 @@ inline constexpr std::string_view kTranslation = "translation";
 inline constexpr std::string_view kParticleEffect = "particleEffect";
 inline constexpr std::string_view kAudioClip = "audioClip";
 inline constexpr std::string_view kAcousticProbes = "acousticProbes";
+inline constexpr std::string_view kAnimation = "animation";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).

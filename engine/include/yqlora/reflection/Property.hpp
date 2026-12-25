@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/NodeId.hpp"
 #include "yqlora/scene/ObjectId.hpp"
@@ -129,6 +130,12 @@ enum class PropertyType {
 };
 
 static_assert(std::variant_size_v<PropertyValue> == 13, "PropertyType must list every PropertyValue type");
+
+// Тип значения value: PropertyType перечисляет типы PropertyValue в том же порядке.
+inline PropertyType propertyTypeOf(const PropertyValue& value)
+{
+    return static_cast<PropertyType>(value.index());
+}
 
 // Как значение типа C++ хранится в PropertyValue. Обычно как есть,
 // а любое перечисление C++ - как EnumValue.
@@ -663,3 +670,20 @@ private:
 YQLORA_API std::string enumValueLabelKey(std::string_view valueName);
 
 } // namespace yqlora
+
+YQLORA_ENUM_NAMES(
+    yqlora::PropertyType,
+    "Bool",
+    "Int",
+    "Float",
+    "String",
+    "Vector2",
+    "Vector3",
+    "Vector4",
+    "Enum",
+    "Node",
+    "Resource",
+    "Component",
+    "List",
+    "Record"
+)

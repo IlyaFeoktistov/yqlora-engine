@@ -141,7 +141,7 @@ bool Property::accepts(const PropertyValue& value) const
 
 bool Property::acceptsAs(PropertyType type, const PropertyValue& value) const
 {
-    if (static_cast<PropertyType>(value.index()) != type) {
+    if (propertyTypeOf(value) != type) {
         return false;
     }
     if (type == PropertyType::List) {

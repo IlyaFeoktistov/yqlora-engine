@@ -216,6 +216,9 @@ add_library(yqlora SHARED
     src/math/Gradient.cpp
     src/math/Pose.cpp
     src/math/Random.cpp
+    src/animation/Animation.cpp
+    src/animation/AnimationFile.cpp
+    src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
     src/particles/ParticleBuffer.cpp
     src/particles/ParticleCollision.cpp
