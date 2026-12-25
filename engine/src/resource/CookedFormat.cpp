@@ -84,6 +84,7 @@ void addEngineCookedFormats(CookedFormats& formats)
     formats.add(sceneCookedFormat());
     formats.add(prefabCookedFormat());
     formats.add(meshCookedFormat());
+    formats.add(skinCookedFormat());
     formats.add(modelCookedFormat());
     formats.add(materialCookedFormat());
     formats.add(textureCookedFormat());

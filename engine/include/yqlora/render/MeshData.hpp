@@ -23,6 +23,17 @@ struct Vertex {
     Vec4 tangent{1.0f, 0.0f, 0.0f, 1.0f};
 };
 
+// Кости вершины меша со скином: до четырёх костей скелета (номера в списке
+// костей SkinData и MeshSkin::bones) с весами, в сумме 1. Номера хранятся
+// числами с плавающей точкой: так их читает любой профиль шейдеров, а
+// точны они до 2^24, с запасом больше любого скелета.
+struct VertexSkin {
+    Vec4 joints{0.0f};
+    Vec4 weights{1.0f, 0.0f, 0.0f, 0.0f};
+
+    bool operator==(const VertexSkin&) const = default;
+};
+
 // Часть меша со своим материалом. Индекс подмеша в MeshData::submeshes -
 // слот материала у MeshRenderer, поэтому порядок подмешей постоянный.
 struct SubMesh {
@@ -49,6 +60,10 @@ struct MeshData {
     static constexpr std::size_t kTriangleCorners = 3;
 
     std::vector<Vertex> vertices;
+    // Кости вершин по порядку vertices у меша со скином; пусто у
+    // неподвижного - отдельным потоком, чтобы неподвижные меши за него не
+    // платили ни памятью, ни шириной вершины.
+    std::vector<VertexSkin> skin;
     std::vector<std::uint32_t> indices;
     // Покрывают все индексы по порядку; хотя бы один, если индексы есть.
     std::vector<SubMesh> submeshes;

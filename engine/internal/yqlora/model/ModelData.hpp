@@ -19,8 +19,17 @@ struct ModelNode {
     Vec3 scale{1.0f};
     // Индекс в ModelData::meshes; nullopt - узел без меша.
     std::optional<std::size_t> mesh;
+    // Индекс в ModelData::skins у узла с мешем со скином; nullopt - без скина.
+    std::optional<std::size_t> skin;
     // Индексы в ModelData::nodes.
     std::vector<std::size_t> children;
+};
+
+// Скин файла модели: ключ вложенного SkinData и кости - узлы модели
+// (индексы в ModelData::nodes) в порядке костей скина.
+struct ModelSkin {
+    std::string key;
+    std::vector<std::size_t> joints;
 };
 
 // Дерево узлов модели, ресурс самого файла модели: по нему модель ставится в
@@ -38,6 +47,7 @@ struct ModelData {
     // Ключи вложенных материалов по индексу материала в файле: подмеш находит
     // свой через SubMesh::sourceMaterial.
     std::vector<std::string> materials;
+    std::vector<ModelSkin> skins;
 };
 
 } // namespace yqlora

@@ -443,6 +443,10 @@
         },
         "AnimationSystem": {
             "description": "Animations of the scene: moves the time of the players after scripts update, on game time or real time."
+        },
+        "MeshSkin": {
+            "name": "Mesh Skin",
+            "description": "Bends the mesh of the MeshRenderer beside it with the bones of a skeleton: characters, animals, anything moved by bones. A model from a file adds it by itself."
         }
     },
     "editor": {
@@ -1518,7 +1522,9 @@
         "hearFrom": "Hear from",
         "animations": "Animations",
         "autoplay": "Autoplay",
-        "root": "Root"
+        "root": "Root",
+        "skin": "Skin",
+        "bones": "Bones"
     },
     "enum": {
         "Point": "Point",
@@ -2656,6 +2662,10 @@
             "root": "The node from which the tracks find nodes by their paths. Empty - the node of the player.",
             "unscaled": "Count real time: the animation runs during a pause and ignores slow motion. For menus and interface.",
             "onFinished": "Methods called when an animation without a loop reaches its end."
+        },
+        "MeshSkin": {
+            "skin": "The skeleton of the mesh from the model file: where each bone was in the bind pose.",
+            "bones": "The bone nodes in the order of the bones of the skeleton. A model fills them by itself; a sword in a hand is a child of the hand bone node."
         }
     },
     "category": {

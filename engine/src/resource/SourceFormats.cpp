@@ -4,6 +4,7 @@
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/render/SkinData.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/shader/EngineShaders.hpp"
 #include "yqlora/shader/ShaderData.hpp"
@@ -15,16 +16,17 @@ namespace yqlora {
 namespace {
 
 constexpr std::array<std::string_view, 2> kGltfExtensions{".gltf", ".glb"};
-constexpr std::array<std::string_view, 3> kGltfNested{
+constexpr std::array<std::string_view, 4> kGltfNested{
     MeshData::kResourceKind,
     MaterialData::kResourceKind,
     TextureData::kResourceKind,
+    SkinData::kResourceKind,
 };
 constexpr std::array<std::string_view, 6> kImageExtensions{".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr"};
 constexpr std::array<std::string_view, 1> kShaderExtensions{kShaderFileExtension};
 // Версии разбора: растут с каждым изменением того, что загрузчик делает из
 // файла (подготовленное прежней версией готовится заново).
-constexpr std::uint32_t kGltfVersion = 1;
+constexpr std::uint32_t kGltfVersion = 2;
 constexpr std::uint32_t kImageVersion = 1;
 
 } // namespace

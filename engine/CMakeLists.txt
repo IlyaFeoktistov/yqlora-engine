@@ -389,6 +389,7 @@ add_library(yqlora SHARED
     src/render/RenderSystem.cpp
     src/render/EnginePrograms.cpp
     src/render/MeshCooked.cpp
+    src/render/SkinCooked.cpp
     src/render/RenderTypes.cpp
     src/render/TextureCooked.cpp
     src/physics/BoxCollider.cpp

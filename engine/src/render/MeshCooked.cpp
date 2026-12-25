@@ -5,13 +5,14 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kMeshVersion = 1;
+constexpr std::uint32_t kMeshVersion = 2;
 // Подмеш без материала исходного файла.
 constexpr std::int32_t kNoSourceMaterial = -1;
 
 void writeMesh(const MeshData& mesh, ByteWriter& out)
 {
     out.writeArray(std::span<const Vertex>(mesh.vertices));
+    out.writeArray(std::span<const VertexSkin>(mesh.skin));
     out.writeArray(std::span<const std::uint32_t>(mesh.indices));
     out.writeSize(mesh.submeshes.size());
     for (const SubMesh& submesh : mesh.submeshes) {
@@ -26,6 +27,7 @@ void writeMesh(const MeshData& mesh, ByteWriter& out)
 void readMesh(ByteReader& in, MeshData& mesh)
 {
     mesh.vertices = in.readArray<Vertex>();
+    mesh.skin = in.readArray<VertexSkin>();
     mesh.indices = in.readArray<std::uint32_t>();
     mesh.submeshes.resize(in.readSize());
     for (SubMesh& submesh : mesh.submeshes) {

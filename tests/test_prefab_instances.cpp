@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "GltfBuilder.hpp"
 #include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
@@ -6,10 +7,13 @@
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/JsonFile.hpp>
 #include <yqlora/core/JsonId.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
+#include <yqlora/render/MeshSkin.hpp>
 #include <yqlora/render/PointLight3D.hpp>
+#include <yqlora/render/SkinData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
@@ -652,4 +656,36 @@ TEST_CASE_FIXTURE(Fixture, "PrefabPool: an empty pool grows or refuses, a strang
     REQUIRE(pool.release(*first));
     // Уже возвращённый - не выдан.
     CHECK_FALSE(pool.release(*first));
+}
+
+TEST_CASE_FIXTURE(Fixture, "A skinned model gets a mesh skin whose bones are the bone nodes of its own instance")
+{
+    addImportLoaders(services.resources());
+    services.resources().setMetaPolicy(MetaPolicy::Import);
+    test::skinnedColumn().writeGltf(directory / "column.gltf");
+    const ResourceId model = project->resources().add("column.gltf");
+    REQUIRE(model != 0);
+
+    Scene scene{services};
+    auto& root = scene.createRoot<Node3D>("Level");
+    Node* first = scene.instantiate(Ref<Prefab>{model}, root);
+    Node* second = scene.instantiate(Ref<Prefab>{model}, root);
+    REQUIRE(first);
+    REQUIRE(second);
+    for (Node* instance : {first, second}) {
+        Node* body = instance->find("Body");
+        Node* lower = instance->find("Lower");
+        Node* upper = instance->find("Lower/Upper");
+        REQUIRE(body);
+        REQUIRE(lower);
+        REQUIRE(upper);
+        CHECK(body->getComponent<MeshRenderer>());
+        const auto* skin = body->getComponent<MeshSkin>();
+        REQUIRE(skin);
+        CHECK(skin->skin.id != 0);
+        CHECK(services.resources().find<SkinData>(skin->skin.id));
+        REQUIRE(skin->bones.size() == 2);
+        CHECK(scene.find(skin->bones[0]) == lower);
+        CHECK(scene.find(skin->bones[1]) == upper);
+    }
 }

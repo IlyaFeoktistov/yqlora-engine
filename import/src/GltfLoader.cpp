@@ -6,6 +6,7 @@
 #include "yqlora/import/GltfMaterials.hpp"
 #include "yqlora/import/GltfMeshes.hpp"
 #include "yqlora/import/GltfNodes.hpp"
+#include "yqlora/import/GltfSkins.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
@@ -110,6 +111,12 @@ LoadResult GltfLoader::load(const LoadRequest& request) const
         std::string key = keys.next(MeshData::kResourceKind, name ? name : "", m);
         model.meshes.push_back(key);
         loaded.resources.push_back(makeLoadedResource(std::move(key), std::move(mesh)));
+    }
+    for (cgltf_size s = 0; s < data.skins_count; ++s) {
+        const char* name = data.skins[s].name;
+        std::string key = keys.next(SkinData::kResourceKind, name ? name : "", s);
+        model.skins.push_back({key, gltfSkinJoints(data, s)});
+        loaded.resources.push_back(makeLoadedResource(std::move(key), readGltfSkin(data, s, scale)));
     }
     for (cgltf_size n = 0; n < data.nodes_count; ++n) {
         model.nodes.push_back(readGltfNode(data, n, scale));

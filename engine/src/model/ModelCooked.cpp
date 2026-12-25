@@ -5,8 +5,8 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kModelVersion = 1;
-// Узел без меша.
+constexpr std::uint32_t kModelVersion = 2;
+// Узел без меша или без скина.
 constexpr std::uint64_t kNoMesh = ~std::uint64_t{0};
 
 void writeIndices(const std::vector<std::size_t>& indices, ByteWriter& out)
@@ -54,11 +54,17 @@ void writeModel(const ModelData& model, ByteWriter& out)
         out.write(node.rotation);
         out.write(node.scale);
         out.write(node.mesh ? static_cast<std::uint64_t>(*node.mesh) : kNoMesh);
+        out.write(node.skin ? static_cast<std::uint64_t>(*node.skin) : kNoMesh);
         writeIndices(node.children, out);
     }
     writeIndices(model.roots, out);
     writeStrings(model.meshes, out);
     writeStrings(model.materials, out);
+    out.writeSize(model.skins.size());
+    for (const ModelSkin& skin : model.skins) {
+        out.writeString(skin.key);
+        writeIndices(skin.joints, out);
+    }
 }
 
 void readModel(ByteReader& in, ModelData& model)
@@ -72,11 +78,19 @@ void readModel(ByteReader& in, ModelData& model)
         if (const auto mesh = in.read<std::uint64_t>(); mesh != kNoMesh) {
             node.mesh = static_cast<std::size_t>(mesh);
         }
+        if (const auto skin = in.read<std::uint64_t>(); skin != kNoMesh) {
+            node.skin = static_cast<std::size_t>(skin);
+        }
         node.children = readIndices(in);
     }
     model.roots = readIndices(in);
     model.meshes = readStrings(in);
     model.materials = readStrings(in);
+    model.skins.resize(in.readSize());
+    for (ModelSkin& skin : model.skins) {
+        skin.key = in.readString();
+        skin.joints = readIndices(in);
+    }
 }
 
 } // namespace

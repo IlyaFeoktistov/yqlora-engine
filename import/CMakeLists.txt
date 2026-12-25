@@ -14,6 +14,7 @@ add_library(yqlora_import SHARED
     src/GltfMaterials.cpp
     src/GltfMeshes.cpp
     src/GltfNodes.cpp
+    src/GltfSkins.cpp
     src/GltfWriter.cpp
     src/ImageLoader.cpp
     src/ImportLoaders.cpp

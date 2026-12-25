@@ -22,6 +22,7 @@ namespace yqlora::test {
 // Коды glTF.
 inline constexpr int kFloat = 5126;
 inline constexpr int kUnsignedShort = 5123;
+inline constexpr int kUnsignedByte = 5121;
 inline constexpr int kTriangles = 4;
 inline constexpr int kPoints = 0;
 inline constexpr std::uint32_t kGlbMagic = 0x46546C67;
@@ -198,5 +199,60 @@ struct GltfBuilder {
     nlohmann::json json = nlohmann::json::object();
     std::vector<std::uint8_t> bin;
 };
+
+// Столбик со скином: прямоугольник 1 x 2 в плоскости XY лицом к +Z, низ
+// (y = 0) на кости Lower в начале координат, верх (y = 2) - на кости Upper,
+// ребёнке Lower на высоте 1. Узел Body с мешем и скином - отдельно от костей.
+inline GltfBuilder skinnedColumn()
+{
+    GltfBuilder gltf;
+    const int positions = gltf.positions({-0.5f, 0, 0, 0.5f, 0, 0, 0.5f, 2, 0, -0.5f, 2, 0});
+    const int joints = gltf.accessor(
+        gltf.view(std::vector<std::uint8_t>{0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}),
+        0,
+        kUnsignedByte,
+        4,
+        "VEC4"
+    );
+    const int weights = gltf.accessor(
+        gltf.view(std::vector<float>{1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}),
+        0,
+        kFloat,
+        4,
+        "VEC4"
+    );
+    const int indices = gltf.accessor(
+        gltf.view(std::vector<std::uint16_t>{0, 1, 2, 0, 2, 3}),
+        0,
+        kUnsignedShort,
+        6,
+        "SCALAR"
+    );
+    // Обратные матрицы привязки по столбцам: Lower - единичная, Upper - сдвиг на -1 по Y.
+    const int inverseBind = gltf.accessor(
+        gltf.view(std::vector<float>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0,  0, 1,
+                                     1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1}),
+        0,
+        kFloat,
+        2,
+        "MAT4"
+    );
+    gltf.json["meshes"] = {
+        {{"name", "Column"},
+         {"primitives",
+          {{{"attributes", {{"POSITION", positions}, {"JOINTS_0", joints}, {"WEIGHTS_0", weights}}},
+            {"indices", indices}}}}}
+    };
+    gltf.json["skins"] = {{{"name", "Rig"}, {"joints", {1, 2}}, {"inverseBindMatrices", inverseBind}}};
+    gltf.json["nodes"] = {
+        {{"name", "Body"}, {"mesh", 0}, {"skin", 0}},
+        {{"name", "Lower"}, {"children", {2}}},
+        {{"name", "Upper"}, {"translation", {0.0, 1.0, 0.0}}},
+    };
+    gltf.json["scenes"] = {{{"nodes", {0, 1}}}};
+    gltf.json["scene"] = 0;
+
+    return gltf;
+}
 
 } // namespace yqlora::test

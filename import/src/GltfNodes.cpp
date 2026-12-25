@@ -32,6 +32,9 @@ ModelNode readGltfNode(const cgltf_data& data, std::size_t index, float scale)
     if (node.mesh) {
         result.mesh = cgltf_mesh_index(&data, node.mesh);
     }
+    if (node.mesh && node.skin) {
+        result.skin = cgltf_skin_index(&data, node.skin);
+    }
     for (cgltf_size i = 0; i < node.children_count; ++i) {
         result.children.push_back(cgltf_node_index(&data, node.children[i]));
     }

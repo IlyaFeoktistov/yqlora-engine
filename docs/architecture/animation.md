@@ -235,10 +235,16 @@ the same step of the MVP: they use the same skeleton.
 
 - **Skins from glTF**: a model's skin becomes a skeleton (bones as nodes of
   the model's prefab, so a sword is attached by putting it under a hand
-  bone) and a skinned mesh (`Vertex` gets four bone indices and weights in
-  a separate vertex stream, so static meshes do not pay for them);
-  `SkinnedMeshRenderer` draws it with the bone matrices in a uniform
-  buffer (skinning in the vertex shader). Animations of the glTF file are
+  bone), a nested `SkinData` (the inverse bind matrices and the bone
+  names, `skin:Rig`) and a skinned mesh: four bone numbers and weights per
+  vertex in a separate stream (`MeshData::skin`, `VertexSkin`), so static
+  meshes do not pay for them. The mesh is drawn by its `MeshRenderer`; a
+  `MeshSkin` component beside it holds the skeleton and the bone nodes
+  (`NodeRef`, so the bones of every copy of the model are its own), and the
+  renderer skins it with the bone matrices in a uniform buffer (skinning in
+  the vertex shader). A separate component, not a kind of renderer, so
+  materials, picking and overrides stay one code, and morph targets come
+  the same way as one more component. Animations of the glTF file are
   nested resources of the model (`animation:Run`) with tracks of bone
   transforms.
 - **Blending of poses**, needed by IK and by any character: crossfade,
@@ -316,13 +322,33 @@ the same step of the MVP: they use the same skeleton.
   component), project (the format), editor (the panel), the guide
   "Animating a door", README.
 
-### SK.1 Skeletons and skinning
+### SK.1a Skins: data and import
 
-- Skins and bones from glTF, the bone vertex stream, `SkinnedMeshRenderer`
-  with skinning in the vertex shader, glTF animations as nested resources.
-- Tests: a skinned cylinder bends with its bone (on OpenGL); a glTF
-  animation of bones plays and moves the bone nodes; a static mesh has no
-  bone stream.
+- `VertexSkin` and `MeshData::skin`, `SkinData` (`skin:Name`), skins of
+  the model (`ModelSkin`, `ModelNode::skin`), reading joints, weights and
+  skins from glTF, `MeshSkin` set up by the model prefab with the bones as
+  nodes of the instance.
+- Tests: a skinned glTF gives the bone stream, the skeleton in the import
+  scale and the bones of the node; a static mesh has no bone stream; two
+  copies of a skinned model each point at their own bone nodes.
+
+### SK.1b Skinning in the renderer
+
+- A second vertex stream in the RHI, skinned variants of surface shaders
+  (and of the depth variant for shadows) through `standardVertex()`, the
+  bone matrices of a draw in a uniform buffer, bounds that follow the
+  bones.
+- Tests: a skinned column bends with its bone (on OpenGL) and its shadow
+  too; a static mesh is drawn as before; a game's own surface shader is
+  skinned with no change.
+
+### SK.1c Animations from glTF
+
+- Animations of the file as nested resources (`animation:Run`) with
+  tracks of bone transforms, rotations of bones as quaternions, the
+  animations of a model offered to its player.
+- Tests: a glTF animation of bones plays and moves the bone nodes; a
+  rotation between two keys goes the short way.
 
 ### SK.2 Blending of poses
 

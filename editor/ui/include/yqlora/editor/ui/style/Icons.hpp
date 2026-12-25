@@ -86,6 +86,7 @@ inline constexpr const char* kImpactSound = "\uE55D";        // drum
 inline constexpr const char* kFootstepSounds = "\uE3B9";     // footprints
 inline constexpr const char* kAnimationPlayer = "\uE29B";    // clapperboard
 inline constexpr const char* kAnimationFile = "\uE0D0";      // film: файл анимации
+inline constexpr const char* kMeshSkin = "\uE358";           // bone
 inline constexpr const char* kKey = "\uE2D2";                // diamond: ключ анимации
 inline constexpr const char* kInputContext = "\uE0DF";       // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";             // heart

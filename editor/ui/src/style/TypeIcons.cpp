@@ -46,6 +46,7 @@
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
+#include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/PointLight3D.hpp"
 #include "yqlora/render/SpotLight3D.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -127,6 +128,7 @@ const IconRow kIcons[] = {
     {Oscillator::staticTypeName(), icons::kOscillator},
     {ParticleEmitter::staticTypeName(), icons::kParticleEmitter},
     {AnimationPlayer::staticTypeName(), icons::kAnimationPlayer},
+    {MeshSkin::staticTypeName(), icons::kMeshSkin},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},

@@ -83,6 +83,7 @@ YQLORA_API void addEngineCookedFormats(CookedFormats& formats);
 CookedFormat sceneCookedFormat();
 CookedFormat prefabCookedFormat();
 CookedFormat meshCookedFormat();
+CookedFormat skinCookedFormat();
 CookedFormat modelCookedFormat();
 CookedFormat materialCookedFormat();
 CookedFormat textureCookedFormat();

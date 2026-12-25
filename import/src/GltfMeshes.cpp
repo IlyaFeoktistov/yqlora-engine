@@ -74,10 +74,17 @@ std::string addPrimitive(const cgltf_data& data, const cgltf_primitive& primitiv
     const cgltf_accessor* normals = findAttribute(primitive, cgltf_attribute_type_normal);
     const cgltf_accessor* uvs = findAttribute(primitive, cgltf_attribute_type_texcoord);
     const cgltf_accessor* tangents = findAttribute(primitive, cgltf_attribute_type_tangent);
+    const cgltf_accessor* joints = findAttribute(primitive, cgltf_attribute_type_joints);
+    const cgltf_accessor* weights = findAttribute(primitive, cgltf_attribute_type_weights);
     if ((normals && (normals->count != count || normals->type != cgltf_type_vec3))
         || (uvs && (uvs->count != count || uvs->type != cgltf_type_vec2))
-        || (tangents && (tangents->count != count || tangents->type != cgltf_type_vec4))) {
+        || (tangents && (tangents->count != count || tangents->type != cgltf_type_vec4))
+        || (joints && (joints->count != count || joints->type != cgltf_type_vec4))
+        || (weights && (weights->count != count || weights->type != cgltf_type_vec4))) {
         return "the attributes of a primitive differ in size";
+    }
+    if (bool(joints) != bool(weights)) {
+        return "a primitive has joints without weights or weights without joints";
     }
 
     std::vector<Vertex> vertices(count);
@@ -101,6 +108,21 @@ std::string addPrimitive(const cgltf_data& data, const cgltf_primitive& primitiv
         const std::vector<float> tangent = unpackFloats(*tangents);
         for (std::size_t i = 0; i < count; ++i) {
             vertices[i].tangent = glm::make_vec4(&tangent[i * Vec4::length()]);
+        }
+    }
+
+    // Кости вершин: номера (целые в файле, cgltf отдаёт их числами) и веса,
+    // приведённые к сумме 1; вершина без весов целиком у первой кости.
+    std::vector<VertexSkin> skin;
+    if (joints) {
+        const std::vector<float> joint = unpackFloats(*joints);
+        const std::vector<float> weight = unpackFloats(*weights);
+        skin.resize(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            skin[i].joints = glm::make_vec4(&joint[i * Vec4::length()]);
+            const Vec4 raw = glm::max(glm::make_vec4(&weight[i * Vec4::length()]), Vec4(0.0f));
+            const float sum = raw.x + raw.y + raw.z + raw.w;
+            skin[i].weights = sum > 0.0f ? raw / sum : Vec4(1.0f, 0.0f, 0.0f, 0.0f);
         }
     }
 
@@ -138,6 +160,15 @@ std::string addPrimitive(const cgltf_data& data, const cgltf_primitive& primitiv
     if (primitive.material) {
         submesh.sourceMaterial = static_cast<int>(cgltf_material_index(&data, primitive.material));
         submesh.sourceMaterialName = primitive.material->name ? primitive.material->name : "";
+    }
+    // Поток костей - на весь меш, если хоть у одного примитива он есть:
+    // вершины примитивов без костей - у первой кости.
+    if (!skin.empty() || !mesh.skin.empty()) {
+        mesh.skin.resize(base);
+        if (skin.empty()) {
+            skin.resize(count);
+        }
+        mesh.skin.insert(mesh.skin.end(), skin.begin(), skin.end());
     }
     mesh.vertices.insert(mesh.vertices.end(), vertices.begin(), vertices.end());
     for (const std::uint32_t index : indices) {

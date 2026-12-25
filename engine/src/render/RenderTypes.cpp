@@ -12,6 +12,7 @@
 #include "yqlora/render/Light3D.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
+#include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/PointLight3D.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/render/SpotLight3D.hpp"
@@ -129,6 +130,11 @@ void registerRenderTypes(TypeRegistry& registry)
         })
         .property("castShadows", &MeshRenderer::castShadows)
         .property("receiveShadows", &MeshRenderer::receiveShadows);
+    registry.registerComponent<MeshSkin>()
+        .category(std::string(categories::kAnimation))
+        .requiresComponent<MeshRenderer>()
+        .property("skin", &MeshSkin::skin)
+        .property("bones", &MeshSkin::bones);
 
     registry.registerSystem<RenderSystem>();
 

@@ -12,6 +12,7 @@
 #include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/render/SkinData.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/scene/Prefab.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
@@ -47,6 +48,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {TranslationData::kResourceKind, icons::kTranslationFile},
     {ParticleEffectData::kResourceKind, icons::kParticleEffectFile},
     {AnimationData::kResourceKind, icons::kAnimationFile},
+    {SkinData::kResourceKind, icons::kMeshSkin},
     {AudioClipData::kResourceKind, icons::kAudioFile},
     {AcousticProbeData::kResourceKind, icons::kAcousticProbes},
 };

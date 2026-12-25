@@ -6,6 +6,8 @@
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
+#include "yqlora/render/MeshSkin.hpp"
+#include "yqlora/render/SkinData.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/resource/ResourceDatabase.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
@@ -84,13 +86,60 @@ void addMeshRenderer(
     }
 }
 
+// ID узла ветки модели по его ключу: тот же, что ставит assignStableIds,
+// поэтому ссылки на узлы модели (кости скина) известны до записи ветки.
+NodeId modelNodeId(const std::string& key)
+{
+    const std::uint64_t id = stableHash(key);
+
+    return id != 0 ? id : 1;
+}
+
+// Ключи узлов модели по их индексу в файле, тем же обходом, что строит
+// дерево (узел, затем дети по порядку): так кость знает ID своего узла
+// раньше, чем до неё дойдёт обход.
+void collectNodeKeys(
+    const ModelData& model,
+    std::size_t index,
+    std::size_t depth,
+    SubresourceKeys& keys,
+    std::vector<std::string>& out
+)
+{
+    if (index >= model.nodes.size() || depth > model.nodes.size()) {
+        return;
+    }
+    out[index] = keys.next(kNodeKind, model.nodes[index].name, index);
+    for (const std::size_t child : model.nodes[index].children) {
+        collectNodeKeys(model, child, depth + 1, keys, out);
+    }
+}
+
+// Скин узла с мешем: скелет из вложенных ресурсов и кости - узлы модели по ID.
+void addMeshSkin(
+    Node3D& node,
+    const ModelSkin& skin,
+    const std::map<std::string, ResourceId>& subresources,
+    const std::vector<std::string>& nodeKeys
+)
+{
+    const auto found = subresources.find(skin.key);
+    MeshSkin& added = node.addComponent<MeshSkin>();
+    added.skin = {found != subresources.end() ? found->second : ResourceId{0}};
+    for (const std::size_t joint : skin.joints) {
+        const bool known = joint < nodeKeys.size() && !nodeKeys[joint].empty();
+        added.bones.push_back(NodeRef{known ? modelNodeId(nodeKeys[joint]) : NodeId{0}});
+    }
+}
+
 // Строит дерево модели и запоминает ключи узлов в порядке обхода (узел, затем
 // дети по порядку) - в том же порядке их пишет ветка.
 struct ModelTreeBuilder {
     const ModelData& model;
     const std::map<std::string, ResourceId>& subresources;
     ResourceCache& cache;
-    SubresourceKeys keys;
+    // Ключи узлов по индексу в файле (collectNodeKeys).
+    std::vector<std::string> nodeKeys;
     std::vector<std::string> order;
 
     void addNode(Node3D& parent, std::size_t index, std::size_t depth)
@@ -100,7 +149,7 @@ struct ModelTreeBuilder {
             return;
         }
         const ModelNode& source = model.nodes[index];
-        order.push_back(keys.next(kNodeKind, source.name, index));
+        order.push_back(nodeKeys[index]);
         auto node = std::make_unique<Node3D>();
         node->setName(source.name.empty() ? kUnnamedNode : source.name);
         node->transform().setPosition(source.position);
@@ -109,6 +158,9 @@ struct ModelTreeBuilder {
         if (source.mesh && *source.mesh < model.meshes.size()) {
             if (const auto mesh = subresources.find(model.meshes[*source.mesh]); mesh != subresources.end()) {
                 addMeshRenderer(*node, mesh->second, &model, subresources, cache);
+                if (source.skin && *source.skin < model.skins.size()) {
+                    addMeshSkin(*node, model.skins[*source.skin], subresources, nodeKeys);
+                }
             }
         }
         Node3D& added = *node;
@@ -123,9 +175,9 @@ struct ModelTreeBuilder {
 // узла и типа: у узла модели компонентов разного типа не больше одного.
 void assignStableIds(Json& node, const std::vector<std::string>& keys, std::size_t& next)
 {
-    const std::uint64_t id = next < keys.size() ? stableHash(keys[next]) : newObjectId();
+    const std::uint64_t id = next < keys.size() ? modelNodeId(keys[next]) : newObjectId();
     ++next;
-    node[kId] = idToJson(id != 0 ? id : 1);
+    node[kId] = idToJson(id);
     if (const auto components = node.find(kComponents); components != node.end()) {
         for (Json& component : *components) {
             component[kId] = idToJson(deriveId(id, stableHash(component.value(kType, ""))));
@@ -162,7 +214,12 @@ std::optional<Json> modelBranch(
         auto root = std::make_unique<Node3D>();
         const auto path = resources ? resources->path(resource) : std::nullopt;
         root->setName(path ? toUtf8(path->stem()) : kUnnamedNode);
-        ModelTreeBuilder builder{*model, subresources, cache, {}, {kRootKey}};
+        std::vector<std::string> nodeKeys(model->nodes.size());
+        SubresourceKeys keys;
+        for (const std::size_t index : model->roots) {
+            collectNodeKeys(*model, index, 0, keys, nodeKeys);
+        }
+        ModelTreeBuilder builder{*model, subresources, cache, std::move(nodeKeys), {kRootKey}};
         for (const std::size_t index : model->roots) {
             builder.addNode(*root, index, 0);
         }

@@ -15,6 +15,7 @@
 #include <yqlora/model/ModelData.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/MeshData.hpp>
+#include <yqlora/render/SkinData.hpp>
 #include <yqlora/render/TextureData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/CookedFormat.hpp>
@@ -660,4 +661,38 @@ TEST_CASE("ResourceCache: a model material refers to the nested textures by thei
     REQUIRE(readOnly);
     CHECK_FALSE(readOnly->textures.contains("baseColorMap"));
     services.setProject(nullptr);
+}
+
+TEST_CASE("GltfLoader: a skin gives the bone stream of the mesh, a nested skeleton and the bones of the node")
+{
+    const fs::path file = freshDirectory("gltf_skin") / "column.gltf";
+    skinnedColumn().writeGltf(file);
+    const LoadResult result = load(file, {{GltfLoader::kScaleSetting, 2.0f}});
+    REQUIRE_MESSAGE(result.error.empty(), result.error);
+
+    const MeshData& mesh = data<MeshData>(byKey(result, "mesh:Column"));
+    REQUIRE(mesh.skin.size() == mesh.vertices.size());
+    CHECK(mesh.skin[0].joints == Vec4(0.0f));
+    CHECK(mesh.skin[2].joints.x == 1.0f);
+    CHECK(mesh.skin[2].weights == Vec4(1.0f, 0.0f, 0.0f, 0.0f));
+
+    const SkinData& skin = data<SkinData>(byKey(result, "skin:Rig"));
+    REQUIRE(skin.inverseBindMatrices.size() == 2);
+    CHECK(skin.boneNames == std::vector<std::string>{"Lower", "Upper"});
+    // Сдвиг матрицы привязки - в масштабе импорта, как положения узлов.
+    CHECK(skin.inverseBindMatrices[1][3].y == doctest::Approx(-2.0f));
+
+    const ModelData& model = data<ModelData>(byKey(result, ""));
+    REQUIRE(model.skins.size() == 1);
+    CHECK(model.skins[0].key == "skin:Rig");
+    CHECK(model.skins[0].joints == std::vector<std::size_t>{1, 2});
+    CHECK(model.nodes[0].skin == 0u);
+    CHECK_FALSE(model.nodes[1].skin);
+
+    // Неподвижный меш - без потока костей.
+    const fs::path plainFile = freshDirectory("gltf_plain") / "plain.gltf";
+    plainTriangle().writeGltf(plainFile);
+    const LoadResult plain = load(plainFile);
+    REQUIRE(plain.error.empty());
+    CHECK(data<MeshData>(byKey(plain, "mesh:Tri")).skin.empty());
 }
