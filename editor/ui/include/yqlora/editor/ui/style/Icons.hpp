@@ -22,11 +22,15 @@ inline constexpr const char* kDebugGizmos = "\uE4B3";    // shapes: меню о�
 inline constexpr const char* kShowColliders = "\uE1CB";  // box-select: коллайдеры в окне сцены
 
 // Игра в редакторе.
-inline constexpr const char* kPlay = "\uE13C";  // play
-inline constexpr const char* kPause = "\uE12E"; // pause
-inline constexpr const char* kStop = "\uE167";  // square
-inline constexpr const char* kSound = "\uE1AB"; // volume-2
-inline constexpr const char* kMuted = "\uE1AC"; // volume-x
+inline constexpr const char* kPlay = "\uE13C";        // play
+inline constexpr const char* kPause = "\uE12E";       // pause
+inline constexpr const char* kStop = "\uE167";        // square
+inline constexpr const char* kSkipBack = "\uE15F";    // skip-back
+inline constexpr const char* kSkipForward = "\uE160"; // skip-forward
+inline constexpr const char* kRecord = "\uE345";      // circle-dot
+inline constexpr const char* kCurves = "\uE60D";      // chart-spline
+inline constexpr const char* kSound = "\uE1AB";       // volume-2
+inline constexpr const char* kMuted = "\uE1AC";       // volume-x
 
 // Типы узлов в дереве сцены.
 inline constexpr const char* kNode = "\uE345";               // circle-dot
@@ -81,6 +85,8 @@ inline constexpr const char* kAcousticProbes = "\uE3B1";     // grip
 inline constexpr const char* kImpactSound = "\uE55D";        // drum
 inline constexpr const char* kFootstepSounds = "\uE3B9";     // footprints
 inline constexpr const char* kAnimationPlayer = "\uE29B";    // clapperboard
+inline constexpr const char* kAnimationFile = "\uE0D0";      // film: файл анимации
+inline constexpr const char* kKey = "\uE2D2";                // diamond: ключ анимации
 inline constexpr const char* kInputContext = "\uE0DF";       // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";             // heart
 inline constexpr const char* kDamageZone = "\uE0D2";         // flame

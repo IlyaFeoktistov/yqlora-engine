@@ -8,6 +8,7 @@
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/core/JsonFile.hpp>
 #include <yqlora/editor/AnimationEditing.hpp>
+#include <yqlora/editor/AnimationTimeline.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/input/Input.hpp>
@@ -242,4 +243,66 @@ TEST_CASE_FIXTURE(Fixture, "Animation editing: the preview shows the animation a
     // Файл сцены - со значениями до предпросмотра: без него сцена с ним совпадает.
     session.refreshModified();
     CHECK_FALSE(session.sceneModified());
+}
+
+TEST_CASE_FIXTURE(Fixture, "Animation editing: any node is animated with one command, its keys are saved with Ctrl+S")
+{
+    Node3D& lamp = session.scene().root()->addChild<Node3D>("Lamp");
+    editing().choosePlayer(&lamp);
+    REQUIRE(editing().player());
+    // Лампа под корнем с проигрывателем: её можно анимировать и им, а свой
+    // проигрыватель - для лампы, которая живёт сама по себе.
+    REQUIRE(editing().animate(lamp, "", "Blink"));
+    auto* player = lamp.getComponent<AnimationPlayer>();
+    REQUIRE(player);
+    REQUIRE(player->animations.size() == 1);
+    const ResourceId blink = session.project()->resources().id("Blink.yanim");
+    CHECK(player->animations.front().id == blink);
+    CHECK(editing().player() == player);
+    CHECK(editing().animation() == blink);
+    CHECK_FALSE(editing().animate(lamp, "", "Blink"));
+
+    editing().setTime(0.5f);
+    editing().setRecording(true);
+    TransformValues values = lamp.transform().values();
+    values.position = Vec3(0.0f, 3.0f, 0.0f);
+    REQUIRE(session.editing().setTransform(lamp, values));
+    REQUIRE(editing().data()->tracks.size() == 1);
+    CHECK(editing().data()->tracks[0].node.empty());
+    REQUIRE(session.save());
+
+    std::string error;
+    const auto json = readJsonFile(directory / "Blink.yanim");
+    REQUIRE(json);
+    const auto written = animationFromJson(*json, error);
+    REQUIRE(written);
+    REQUIRE(written->tracks.size() == 1);
+    CHECK(std::get<Vec3>(written->tracks[0].keys[0].value) == Vec3(0.0f, 3.0f, 0.0f));
+}
+
+TEST_CASE("Animation timeline: ticks by 1, 2 and 5, zoom keeps the time under the cursor, box selection")
+{
+    TimelineView view;
+    view.pixelsPerSecond = 200.0f;
+    CHECK(view.tickStep(60.0f) == doctest::Approx(0.5f));
+    view.pixelsPerSecond = 20.0f;
+    CHECK(view.tickStep(60.0f) == doctest::Approx(5.0f));
+
+    view.pixelsPerSecond = 100.0f;
+    view.scroll = 1.0f;
+    const float before = view.xToTime(250.0f);
+    view.zoomAt(250.0f, 2.0f);
+    CHECK(view.pixelsPerSecond == doctest::Approx(200.0f));
+    CHECK(view.xToTime(250.0f) == doctest::Approx(before));
+    view.scrollBy(-100000.0f);
+    CHECK(view.scroll == 0.0f);
+
+    AnimationData animation;
+    for (const float time : {0.0f, 1.0f, 2.0f}) {
+        setKey(animation, kPosition, PropertyType::Vector3, time, Vec3(time), false);
+        setKey(animation, kRotation, PropertyType::Vector3, time, Vec3(time), false);
+    }
+    const std::vector<std::size_t> rows{0, 1};
+    CHECK(keysInBox(animation, rows, 1, 0, 2.5f, 0.5f) == std::vector<KeyRef>{{0, 1}, {0, 2}, {1, 1}, {1, 2}});
+    CHECK(keysInBox(animation, rows, 1, 1, 0.0f, 0.0f) == std::vector<KeyRef>{{1, 0}});
 }

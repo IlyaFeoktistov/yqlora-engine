@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/editor/AnimationEditing.hpp"
 #include "yqlora/reflection/Property.hpp"
 
 #include <functional>
@@ -88,18 +89,31 @@ struct PropertyOverrides {
     std::function<void(const Property&)> apply;
 };
 
-// overrides - nullptr у объектов не из экземпляров.
+// Ключи анимации свойств объекта, пока панель "Анимация" правит
+// анимацию, чьё дерево его содержит: ромб слева от подписи (залит - ключ в
+// текущее время есть, контур - у свойства есть дорожка) ставит ключ, и
+// пункт меню строки тоже.
+struct PropertyKeys {
+    // nullopt - свойство не анимируется.
+    std::function<std::optional<KeyState>(const Property&)> state;
+    std::function<void(const Property&)> add;
+};
+
+// overrides - nullptr у объектов не из экземпляров; keys - nullptr, если
+// ключи ставить некуда.
 PropertyResult drawProperty(
     const Property& property,
     Node& node,
     const PropertyEditorContext& context,
-    const PropertyOverrides* overrides = nullptr
+    const PropertyOverrides* overrides = nullptr,
+    const PropertyKeys* keys = nullptr
 );
 PropertyResult drawProperty(
     const Property& property,
     Component& component,
     const PropertyEditorContext& context,
-    const PropertyOverrides* overrides = nullptr
+    const PropertyOverrides* overrides = nullptr,
+    const PropertyKeys* keys = nullptr
 );
 PropertyResult drawProperty(const Property& property, SettingsSection& section, const PropertyEditorContext& context);
 

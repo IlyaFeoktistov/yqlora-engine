@@ -9,12 +9,14 @@
 #include "yqlora/scene/ObjectId.hpp"
 
 #include <cstddef>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace yqlora {
@@ -145,11 +147,19 @@ public:
     }
 
     // Проигрыватель, чьи анимации правятся: выбранный узел или ближайший
-    // предок с AnimationPlayer. Смена проигрывателя кончает предпросмотр.
+    // предок с AnimationPlayer; без такого - никакого (панель предлагает
+    // анимировать выбранный). Смена проигрывателя кончает предпросмотр.
     void choosePlayer(const Node* selected);
     AnimationPlayer* player() const;
     // Корень дорожек проигрывателя (его root или узел).
     Node* root() const;
+
+    // Делает node анимированным: новая анимация name.yanim в папке folder
+    // проекта, AnimationPlayer на нём (если его ещё нет) с ней в списке, и
+    // она сразу на панели. Компонент и список - правки в истории, файл
+    // остаётся и после отмены, как созданный в "Файлах". false, если имя не
+    // годится или занято.
+    bool animate(Node& node, const std::filesystem::path& folder, std::string_view name);
 
     void setAnimation(ResourceId animation);
     ResourceId animation() const

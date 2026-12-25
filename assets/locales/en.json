@@ -498,7 +498,8 @@
             "files": "Files",
             "log": "Log",
             "projectSettings": "Project Settings",
-            "editorSettings": "Editor settings"
+            "editorSettings": "Editor settings",
+            "animation": "Animation"
         },
         "scripts": {
             "building": "Building scripts...",
@@ -719,7 +720,8 @@
             "importArchive": "Import Archive",
             "importArchiveMenu": "Import Archive Here...",
             "newParticleEffect": "Particle Effect",
-            "newParticleShader": "Particle Shader"
+            "newParticleShader": "Particle Shader",
+            "newAnimation": "Animation"
         },
         "play": {
             "play": "Play",
@@ -910,6 +912,37 @@
         },
         "units": {
             "decibels": "dB"
+        },
+        "animation": {
+            "noPlayer": "Select a node to animate it.",
+            "playing": "Animations are edited while the game is stopped.",
+            "noAnimation": "Choose an animation of the player or create a new one.",
+            "choose": "Animation...",
+            "new": "New animation...",
+            "toStart": "To the start",
+            "toEnd": "To the end",
+            "preview": "Play it on the scene (preview). The values come back when the preview stops.",
+            "stopPreview": "Stop the preview and give the scene its values back.",
+            "length": "Length of the animation, seconds. It can also be dragged by its mark on the ruler.",
+            "loop": "What happens at the end: stop, start again or play backwards.",
+            "snap": "Snap the time to the step; Shift while dragging - without it.",
+            "record": "Record: changes of properties in the inspector and by handles become keys at the current time.",
+            "events": "Events",
+            "skippedTrack": "The track is not readable (kept as it was)",
+            "tangent": "Tangent",
+            "copyKeys": "Copy keys",
+            "deleteKeys": "Delete keys",
+            "deleteTrack": "Delete track",
+            "addEvent": "Add event",
+            "deleteEvent": "Delete event",
+            "eventNode": "Node (path from the root, empty - the root)",
+            "eventComponent": "Component (type)",
+            "eventMethod": "Method without arguments",
+            "addKey": "Add a key at the current time",
+            "key": "There is a key at the current time",
+            "track": "The property has a track, no key at this time",
+            "notAnimated": "\"{}\" has no animation player.",
+            "animate": "Animate \"{}\""
         }
     },
     "projects": {
@@ -1614,7 +1647,10 @@
         "Global": "Global",
         "Sphere": "Sphere",
         "Decompress": "Decompress",
-        "Stream": "Stream"
+        "Stream": "Stream",
+        "Auto": "Auto",
+        "Constant": "Constant",
+        "Free": "Free"
     },
     "group": {
         "ambientLight": "Ambient light",

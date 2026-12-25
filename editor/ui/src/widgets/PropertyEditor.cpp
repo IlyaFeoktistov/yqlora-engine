@@ -481,7 +481,8 @@ void rowMenu(
     float rowBottom,
     PropertyResult& result,
     const std::function<std::optional<PropertyValue>()>& defaults,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
     ImGuiStorage& storage = *ImGui::GetStateStorage();
@@ -517,6 +518,12 @@ void rowMenu(
         value = *pasted;
         result.changed = true;
     }
+    if (keys && keys->state(property)) {
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("editor.animation.addKey").c_str())) {
+            keys->add(property);
+        }
+    }
     if (overrides && overrides->overridden(property)) {
         ImGui::Separator();
         if (ImGui::MenuItem(tr("editor.prefab.revert").c_str())) {
@@ -527,6 +534,49 @@ void rowMenu(
         }
     }
     ImGui::EndPopup();
+}
+
+// Ромб ключа анимации слева от подписи: залит - ключ в текущее время есть,
+// контур - дорожка есть, бледный контур - нет ни того, ни другого. Щелчок
+// ставит ключ. Без keys или у свойства, которое не анимируется, - ничего.
+void keyButton(const Property& property, const PropertyKeys* keys, const PropertyEditorContext& context)
+{
+    const auto state = keys ? keys->state(property) : std::nullopt;
+    if (!state) {
+        return;
+    }
+    constexpr float kKeyShare = 0.3f;
+    constexpr float kFaintAlpha = 0.35f;
+    const float height = ImGui::GetFrameHeight();
+    const float radius = ImGui::GetFontSize() * kKeyShare;
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    if (ImGui::InvisibleButton("##key", ImVec2(radius * 2.0f + ImGui::GetStyle().FramePadding.x, height))) {
+        keys->add(property);
+    }
+    const bool hovered = ImGui::IsItemHovered();
+    ImGui::SetItemTooltip(
+        "%s",
+        tr(*state == KeyState::Key     ? "editor.animation.key"
+           : *state == KeyState::Track ? "editor.animation.track"
+                                       : "editor.animation.addKey")
+            .c_str()
+    );
+    const ImVec2 center(at.x + radius + ImGui::GetStyle().FramePadding.x * 0.5f, at.y + height * 0.5f);
+    const Vec4& base = *state == KeyState::None ? context.colors.animationKey : context.colors.animationTime;
+    const ImU32 color = ImGui::ColorConvertFloat4ToU32(
+        ImVec4(base.r, base.g, base.b, *state == KeyState::None && !hovered ? kFaintAlpha : 1.0f)
+    );
+    const ImVec2 top(center.x, center.y - radius);
+    const ImVec2 right(center.x + radius, center.y);
+    const ImVec2 bottom(center.x, center.y + radius);
+    const ImVec2 left(center.x - radius, center.y);
+    ImDrawList& list = *ImGui::GetWindowDrawList();
+    if (*state == KeyState::Key) {
+        list.AddQuadFilled(top, right, bottom, left, color);
+    } else {
+        list.AddQuad(top, right, bottom, left, color);
+    }
+    ImGui::SameLine(0.0f, 0.0f);
 }
 
 // Подпись переопределённого свойства - цветом переопределения.
@@ -597,7 +647,8 @@ PropertyResult drawPropertyRow(
     const Property& property,
     Object& object,
     const PropertyEditorContext& context,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
     PropertyResult result;
@@ -620,13 +671,15 @@ PropertyResult drawPropertyRow(
             [&] {
                 return defaultValue(context.registry, object, property);
             },
-            overrides
+            overrides,
+            keys
         );
         ImGui::PopID();
         result.value = std::move(value);
 
         return result;
     }
+    keyButton(property, keys, context);
     rowLabel(property, value, result);
     mark.end();
     ImGui::TableNextColumn();
@@ -658,7 +711,8 @@ PropertyResult drawPropertyRow(
         [&] {
             return defaultValue(context.registry, object, property);
         },
-        overrides
+        overrides,
+        keys
     );
     // Подпись числа тянут мимо поля значения: пределы и для неё.
     if (result.changed) {
@@ -677,25 +731,27 @@ PropertyResult drawProperty(
     const Property& property,
     Node& node,
     const PropertyEditorContext& context,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
-    return drawPropertyRow(property, node, context, overrides);
+    return drawPropertyRow(property, node, context, overrides, keys);
 }
 
 PropertyResult drawProperty(
     const Property& property,
     Component& component,
     const PropertyEditorContext& context,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
-    return drawPropertyRow(property, component, context, overrides);
+    return drawPropertyRow(property, component, context, overrides, keys);
 }
 
 PropertyResult drawProperty(const Property& property, SettingsSection& section, const PropertyEditorContext& context)
 {
-    return drawPropertyRow(property, section, context, nullptr);
+    return drawPropertyRow(property, section, context, nullptr, nullptr);
 }
 
 PropertyResult drawRecordFields(const Property& record, const RecordValue& value, const PropertyEditorContext& context)

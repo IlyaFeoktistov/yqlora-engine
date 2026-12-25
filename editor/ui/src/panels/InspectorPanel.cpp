@@ -9,6 +9,7 @@
 #include "yqlora/editor/ui/style/TypeIcons.hpp"
 
 #include "yqlora/audio/AcousticProbes.hpp"
+#include "yqlora/editor/AnimationEditing.hpp"
 #include "yqlora/editor/ColliderEditing.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/Inspection.hpp"
@@ -30,6 +31,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace yqlora::editor {
@@ -74,6 +76,42 @@ PropertyOverrides propertyOverrides(
     return result;
 }
 
+// Ключи анимации свойств object, если панель "Анимация" правит анимацию,
+// в чьём дереве он лежит; nullopt - ставить ключи некуда.
+template <typename Object>
+std::optional<PropertyKeys> animationKeys(EditorSession& session, Object& object)
+{
+    AnimationEditing& editing = session.animationEditing();
+    const Node* root = editing.root();
+    Node* node = nullptr;
+    Component* component = nullptr;
+    if constexpr (std::is_same_v<Object, Component>) {
+        node = object.owner();
+        component = &object;
+    } else {
+        node = &object;
+    }
+    if (session.playing() || !editing.data() || !root || !node || !nodePath(*root, *node)) {
+        return std::nullopt;
+    }
+
+    return PropertyKeys{
+        .state = [&editing, node, component](const Property& property) -> std::optional<KeyState> {
+            if (!isAnimatable(property.type()) || !property.attributes().saved) {
+                return std::nullopt;
+            }
+
+            return editing.keyState(*node, component, property);
+        },
+        .add =
+            [&session, node, component](const Property& property) {
+                session.finishEdit();
+                session.animationEditing().addKey(*node, component, property);
+                session.finishEdit();
+            },
+    };
+}
+
 // Свойства объекта сцены: правка идёт командой сцены, чтобы её можно было отменить.
 template <typename Object>
 bool drawObjectProperties(
@@ -84,6 +122,8 @@ bool drawObjectProperties(
     const PropertyOverrides* overrides = nullptr
 )
 {
+    const std::optional<PropertyKeys> keys = animationKeys(session, object);
+
     return drawPropertyTable(
         session.registry(),
         widgets,
@@ -92,7 +132,8 @@ bool drawObjectProperties(
         [&session, &object](const Property& property, const PropertyValue& value) {
             session.editing().setProperty(object, property, value);
         },
-        overrides
+        overrides,
+        keys ? &*keys : nullptr
     );
 }
 

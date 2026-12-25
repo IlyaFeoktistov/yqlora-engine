@@ -15,6 +15,7 @@
 
 namespace yqlora {
 
+struct AnimationData;
 struct ParticleEffectData;
 struct ThemeData;
 struct TranslationData;
@@ -241,6 +242,14 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const ParticleEffectData& data
+    );
+
+    // Анимация name.yanim в папке folder. nullopt, если имя не годится,
+    // занято или файл не записался.
+    std::optional<std::filesystem::path> createAnimation(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const AnimationData& data
     );
 
     // Переименовывает файл или папку в той же папке. Возвращает новый путь;

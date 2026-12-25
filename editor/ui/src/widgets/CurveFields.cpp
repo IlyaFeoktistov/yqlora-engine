@@ -57,7 +57,8 @@ bool keyMenu(Curve& curve, std::size_t index)
     if (ImGui::BeginPopup("key")) {
         for (const CurveTangent tangent :
              {CurveTangent::Auto, CurveTangent::Linear, CurveTangent::Constant, CurveTangent::Free}) {
-            const std::string label(enumName(tangent));
+            const std::string_view name = enumName(tangent);
+            const std::string label = trOr("enum." + std::string(name), name);
             if (ImGui::MenuItem(label.c_str(), nullptr, curve.keys[index].tangent == tangent)) {
                 setCurveKeyTangent(curve, index, tangent);
                 changed = true;

@@ -22,6 +22,7 @@ struct NewWindow {
 
 constexpr NewWindow kNewWindows[] = {
     {"Log", "FileSystem"},
+    {"Animation", "FileSystem"},
 };
 
 // Доля окна под дерево слева, инспектор справа и файлы снизу.
@@ -54,8 +55,9 @@ void buildDefaultLayout(unsigned int dockspace)
     };
     dock("Scene", left);
     dock("Inspector", right);
-    // Лог раньше файлов: впереди остаются файлы.
+    // Лог и анимация раньше файлов: впереди остаются файлы.
     dock("Log", bottom);
+    dock("Animation", bottom);
     dock("FileSystem", bottom);
     // Окно игры - вкладкой за окном вида: вперёд оно выходит само на Play.
     dock("Game", center);

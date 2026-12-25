@@ -4,6 +4,8 @@
 #include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/editor/EditorSession.hpp"
+#include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/reflection/ComponentLookup.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
@@ -25,6 +27,7 @@ namespace {
 constexpr float kFullTurnDegrees = 360.0f;
 constexpr char kPathSeparator = '/';
 constexpr char kComponentIndexMark = '#';
+constexpr std::string_view kAnimationsProperty = "animations";
 
 // Угол value по каждой оси ближе всего к reference с точностью до полного оборота.
 Vec3 unwrapDegrees(Vec3 value, const Vec3& reference)
@@ -350,6 +353,39 @@ Node* AnimationEditing::root() const
     }
 
     return found->owner();
+}
+
+bool AnimationEditing::animate(Node& node, const std::filesystem::path& folder, std::string_view name)
+{
+    auto& project = m_session.project();
+    const TypeRegistry& registry = m_session.registry();
+    const TypeInfo* type = registry.find(AnimationPlayer::staticTypeName());
+    if (!project || !type || m_session.playing()) {
+        return false;
+    }
+    const auto created = ProjectFiles(*project).createAnimation(folder, name, AnimationData{});
+    const ResourceId id = created ? project->resources().id(*created) : 0;
+    if (id == 0) {
+        return false;
+    }
+    m_session.finishEdit();
+    auto* player = node.getComponent<AnimationPlayer>();
+    if (!player) {
+        player = dynamic_cast<AnimationPlayer*>(m_session.editing().addComponent(node, *type));
+    }
+    const auto properties = registry.properties(*type);
+    const auto list = std::ranges::find(properties, kAnimationsProperty, &Property::name);
+    if (!player || list == properties.end()) {
+        return false;
+    }
+    ListValue animations = std::get<ListValue>((*list)->get(*player));
+    animations.items.push_back(ResourceRef{id});
+    m_session.editing().setProperty(*player, **list, animations);
+    m_session.finishEdit();
+    choosePlayer(&node);
+    setAnimation(id);
+
+    return true;
 }
 
 void AnimationEditing::setAnimation(ResourceId animation)

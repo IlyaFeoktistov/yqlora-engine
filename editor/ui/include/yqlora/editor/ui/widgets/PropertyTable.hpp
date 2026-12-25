@@ -26,7 +26,8 @@ bool drawPropertyTable(
     const TypeInfo& type,
     Node& node,
     const PropertyChanged& changed,
-    const PropertyOverrides* overrides = nullptr
+    const PropertyOverrides* overrides = nullptr,
+    const PropertyKeys* keys = nullptr
 );
 bool drawPropertyTable(
     const TypeRegistry& registry,
@@ -34,7 +35,8 @@ bool drawPropertyTable(
     const TypeInfo& type,
     Component& component,
     const PropertyChanged& changed,
-    const PropertyOverrides* overrides = nullptr
+    const PropertyOverrides* overrides = nullptr,
+    const PropertyKeys* keys = nullptr
 );
 bool drawPropertyTable(
     const TypeRegistry& registry,

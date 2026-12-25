@@ -184,7 +184,9 @@ A panel at the bottom, a tab next to Files and Log.
 - The panel edits the animations of the `AnimationPlayer` selected in the
   tree (or of the player above the selected node); the second list chooses
   the animation, "New animation" creates a `.yanim` through the creation
-  window.
+  window. Any other selected node gets the button "Animate": it adds an
+  `AnimationPlayer` to the node and creates its first animation, so any
+  object of the scene is keyed and saved as an animation with Ctrl+S.
 - **Time line**: a ruler with zoom (wheel) and scroll, the current time as
   a line dragged with the mouse, snapping of time to steps (0.1 s by
   default, off with Shift), the length dragged at the end of the ruler.

@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/animation/Animation.hpp"
 #include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/editor/ProjectFiles.hpp"
@@ -45,6 +46,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {ThemeData::kResourceKind, icons::kThemeFile},
     {TranslationData::kResourceKind, icons::kTranslationFile},
     {ParticleEffectData::kResourceKind, icons::kParticleEffectFile},
+    {AnimationData::kResourceKind, icons::kAnimationFile},
     {AudioClipData::kResourceKind, icons::kAudioFile},
     {AcousticProbeData::kResourceKind, icons::kAcousticProbes},
 };

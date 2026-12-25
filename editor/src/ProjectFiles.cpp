@@ -1,4 +1,5 @@
 #include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/animation/AnimationFile.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
@@ -176,6 +177,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createParticleEffect(folder, name, newParticleEffect());
+     }},
+    {AnimationData::kResourceKind,
+     "editor.files.newAnimation",
+     "New Animation",
+     kAnimationFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createAnimation(folder, name, AnimationData{});
      }},
     {TranslationData::kResourceKind,
      "editor.files.newTranslation",
@@ -572,6 +581,17 @@ std::optional<fs::path> ProjectFiles::createParticleEffect(
 {
     return createFile(ParticleEffectData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writeParticleEffectFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createAnimation(
+    const fs::path& folder,
+    std::string_view name,
+    const AnimationData& data
+)
+{
+    return createFile(AnimationData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeAnimationFile(file, data);
     });
 }
 

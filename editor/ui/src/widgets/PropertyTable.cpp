@@ -49,7 +49,8 @@ bool drawTable(
     const TypeInfo& type,
     Object& object,
     const PropertyChanged& changed,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
     std::vector<const Property*> properties = registry.properties(type);
@@ -88,14 +89,14 @@ bool drawTable(
         } else if constexpr (std::is_same_v<Object, Component>) {
             const std::string lockedBy = propertyLockedBy(object, *property);
             ImGui::BeginDisabled(!lockedBy.empty());
-            result = drawProperty(*property, object, widgets, overrides);
+            result = drawProperty(*property, object, widgets, overrides, keys);
             ImGui::EndDisabled();
             if (!lockedBy.empty()) {
                 ImGui::SetItemTooltip("%s", trFormat("editor.inspector.lockedBy", lockedBy).c_str());
                 result.changed = false;
             }
         } else {
-            result = drawProperty(*property, object, widgets, overrides);
+            result = drawProperty(*property, object, widgets, overrides, keys);
         }
         if (result.changed) {
             changed(*property, result.value);
@@ -115,10 +116,11 @@ bool drawPropertyTable(
     const TypeInfo& type,
     Node& node,
     const PropertyChanged& changed,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
-    return drawTable(registry, widgets, type, node, changed, overrides);
+    return drawTable(registry, widgets, type, node, changed, overrides, keys);
 }
 
 bool drawPropertyTable(
@@ -127,10 +129,11 @@ bool drawPropertyTable(
     const TypeInfo& type,
     Component& component,
     const PropertyChanged& changed,
-    const PropertyOverrides* overrides
+    const PropertyOverrides* overrides,
+    const PropertyKeys* keys
 )
 {
-    return drawTable(registry, widgets, type, component, changed, overrides);
+    return drawTable(registry, widgets, type, component, changed, overrides, keys);
 }
 
 bool drawPropertyTable(
@@ -141,7 +144,7 @@ bool drawPropertyTable(
     const PropertyChanged& changed
 )
 {
-    return drawTable(registry, widgets, type, section, changed, nullptr);
+    return drawTable(registry, widgets, type, section, changed, nullptr, nullptr);
 }
 
 PropertyResult drawRecordTable(const PropertyEditorContext& widgets, const Property& record, const RecordValue& value)
