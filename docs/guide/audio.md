@@ -111,6 +111,19 @@ effect->cutoff = 600.0f;
 audio().setBusEffect(yqlora::kEffectsBus, 0, *effect);
 ```
 
+Hits and footsteps need no code at all:
+
+- `Impact sound` next to a `RigidBody`: a crate that falls or is pushed
+  sounds by the strength of the hit; quieter than `minImpulse` is silent,
+  `fullImpulse` and harder is full volume, `cooldown` keeps a bounce to
+  one sound.
+- `Footstep sounds` on the player: a step every `stride` metres on the
+  ground and a louder one on landing.
+- Both pick their clips by the physics material of the surface:
+  `surfaces` holds a material and its clips (grass, wood, stone), the rest
+  play `clips`. A clip is chosen at random, never the same twice in a row,
+  and `pitchVariation` makes each a little higher or lower.
+
 ## 4. A forest
 
 An `Ambient zone` plays a looped bed of sound inside its shape: wind,

@@ -10,6 +10,7 @@
 
 namespace yqlora {
 
+class Collider;
 class EngineServices;
 
 // Земное ускорение свободного падения, м/с^2, вниз по Y.
@@ -87,5 +88,10 @@ private:
 
 // Раздел Physics открытого проекта, а без проекта - значения по умолчанию.
 YQLORA_API const PhysicsSettings& physicsSettingsOf(const EngineServices& services);
+
+// Материал коллайдера, как его берут физика и акустика: свой материал
+// коллайдера или материал по умолчанию раздела. nullptr - поверхность без
+// коллайдера (звено цепи тел): материал по умолчанию.
+YQLORA_API ResourceId colliderMaterial(const PhysicsSettings& settings, const Collider* collider);
 
 } // namespace yqlora

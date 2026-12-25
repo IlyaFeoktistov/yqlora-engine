@@ -86,9 +86,7 @@ private:
     {
         const EngineServices& services = m_scene.services();
         const Collider* collider = m_scene.find(hit.collider);
-        const ResourceId id = physicsSettingsOf(services).materialFor(
-            collider ? collider->material() : Ref<PhysicsMaterialData>{}
-        );
+        const ResourceId id = colliderMaterial(physicsSettingsOf(services), collider);
         const PhysicsMaterialData* data = services.resources().find<PhysicsMaterialData>(id);
 
         return acousticMaterialOf(data ? *data : PhysicsMaterialData{});

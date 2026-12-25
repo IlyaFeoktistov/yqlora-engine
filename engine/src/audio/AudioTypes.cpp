@@ -6,33 +6,148 @@
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
+#include "yqlora/audio/FootstepSounds.hpp"
+#include "yqlora/audio/ImpactSound.hpp"
 #include "yqlora/audio/ReverbZone.hpp"
+#include "yqlora/physics/RigidBody.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
+
+#include <string>
+#include <string_view>
 
 namespace yqlora {
 
 namespace {
 
-// Поле SpatialSound источника как его свойство: в инспекторе и в коде по
-// отдельности, а хранится и прижимается одной записью.
-template <typename T, T SpatialSound::* Field>
+// Поле SpatialSound компонента (источник, удар, шаги) как его свойство: в
+// инспекторе и в коде по отдельности, а хранится и прижимается одной записью.
+template <typename C, typename T, T SpatialSound::* Field>
 auto getSpatial()
 {
-    return [](const AudioSource& source) {
-        return source.spatialSound().*Field;
+    return [](const C& component) {
+        return component.spatialSound().*Field;
     };
 }
 
-template <typename T, T SpatialSound::* Field>
+template <typename C, typename T, T SpatialSound::* Field>
 auto setSpatial()
 {
-    return [](AudioSource& source, T value) {
-        SpatialSound spatial = source.spatialSound();
+    return [](C& component, T value) {
+        SpatialSound spatial = component.spatialSound();
         spatial.*Field = value;
-        source.setSpatialSound(spatial);
+        component.setSpatialSound(spatial);
     };
+}
+
+// Описание поля звука в пространстве - одно на все компоненты с ним.
+std::string spatialHelp(std::string_view field)
+{
+    return "help.SpatialSound." + std::string(field);
+}
+
+// Свойства SpatialSound компонента C - один список на всех.
+template <typename C>
+void addSpatialProperties(ClassTypeBuilder<C, Component>& builder)
+{
+    builder
+        .property(
+            "spatial",
+            getSpatial<C, float, &SpatialSound::spatial>(),
+            setSpatial<C, float, &SpatialSound::spatial>()
+        )
+        .range(0.0f, 1.0f)
+        .tooltip(spatialHelp("spatial"))
+        .property(
+            "minDistance",
+            getSpatial<C, float, &SpatialSound::minDistance>(),
+            setSpatial<C, float, &SpatialSound::minDistance>()
+        )
+        .min(0.0f)
+        .tooltip(spatialHelp("minDistance"))
+        .property(
+            "maxDistance",
+            getSpatial<C, float, &SpatialSound::maxDistance>(),
+            setSpatial<C, float, &SpatialSound::maxDistance>()
+        )
+        .min(0.0f)
+        .tooltip(spatialHelp("maxDistance"))
+        .property(
+            "rolloff",
+            getSpatial<C, AudioRolloff, &SpatialSound::rolloff>(),
+            setSpatial<C, AudioRolloff, &SpatialSound::rolloff>()
+        )
+        .tooltip(spatialHelp("rolloff"))
+        .property(
+            "rolloffCurve",
+            getSpatial<C, Curve, &SpatialSound::rolloffCurve>(),
+            setSpatial<C, Curve, &SpatialSound::rolloffCurve>()
+        )
+        .shownWhen("rolloff", {"Custom"})
+        .tooltip(spatialHelp("rolloffCurve"))
+        .property(
+            "airAbsorption",
+            getSpatial<C, bool, &SpatialSound::airAbsorption>(),
+            setSpatial<C, bool, &SpatialSound::airAbsorption>()
+        )
+        .tooltip(spatialHelp("airAbsorption"))
+        .property(
+            "occlusion",
+            getSpatial<C, bool, &SpatialSound::occlusion>(),
+            setSpatial<C, bool, &SpatialSound::occlusion>()
+        )
+        .tooltip(spatialHelp("occlusion"))
+        .property(
+            "occlusionRadius",
+            getSpatial<C, float, &SpatialSound::occlusionRadius>(),
+            setSpatial<C, float, &SpatialSound::occlusionRadius>()
+        )
+        .min(0.0f)
+        .tooltip(spatialHelp("occlusionRadius"))
+        .property(
+            "reverbSend",
+            getSpatial<C, float, &SpatialSound::reverbSend>(),
+            setSpatial<C, float, &SpatialSound::reverbSend>()
+        )
+        .range(0.0f, 1.0f)
+        .tooltip(spatialHelp("reverbSend"))
+        .property(
+            "speedOfSoundDelay",
+            getSpatial<C, bool, &SpatialSound::speedOfSoundDelay>(),
+            setSpatial<C, bool, &SpatialSound::speedOfSoundDelay>()
+        )
+        .tooltip(spatialHelp("speedOfSoundDelay"))
+        .property(
+            "dopplerFactor",
+            getSpatial<C, float, &SpatialSound::dopplerFactor>(),
+            setSpatial<C, float, &SpatialSound::dopplerFactor>()
+        )
+        .min(0.0f)
+        .tooltip(spatialHelp("dopplerFactor"))
+        .property(
+            "coneInnerAngle",
+            getSpatial<C, float, &SpatialSound::coneInnerAngle>(),
+            setSpatial<C, float, &SpatialSound::coneInnerAngle>(),
+            PropertyHint::Angle
+        )
+        .range(0.0f, kFullConeAngle)
+        .tooltip(spatialHelp("coneInnerAngle"))
+        .property(
+            "coneOuterAngle",
+            getSpatial<C, float, &SpatialSound::coneOuterAngle>(),
+            setSpatial<C, float, &SpatialSound::coneOuterAngle>(),
+            PropertyHint::Angle
+        )
+        .range(0.0f, kFullConeAngle)
+        .tooltip(spatialHelp("coneOuterAngle"))
+        .property(
+            "coneOuterVolume",
+            getSpatial<C, float, &SpatialSound::coneOuterVolume>(),
+            setSpatial<C, float, &SpatialSound::coneOuterVolume>()
+        )
+        .range(0.0f, 1.0f)
+        .tooltip(spatialHelp("coneOuterVolume"));
 }
 
 } // namespace
@@ -90,8 +205,8 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("priority", &AmbientZone::priority)
         .property("weight", &AmbientZone::weight)
         .range(0.0f, 1.0f);
-    registry.registerComponent<AudioSource>()
-        .category(std::string(categories::kAudio))
+    auto source = registry.registerComponent<AudioSource>();
+    source.category(std::string(categories::kAudio))
         .property("clip", &AudioSource::clip, &AudioSource::setClip)
         .property("volume", &AudioSource::volume, &AudioSource::setVolume, PropertyHint::Volume)
         .range(0.0f, 1.0f)
@@ -101,86 +216,9 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("playOnStart", &AudioSource::playOnStart, &AudioSource::setPlayOnStart)
         .property("bus", &AudioSource::bus, &AudioSource::setBus, PropertyHint::AudioBusName)
         .property("priority", &AudioSource::priority, &AudioSource::setPriority)
-        .range(0, kMaxAudioPriority)
-        .property("spatial", getSpatial<float, &SpatialSound::spatial>(), setSpatial<float, &SpatialSound::spatial>())
-        .range(0.0f, 1.0f)
-        .property(
-            "minDistance",
-            getSpatial<float, &SpatialSound::minDistance>(),
-            setSpatial<float, &SpatialSound::minDistance>()
-        )
-        .min(0.0f)
-        .property(
-            "maxDistance",
-            getSpatial<float, &SpatialSound::maxDistance>(),
-            setSpatial<float, &SpatialSound::maxDistance>()
-        )
-        .min(0.0f)
-        .property(
-            "rolloff",
-            getSpatial<AudioRolloff, &SpatialSound::rolloff>(),
-            setSpatial<AudioRolloff, &SpatialSound::rolloff>()
-        )
-        .property(
-            "rolloffCurve",
-            getSpatial<Curve, &SpatialSound::rolloffCurve>(),
-            setSpatial<Curve, &SpatialSound::rolloffCurve>()
-        )
-        .shownWhen("rolloff", {"Custom"})
-        .property(
-            "airAbsorption",
-            getSpatial<bool, &SpatialSound::airAbsorption>(),
-            setSpatial<bool, &SpatialSound::airAbsorption>()
-        )
-        .property(
-            "occlusion",
-            getSpatial<bool, &SpatialSound::occlusion>(),
-            setSpatial<bool, &SpatialSound::occlusion>()
-        )
-        .property(
-            "occlusionRadius",
-            getSpatial<float, &SpatialSound::occlusionRadius>(),
-            setSpatial<float, &SpatialSound::occlusionRadius>()
-        )
-        .min(0.0f)
-        .property(
-            "reverbSend",
-            getSpatial<float, &SpatialSound::reverbSend>(),
-            setSpatial<float, &SpatialSound::reverbSend>()
-        )
-        .range(0.0f, 1.0f)
-        .property(
-            "speedOfSoundDelay",
-            getSpatial<bool, &SpatialSound::speedOfSoundDelay>(),
-            setSpatial<bool, &SpatialSound::speedOfSoundDelay>()
-        )
-        .property(
-            "dopplerFactor",
-            getSpatial<float, &SpatialSound::dopplerFactor>(),
-            setSpatial<float, &SpatialSound::dopplerFactor>()
-        )
-        .min(0.0f)
-        .property(
-            "coneInnerAngle",
-            getSpatial<float, &SpatialSound::coneInnerAngle>(),
-            setSpatial<float, &SpatialSound::coneInnerAngle>(),
-            PropertyHint::Angle
-        )
-        .range(0.0f, kFullConeAngle)
-        .property(
-            "coneOuterAngle",
-            getSpatial<float, &SpatialSound::coneOuterAngle>(),
-            setSpatial<float, &SpatialSound::coneOuterAngle>(),
-            PropertyHint::Angle
-        )
-        .range(0.0f, kFullConeAngle)
-        .property(
-            "coneOuterVolume",
-            getSpatial<float, &SpatialSound::coneOuterVolume>(),
-            setSpatial<float, &SpatialSound::coneOuterVolume>()
-        )
-        .range(0.0f, 1.0f)
-        .method("play", &AudioSource::play)
+        .range(0, kMaxAudioPriority);
+    addSpatialProperties(source);
+    source.method("play", &AudioSource::play)
         .method("stop", &AudioSource::stop)
         .method("pause", &AudioSource::pause)
         .method("resume", &AudioSource::resume)
@@ -189,6 +227,56 @@ void registerAudioTypes(TypeRegistry& registry)
         .method("time", &AudioSource::time)
         .method("seek", &AudioSource::seek, {{"seconds"}})
         .event("onFinished", &AudioSource::onFinished);
+
+    auto impact = registry.registerComponent<ImpactSound>();
+    impact.category(std::string(categories::kAudio))
+        .requiresNode<Node3D>()
+        .requiresComponent<RigidBody>()
+        .property("clips", &ImpactSound::clips, &ImpactSound::setClips)
+        .property("surfaces", &ImpactSound::surfaces, &ImpactSound::setSurfaces)
+        .property("bus", &ImpactSound::bus, &ImpactSound::setBus, PropertyHint::AudioBusName)
+        .property("volume", &ImpactSound::volume, &ImpactSound::setVolume, PropertyHint::Volume)
+        .range(0.0f, 1.0f)
+        .property("minImpulse", &ImpactSound::minImpulse, &ImpactSound::setMinImpulse)
+        .min(0.0f)
+        .property("fullImpulse", &ImpactSound::fullImpulse, &ImpactSound::setFullImpulse)
+        .min(0.0f)
+        .property("pitchVariation", &ImpactSound::pitchVariation, &ImpactSound::setPitchVariation)
+        .range(0.0f, 1.0f)
+        .property("cooldown", &ImpactSound::cooldown, &ImpactSound::setCooldown)
+        .min(0.0f);
+    addSpatialProperties(impact);
+    impact.method("play", &ImpactSound::play, {{"impulse"}, {"point"}, {"material"}})
+        .method("lastClip", &ImpactSound::lastClip)
+        .method("lastVolume", &ImpactSound::lastVolume);
+
+    auto steps = registry.registerComponent<FootstepSounds>();
+    steps.category(std::string(categories::kAudio))
+        .requiresNode<Node3D>()
+        .property("clips", &FootstepSounds::clips, &FootstepSounds::setClips)
+        .property("surfaces", &FootstepSounds::surfaces, &FootstepSounds::setSurfaces)
+        .property("bus", &FootstepSounds::bus, &FootstepSounds::setBus, PropertyHint::AudioBusName)
+        .property("volume", &FootstepSounds::volume, &FootstepSounds::setVolume, PropertyHint::Volume)
+        .range(0.0f, 1.0f)
+        .property(
+            "landingVolume",
+            &FootstepSounds::landingVolume,
+            &FootstepSounds::setLandingVolume,
+            PropertyHint::Volume
+        )
+        .range(0.0f, 1.0f)
+        .property("stride", &FootstepSounds::stride, &FootstepSounds::setStride)
+        .min(0.0f)
+        .property("pitchVariation", &FootstepSounds::pitchVariation, &FootstepSounds::setPitchVariation)
+        .range(0.0f, 1.0f)
+        .property("groundLayers", &FootstepSounds::groundLayers, &FootstepSounds::setGroundLayers, PropertyHint::Layers)
+        .property("groundDistance", &FootstepSounds::groundDistance, &FootstepSounds::setGroundDistance)
+        .min(0.0f);
+    addSpatialProperties(steps);
+    steps.method("step", &FootstepSounds::step)
+        .method("grounded", &FootstepSounds::grounded)
+        .method("lastClip", &FootstepSounds::lastClip)
+        .method("lastVolume", &FootstepSounds::lastVolume);
 }
 
 } // namespace yqlora

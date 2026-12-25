@@ -6,6 +6,8 @@
 #include "yqlora/audio/AmbientZone.hpp"
 #include "yqlora/audio/AudioListener.hpp"
 #include "yqlora/audio/AudioSource.hpp"
+#include "yqlora/audio/FootstepSounds.hpp"
+#include "yqlora/audio/ImpactSound.hpp"
 #include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/blockout/BlockoutShape.hpp"
 #include "yqlora/camera/CameraDirector.hpp"
@@ -128,6 +130,8 @@ const IconRow kIcons[] = {
     {ReverbZone::staticTypeName(), icons::kReverbZone},
     {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {AcousticProbes::staticTypeName(), icons::kAcousticProbes},
+    {ImpactSound::staticTypeName(), icons::kImpactSound},
+    {FootstepSounds::staticTypeName(), icons::kFootstepSounds},
     {InputContext::staticTypeName(), icons::kInputContext},
     {Health::staticTypeName(), icons::kHealth},
     {DamageZone::staticTypeName(), icons::kDamageZone},

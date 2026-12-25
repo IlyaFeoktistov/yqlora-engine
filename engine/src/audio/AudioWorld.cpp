@@ -123,6 +123,7 @@ struct AudioWorld::State {
         std::string bus;
         AudioEmitter emitter;
         float volume = 1.0f;
+        float pitch = 1.0f;
         SpatialSound spatial;
     };
 
@@ -511,7 +512,8 @@ bool AudioWorld::playOneShot(
     const Vec3& position,
     std::string_view bus,
     float volume,
-    const SpatialSound& spatial
+    const SpatialSound& spatial,
+    float pitch
 )
 {
     auto voice = makeVoice(clip, bus);
@@ -523,12 +525,13 @@ bool AudioWorld::playOneShot(
         .bus = std::string(bus),
         .emitter = AudioEmitter{.position = position},
         .volume = std::clamp(volume, 0.0f, 1.0f),
+        .pitch = std::max(pitch, 0.0f),
         .spatial = clamped(spatial),
     };
     if (!m_state->hasEar) {
         updateEar(0.0f);
     }
-    placeVoice(*shot.voice, shot.spatial, shot.emitter, shot.volume, 1.0f, m_state->frame);
+    placeVoice(*shot.voice, shot.spatial, shot.emitter, shot.volume, shot.pitch, m_state->frame);
     shot.voice->setHeld(heldBus(bus));
     shot.voice->play();
     m_state->oneShots.push_back(std::move(shot));
@@ -797,7 +800,7 @@ void AudioWorld::lateUpdate(float deltaSeconds)
             shot.spatial,
             shot.emitter,
             shot.volume,
-            1.0f,
+            shot.pitch,
             m_state->frame,
             pathOf(shot.voice.get())
         );

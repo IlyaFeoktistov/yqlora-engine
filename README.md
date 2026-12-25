@@ -29,7 +29,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Ready gameplay components: walking, moving along a path, health and respawning, interaction, input contexts ([ready gameplay components](docs/guide/gameplay.md))
 - [x] Blockout: shapes drawn and pulled in the scene view, grid materials, saving as a model ([blockout](docs/guide/blockout.md))
 - [x] Particles: effects of modules with curves and gradients, a picture or a material, additive and lit particles, collisions, sub emitters, a preview in the scene view ([fire and smoke](docs/guide/fire-and-smoke.md))
-- [x] Audio: sources in space with headphone (HRTF) sound, buses with effects, walls that muffle, reverb from the geometry and by zones, sound around obstacles, ambience zones, baked probes, player volumes ([sound and music](docs/guide/audio.md))
+- [x] Audio: sources in space with headphone (HRTF) sound, buses with effects, walls that muffle, reverb from the geometry and by zones, sound around obstacles, ambience zones, baked probes, hits and footsteps by surface, player volumes ([sound and music](docs/guide/audio.md))
 - [x] Player interface: canvases, layout, text, buttons and fields, menus and pause, themes, a 2D view in the editor, settings of the player (display, graphics with AMD FSR 1, key rebinding, language), translations of a game, ready main, pause and settings menus ([player interface and menus](docs/guide/ui.md))
 - [x] Running a game without the editor: a built folder with the player and a package, scene changes and loading in the background, saves, the game window, a splash screen, export and import of projects and scenes ([building a game](docs/guide/build.md))
 - [ ] Documentation: public API, engine internals, editor user guide

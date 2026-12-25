@@ -428,6 +428,14 @@
         "AcousticProbes": {
             "name": "Acoustic probes",
             "description": "Sound of places baked in the editor: probes stand on the floor of the box at the height of the ears. While the listener is in the box, the reverb comes from the nearest probes, and sounds go around obstacles along paths between them: from the next room through the door. Bake again after changing the walls."
+        },
+        "ImpactSound": {
+            "name": "Impact sound",
+            "description": "A sound when the body of the node hits something: louder for a harder hit, chosen by the material it hits (a crate on stone and on grass). Resting and sliding stay silent."
+        },
+        "FootstepSounds": {
+            "name": "Footstep sounds",
+            "description": "Footsteps: a sound every stride walked on the ground, chosen by the physics material under the feet, and a louder step on landing after a fall. Usually on the player or a character."
         }
     },
     "editor": {
@@ -1450,7 +1458,17 @@
         "spacing": "Spacing",
         "data": "Data",
         "acoustics": "Sound of places",
-        "pathing": "Sound around obstacles"
+        "pathing": "Sound around obstacles",
+        "clips": "Clips",
+        "surfaces": "Surfaces",
+        "minImpulse": "Min impulse",
+        "fullImpulse": "Full impulse",
+        "pitchVariation": "Pitch variation",
+        "cooldown": "Cooldown",
+        "stride": "Stride",
+        "landingVolume": "Landing volume",
+        "groundLayers": "Ground layers",
+        "groundDistance": "Ground distance"
     },
     "enum": {
         "Point": "Point",
@@ -2463,22 +2481,8 @@
             "loop": "Start again from the beginning at the end: ambience, an engine, music.",
             "playOnStart": "Start playing when the game starts. Off - a script or an event starts it with play().",
             "priority": "Importance when there are more sounds than the limit: bigger is more important (0..255). Over the limit the less important and the quieter go silent.",
-            "spatial": "0 - a flat sound heard the same everywhere (music, interface), 1 - a sound in the world with distance and direction, between - a blend.",
-            "minDistance": "Closer than this, m, the sound is at full volume.",
-            "maxDistance": "Farther than this, m, the sound gets no quieter; with Linear it is silent.",
-            "rolloff": "How volume falls with distance. Inverse: twice as far - half as loud, as in life. Linear: evenly to silence at the max distance. Exponential: holds near the source and fades fast.",
-            "dopplerFactor": "Pitch shift of moving sounds: a passing car sounds higher, then lower. 0 - none, 1 - as in life.",
-            "coneInnerAngle": "Inside this full angle around the forward (-Z) of the node the sound is at full volume. 360 - in all directions.",
-            "coneOuterAngle": "Outside this full angle the sound is at the volume outside the cone; between the angles it changes smoothly.",
-            "coneOuterVolume": "Share of the volume behind the cone: a loudspeaker heard from behind.",
             "onFinished": "Methods called when the sound plays to its end (not on stop, not when looping).",
-            "bus": "The bus of the Audio section the sound goes through: Music, Effects, Voice, Interface. No such bus - Master.",
-            "airAbsorption": "The air takes the high frequencies with distance: a far shot is a dull thud.",
-            "rolloffCurve": "The share of loudness by distance in metres, with the Custom rolloff.",
-            "speedOfSoundDelay": "The sound comes late by the speed of sound (343 m/s): thunder, a far explosion. Off for most sounds.",
-            "occlusion": "Walls between this source and the listener muffle it.",
-            "occlusionRadius": "Size of the source for the wall rays, m: a large one goes behind a corner smoothly.",
-            "reverbSend": "How much of this sound goes into the reverb of the place, 0..1. Music and the interface are flat and give none."
+            "bus": "The bus of the Audio section the sound goes through: Music, Effects, Voice, Interface. No such bus - Master."
         },
         "AudioBus": {
             "name": "Name of the bus: sources and code find it by this name.",
@@ -2549,6 +2553,47 @@
             "spacing": "Distance between the probes, metres: smaller - finer, the bake is longer and the file larger.",
             "height": "Height of the probes above the floor, metres: where the ears of the player are.",
             "data": "The baked probes; the bake button writes them. Empty - the reverb is computed live, sounds do not go around obstacles."
+        },
+        "SpatialSound": {
+            "spatial": "0 - a flat sound heard the same everywhere (music, interface), 1 - a sound in the world with distance and direction, between - a blend.",
+            "minDistance": "Closer than this, m, the sound is at full volume.",
+            "maxDistance": "Farther than this, m, the sound gets no quieter; with Linear it is silent.",
+            "rolloff": "How volume falls with distance. Inverse: twice as far - half as loud, as in life. Linear: evenly to silence at the max distance. Exponential: holds near where it sounds and fades fast.",
+            "rolloffCurve": "The share of loudness by distance in metres, with the Custom rolloff.",
+            "airAbsorption": "The air takes the high frequencies with distance: a far shot is a dull thud.",
+            "occlusion": "Walls between the sound and the listener muffle it.",
+            "occlusionRadius": "Size of the sound for the wall rays, m: a large one goes behind a corner smoothly.",
+            "reverbSend": "How much of this sound goes into the reverb of the place, 0..1. Music and the interface are flat and give none.",
+            "speedOfSoundDelay": "The sound comes late by the speed of sound (343 m/s): thunder, a far explosion. Off for most sounds.",
+            "dopplerFactor": "Pitch shift of moving sounds: a passing car sounds higher, then lower. 0 - none, 1 - as in life.",
+            "coneInnerAngle": "Inside this full angle around the forward (-Z) of the node the sound is at full volume. 360 - in all directions.",
+            "coneOuterAngle": "Outside this full angle the sound is at the volume outside the cone; between the angles it changes smoothly.",
+            "coneOuterVolume": "Share of the volume behind the cone: a loudspeaker heard from behind."
+        },
+        "SurfaceSound": {
+            "material": "The physics material of the surface. Empty - the default material of the Physics section.",
+            "clips": "Clips heard on this surface; one is chosen at random, not the same twice in a row."
+        },
+        "ImpactSound": {
+            "clips": "Clips of a hit on a surface not listed in Surfaces; one at random, not the same twice in a row.",
+            "surfaces": "Clips by the physics material of what the body hits: a crate on stone sounds different from a crate on grass.",
+            "bus": "The bus of the Audio section the sound goes through. No such bus - Master.",
+            "volume": "Loudness of the hardest hit, from 0 (silent) to 1 (as recorded).",
+            "minImpulse": "Below this hit strength, N*s, nothing sounds, so resting and sliding stay silent. A 10 kg crate dropped from a metre hits at about 45.",
+            "fullImpulse": "From this hit strength, N*s, the hit sounds at full volume; between Min impulse and this the volume grows evenly to the ear.",
+            "pitchVariation": "Each hit is a little higher or lower by up to this share, so a row of hits does not sound the same.",
+            "cooldown": "Seconds between two sounds of the body, so a bounce sounds as one hit."
+        },
+        "FootstepSounds": {
+            "clips": "Clips of a step on a surface not listed in Surfaces; one at random, not the same twice in a row.",
+            "surfaces": "Clips by the physics material under the feet: grass, wood, stone.",
+            "bus": "The bus of the Audio section the sound goes through. No such bus - Master.",
+            "volume": "Loudness of a step, from 0 (silent) to 1 (as recorded).",
+            "landingVolume": "Loudness of the step on landing after a fall.",
+            "stride": "Metres walked between two steps.",
+            "pitchVariation": "Each step is a little higher or lower by up to this share, so steps do not sound the same.",
+            "groundLayers": "Layers that count as ground for steps and their material.",
+            "groundDistance": "How far below the node the ground may be, metres. The node of a character usually stands at its feet."
         }
     },
     "category": {

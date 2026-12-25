@@ -1,6 +1,7 @@
 #include "yqlora/physics/PhysicsSettings.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/physics/Collider.hpp"
 #include "yqlora/project/Project.hpp"
 
 #include <algorithm>
@@ -33,6 +34,11 @@ const PhysicsSettings& physicsSettingsOf(const EngineServices& services)
     const SettingsSection* section = project ? project->settings().find(typeNameOf<PhysicsSettings>()) : nullptr;
 
     return section ? static_cast<const PhysicsSettings&>(*section) : defaults;
+}
+
+ResourceId colliderMaterial(const PhysicsSettings& settings, const Collider* collider)
+{
+    return settings.materialFor(collider ? collider->material() : Ref<PhysicsMaterialData>{});
 }
 
 } // namespace yqlora

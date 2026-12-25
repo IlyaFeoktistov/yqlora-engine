@@ -132,8 +132,42 @@ cave), all through `audio()` of a script.
 
 The engine plays, places in space, mixes, limits voices and keeps the
 player's volumes. The game decides which sound plays when, the music of
-each place and its transitions, footsteps by surface, and which buses its
-settings menu shows.
+each place and its transitions, and which buses its settings menu shows.
+For what nearly every game does the engine also has optional ready
+components (below): sounds of hits and footsteps by surface; a game that
+wants its own takes the same primitives in a script.
+
+## Ready components [done]
+
+Two components to put on a node and run; they use only what a script has
+too (`Collision::impulse`, physics materials, `playOneShot`), so a game
+may replace them with its own.
+
+- **`SurfaceSound`**, a record shared by both: a physics material and the
+  clips heard on it. A list of them picks the clips by the material of the
+  surface (the material of its collider, or the default of the Physics
+  section, as physics and acoustics take it); a surface not in the list
+  plays the component's own `clips`. One clip of a list is chosen at
+  random, not the same twice in a row.
+- **`ImpactSound`** (on a node with a `RigidBody`): a one-shot sound when
+  its body starts touching something, at the first contact point.
+  `clips`, `surfaces` (by the material of the other collider: a crate on
+  stone and on grass), `bus` (`Effects`), `volume`, `minImpulse` (below it
+  silence, so resting and sliding contacts do not tap), `fullImpulse` (at
+  and above it full volume, between the volume rises with the impulse),
+  `pitchVariation` (a random share up or down per sound), `cooldown`
+  (seconds between two sounds of the body, so a bounce does not rattle)
+  and `spatial` (how the sound behaves in space, as a source's).
+- **`FootstepSounds`** (on a `Node3D`, usually a player or a character):
+  a step every `stride` metres walked on the ground. The ground and its
+  material come from a ray down from the node (`groundLayers`,
+  `groundDistance`); with a `CharacterController` on the node whether it
+  stands comes from the controller. `clips`, `surfaces`, `bus`, `volume`,
+  `pitchVariation`, `spatial`; a landing after a fall plays a step at
+  `landingVolume`.
+- **From code**: every property has a setter; `ImpactSound::play(impulse,
+  point, material)` and `FootstepSounds::step()` play one now (a door, a
+  step on an animation event); `lastClip()` tells what played last.
 
 ## Editor [done]
 
@@ -145,7 +179,7 @@ settings menu shows.
   fields of clips take drops from Files, fields of buses pick from the
   buses of the project. **[done]**
 
-## Phases (a commit per phase) [done]
+## Phases (a commit per phase)
 
 ### AU.1 The audio engine [done]
 
@@ -499,3 +533,52 @@ Split into three parts, a commit each.
 This file, scene (audio components), physics (acoustic fields of physics
 materials), project settings (Audio), scripting (`audio()`), the guide
 "Sound and music" with a cave, a house and a forest, README.
+
+### AU.11 Hits and footsteps [done]
+
+- `SurfaceSound`, `ImpactSound`, `FootstepSounds` as above, on the Audio
+  shelf, with descriptions of their fields.
+- Tests: a crate dropped on the floor plays one sound, louder from higher;
+  a resting crate and a hit below `minImpulse` play none; `cooldown` keeps
+  a bounce to one sound; the material of the floor picks its clips and an
+  unknown one the component's own; a clip is not repeated twice in a row;
+  walking ten strides plays ten steps, standing and flying none; a step on
+  stone plays the stone clip; a landing plays one step.
+- How it is made: the material of a collider is one rule of physics,
+  `colliderMaterial` (`PhysicsSettings.hpp`), taken by these components
+  and by occlusion. `ClipChooser` (`SurfaceSound.hpp`) draws from the
+  engine's `Random`, seeded by the node, so two equal crates do not sound
+  in step, and moves a repeat to one of the others. A one-shot sound got a
+  `pitch`. The volume of a hit rises in decibels from
+  `kQuietestImpactDecibels` at `minImpulse` to 0 dB at `fullImpulse`, so it
+  grows evenly to the ear. `FootstepSounds` casts its ray from half a metre
+  above the node (a node at the feet stands on the ground), ignoring the
+  node's own bodies; walking is the move along the ground less the speed
+  of the platform under a `CharacterController`, and at most one step
+  sounds per frame, so a teleport does not pour steps. The fields of
+  `SpatialSound` are one list for every component that has them
+  (`addSpatialProperties` in `AudioTypes.cpp`), with shared descriptions
+  `help.SpatialSound.*`.
+
+### AU.12 The sound corner of the showcase [next]
+
+A scene "Sound glade" of the showcase, through a portal from the village,
+with a sign by every place telling what to listen to and what happens:
+
+- a source to walk around (distance, its spheres, a speaker cone, above
+  and below in headphones), a humming ball flying in a circle (doppler),
+  far thunder after its flash (the speed of sound, air absorption);
+- a forest bed over the glade and a stream with a soft edge;
+- a wooden house: a radio behind the wall is muffled, through the door it
+  is clear, a stone and a glass wall beside it for comparison; inside a
+  dry small room and its own bed covering the forest;
+- a stone cave: a long reverb from its rock, a zone with an echo and a
+  clap to hear it, baked probes, a bell in a side tunnel heard through
+  the opening;
+- footsteps by surface (grass, wood, stone) and a stack of crates to push
+  (`ImpactSound`);
+- a pond: under water the `Effects` and `Music` buses get a low-pass from
+  a script, with a splash on the way in and out;
+- a crowd of tones over `maxVoices`: quiet ones wait and come back;
+- the sounds made by `tools/generate_showcase_sounds.py`; the pause menu
+  has the volumes, headphones and "Sound of places".

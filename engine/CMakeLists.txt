@@ -207,6 +207,9 @@ add_library(yqlora SHARED
     src/audio/AudioTypes.cpp
     src/audio/AudioWorld.cpp
     src/audio/Decibels.cpp
+    src/audio/FootstepSounds.cpp
+    src/audio/ImpactSound.cpp
+    src/audio/SurfaceSound.cpp
     src/audio/Miniaudio.cpp
     src/math/Curve.cpp
     src/math/Euler.cpp

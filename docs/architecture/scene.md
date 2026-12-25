@@ -187,6 +187,8 @@ How sound plays, moves through space and is mixed is in
   **`AcousticProbes`** holds a box of probes baked in the editor for the
   reverb and paths around obstacles. All three stand on a `Node3D` and
   take its position, turn and scale.
+- **`ImpactSound`** (beside a `RigidBody`) and **`FootstepSounds`** are
+  ready components for hits and footsteps by the material of the surface.
 - What is playing, where in the clip and the computed acoustics live in
   the audio world and are not saved; the properties and the baked probe
   file are.

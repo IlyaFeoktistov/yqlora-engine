@@ -48,13 +48,14 @@ public:
 
     // Разовый звук в точке position (выстрел, шаг) в шине bus: без
     // компонента, живёт, пока не доиграет. false - сцена не звучит или
-    // клипа нет.
+    // клипа нет. pitch - высота и скорость, как у источника.
     bool playOneShot(
         Ref<AudioClipAsset> clip,
         const Vec3& position,
         std::string_view bus = kEffectsBus,
         float volume = 1.0f,
-        const SpatialSound& spatial = {}
+        const SpatialSound& spatial = {},
+        float pitch = 1.0f
     );
 
     // Разовых звуков, которые ещё играют.
