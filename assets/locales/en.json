@@ -873,6 +873,19 @@
         },
         "curve": {
             "deleteKey": "Delete key"
+        },
+        "audio": {
+            "length": "Length",
+            "seconds": "s",
+            "channels": "Channels",
+            "sampleRate": "Sample rate",
+            "hertz": "Hz",
+            "play": "Listen",
+            "stop": "Stop",
+            "loadMode": "Load mode",
+            "loadModeHelp": "Decompress: the whole sound is decoded at load, for short effects that sound often. Stream: the file is kept as it is and decoded while playing, for music and long ambience.",
+            "forceMono": "Mono",
+            "forceMonoHelp": "Mix the channels into one: a sound in the world is one source anyway, and it takes half the memory."
         }
     },
     "projects": {
@@ -1561,7 +1574,9 @@
         "Fabric": "Fabric",
         "Earth": "Earth",
         "Global": "Global",
-        "Sphere": "Sphere"
+        "Sphere": "Sphere",
+        "Decompress": "Decompress",
+        "Stream": "Stream"
     },
     "group": {
         "ambientLight": "Ambient light",

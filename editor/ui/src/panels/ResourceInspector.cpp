@@ -1,6 +1,7 @@
 #include "yqlora/editor/ui/panels/ResourceInspector.hpp"
 
 #include "yqlora/editor/ui/core/EditorContext.hpp"
+#include "yqlora/editor/ui/inspectors/AudioClipInspector.hpp"
 #include "yqlora/editor/ui/inspectors/FontInspector.hpp"
 #include "yqlora/editor/ui/inspectors/MaterialInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ModelInspector.hpp"
@@ -13,6 +14,7 @@
 #include "yqlora/editor/ui/style/ResourceIcons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
 
+#include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/i18n/Translation.hpp"
@@ -42,6 +44,7 @@ ResourceInspector::ResourceInspector()
     m_inspectors.emplace(ThemeData::kResourceKind, std::make_unique<ThemeInspector>());
     m_inspectors.emplace(TranslationData::kResourceKind, std::make_unique<TranslationInspector>());
     m_inspectors.emplace(ParticleEffectData::kResourceKind, std::make_unique<ParticleEffectInspector>());
+    m_inspectors.emplace(AudioClipData::kResourceKind, std::make_unique<AudioClipInspector>());
 }
 
 ResourceInspector::~ResourceInspector() = default;

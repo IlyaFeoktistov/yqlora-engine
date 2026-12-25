@@ -136,7 +136,7 @@ settings menu shows.
 ## Editor [planned, step 7]
 
 - The inspector of an `AudioClip` shows its length, channels, rate and a
-  waveform, with a play button.
+  waveform, with a play button. **[done]**
 - The selected source draws its `minDistance` and `maxDistance` spheres
   and its cone.
 - The Audio section shows the bus tree with volumes and effect chains;
@@ -436,10 +436,38 @@ Split into four parts, a commit each.
 
 ### AU.9 Editor
 
-- The clip inspector with the waveform and preview, gizmos of sources, the
-  bus tree in the settings.
-- Tests (logic without the interface): the waveform summary of a known
-  clip; a change of a bus volume is one edit of the settings file.
+Split into three parts, a commit each.
+
+#### AU.9a The clip inspector [done]
+
+- Length, channels, rate, the waveform with a listen button, the import
+  settings (load mode, mono).
+- Tests (logic without the interface): the waveform of a known clip; a
+  streamed clip has the same waveform as a decompressed one; the preview
+  plays one clip at a time.
+- How it is made: `audioWaveform` reads the clip with `AudioClipReader`
+  (so a streamed clip is decoded the same way it plays) into columns of
+  the lowest and highest sample of all channels; the inspector computes a
+  column per pixel once per revision of the clip and width, and draws the
+  playhead while listening. `AudioPreview` of the editor session plays one
+  clip flat, past the buses and the scene, also without Play; a new play
+  stops the previous one. The import settings are applied as for textures
+  (the `.meta` and a reload).
+
+#### AU.9b Gizmos
+
+- The selected source draws its `minDistance` and `maxDistance` spheres
+  and its cone; reverb and ambient zones their shape and the blend edge;
+  acoustic probes their box.
+- Tests (logic without the interface): the lines of the gizmo of a source
+  and of a zone.
+
+#### AU.9c The bus tree
+
+- The Audio section shows the buses as a tree by their parents, with
+  volumes in decibels, mute and effect chains.
+- Tests (logic without the interface): the tree of the default buses; a
+  change of a bus volume is one edit of the settings file.
 
 ### AU.10 Documents
 

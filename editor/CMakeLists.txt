@@ -63,6 +63,7 @@ add_library(yqlora_editor STATIC
     src/LayerUsage.cpp
     src/ResourceEditing.cpp
     src/ProbeBaking.cpp
+    src/AudioClipInspection.cpp
     src/MaterialPreview.cpp
     src/PlayMode.cpp
     src/ReferenceFields.cpp
@@ -158,6 +159,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/inspectors/ResourceKindInspector.cpp
     ui/src/inspectors/ShaderInspector.cpp
     ui/src/inspectors/TextureInspector.cpp
+    ui/src/inspectors/AudioClipInspector.cpp
     ui/src/inspectors/FontInspector.cpp
     ui/src/menu/MainMenu.cpp
     ui/src/panels/FileSystemPanel.cpp

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/editor/AudioClipInspection.hpp"
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
 #include "yqlora/editor/GameLibrary.hpp"
@@ -131,6 +132,11 @@ public:
     }
 
     // Правка файлов ресурсов в инспекторе, см. ResourceEditing.
+    AudioPreview& audioPreview()
+    {
+        return m_audioPreview;
+    }
+
     ProbeBaking& probeBaking()
     {
         return m_probeBaking;
@@ -253,6 +259,7 @@ public:
         updateModified(deltaSeconds);
         m_resourceEditing.update(deltaSeconds);
         m_probeBaking.update();
+        m_audioPreview.update();
         m_play.update(deltaSeconds, input);
         if (m_play.quitRequested()) {
             stop();
@@ -350,6 +357,7 @@ private:
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
     ProbeBaking m_probeBaking{*this};
+    AudioPreview m_audioPreview{*this};
     Pings m_pings;
     SettingsEditing m_settingsEditing{*this};
     // До первого кадра окна сцены - взгляд вперёд с высоты человека.
