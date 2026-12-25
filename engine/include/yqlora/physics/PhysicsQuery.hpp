@@ -21,6 +21,14 @@ struct QueryFilter {
     bool operator==(const QueryFilter&) const = default;
 };
 
+struct PhysicsMaterialData;
+
+// Треугольник неподвижной геометрии мира и материал его коллайдера.
+struct StaticTriangle {
+    Vec3 vertices[3]{};
+    const PhysicsMaterialData* material = nullptr;
+};
+
 // Попадание луча или протянутой фигуры.
 struct RaycastHit {
     // Узел тела (с RigidBody, с коллайдерами без него, с цепью тел) и

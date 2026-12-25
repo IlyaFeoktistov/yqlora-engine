@@ -6,6 +6,7 @@
 #include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/Collision.hpp"
 #include "yqlora/physics/JoltShapes.hpp"
+#include "yqlora/physics/PhysicsQuery.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/NodeId.hpp"
 #include "yqlora/scene/ObjectId.hpp"
@@ -121,6 +122,17 @@ public:
 
     // Будит все подвижные тела: сменились значения их материалов.
     void wakeAll();
+
+    // Растёт, когда неподвижные тела появляются, уходят, перестраиваются или
+    // их переносят: геометрию для звука пора собрать заново.
+    std::uint64_t staticRevision() const
+    {
+        return m_staticRevision;
+    }
+
+    // Треугольники неподвижных тел на слоях mask, в мире, с материалом их
+    // коллайдера.
+    void forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit) const;
 
     // Тело узла-хозяина; невалидный ID, если у узла тела нет.
     JPH::BodyID bodyOf(NodeId owner) const;
@@ -293,6 +305,7 @@ private:
     std::function<void(JPH::BodyID)> m_bodyRemoved;
     std::vector<NodeId> m_dirtyBranches;
     std::unordered_set<NodeId> m_dirtyOwners;
+    std::uint64_t m_staticRevision = 0;
 };
 
 } // namespace yqlora

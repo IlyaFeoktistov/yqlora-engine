@@ -15,6 +15,7 @@ SpatialSound clamped(const SpatialSound& sound)
     result.coneOuterAngle = std::clamp(sound.coneOuterAngle, 0.0f, kFullConeAngle);
     result.coneOuterVolume = std::clamp(sound.coneOuterVolume, 0.0f, 1.0f);
     result.occlusionRadius = std::max(sound.occlusionRadius, 0.0f);
+    result.reverbSend = std::clamp(sound.reverbSend, 0.0f, 1.0f);
 
     return result;
 }

@@ -56,6 +56,8 @@ struct SpatialSound {
     // Стены между источником и слушателем глушат звук по своему материалу.
     bool occlusion = true;
     float occlusionRadius = kDefaultOcclusionRadius;
+    // Доля звука в отзвук помещения вокруг слушателя, 0..1.
+    float reverbSend = 1.0f;
 
     bool operator==(const SpatialSound&) const = default;
 };

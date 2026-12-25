@@ -27,13 +27,15 @@ public:
     // group - группа шины (AudioMixer::group), nullptr - прямо на выход;
     // revision - номер групп микшера, см. setOutput. С acoustics между
     // звуком и шиной встаёт узел пространства Steam Audio (AudioSpatialNode),
-    // без него направление - простая панорама.
+    // без него направление - простая панорама; его доля в отзвук идёт в
+    // узел reverb (ma_node*, AudioReverbNode), если он есть.
     AudioVoice(
         ma_engine& engine,
         std::shared_ptr<const AudioClipData> clip,
         ma_sound* group = nullptr,
         std::uint64_t revision = 0,
-        const Acoustics* acoustics = nullptr
+        const Acoustics* acoustics = nullptr,
+        void* reverb = nullptr
     );
     ~AudioVoice();
 

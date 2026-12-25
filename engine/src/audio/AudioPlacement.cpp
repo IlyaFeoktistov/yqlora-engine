@@ -30,6 +30,7 @@ void placeVoice(
     if (sound.speedOfSoundDelay) {
         params.delay = std::min(mix.distance / kSpeedOfSound, kMaxSoundDelay);
     }
+    params.reverbSend = sound.reverbSend;
     params.occlusion = path.occlusion;
     params.transmission = path.transmission;
     voice.setSpatial(params);

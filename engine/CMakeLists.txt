@@ -188,11 +188,13 @@ add_library(yqlora SHARED
     src/audio/AudioMixer.cpp
     src/audio/AudioOcclusion.cpp
     src/audio/AudioPlacement.cpp
+    src/audio/AudioReverbNode.cpp
     src/audio/AudioSettings.cpp
     src/audio/AudioSource.cpp
     src/audio/AudioSpatial.cpp
     src/audio/AudioSpatialNode.cpp
     src/audio/AudioVoice.cpp
+    src/audio/ReverbSimulation.cpp
     src/audio/SpatialSound.cpp
     src/audio/AudioRuntime.cpp
     src/audio/AudioTypes.cpp

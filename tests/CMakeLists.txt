@@ -10,6 +10,7 @@ add_executable(yqlora_tests
     test_audio.cpp
     test_audio_buses.cpp
     test_audio_clips.cpp
+    test_audio_reverb.cpp
     test_audio_sources.cpp
     test_audio_space.cpp
     test_audio_walls.cpp

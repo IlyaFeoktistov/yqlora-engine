@@ -90,6 +90,10 @@ public:
     // его ещё не считали.
     const AcousticPath& pathOf(const AudioVoice* voice) const;
 
+    // Посчитать отзвук по геометрии вокруг слушателя сейчас, в этом потоке,
+    // не дожидаясь расчёта в фоне (тесты, загрузка уровня).
+    void simulateReflectionsNow();
+
     // Сразу поставить звуку источника громкость, панораму и высоту по
     // нынешнему слушателю: только что начатый звук не звучит ни мгновения
     // без них.
@@ -105,6 +109,11 @@ private:
     void updateEar(float deltaSeconds);
     // Пути звуков через стены в пределах бюджета лучей и их сглаживание.
     void tracePaths(float deltaSeconds);
+    // Отзвук: создать, отдать геометрию и слушателя, забрать отклик.
+    void ensureReverb();
+    void updateReverb();
+    // Выход отзвука - в группу master (ma_sound_group*).
+    void attachReverbOutput(void* master);
     void applyBuses();
     std::vector<AudioBus> effectiveBuses() const;
     void limitVoices();

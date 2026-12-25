@@ -71,7 +71,20 @@ public:
         m_occlusion = occlusion;
     }
 
-    // Слои коллайдеров, которые закрывают звук.
+    // Отзвук помещения по геометрии мира (Steam Audio): маленькая деревянная
+    // комната звучит сухо, каменный зал - гулко, в каньоне эхо. Геометрия -
+    // неподвижные коллайдеры слоёв occlusionLayers.
+    bool reflections() const
+    {
+        return m_reflections;
+    }
+
+    void setReflections(bool reflections)
+    {
+        m_reflections = reflections;
+    }
+
+    // Слои коллайдеров, которые закрывают и отражают звук.
     LayerMask occlusionLayers() const
     {
         return m_occlusionLayers;
@@ -95,6 +108,7 @@ public:
 private:
     int m_maxVoices = kDefaultMaxVoices;
     bool m_occlusion = true;
+    bool m_reflections = true;
     LayerMask m_occlusionLayers = kAllLayers;
     int m_acousticRays = kDefaultAcousticRays;
     std::vector<AudioBus> m_buses = defaultAudioBuses();

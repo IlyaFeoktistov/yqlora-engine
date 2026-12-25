@@ -5,6 +5,7 @@
 
 #include "yqlora/core/Log.hpp"
 #include "yqlora/physics/Collider.hpp"
+#include "yqlora/physics/JoltMaterials.hpp"
 #include "yqlora/physics/JoltMath.hpp"
 #include "yqlora/physics/JoltShapes.hpp"
 #include "yqlora/physics/MeshShapeCache.hpp"
@@ -19,8 +20,11 @@
 
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <type_traits>
 #include <utility>
@@ -301,6 +305,9 @@ void PhysicsBodies::destroyJoltBody(JPH::BodyID id)
 
 void PhysicsBodies::destroy(const Body& body)
 {
+    if (body.motion == JPH::EMotionType::Static && !body.id.IsInvalid()) {
+        ++m_staticRevision;
+    }
     for (const BodyPart& part : body.parts) {
         m_colliderBodies.erase(part.collider);
     }
@@ -518,6 +525,9 @@ bool PhysicsBodies::addSolid(
 
         return false;
     }
+    if (motion == JPH::EMotionType::Static) {
+        ++m_staticRevision;
+    }
     body.parts = std::move(collected.parts);
     body.solePart = shape.solePart;
     m_byJoltId[body.id.GetIndexAndSequenceNumber()] = {owner, JoltBodyKind::Body};
@@ -605,6 +615,9 @@ void PhysicsBodies::beforeStep(float stepSeconds)
                 JPH::EActivation::Activate
             );
             body.settle(pose);
+            if (body.motion == JPH::EMotionType::Static) {
+                ++m_staticRevision;
+            }
         }
     }
 }
@@ -621,9 +634,12 @@ void PhysicsBodies::place(NodeId owner)
     body.remembered = pose;
     body.settle(pose);
     if (!body.id.IsInvalid()) {
-        const JPH::EActivation activation = body.motion == JPH::EMotionType::Static ? JPH::EActivation::DontActivate
-                                                                                    : JPH::EActivation::Activate;
+        const bool still = body.motion == JPH::EMotionType::Static;
+        const JPH::EActivation activation = still ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         m_interface.SetPositionAndRotation(body.id, toJolt(pose.position), toJolt(pose.rotation), activation);
+        if (still) {
+            ++m_staticRevision;
+        }
     }
     placeSensors(body, pose);
 }
@@ -760,6 +776,47 @@ bool PhysicsBodies::resting(const ContactSide& side) const
     const auto found = m_colliderBodies.find(side.part.collider);
 
     return found != m_colliderBodies.end() && !m_interface.IsActive(found->second);
+}
+
+void PhysicsBodies::forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit) const
+{
+    // Jolt отдаёт треугольники пачками не меньше этого числа.
+    constexpr int kBatch = JPH::Shape::cGetTrianglesMinTrianglesRequested;
+    std::array<JPH::Float3, kBatch * 3> vertices{};
+    std::array<const JPH::PhysicsMaterial*, kBatch> materials{};
+    const PhysicsMaterialData fallback;
+    for (const auto& [owner, body] : m_bodies) {
+        const Node* node = m_scene.find(owner);
+        if (body.id.IsInvalid() || body.motion != JPH::EMotionType::Static || !node || !inMask(mask, node->layer())) {
+            continue;
+        }
+        // Треугольники отдают только листовые фигуры: составную и
+        // сдвинутую фигуру тела сначала раскладывают на них.
+        JPH::AllHitCollisionCollector<JPH::TransformedShapeCollector> leaves;
+        m_interface.GetTransformedShape(body.id).CollectTransformedShapes(JPH::AABox::sBiggest(), leaves);
+        for (const JPH::TransformedShape& shape : leaves.mHits) {
+            JPH::Shape::GetTrianglesContext context;
+            shape.GetTrianglesStart(context, JPH::AABox::sBiggest(), JPH::RVec3::sZero());
+            for (;;) {
+                const int count = shape.GetTrianglesNext(context, kBatch, vertices.data(), materials.data());
+                if (count == 0) {
+                    break;
+                }
+                for (int i = 0; i < count; ++i) {
+                    StaticTriangle triangle;
+                    for (int corner = 0; corner < 3; ++corner) {
+                        const JPH::Float3& v = vertices[static_cast<std::size_t>(i * 3 + corner)];
+                        triangle.vertices[corner] = {v.x, v.y, v.z};
+                    }
+                    const auto* material = static_cast<const JoltPhysicsMaterial*>(
+                        materials[static_cast<std::size_t>(i)]
+                    );
+                    triangle.material = material ? &material->data() : &fallback;
+                    visit(triangle);
+                }
+            }
+        }
+    }
 }
 
 JPH::BodyID PhysicsBodies::bodyOf(NodeId owner) const

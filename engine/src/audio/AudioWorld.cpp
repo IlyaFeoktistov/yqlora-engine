@@ -7,16 +7,21 @@
 #include "yqlora/audio/AudioMixer.hpp"
 #include "yqlora/audio/AudioOcclusion.hpp"
 #include "yqlora/audio/AudioPlacement.hpp"
+#include "yqlora/audio/AudioReverbNode.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioVoice.hpp"
+#include "yqlora/audio/ReverbSimulation.hpp"
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
+
+#include <miniaudio.h>
 
 #include <glm/geometric.hpp>
 
@@ -88,6 +93,20 @@ struct AudioWorld::State {
     std::vector<OneShot> oneShots;
     std::unordered_map<const AudioVoice*, VoicePath> paths;
     int raysLastFrame = 0;
+    // Отзвук вокруг слушателя: расчёт и узел, в который голоса шлют долю.
+    // Узел уходит раньше расчёта: его отклик держит расчёт.
+    std::unique_ptr<ReverbSimulation> reverb;
+    std::unique_ptr<AudioReverbNode> reverbNode;
+    std::uint64_t reverbOutputRevision = 0;
+    bool reverbAttached = false;
+
+    ~State()
+    {
+        // Сначала голоса, подключённые к узлу отзвука, потом он сам.
+        oneShots.clear();
+        reverbNode.reset();
+        reverb.reset();
+    }
 };
 
 AudioWorld::AudioWorld(Scene& scene)
@@ -266,12 +285,14 @@ std::unique_ptr<AudioVoice> AudioWorld::makeVoice(Ref<AudioClipAsset> clip, std:
     }
     applyBuses();
     AudioMixer& mixer = services.audio().mixer();
+    ensureReverb();
     auto voice = std::make_unique<AudioVoice>(
         services.audio().engine(),
         std::move(data),
         mixer.group(bus),
         mixer.revision(),
-        &services.audio().acoustics()
+        &services.audio().acoustics(),
+        m_state->reverbNode ? m_state->reverbNode->node() : nullptr
     );
 
     return voice->valid() ? std::move(voice) : nullptr;
@@ -344,6 +365,67 @@ void AudioWorld::limitVoices()
     const auto limit = static_cast<std::size_t>(audioSettingsOf(scene().services()).maxVoices());
     for (std::size_t i = 0; i < ranks.size(); ++i) {
         ranks[i].voice->setVirtual(i >= limit);
+    }
+}
+
+void AudioWorld::ensureReverb()
+{
+    const EngineServices& services = scene().services();
+    if (m_state->reverbNode || !audioSettingsOf(services).reflections()) {
+        return;
+    }
+    const Acoustics& acoustics = services.audio().acoustics();
+    if (!acoustics.ready()) {
+        return;
+    }
+    auto reverb = std::make_unique<ReverbSimulation>(acoustics);
+    auto node = std::make_unique<AudioReverbNode>(services.audio().engine(), acoustics);
+    if (reverb->valid() && node->valid()) {
+        m_state->reverb = std::move(reverb);
+        m_state->reverbNode = std::move(node);
+        m_state->reverbAttached = false;
+    }
+}
+
+void AudioWorld::updateReverb()
+{
+    // Отзвук появляется с первым звуком (makeVoice): сцене без звуков он
+    // ничего не стоит.
+    if (!audioSettingsOf(scene().services()).reflections() || !m_state->reverbNode) {
+        return;
+    }
+    const AudioMixer& mixer = scene().services().audio().mixer();
+    // Отзвук - в Master, как и всё; группа могла быть создана заново.
+    if (!m_state->reverbAttached || m_state->reverbOutputRevision != mixer.revision()) {
+        if (void* master = mixer.group(kMasterBus)) {
+            attachReverbOutput(master);
+            m_state->reverbOutputRevision = mixer.revision();
+            m_state->reverbAttached = true;
+        }
+    }
+    const AudioSettings& settings = audioSettingsOf(scene().services());
+    if (PhysicsWorld* physics = scene().system<PhysicsWorld>()) {
+        m_state->reverb->setGeometry(physics->staticGeometryRevision(), [&](const auto& visit) {
+            physics->forEachStaticTriangle(settings.occlusionLayers(), visit);
+        });
+    }
+    const AudioListenerFrame& frame = m_state->frame;
+    m_state->reverb->setListener(frame.ear);
+    m_state->reverbNode->setParams({m_state->reverb->response(), frame.ear, frame.binaural});
+}
+
+void AudioWorld::attachReverbOutput(void* master)
+{
+    ma_node_attach_output_bus(m_state->reverbNode->node(), 0, master, 0);
+}
+
+void AudioWorld::simulateReflectionsNow()
+{
+    ensureReverb();
+    updateReverb();
+    if (m_state->reverb) {
+        m_state->reverb->simulateNow();
+        m_state->reverbNode->setParams({m_state->reverb->response(), m_state->frame.ear, m_state->frame.binaural});
     }
 }
 
@@ -451,6 +533,7 @@ void AudioWorld::lateUpdate(float deltaSeconds)
     applyBuses();
     updateEar(deltaSeconds);
     tracePaths(deltaSeconds);
+    updateReverb();
     const AudioMixer& mixer = scene().services().audio().mixer();
     for (AudioSource* source : m_sources) {
         source->updateVoice(m_state->frame, pathOf(source->voice()), deltaSeconds, heldBus(source->bus()));

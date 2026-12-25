@@ -294,12 +294,56 @@ settings menu shows.
 
 ### AU.7 Reflections, reverb and zones
 
-- The acoustic scene from static geometry, reflections and reverb by
-  convolution on a worker thread, baked probes, `ReverbZone`, the reverb
-  send, `AmbientZone`.
-- Tests: the reverb tail in a large stone box is longer than in a small
-  one; a box of `Fabric` rings shorter than one of `Stone`; a reverb zone
-  blends by its distance; an ambient zone fades in as the listener enters.
+Split into four parts, a commit each.
+
+#### AU.7a The reverb from the geometry [done]
+
+- The acoustic scene from static geometry, the reverb around the
+  listener on a worker thread, the reverb send.
+- Tests: no tail outdoors; the reverb tail in a large stone box is longer
+  than in a small one; a box of `Fabric` rings shorter than one of
+  `Stone`.
+- How it is made: the geometry is the triangles of the static bodies of
+  the physics world (`PhysicsWorld::forEachStaticTriangle`, Jolt gives the
+  triangles of any shape) on `occlusionLayers`, each with the material of
+  its collider, so a surface has one shape and one material for physics
+  and sound; `staticGeometryRevision` tells when to build the Steam Audio
+  scene again, at most once a second (a static body moved by a script
+  does not rebuild it every frame). `ReverbSimulation` (one per playing
+  scene, made with its first sound) builds the
+  scene on the main thread and hands it over; its worker thread runs the
+  Steam Audio simulator four times a second with one source at the
+  listener: the reverb is listener-centric, one for all sounds, the
+  cheapest kind Steam Audio offers. The reverb is hybrid: the first second
+  is convolution with the simulated response (first order ambisonics),
+  the rest of the tail is a parametric reverb by the simulated decay
+  times, so a large stone hall rings past what the limited bounces reach.
+  `AudioReverbNode` sums the sends of the voices (the second output of
+  each spatial node: the sound times `spatial` times the source's
+  `reverbSend`), applies the reverb and decodes it with HRTF or for
+  speakers by the listener's turn into `Master`; the tail plays on after
+  the sounds stop. The Audio section has `reflections` (on);
+  `simulateReflectionsNow` computes it at once (tests, a level load).
+
+#### AU.7b Reverb zones by hand
+
+- `ReverbZone` on top of or instead of the computed reverb, blended by
+  distance and priority.
+- Tests: a reverb zone blends by its distance; the higher priority wins.
+
+#### AU.7c Ambience
+
+- `AmbientZone`: a looped bed inside a shape with a blend distance,
+  crossfading between zones.
+- Tests: an ambient zone fades in as the listener enters and out as it
+  leaves.
+
+#### AU.7d Baked probes
+
+- Baking the reflections into probes in the editor; the listener takes
+  the nearest probe instead of the live simulation.
+- Tests: a baked scene sounds as the live one at a probe; without probes
+  the live simulation runs.
 
 ### AU.8 Propagation around obstacles
 

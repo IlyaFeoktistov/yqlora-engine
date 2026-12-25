@@ -31,12 +31,15 @@ struct SpatialNodeParams {
     // по полосам из закрытой доли.
     float occlusion = 1.0f;
     AcousticBands transmission{1.0f, 1.0f, 1.0f};
+    // Доля звука в отзвук слушателя (второй выход узла), ещё умножается на spatial.
+    float reverbSend = 1.0f;
 };
 
 // Пространство одного голоса на Steam Audio, узел графа miniaudio между
 // звуком и его шиной: воздух гасит высокие (прямой эффект), задержка по
 // скорости звука, затем HRTF или панорама и смесь с исходным звуком по
-// spatial. Steam Audio считает кадрами Acoustics::frameSize, поэтому узел
+// spatial. Второй выход узла (моно) - доля звука в отзвук слушателя
+// (AudioReverbNode). Steam Audio считает кадрами Acoustics::frameSize, поэтому узел
 // копит звук и отдаёт его с задержкой в один такой кадр. Параметры задаёт
 // главный поток, аудиопоток берёт их, не ожидая.
 class YQLORA_API AudioSpatialNode {
@@ -50,7 +53,7 @@ public:
 
     bool valid() const;
 
-    // ma_node* (в miniaudio это void*).
+    // ma_node* (в miniaudio это void*); выход 0 - стерео, выход 1 - в отзвук.
     void* node();
 
     void setParams(const SpatialNodeParams& params);

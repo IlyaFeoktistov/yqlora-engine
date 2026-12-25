@@ -234,3 +234,21 @@ bool PhysicsWorld::collisionIgnored(const ComponentRef<Collider>& first, const C
 }
 
 } // namespace yqlora
+
+namespace yqlora {
+
+void PhysicsWorld::forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit)
+{
+    if (Impl* world = readyForQuery()) {
+        world->bodies.forEachStaticTriangle(mask, visit);
+    }
+}
+
+std::uint64_t PhysicsWorld::staticGeometryRevision()
+{
+    Impl* world = readyForQuery();
+
+    return world ? world->bodies.staticRevision() : 0;
+}
+
+} // namespace yqlora

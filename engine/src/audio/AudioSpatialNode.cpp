@@ -1,5 +1,7 @@
 #include "yqlora/audio/AudioSpatialNode.hpp"
 
+#include "yqlora/audio/AudioFrameQueue.hpp"
+
 #include <miniaudio.h>
 #include <phonon.h>
 
@@ -13,10 +15,12 @@ namespace yqlora {
 namespace {
 
 constexpr std::uint32_t kOutputChannels = 2;
+// Второй выход - доля звука в отзвук слушателя, моно.
+constexpr std::uint32_t kSendChannels = 1;
+constexpr std::uint32_t kSendBus = 1;
 // На сколько отсчётов за отсчёт может сдвинуться задержка, когда источник
 // движется: плавно, без щелчков (высота при этом гуляет не больше чем на 5%).
 constexpr float kDelaySlew = 0.05f;
-constexpr std::size_t kReserveFrames = 16384;
 
 } // namespace
 
@@ -44,9 +48,7 @@ struct AudioSpatialNode::State {
     SpatialNodeParams pending;
     SpatialNodeParams current;
 
-    // Вход кадрами по каналам, выход - стерео вперемешку.
-    std::vector<std::vector<float>> input;
-    std::vector<float> output;
+    AudioFrameQueue queue;
     // Рабочие буферы одного кадра.
     std::vector<float> mono;
     std::vector<float> wet;
@@ -98,7 +100,7 @@ struct AudioSpatialNode::State {
         return delayLine[first] + (delayLine[second] - delayLine[first]) * t;
     }
 
-    // Один кадр Steam Audio: первые frameSize отсчётов input - в конец output.
+    // Один кадр Steam Audio: очередной кадр входа очереди - в её выход.
     void processFrame()
     {
         {
@@ -111,7 +113,7 @@ struct AudioSpatialNode::State {
         for (std::uint32_t i = 0; i < n; ++i) {
             float sum = 0.0f;
             for (std::uint32_t channel = 0; channel < inputChannels; ++channel) {
-                sum += input[channel][i];
+                sum += queue.input(channel)[i];
             }
             mono[i] = sum / static_cast<float>(inputChannels);
         }
@@ -163,17 +165,14 @@ struct AudioSpatialNode::State {
         }
         // Исходный звук: моно - в оба уха, стерео - как есть.
         const float dry = 1.0f - spatial;
-        const std::size_t base = output.size();
-        output.resize(base + static_cast<std::size_t>(n) * kOutputChannels);
+        const float* dryLeft = queue.input(0);
+        const float* dryRight = queue.input(inputChannels > 1 ? 1 : 0);
+        float* out = queue.appendOutput();
         for (std::uint32_t i = 0; i < n; ++i) {
-            const float dryLeft = input[0][i];
-            const float dryRight = input[inputChannels > 1 ? 1 : 0][i];
-            output[base + i * kOutputChannels] = left[i] + dryLeft * dry;
-            output[base + i * kOutputChannels + 1] = right[i] + dryRight * dry;
+            out[i * kOutputChannels] = left[i] + dryLeft[i] * dry;
+            out[i * kOutputChannels + 1] = right[i] + dryRight[i] * dry;
         }
-        for (auto& channel : input) {
-            channel.erase(channel.begin(), channel.begin() + n);
-        }
+        queue.finishFrame();
     }
 };
 
@@ -189,22 +188,25 @@ void processSpatial(
 {
     auto& state = *static_cast<AudioSpatialNode::State::Node*>(node)->owner;
     const float* in = framesIn[0];
-    for (ma_uint32 frame = 0; frame < *frameCountIn; ++frame) {
-        for (std::uint32_t channel = 0; channel < state.inputChannels; ++channel) {
-            state.input[channel].push_back(in[frame * state.inputChannels + channel]);
+    // Доля в отзвук - сразу, без очереди: отзвук считает кадрами сам.
+    const float send = std::clamp(state.current.spatial, 0.0f, 1.0f) * std::clamp(state.current.reverbSend, 0.0f, 1.0f);
+    for (ma_uint32 frame = 0; frame < *frameCountOut; ++frame) {
+        float sum = 0.0f;
+        if (frame < *frameCountIn) {
+            for (std::uint32_t channel = 0; channel < state.inputChannels; ++channel) {
+                sum += in[frame * state.inputChannels + channel];
+            }
         }
+        framesOut[kSendBus][frame] = sum / static_cast<float>(state.inputChannels) * send;
     }
-    while (state.input[0].size() >= state.frameSize) {
+    state.queue.push(in, *frameCountIn);
+    while (state.queue.hasFrame()) {
         state.processFrame();
     }
-    const std::size_t wanted = static_cast<std::size_t>(*frameCountOut) * kOutputChannels;
-    const std::size_t available = std::min(wanted, state.output.size());
-    std::copy_n(state.output.begin(), available, framesOut[0]);
-    std::fill(framesOut[0] + available, framesOut[0] + wanted, 0.0f);
-    state.output.erase(state.output.begin(), state.output.begin() + static_cast<std::ptrdiff_t>(available));
+    state.queue.pop(framesOut[0], *frameCountOut);
 }
 
-const ma_node_vtable kSpatialVtable = {processSpatial, nullptr, 1, 1, 0};
+const ma_node_vtable kSpatialVtable = {processSpatial, nullptr, 1, 2, 0};
 
 } // namespace
 
@@ -231,26 +233,18 @@ AudioSpatialNode::AudioSpatialNode(ma_engine& engine, const Acoustics& acoustics
         || iplPanningEffectCreate(state.context, &audio, &panningSettings, &state.panning) != IPL_STATUS_SUCCESS) {
         return;
     }
-    state.input.assign(state.inputChannels, {});
-    // Запас под самый длинный кусок, который просит устройство: в
-    // аудиопотоке память не выделяется.
-    for (auto& channel : state.input) {
-        channel.reserve(kReserveFrames);
-    }
-    state.output.reserve(kReserveFrames * kOutputChannels);
-    // Кадр тишины наперёд: выход всегда есть, задержка - ровно один кадр.
-    state.output.assign(static_cast<std::size_t>(state.frameSize) * kOutputChannels, 0.0f);
+    state.queue = AudioFrameQueue(state.inputChannels, kOutputChannels, state.frameSize);
     state.mono.resize(state.frameSize);
     state.wet.resize(state.frameSize);
     state.left.resize(state.frameSize);
     state.right.resize(state.frameSize);
 
     const ma_uint32 inChannels = state.inputChannels;
-    const ma_uint32 outChannels = kOutputChannels;
+    const ma_uint32 outChannels[] = {kOutputChannels, kSendChannels};
     ma_node_config config = ma_node_config_init();
     config.vtable = &kSpatialVtable;
     config.pInputChannels = &inChannels;
-    config.pOutputChannels = &outChannels;
+    config.pOutputChannels = outChannels;
     state.ready = ma_node_init(ma_engine_get_node_graph(&engine), &config, nullptr, &state.node.base) == MA_SUCCESS;
 }
 

@@ -28,7 +28,8 @@ AudioVoice::AudioVoice(
     std::shared_ptr<const AudioClipData> clip,
     ma_sound* group,
     std::uint64_t revision,
-    const Acoustics* acoustics
+    const Acoustics* acoustics,
+    void* reverb
 )
     : m_engine(engine)
     , m_clip(std::move(clip))
@@ -55,6 +56,9 @@ AudioVoice::AudioVoice(
         config.pInitialAttachment = m_spatial->node();
         void* target = group ? static_cast<void*>(group) : static_cast<void*>(ma_engine_get_endpoint(&engine));
         ma_node_attach_output_bus(m_spatial->node(), 0, target, 0);
+        if (reverb) {
+            ma_node_attach_output_bus(m_spatial->node(), 1, reverb, 0);
+        }
     } else if (group) {
         config.pInitialAttachment = group;
     }

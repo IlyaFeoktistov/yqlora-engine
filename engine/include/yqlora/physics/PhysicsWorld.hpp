@@ -7,6 +7,7 @@
 #include "yqlora/scene/SceneSystem.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -111,6 +112,14 @@ public:
         const Quat& rotation,
         const QueryFilter& filter = {}
     );
+
+    // Треугольники неподвижных тел на слоях mask, в мире, с физическим
+    // материалом их коллайдера: геометрия мира для звука. Без тел - ничего.
+    void forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit);
+
+    // Растёт, когда неподвижная геометрия меняется: тела появляются,
+    // уходят, перестраиваются или их переносят.
+    std::uint64_t staticGeometryRevision();
 
     // Два коллайдера не сталкиваются (ignore) или снова сталкиваются, что бы
     // ни говорили их слои: снаряд и тот, кто его выпустил. До конца сцены.

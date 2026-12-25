@@ -41,6 +41,7 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("buses", &AudioSettings::buses, &AudioSettings::setBuses)
         .property("binaural", &AudioSettings::binaural, &AudioSettings::setBinaural)
         .property("occlusion", &AudioSettings::occlusion, &AudioSettings::setOcclusion)
+        .property("reflections", &AudioSettings::reflections, &AudioSettings::setReflections)
         .property(
             "occlusionLayers",
             &AudioSettings::occlusionLayers,
@@ -108,6 +109,12 @@ void registerAudioTypes(TypeRegistry& registry)
             setSpatial<float, &SpatialSound::occlusionRadius>()
         )
         .min(0.0f)
+        .property(
+            "reverbSend",
+            getSpatial<float, &SpatialSound::reverbSend>(),
+            setSpatial<float, &SpatialSound::reverbSend>()
+        )
+        .range(0.0f, 1.0f)
         .property(
             "speedOfSoundDelay",
             getSpatial<bool, &SpatialSound::speedOfSoundDelay>(),
