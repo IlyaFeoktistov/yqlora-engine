@@ -223,6 +223,7 @@ add_library(yqlora SHARED
     src/animation/AnimationPlayer.cpp
     src/animation/AnimationPose.cpp
     src/animation/AnimationTypes.cpp
+    src/animation/CharacterAnimator.cpp
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
     src/particles/ParticleBuffer.cpp

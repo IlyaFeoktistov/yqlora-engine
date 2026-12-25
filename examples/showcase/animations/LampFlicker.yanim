@@ -1,0 +1,51 @@
+{
+    "events": [],
+    "length": 3.0,
+    "loop": "Loop",
+    "tracks": [
+        {
+            "component": "",
+            "keys": [
+                {
+                    "tangent": "Constant",
+                    "time": 0.0,
+                    "value": 800.0
+                },
+                {
+                    "tangent": "Constant",
+                    "time": 1.2000000476837158,
+                    "value": 150.0
+                },
+                {
+                    "tangent": "Constant",
+                    "time": 1.2999999523162842,
+                    "value": 800.0
+                },
+                {
+                    "tangent": "Constant",
+                    "time": 1.4500000476837158,
+                    "value": 100.0
+                },
+                {
+                    "tangent": "Constant",
+                    "time": 1.5499999523162842,
+                    "value": 700.0
+                },
+                {
+                    "tangent": "Constant",
+                    "time": 2.4000000953674316,
+                    "value": 300.0
+                },
+                {
+                    "tangent": "Constant",
+                    "time": 2.5,
+                    "value": 800.0
+                }
+            ],
+            "node": "",
+            "property": "intensity",
+            "type": "Float"
+        }
+    ],
+    "version": 1
+}

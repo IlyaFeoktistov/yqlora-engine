@@ -215,6 +215,11 @@ void AnimationPlayer::onStart()
     if (autoplay.id != 0) {
         play(autoplay);
     }
+    for (std::size_t i = 0; i < layers.size(); ++i) {
+        if (layers[i].animation.id != 0) {
+            start(i + 1, layers[i].animation, 0.0f);
+        }
+    }
 }
 
 void AnimationPlayer::bind(State& state, const AnimationData& animation)

@@ -209,13 +209,17 @@ How sound plays, moves through space and is mixed is in
 ### Animation components [done]
 
 How animations are stored and played is in [animation](animation.md); in
-the scene it is one component:
+the scene it is components:
 
 - **`AnimationPlayer`** plays `.yanim` animations on the tree from its
   `root` (its own node when empty): properties of nodes and components by
   paths, events by method names. The system `AnimationSystem` moves its
   time in `systems.update`, on game time with its scale, or by the clock
   with `unscaled`. While nothing plays it writes nothing.
+- **`MeshSkin`** beside a `MeshRenderer` bends its mesh with bones: the
+  skeleton (`SkinData`) and the bone nodes. A model from a file sets it.
+- **`CharacterAnimator`** picks the animations of a character by its
+  movement (see [animation](animation.md#ready-components-done)).
 - The time and the binding of tracks are run-time state and are not
   saved; the properties are.
 

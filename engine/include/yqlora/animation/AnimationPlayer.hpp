@@ -31,6 +31,8 @@ struct AnimationLayer {
     float weight = 1.0f;
     AnimationBlend blend = AnimationBlend::Override;
     std::vector<NodeRef> mask{};
+    // Играет на слое с начала игры (onStart); пусто - слой ждёт playLayer.
+    Ref<AnimationData> animation{};
 
     bool operator==(const AnimationLayer&) const = default;
 };
@@ -177,5 +179,6 @@ YQLORA_RECORD(
     field("name", &yqlora::AnimationLayer::name),
     field("weight", &yqlora::AnimationLayer::weight).range(0.0f, 1.0f),
     field("blend", &yqlora::AnimationLayer::blend),
-    field("mask", &yqlora::AnimationLayer::mask)
+    field("mask", &yqlora::AnimationLayer::mask),
+    field("animation", &yqlora::AnimationLayer::animation)
 )

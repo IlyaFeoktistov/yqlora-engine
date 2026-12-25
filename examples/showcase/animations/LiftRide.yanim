@@ -1,0 +1,61 @@
+{
+    "events": [],
+    "length": 10.0,
+    "loop": "Loop",
+    "tracks": [
+        {
+            "component": "Transform3D",
+            "keys": [
+                {
+                    "tangent": "Auto",
+                    "time": 0.0,
+                    "value": [
+                        0.0,
+                        0.15000000596046448,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 2.0,
+                    "value": [
+                        0.0,
+                        0.15000000596046448,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 5.0,
+                    "value": [
+                        0.0,
+                        3.1500000953674316,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 7.0,
+                    "value": [
+                        0.0,
+                        3.1500000953674316,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 10.0,
+                    "value": [
+                        0.0,
+                        0.15000000596046448,
+                        0.0
+                    ]
+                }
+            ],
+            "node": "",
+            "property": "position",
+            "type": "Vector3"
+        }
+    ],
+    "version": 1
+}

@@ -1,0 +1,22 @@
+{
+    "id": "11a3f22329a8d998",
+    "import": {
+        "animationLoops": {
+            "Jump": "None"
+        }
+    },
+    "subresources": {
+        "animation:Crouch": "0e50e82a8fcce610",
+        "animation:CrouchWalk": "c04f61075bff4cd8",
+        "animation:Idle": "9aa68bc0359324a0",
+        "animation:Jump": "2738fdfdddf28d0c",
+        "animation:Run": "9e8c26dda0527d2a",
+        "animation:Walk": "b10f07be34ed1846",
+        "animation:Wave": "e13da113a6940f80",
+        "material:DummyBlack": "b6ef5ac46b2ab942",
+        "material:DummyYellow": "009e3eb3a13d49be",
+        "mesh:DummyBody": "f320e73e29903e4f",
+        "skin:Dummy": "5c29856d24f4ca80"
+    },
+    "version": 1
+}

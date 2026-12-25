@@ -121,6 +121,33 @@ void Door::toggle()
 3. In Play, walk to the door and press E: it opens, E again closes it -
    backwards along the same animation, with the same easing.
 
+## 6. A character with bones
+
+A model with a skeleton and animations (glTF from Blender: export with
+Skinning and Animation on; the meshes need an Armature modifier, or they
+come without bones) is a whole character:
+
+1. Drop the model into the scene: its mesh bends with the bones
+   (`MeshSkin`), the bones are ordinary nodes (a sword is a child of the
+   hand bone), and its root has an `AnimationPlayer` with every animation
+   of the file. The model inspector lists them; set `Jump` to `None` there,
+   the others loop.
+2. For the player: put the model under the node with a `CharacterController`
+   and a `PlayerController`, and add a `CharacterAnimator` to that node.
+   Drop the animations into its fields (`idle`, `walk`, `run`, `crouch`,
+   `crouchWalk`, `jump`) and set `walkSpeed` and `runSpeed` to the speeds
+   the steps were made at: the animator picks the animation by the
+   movement, blends it and keeps the feet from sliding.
+3. Waving while walking: in `layers` of the model's player add a layer
+   `Wave`, its `mask` - the shoulder bone, its `animation` - the wave. Or
+   from code: `player.playLayer("Wave", wave, 0.2f)`.
+4. A smooth change from code: `player.crossFade(run, 0.3f)`.
+
+The animation yard of the showcase (the portal at the west wall of the
+village) has all of it: you are a crash test dummy with bones
+(`tools/make_dummy.py` builds it in Blender), with a row of dummies
+playing every animation.
+
 ## What else
 
 - **Any property animates**: the light's `intensity` for a flickering lamp,
@@ -133,5 +160,3 @@ void Door::toggle()
   `length`, `isPlaying`, `onFinished`; an animation built in code
   (`AnimationData` with tracks and keys) is played after
   `addRuntimeAnimation`.
-- Skeletons, blending and animations from model files come with the next
-  steps of the engine.

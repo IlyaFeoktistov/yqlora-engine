@@ -14,6 +14,9 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/animation/AnimationFile.hpp>
+#include <yqlora/animation/AnimationPlayer.hpp>
+#include <yqlora/animation/CharacterAnimator.hpp>
 #include <yqlora/audio/AcousticProbeData.hpp>
 #include <yqlora/audio/AcousticProbes.hpp>
 #include <yqlora/audio/AcousticScene.hpp>
@@ -140,6 +143,8 @@ constexpr const char* kWorkshopScene = "scenes/Workshop.yscene";
 constexpr const char* kCaveScene = "scenes/Cave.yscene";
 constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
+constexpr const char* kYardScene = "scenes/Yard.yscene";
+constexpr const char* kDummyModel = "models/Dummy.glb";
 constexpr const char* kPlayerGroup = "player";
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr int kFramesPerSecond = 60;
@@ -213,6 +218,27 @@ constexpr Text kTexts[] = {
      "Barrels are cylinder colliders, the rock is a convex one",
      "У бочек цилиндрические коллайдеры, у камня - выпуклый"},
     {"showcase.hint.gladePortal", "The portal leads to the sound glade", "Портал ведёт на звуковую поляну"},
+    {"showcase.hint.yardPortal", "The portal leads to the animation yard", "Портал ведёт во двор анимации"},
+    {"showcase.hint.yard",
+     "The animation yard: you are a crash test dummy with bones. Walk, run (Shift), crouch (Ctrl), jump - the "
+     "Character Animator picks the animation and blends it",
+     "Двор анимации: вы - манекен с костями. Идите, бегите (Shift), приседайте (Ctrl), прыгайте - аниматор "
+     "персонажа сам выбирает анимацию и плавно переходит"},
+    {"showcase.hint.yardDoor",
+     "A door animated by a .yanim file: a turn with smooth tangents and an event that knocks when it closes",
+     "Дверь на анимации из файла .yanim: поворот с плавными касательными и событие, которое стучит, когда она "
+     "закрывается"},
+    {"showcase.hint.yardLift",
+     "A lift: a kinematic body moved by an animation carries you - step on it",
+     "Лифт: кинематическое тело на анимации везёт вас - встаньте на него"},
+    {"showcase.hint.yardLamp",
+     "A lamp: the intensity of the light animated by steps",
+     "Лампа: яркость света анимирована ступеньками"},
+    {"showcase.hint.yardRow",
+     "Every animation of the dummy model: idle, walk, run, crouch, crouched walk, jump, wave. The last one walks and "
+     "waves at once: a layer masked to the shoulder over the walk",
+     "Все анимации модели манекена: покой, ходьба, бег, присед, шаг вприсядку, прыжок, взмах. Последний идёт и "
+     "машет сразу: слой с маской плеча поверх ходьбы"},
     {"showcase.hint.glade",
      "The sound glade: headphones are best. Wind and birds are ambient zones over the whole glade",
      "Звуковая поляна: лучше в наушниках. Ветер и птицы - зоны фона над всей поляной"},
@@ -294,6 +320,14 @@ struct Assets {
     ResourceId workshop = 0;
     ResourceId cave = 0;
     ResourceId glade = 0;
+    ResourceId yard = 0;
+    // Манекен для краш-тестов (tools/make_dummy.py) и его анимации по имени.
+    ResourceId dummy = 0;
+    std::map<std::string, ResourceId, std::less<>> dummyAnimations;
+    // Анимации реквизита двора (.yanim).
+    ResourceId doorSwing = 0;
+    ResourceId liftRide = 0;
+    ResourceId lampFlicker = 0;
     ResourceId flames = 0;
     ResourceId smoke = 0;
     ResourceId embers = 0;
@@ -354,6 +388,81 @@ struct Generator {
         return component;
     }
 };
+
+AnimationKey animationKey(float time, PropertyValue value, CurveTangent tangent = CurveTangent::Auto)
+{
+    return {.time = time, .value = std::move(value), .tangent = tangent};
+}
+
+// Дверь: открывается на 100 градусов, стоит, закрывается и стучит.
+AnimationData doorSwing()
+{
+    AnimationData door;
+    door.length = 5.0f;
+    door.loop = AnimationLoop::Loop;
+    door.tracks.push_back(
+        {.node = "",
+         .component = "Transform3D",
+         .property = "rotation",
+         .type = PropertyType::Vector3,
+         .keys = {
+             animationKey(0.0f, Vec3(0.0f)),
+             animationKey(1.2f, Vec3(0.0f, -100.0f, 0.0f)),
+             animationKey(2.8f, Vec3(0.0f, -100.0f, 0.0f)),
+             animationKey(3.8f, Vec3(0.0f)),
+             animationKey(5.0f, Vec3(0.0f)),
+         }}
+    );
+    door.events.push_back({.time = 3.8f, .node = "", .component = "AudioSource", .method = "play"});
+
+    return door;
+}
+
+// Лифт: вверх на 3 м, стоит, вниз, стоит.
+AnimationData liftRide()
+{
+    AnimationData lift;
+    lift.length = 10.0f;
+    lift.loop = AnimationLoop::Loop;
+    lift.tracks.push_back(
+        {.node = "",
+         .component = "Transform3D",
+         .property = "position",
+         .type = PropertyType::Vector3,
+         .keys = {
+             animationKey(0.0f, Vec3(0.0f, 0.15f, 0.0f)),
+             animationKey(2.0f, Vec3(0.0f, 0.15f, 0.0f)),
+             animationKey(5.0f, Vec3(0.0f, 3.15f, 0.0f)),
+             animationKey(7.0f, Vec3(0.0f, 3.15f, 0.0f)),
+             animationKey(10.0f, Vec3(0.0f, 0.15f, 0.0f)),
+         }}
+    );
+
+    return lift;
+}
+
+// Лампа: яркость ступеньками, как у старой лампы с плохим контактом.
+AnimationData lampFlicker()
+{
+    AnimationData lamp;
+    lamp.length = 3.0f;
+    lamp.loop = AnimationLoop::Loop;
+    AnimationTrack intensity{.node = "", .component = "", .property = "intensity", .type = PropertyType::Float};
+    for (const auto& [time, value] : std::vector<std::pair<float, float>>{
+             {0.0f, 800.0f},
+             {1.2f, 150.0f},
+             {1.3f, 800.0f},
+             {1.45f, 100.0f},
+             {1.55f, 700.0f},
+             {2.4f, 300.0f},
+             {2.5f, 800.0f}
+         }) {
+        intensity.keys.push_back(animationKey(time, value, CurveTangent::Constant));
+    }
+    lamp.tracks.push_back(std::move(intensity));
+
+    return lamp;
+}
 
 Curve line(float from, float to)
 {
@@ -721,6 +830,11 @@ void addHud(const Generator& generator, Node& root, Interactor& interactor)
     generator.script(canvas, "ShowcaseHud", {{"coinSound", ResourceRef{generator.sound("Coin").id}}});
 }
 
+// Скорости манекена-игрока, м/с: с ними шаги его анимаций не скользят.
+constexpr float kDummyWalkSpeed = 1.6f;
+constexpr float kDummyRunSpeed = 4.0f;
+constexpr float kDummyCrouchSpeed = 0.9f;
+
 // Риги камеры игрока: от третьего лица (с начала), от первого и сверху (в
 // своих зонах).
 struct PlayerRigs {
@@ -730,7 +844,7 @@ struct PlayerRigs {
 };
 
 // Игрок с ригами, взаимодействием, здоровьем, возрождением, HUD и меню паузы.
-PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& position)
+PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& position, bool dummy = false)
 {
     Node& root = *scene.root();
     Node3D& spawn = at(root, "Spawn", position);
@@ -755,7 +869,29 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
         {.material = {generator.assets.stone},
          .clips = {generator.sound("FootstepStone1"), generator.sound("FootstepStone2")}},
     });
-    meshNode(player, "Body", builtin::kCapsuleMesh, generator.assets.playerMaterial, {0.0f, 1.0f, 0.0f});
+    if (dummy) {
+        // Манекен с костями вместо капсулы: аниматор выбирает его анимации по
+        // движению; скорости контроллера - те, с какими сняты шаги.
+        auto* body = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{generator.assets.dummy}, player));
+        REQUIRE(body);
+        auto& walker = *player.getComponent<PlayerController>();
+        walker.setWalkSpeed(kDummyWalkSpeed);
+        walker.setSprintSpeed(kDummyRunSpeed);
+        walker.setCrouchSpeed(kDummyCrouchSpeed);
+        auto& animator = player.addComponent<CharacterAnimator>();
+        const auto& clips = generator.assets.dummyAnimations;
+        animator.idle = {clips.at("Idle")};
+        animator.walk = {clips.at("Walk")};
+        animator.run = {clips.at("Run")};
+        animator.crouch = {clips.at("Crouch")};
+        animator.crouchWalk = {clips.at("CrouchWalk")};
+        animator.jump = {clips.at("Jump")};
+        animator.walkSpeed = kDummyWalkSpeed;
+        animator.runSpeed = kDummyRunSpeed;
+        animator.crouchSpeed = kDummyCrouchSpeed;
+    } else {
+        meshNode(player, "Body", builtin::kCapsuleMesh, generator.assets.playerMaterial, {0.0f, 1.0f, 0.0f});
+    }
     // Слышно с головы игрока, а не с камеры за его спиной: камера у стены
     // снаружи дома иначе слышала бы улицу.
     Node3D& head = at(player, "Head", {0.0f, 1.65f, 0.0f});
@@ -1013,6 +1149,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& gladeDoor = at(root, "Glade Door", {20.0f, 0.0f, 12.0f});
     gladeDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
     addPortal(generator, gladeDoor, Vec3(0.0f), assets.glade, "showcase.hint.gladePortal");
+    Node3D& yardDoor = at(root, "Yard Door", {-20.0f, 0.0f, 12.0f});
+    yardDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
+    addPortal(generator, yardDoor, Vec3(0.0f), assets.yard, "showcase.hint.yardPortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -1724,6 +1863,109 @@ void buildGlade(const Generator& generator, Scene& scene)
     bakeGladeProbes(generator, scene, probes);
 }
 
+// Двор анимации: игрок - манекен с аниматором, реквизит на анимациях .yanim,
+// ряд манекенов со всеми анимациями модели.
+void buildYard(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Yard");
+    Node& root = *scene.root();
+    block(
+        root,
+        "Ground",
+        BlockoutKind::Box,
+        {40.0f, 1.0f, 40.0f},
+        {0.0f, -0.5f, 0.0f},
+        builtin::kBlockoutFloorMaterial
+    );
+    addPlayer(generator, scene, {0.0f, 0.1f, 12.0f}, true);
+    addPortal(generator, root, {0.0f, 0.0f, 16.0f}, assets.village, "showcase.hint.back");
+    hint(generator, root, "Yard Hint", {0.0f, 0.0f, 12.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.yard");
+
+    // Дверь: петля - узел с проигрывателем, створка сдвинута от петли.
+    Node3D& hinge = at(root, "Door Hinge", {-7.0f, 0.0f, 5.0f});
+    block(hinge, "Leaf", BlockoutKind::Box, {1.2f, 2.2f, 0.1f}, {0.6f, 1.1f, 0.0f}, builtin::kBlockoutOrangeMaterial);
+    auto& knock = hinge.addComponent<AudioSource>();
+    knock.setClip(generator.sound("BoxImpact2"));
+    auto& door = hinge.addComponent<AnimationPlayer>();
+    door.animations = {{assets.doorSwing}};
+    door.autoplay = {assets.doorSwing};
+    block(
+        root,
+        "Door Frame",
+        BlockoutKind::Box,
+        {0.2f, 2.4f, 0.2f},
+        {-7.1f, 1.2f, 5.0f},
+        builtin::kBlockoutGreyMaterial
+    );
+    hint(generator, root, "Door Hint", {-7.0f, 0.0f, 6.5f}, {4.0f, 3.0f, 3.0f}, "showcase.hint.yardDoor");
+
+    // Лифт: кинематическое тело, его положение ведёт анимация.
+    Node3D& shaft = at(root, "Lift Shaft", {7.0f, 0.0f, 5.0f});
+    Node3D& lift = block(
+        shaft,
+        "Lift",
+        BlockoutKind::Box,
+        {3.0f, 0.3f, 3.0f},
+        {0.0f, 0.15f, 0.0f},
+        builtin::kBlockoutGreenMaterial
+    );
+    lift.addComponent<RigidBody>().setMotion(BodyMotion::Kinematic);
+    auto& ride = lift.addComponent<AnimationPlayer>();
+    ride.animations = {{assets.liftRide}};
+    ride.autoplay = {assets.liftRide};
+    block(
+        root,
+        "Lift Ledge",
+        BlockoutKind::Box,
+        {3.0f, 0.3f, 3.0f},
+        {7.0f, 3.15f, 1.5f},
+        builtin::kBlockoutGreyMaterial
+    );
+    hint(generator, root, "Lift Hint", {7.0f, 0.0f, 7.5f}, {4.0f, 3.0f, 2.0f}, "showcase.hint.yardLift");
+
+    // Лампа: яркость света - ступеньками анимации.
+    block(
+        root,
+        "Lamp Post",
+        BlockoutKind::Box,
+        {0.15f, 2.6f, 0.15f},
+        {0.0f, 1.3f, 5.0f},
+        builtin::kBlockoutGreyMaterial
+    );
+    auto& lamp = at<PointLight3D>(root, "Lamp", {0.0f, 2.8f, 5.0f});
+    lamp.setIntensity(800.0f);
+    lamp.setRange(8.0f);
+    lamp.setColor({1.0f, 0.8f, 0.55f});
+    auto& flicker = lamp.addComponent<AnimationPlayer>();
+    flicker.animations = {{assets.lampFlicker}};
+    flicker.autoplay = {assets.lampFlicker};
+    hint(generator, root, "Lamp Hint", {0.0f, 0.0f, 6.5f}, {3.0f, 3.0f, 3.0f}, "showcase.hint.yardLamp");
+
+    // Ряд манекенов лицом к игроку: по анимации на каждого, последний - ходьба
+    // со слоем взмаха на плече.
+    const std::vector<std::string> names{"Idle", "Walk", "Run", "Crouch", "CrouchWalk", "Jump", "Wave", "Walk"};
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        auto* dummy = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.dummy}, root));
+        REQUIRE(dummy);
+        dummy->setName("Dummy " + std::to_string(i + 1));
+        dummy->transform().setPosition({-10.5f + 3.0f * static_cast<float>(i), 0.0f, -4.0f});
+        dummy->transform().setRotation(Quat(glm::radians(Vec3(0.0f, 180.0f, 0.0f))));
+        auto& player = *dummy->getComponent<AnimationPlayer>();
+        player.autoplay = {assets.dummyAnimations.at(names[i])};
+        if (i + 1 == names.size()) {
+            Node* shoulder = dummy->find("Dummy/Hips/Spine/Chest/UpperArm.R");
+            REQUIRE(shoulder);
+            player.layers = {{
+                .name = "Wave",
+                .mask = {NodeRef{shoulder->id()}},
+                .animation = {assets.dummyAnimations.at("Wave")},
+            }};
+        }
+    }
+    hint(generator, root, "Row Hint", {0.0f, 0.0f, -1.0f}, {26.0f, 3.0f, 4.0f}, "showcase.hint.yardRow");
+}
+
 void buildMenu(const Generator& generator, Scene& scene)
 {
     auto& root = scene.createRoot<Node>("Menu");
@@ -2020,6 +2262,31 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     }
     REQUIRE(assets.pondMesh != 0);
 
+    // Манекен: прыжок не повторяется; анимации модели - вложенные ресурсы с ID.
+    assets.dummy = generator.add(kDummyModel);
+    REQUIRE(project->resources().setImportSettings(assets.dummy, R"({"animationLoops":{"Jump":"None"}})"));
+    {
+        Scene probe{services};
+        probe.createRoot<Node3D>("Probe");
+        REQUIRE(probe.instantiate(Ref<Prefab>{assets.dummy}, *probe.root()));
+    }
+    for (const auto& [key, id] : project->resources().subresources(assets.dummy)) {
+        if (key.starts_with("animation:")) {
+            assets.dummyAnimations[std::string(subresourceName(key))] = id;
+        }
+    }
+    REQUIRE(assets.dummyAnimations.size() == 7);
+    const auto animation = [&](const char* name, const AnimationData& data) {
+        const fs::path file = fs::path("animations") / (std::string(name) + std::string(kAnimationFileExtension));
+        fs::create_directories(kShowcase / file.parent_path());
+        REQUIRE(writeAnimationFile(kShowcase / file, data));
+
+        return generator.add(file);
+    };
+    assets.doorSwing = animation("DoorSwing", doorSwing());
+    assets.liftRide = animation("LiftRide", liftRide());
+    assets.lampFlicker = animation("LampFlicker", lampFlicker());
+
     // Переводы.
     std::vector<Ref<TranslationData>> translations;
     for (const char* language : {"en", "ru"}) {
@@ -2057,7 +2324,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     }
 
     // Сцены ссылаются друг на друга: сначала пустые файлы ради ID.
-    for (const char* file : {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene}) {
+    for (const char* file : {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene}) {
         Scene empty{services};
         empty.createRoot<Node>("Empty");
         REQUIRE(serializer.save(empty, kShowcase / file));
@@ -2067,6 +2334,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.workshop = generator.add(kWorkshopScene);
     assets.cave = generator.add(kCaveScene);
     assets.glade = generator.add(kGladeScene);
+    assets.yard = generator.add(kYardScene);
     writePauseMenu(generator);
 
     const auto build = [&](const char* file, void (*make)(const Generator&, Scene&)) {
@@ -2078,6 +2346,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kWorkshopScene, buildWorkshop);
     build(kCaveScene, buildCave);
     build(kGladeScene, buildGlade);
+    build(kYardScene, buildYard);
     build(kMenuScene, buildMenu);
 
     auto& general = project->settings().get<GeneralSettings>();
@@ -2085,7 +2354,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     general.startupScene = {assets.menu};
     general.translations = translations;
     auto& buildSettings = project->settings().get<BuildSettings>();
-    buildSettings.scenes = {{assets.village}, {assets.workshop}, {assets.cave}, {assets.glade}};
+    buildSettings.scenes = {{assets.village}, {assets.workshop}, {assets.cave}, {assets.glade}, {assets.yard}};
     REQUIRE(project->settings().save(general));
     REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
     REQUIRE(project->settings().save(buildSettings));
@@ -2352,6 +2621,47 @@ TEST_CASE("Showcase: the sound glade sounds, a crate hits loud, the pool muffles
     CHECK(world->reverbBaked());
 }
 
+TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the door swings, the lift rides")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+    showcase.run(0.5f);
+    auto* animator = findInLevel<CharacterAnimator>(showcase, "Player");
+    auto* walker = findInLevel<PlayerController>(showcase, "Player");
+    REQUIRE(animator);
+    REQUIRE(walker);
+    CHECK(animator->current() == animator->idle);
+    walker->setInputEnabled(false);
+    walker->setMoveInput(0.0f, 1.0f);
+    showcase.run(0.6f);
+    CHECK(animator->current() == animator->walk);
+    // Модель игрока гнётся: кость бедра повёрнута шагом.
+    auto* thigh = findInLevel<Node3D>(showcase, "Player/Dummy/Dummy/Hips/Thigh.R");
+    REQUIRE(thigh);
+    CHECK(glm::angle(thigh->transform().rotation()) > glm::radians(3.0f));
+
+    // Дверь открыта к 1.2 с своей анимации, лифт наверху к 5 с.
+    showcase.run(0.7f);
+    auto* hinge = findInLevel<Node3D>(showcase, "Door Hinge");
+    REQUIRE(hinge);
+    CHECK(hinge->transform().rotationDegrees().y == doctest::Approx(-100.0f).epsilon(0.05));
+    showcase.run(3.4f);
+    auto* lift = findInLevel<Node3D>(showcase, "Lift Shaft/Lift");
+    REQUIRE(lift);
+    CHECK(lift->worldPosition().y == doctest::Approx(3.15f).epsilon(0.05));
+
+    // Ряд: у бегущего манекена кость бедра в шаге, последний машет поверх ходьбы.
+    auto* runner = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips/Thigh.R");
+    REQUIRE(runner);
+    CHECK(glm::angle(runner->transform().rotation()) > glm::radians(3.0f));
+    auto* waver = findInLevel<AnimationPlayer>(showcase, "Dummy 8");
+    REQUIRE(waver);
+    REQUIRE(waver->layers.size() == 1);
+    auto* arm = findInLevel<Node3D>(showcase, "Dummy 8/Dummy/Hips/Spine/Chest/UpperArm.R");
+    REQUIRE(arm);
+    CHECK(glm::angle(arm->transform().rotation()) > glm::radians(60.0f));
+}
+
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")
 {
     Showcase showcase;
@@ -2433,7 +2743,7 @@ bool snapshot(Scene& game, const fs::path& file)
 // Снимки сцен примера для глаз (по умолчанию пропущен): /tmp/showcase-*.png.
 TEST_CASE("Showcase: snapshots" * doctest::skip())
 {
-    for (const char* scene : {kVillageScene, kWorkshopScene, kCaveScene, kGladeScene}) {
+    for (const char* scene : {kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene}) {
         Showcase showcase;
         REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(scene)}));
         showcase.run(2.0f);

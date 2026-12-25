@@ -2,6 +2,8 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/animation/AnimationPlayer.hpp>
+#include <yqlora/animation/CharacterAnimator.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/gameplay/PlayerController.hpp>
 #include <yqlora/input/Input.hpp>
@@ -344,4 +346,75 @@ TEST_CASE_FIXTURE(Fixture, "PlayerController: onLanded carries the fall speed")
     idle(2.0f);
     // С 5 м: sqrt(2 * 9.81 * 5) м/с.
     CHECK(landedAt == doctest::Approx(std::sqrt(2.0f * 9.81f * 5.0f)).epsilon(0.03));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "CharacterAnimator: idle, walk, run, crouched walk and jump by the movement, steps matched to speed"
+)
+{
+    auto& model = player->addChild<Node3D>("Model");
+    auto& animations = model.addComponent<AnimationPlayer>();
+    const auto clip = [&] {
+        AnimationData data;
+        data.loop = AnimationLoop::Loop;
+
+        return addRuntimeAnimation(services, data);
+    };
+    auto& animator = player->addComponent<CharacterAnimator>();
+    animator.idle = clip();
+    animator.walk = clip();
+    animator.run = clip();
+    animator.crouch = clip();
+    animator.crouchWalk = clip();
+    animator.jump = clip();
+    animator.walkSpeed = walker->walkSpeed();
+    animator.runSpeed = walker->sprintSpeed();
+
+    idle(0.2f);
+    CHECK(animator.current() == animator.idle);
+    CHECK(animations.current() == animator.idle);
+
+    hold(Key::W, 1.0f);
+    walker->setMoveInput(0.0f, 0.0f);
+    frame([](InputFeeder& keys) {
+        keys.keyDown(Key::W);
+    });
+    CHECK(animator.current() == animator.walk);
+    CHECK(animations.speed == doctest::Approx(horizontalSpeed() / walker->walkSpeed()).epsilon(0.1));
+
+    for (int i = 0; i < 20; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyDown(Key::W);
+            keys.keyDown(Key::LeftShift);
+        });
+    }
+    CHECK(animator.current() == animator.run);
+
+    for (int i = 0; i < 20; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyUp(Key::LeftShift);
+            keys.keyDown(Key::W);
+            keys.keyDown(Key::LeftCtrl);
+        });
+    }
+    CHECK(animator.current() == animator.crouchWalk);
+    for (int i = 0; i < 30; ++i) {
+        frame([](InputFeeder& keys) {
+            keys.keyUp(Key::W);
+            keys.keyDown(Key::LeftCtrl);
+        });
+    }
+    CHECK(animator.current() == animator.crouch);
+    frame([](InputFeeder& keys) {
+        keys.keyUp(Key::LeftCtrl);
+    });
+    idle(0.5f);
+    CHECK(animator.current() == animator.idle);
+
+    tapJump();
+    idle(0.1f);
+    CHECK(animator.current() == animator.jump);
+    idle(1.5f);
+    CHECK(animator.current() == animator.idle);
 }

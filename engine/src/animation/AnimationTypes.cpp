@@ -1,8 +1,10 @@
 #include "yqlora/animation/AnimationTypes.hpp"
 
 #include "yqlora/animation/AnimationPlayer.hpp"
+#include "yqlora/animation/CharacterAnimator.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/scene/Node3D.hpp"
 
 #include <string>
 
@@ -34,6 +36,25 @@ void registerAnimationTypes(TypeRegistry& registry)
         .method("isPlaying", &AnimationPlayer::isPlaying)
         .method("isPaused", &AnimationPlayer::isPaused)
         .method("current", &AnimationPlayer::current);
+    registry.registerComponent<CharacterAnimator>()
+        .category(std::string(categories::kAnimation))
+        .requiresNode<Node3D>()
+        .property("idle", &CharacterAnimator::idle)
+        .property("walk", &CharacterAnimator::walk)
+        .property("run", &CharacterAnimator::run)
+        .property("crouch", &CharacterAnimator::crouch)
+        .property("crouchWalk", &CharacterAnimator::crouchWalk)
+        .property("jump", &CharacterAnimator::jump)
+        .property("walkSpeed", &CharacterAnimator::walkSpeed)
+        .min(0.01f)
+        .property("runSpeed", &CharacterAnimator::runSpeed)
+        .min(0.01f)
+        .property("crouchSpeed", &CharacterAnimator::crouchSpeed)
+        .min(0.01f)
+        .property("fade", &CharacterAnimator::fade)
+        .min(0.0f)
+        .property("player", &CharacterAnimator::player)
+        .method("current", &CharacterAnimator::current);
 }
 
 } // namespace yqlora

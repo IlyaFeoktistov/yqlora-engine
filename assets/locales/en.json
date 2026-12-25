@@ -447,6 +447,10 @@
         "MeshSkin": {
             "name": "Mesh Skin",
             "description": "Bends the mesh of the MeshRenderer beside it with the bones of a skeleton: characters, animals, anything moved by bones. A model from a file adds it by itself."
+        },
+        "CharacterAnimator": {
+            "name": "Character Animator",
+            "description": "Picks the animation of a character by its movement: idle, walk, run, crouch, crouched walk, jump - and blends between them. Put it on the player node with a CharacterController and the model with animations under it."
         }
     },
     "editor": {
@@ -1528,7 +1532,17 @@
         "root": "Root",
         "skin": "Skin",
         "bones": "Bones",
-        "mask": "Mask"
+        "mask": "Mask",
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "crouch": "Crouch",
+        "crouchWalk": "Crouched walk",
+        "jump": "Jump",
+        "runSpeed": "Run speed",
+        "fade": "Fade",
+        "player": "Player",
+        "animation": "Animation"
     },
     "enum": {
         "Point": "Point",
@@ -2678,7 +2692,21 @@
             "name": "Name of the layer: a script plays an animation on it by this name (playLayer).",
             "weight": "How much of the layer shows: 0 - none, 1 - all of it.",
             "blend": "Override replaces the values under the layer, Additive adds the change of the animation from its first frame (breathing, recoil).",
-            "mask": "Nodes whose branches the layer changes (the node and everything under it). Empty - the whole tree."
+            "mask": "Nodes whose branches the layer changes (the node and everything under it). Empty - the whole tree.",
+            "animation": "The animation played on the layer from the start of the game. Empty - the layer waits for a script to play one (playLayer)."
+        },
+        "CharacterAnimator": {
+            "idle": "Standing still.",
+            "walk": "Walking.",
+            "run": "Running: faster than half way between the walk and run speeds, or with sprint held.",
+            "crouch": "Crouching still.",
+            "crouchWalk": "Walking crouched.",
+            "jump": "In the air: jumping and falling.",
+            "walkSpeed": "The speed the walk animation was made at, m/s: at it the walk plays as is, faster - quicker, slower - slower, so the feet do not slide.",
+            "runSpeed": "The speed the run was made at, m/s.",
+            "crouchSpeed": "The speed the crouched walk was made at, m/s.",
+            "fade": "Time of the blend from one animation to another, seconds.",
+            "player": "The player to play on. Empty - the first AnimationPlayer in the branch of the node (a character model has one itself)."
         }
     },
     "category": {

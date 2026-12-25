@@ -1,0 +1,68 @@
+{
+    "events": [
+        {
+            "component": "AudioSource",
+            "method": "play",
+            "node": "",
+            "time": 3.799999952316284
+        }
+    ],
+    "length": 5.0,
+    "loop": "Loop",
+    "tracks": [
+        {
+            "component": "Transform3D",
+            "keys": [
+                {
+                    "tangent": "Auto",
+                    "time": 0.0,
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 1.2000000476837158,
+                    "value": [
+                        0.0,
+                        -100.0,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 2.799999952316284,
+                    "value": [
+                        0.0,
+                        -100.0,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 3.799999952316284,
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                {
+                    "tangent": "Auto",
+                    "time": 5.0,
+                    "value": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                }
+            ],
+            "node": "",
+            "property": "rotation",
+            "type": "Vector3"
+        }
+    ],
+    "version": 1
+}

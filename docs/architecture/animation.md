@@ -163,6 +163,19 @@ so a game can build a short animation on the fly (a door opening by the
 angle the player pushed it). A test of every phase checks the effect, not
 only the call.
 
+## Ready components [done]
+
+- **`CharacterAnimator`** on the node of a character with a
+  `CharacterController`: picks `idle`, `walk`, `run`, `crouch`,
+  `crouchWalk` or `jump` by the speed, the ground and the crouch and
+  sprint of a `PlayerController`, blends with `fade`, and plays walking at
+  the speed it was made at (`walkSpeed`, `runSpeed`, `crouchSpeed`), so the
+  feet do not slide. It plays on `player` or on the first
+  `AnimationPlayer` of its branch (the model under the player node); a
+  missing animation falls back to the nearest one.
+- A layer of a player can play its `animation` from the start of the game,
+  with no script: a character that walks and waves is a base and a layer.
+
 ## Where the engine ends and the game begins
 
 The engine stores animations, interpolates any registered property, plays
@@ -382,7 +395,7 @@ the same step of the MVP: they use the same skeleton.
   a masked layer changes only its bones; an additive pose of zero weight
   changes nothing.
 
-### SK.3 The animation corner of the showcase
+### SK.3 The animation corner of the showcase [done]
 
 A scene "Animation yard" of the showcase, through a portal from the
 village, with a sign by every place:
