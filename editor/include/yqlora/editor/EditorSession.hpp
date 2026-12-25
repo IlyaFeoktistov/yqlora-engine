@@ -9,6 +9,7 @@
 #include "yqlora/editor/PrefabEditing.hpp"
 #include "yqlora/editor/PreviewLighting.hpp"
 #include "yqlora/editor/ResourceEditing.hpp"
+#include "yqlora/editor/ReverbBaking.hpp"
 #include "yqlora/editor/SceneDocument.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/editor/Selection.hpp"
@@ -130,6 +131,11 @@ public:
     }
 
     // Правка файлов ресурсов в инспекторе, см. ResourceEditing.
+    ReverbBaking& reverbBaking()
+    {
+        return m_reverbBaking;
+    }
+
     ResourceEditing& resourceEditing()
     {
         return m_resourceEditing;
@@ -246,6 +252,7 @@ public:
     {
         updateModified(deltaSeconds);
         m_resourceEditing.update(deltaSeconds);
+        m_reverbBaking.update();
         m_play.update(deltaSeconds, input);
         if (m_play.quitRequested()) {
             stop();
@@ -342,6 +349,7 @@ private:
     PrefabEditing m_prefabEditing{*this};
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
+    ReverbBaking m_reverbBaking{*this};
     Pings m_pings;
     SettingsEditing m_settingsEditing{*this};
     // До первого кадра окна сцены - взгляд вперёд с высоты человека.

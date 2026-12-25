@@ -93,8 +93,9 @@ source and in the project.
   when they change), on a worker thread, a few times a second, and applied
   by convolution: a small wooden room sounds dry and close, a stone hall
   rings, a canyon gives an echo, with no zones placed by hand. For speed a
-  scene can bake them into probes in the editor (a grid of points; the
-  listener takes the nearest) instead of computing them live.
+  scene can bake them into probes in the editor (`ReverbProbes`: a grid of
+  points on the floor of a box; the listener in the box takes the nearest)
+  instead of computing them live. **[done]**
 - **Reverb zones by hand** for full control or a stylised sound:
   `ReverbZone` (a shape with a blend distance, a priority, a weight and a
   preset: how much of the computed reverb stays, the level, decay and
@@ -372,13 +373,32 @@ Split into four parts, a commit each.
   when the zone is first heard, paused while it is silent and counted in
   the voice limit. `ambientVolume(zone)` tells what sounds now.
 
-#### AU.7d Baked probes
+#### AU.7d Baked probes [done]
 
 - Baking the reflections into probes in the editor; the listener takes
   the nearest probe instead of the live simulation.
-- Tests: a baked scene sounds as the live one at a probe; without probes
-  the live simulation runs.
-
+- Tests: a baked scene sounds as the live one at a probe; outside the box
+  of the probes the live simulation runs; the editor writes the probes
+  next to the scene as one edit that can be undone, a new bake rewrites
+  the same file; a cancelled bake writes nothing.
+- How it is made: `ReverbProbes` (on a node) is a box in the axes of the
+  node, a `spacing` and a `height` (the ears above the floor) and `data`,
+  a `.yprobes` file (a mark, the format version 1, the number of probes
+  and the probe batch as Steam Audio saves it). The bake
+  (`bakeReverbProbes`) builds the same acoustic scene from the static
+  colliders as the live reverb (`buildAcousticScene`, one code for both),
+  places the probes with Steam Audio's uniform floor generation and bakes
+  the listener-centric reverb with the same rays, bounces and length as
+  the live one, keeping the part played by convolution; Steam Audio
+  stores energy fields, so a probe takes a few kilobytes. In the editor
+  the inspector of the component has a bake button: the geometry is taken
+  at once, the bake runs on its own thread with a progress bar and a
+  cancel button, then the file is written next to the scene
+  (`<scene> Reverb.yprobes`, or the file the component already has) and
+  set into `data` as one edit. In the game, while the listener is in the
+  box of probes with data, the reverb thread adds their batch to the
+  simulator and takes the reverb from them (`reverbBaked()`), otherwise it
+  traces rays as before. After walls change the probes are baked again.
 ### AU.8 Propagation around obstacles
 
 - Baking pathing probes in the editor, indirect paths for sources, the

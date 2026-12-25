@@ -177,6 +177,7 @@ add_library(yqlora SHARED
     src/input/InputBindings.cpp
     src/input/InputTypes.cpp
     src/audio/AcousticMaterial.cpp
+    src/audio/AcousticScene.cpp
     src/audio/Acoustics.cpp
     src/audio/AmbientZone.cpp
     src/audio/AudioBus.cpp
@@ -196,6 +197,9 @@ add_library(yqlora SHARED
     src/audio/AudioSpatial.cpp
     src/audio/AudioSpatialNode.cpp
     src/audio/AudioVoice.cpp
+    src/audio/ReverbBake.cpp
+    src/audio/ReverbProbeData.cpp
+    src/audio/ReverbProbes.cpp
     src/audio/ReverbSimulation.cpp
     src/audio/ReverbZone.cpp
     src/audio/SpatialSound.cpp

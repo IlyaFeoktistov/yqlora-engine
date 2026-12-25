@@ -5,6 +5,7 @@
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
+#include "yqlora/audio/ReverbProbes.hpp"
 #include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -66,6 +67,15 @@ void registerAudioTypes(TypeRegistry& registry)
         .property("weight", &ReverbZone::weight)
         .range(0.0f, 1.0f)
         .property("preset", &ReverbZone::preset);
+    registry.registerComponent<ReverbProbes>()
+        .category(std::string(categories::kAudio))
+        .requiresNode<Node3D>()
+        .property("size", &ReverbProbes::size)
+        .property("spacing", &ReverbProbes::spacing)
+        .min(kMinProbeSpacing)
+        .property("height", &ReverbProbes::height)
+        .min(0.0f)
+        .property("data", &ReverbProbes::data);
     registry.registerComponent<AmbientZone>()
         .category(std::string(categories::kAudio))
         .requiresNode<Node3D>()

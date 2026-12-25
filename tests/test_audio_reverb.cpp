@@ -2,11 +2,19 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/audio/AcousticScene.hpp>
+#include <yqlora/audio/Acoustics.hpp>
+#include <yqlora/audio/AudioRuntime.hpp>
+#include <yqlora/audio/AudioSettings.hpp>
 #include <yqlora/audio/AudioWorld.hpp>
+#include <yqlora/audio/ReverbBake.hpp>
+#include <yqlora/audio/ReverbProbes.hpp>
 #include <yqlora/audio/ReverbZone.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/PhysicsMaterialData.hpp>
+#include <yqlora/physics/PhysicsWorld.hpp>
 
+#include <atomic>
 #include <string>
 
 using namespace yqlora;
@@ -51,6 +59,29 @@ struct RoomFixture : AudioFixture {
         const float late = run(0.6f).total();
 
         return late / (early + late);
+    }
+
+    // Пробы в коробке size с центром в center, запечённые по стенам сцены.
+    ReverbProbes& bakedProbes(const Vec3& center, const Vec3& size)
+    {
+        auto& node = scene.root()->addChild<Node3D>("Probes");
+        node.transform().setPosition(center);
+        auto& probes = node.addComponent<ReverbProbes>();
+        probes.size = size;
+        scene.advance(kFrame);
+        const Acoustics& acoustics = services.audio().acoustics();
+        PhysicsWorld& physics = *scene.system<PhysicsWorld>();
+        AcousticSceneData geometry = buildAcousticScene(acoustics.context(), [&](const auto& visit) {
+            physics.forEachStaticTriangle(AudioSettings{}.occlusionLayers(), visit);
+        });
+        const std::atomic<bool> cancel{false};
+        auto data = bakeReverbProbes(acoustics, geometry, {probes.volume(), probes.spacing, probes.height}, cancel);
+        geometry.release();
+        REQUIRE(data);
+        CHECK(data->probeCount > 0);
+        probes.data = Ref<ReverbProbesAsset>{services.resources().addRuntime(std::move(*data))};
+
+        return probes;
     }
 
     ReverbZone& zone(const std::string& name, const Vec3& position, const ZoneShape& shape, const ReverbPreset& preset)
@@ -164,4 +195,35 @@ TEST_CASE_FIXTURE(RoomFixture, "Audio reverb: the echo of a reverb zone repeats 
     const float echo = run(0.15f).total();
     CHECK(echo > gap * 10.0f);
     CHECK(echo > 1.0f);
+}
+
+TEST_CASE_FIXTURE(RoomFixture, "Audio reverb: baked probes sound as the live reverb at a probe")
+{
+    constexpr float kRoom = 12.0f;
+    // Уши на высоте проб над полом.
+    const Vec3 atProbe{0.0f, -kRoom * 0.5f + kDefaultProbeHeight, 0.0f};
+    room(kRoom, AcousticPreset::Stone);
+    ear->transform().setPosition(atProbe);
+    const float live = tailShare();
+    CHECK_FALSE(scene.system<AudioWorld>()->reverbBaked());
+
+    RoomFixture baked;
+    baked.room(kRoom, AcousticPreset::Stone);
+    baked.ear->transform().setPosition(atProbe);
+    baked.bakedProbes({}, Vec3(kRoom));
+    const float fromProbes = baked.tailShare();
+    CHECK(baked.scene.system<AudioWorld>()->reverbBaked());
+    CHECK(fromProbes == doctest::Approx(live).epsilon(0.3));
+}
+
+TEST_CASE_FIXTURE(RoomFixture, "Audio reverb: outside the box of the probes the live reverb runs")
+{
+    constexpr float kRoom = 12.0f;
+    room(kRoom, AcousticPreset::Stone);
+    ear->transform().setPosition({0.0f, -kRoom * 0.5f + kDefaultProbeHeight, 0.0f});
+    ReverbProbes& probes = bakedProbes({}, Vec3(kRoom));
+    // Коробку уносят от слушателя: пробы есть, но не здесь.
+    static_cast<Node3D*>(probes.owner())->transform().setPosition({100.0f, 0.0f, 0.0f});
+    CHECK(tailShare() > 0.01f);
+    CHECK_FALSE(scene.system<AudioWorld>()->reverbBaked());
 }

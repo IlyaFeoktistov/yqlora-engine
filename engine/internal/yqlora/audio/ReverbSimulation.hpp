@@ -1,19 +1,35 @@
 #pragma once
 
+#include "yqlora/audio/AcousticScene.hpp"
 #include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/core/Export.hpp"
 
 #include <cstdint>
-#include <functional>
 #include <memory>
 
 namespace yqlora {
 
 class Acoustics;
-struct StaticTriangle;
+struct ReverbProbeData;
 
 // Длина отклика помещения, секунды: хвост большого каменного зала.
 inline constexpr float kReverbDuration = 2.0f;
+// Лучи от слушателя и сколько раз каждый отражается: больше - точнее хвост,
+// дольше расчёт. Одни и те же для расчёта на ходу и запекания в пробы, чтобы
+// запечённое звучало как живое.
+inline constexpr int kReverbRays = 4096;
+inline constexpr int kReverbBounces = 16;
+inline constexpr int kDiffuseSamples = 32;
+// Амбисоника первого порядка: четыре канала направлений отклика.
+inline constexpr int kReverbOrder = 1;
+inline constexpr int kReverbChannels = (kReverbOrder + 1) * (kReverbOrder + 1);
+// Ближе этого к поверхности энергия считается как на этом расстоянии, м.
+inline constexpr float kIrradianceMinDistance = 1.0f;
+// Смешанный отзвук: столько секунд отклика - точная свёртка, дальше -
+// искусственный хвост по оценке затухания (лучи с ограниченным числом
+// отражений сами длинный хвост не дотягивают), с перекрытием на стыке.
+inline constexpr float kHybridTransition = 1.0f;
+inline constexpr float kHybridOverlap = 0.25f;
 
 // Отклик помещения вокруг слушателя для смешанного эффекта отражений
 // Steam Audio: начало - свёртка с IR (IPLReflectionEffectIR, ручка), дальше
@@ -48,10 +64,18 @@ public:
     // Геометрия мира под номером revision: если номер другой, collect
     // отдаёт все треугольники, и сцена строится заново (поток подхватит её
     // перед следующим расчётом), но не чаще раза в секунду.
-    using TriangleSource = std::function<void(const std::function<void(const StaticTriangle&)>&)>;
     void setGeometry(std::uint64_t revision, const TriangleSource& collect);
 
     void setListener(const AudioEar& ear);
+
+    // Запечённые пробы, по которым брать отклик вместо расчёта лучами
+    // (слушатель в их коробке); nullptr - считать на ходу. Пробы подхватит
+    // поток перед следующим расчётом; загруженные пробы остаются в памяти,
+    // пока жив расчёт, и второй раз не читаются.
+    void setProbes(std::shared_ptr<const ReverbProbeData> probes);
+
+    // Последний отклик взят из запечённых проб.
+    bool baked() const;
 
     // Последний посчитанный отклик.
     ReverbResponse response() const;

@@ -424,6 +424,10 @@
         "AmbientZone": {
             "name": "Ambient zone",
             "description": "The sound of a place: wind in a field, a stream, crickets at night. Inside its shape its clip plays in a loop, flat, without direction; outside it fades over the blend distance. Zones of a higher priority cover lower ones: walking from a forest into a house, the forest fades out as the house fades in."
+        },
+        "ReverbProbes": {
+            "name": "Reverb probes",
+            "description": "Reverb baked in the editor instead of computed live: probes stand on the floor of its box at the height of the ears, and while the listener is in the box the reverb comes from the nearest of them. Outside the box it is computed live. Bake again after changing the walls."
         }
     },
     "editor": {
@@ -551,7 +555,13 @@
                 "nothingToFit": "No meshes on this node or its children to fit to"
             },
             "element": "Element {}",
-            "lockedBy": "Set by {} while the scene runs"
+            "lockedBy": "Set by {} while the scene runs",
+            "reverbProbes": {
+                "bake": "Bake reverb",
+                "cancel": "Cancel",
+                "bakeTooltip": "Places probes on the floor in the box and computes the reverb at each; the file goes next to the scene. Bake again after changing the walls",
+                "busy": "Another bake is running, or the game is playing"
+            }
         },
         "viewport": {
             "cameraPreview": "Preview of the selected camera",
@@ -813,7 +823,8 @@
             "theme": "Theme",
             "translation": "Translation",
             "particleEffect": "Particle effect",
-            "audioClip": "Audio clip"
+            "audioClip": "Audio clip",
+            "reverbProbes": "Reverb probes"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1415,7 +1426,9 @@
         "echoFeedback": "Echo feedback",
         "weight": "Weight",
         "preset": "Sound",
-        "blendDistance": "Blend distance"
+        "blendDistance": "Blend distance",
+        "spacing": "Spacing",
+        "data": "Data"
     },
     "enum": {
         "Point": "Point",
@@ -2504,6 +2517,12 @@
             "bus": "The bus of the Audio section the sound goes through. No such bus - Master.",
             "priority": "Zones of a higher priority cover lower ones where they overlap; zones of the same priority sound together.",
             "weight": "How much of the zone is heard, 0..1: a game fades the ambience in and out by changing it (crickets at night)."
+        },
+        "ReverbProbes": {
+            "size": "Size of the box along the axes of the node, metres; the node is its centre.",
+            "spacing": "Distance between the probes, metres: smaller - finer, the bake is longer and the file larger.",
+            "height": "Height of the probes above the floor, metres: where the ears of the player are.",
+            "data": "The baked probes; the bake button writes them. Empty - the reverb is computed live everywhere."
         }
     },
     "category": {

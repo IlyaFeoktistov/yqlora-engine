@@ -63,6 +63,7 @@ add_executable(yqlora_tests
     test_gltf.cpp
     test_texture.cpp
     test_resource_editor.cpp
+    test_reverb_baking.cpp
     test_reparent.cpp
     test_snapping.cpp
     test_methods.cpp

@@ -13,6 +13,8 @@
 #include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/audio/AudioSource.hpp"
 #include "yqlora/audio/AudioVoice.hpp"
+#include "yqlora/audio/ReverbProbeData.hpp"
+#include "yqlora/audio/ReverbProbes.hpp"
 #include "yqlora/audio/ReverbSimulation.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
@@ -196,6 +198,38 @@ void AudioWorld::add(ReverbZone& zone)
 void AudioWorld::remove(const ReverbZone& zone)
 {
     std::erase(m_zones, &zone);
+}
+
+void AudioWorld::add(ReverbProbes& probes)
+{
+    if (std::ranges::find(m_probes, &probes) == m_probes.end()) {
+        m_probes.push_back(&probes);
+    }
+}
+
+void AudioWorld::remove(const ReverbProbes& probes)
+{
+    std::erase(m_probes, &probes);
+}
+
+bool AudioWorld::reverbBaked() const
+{
+    return m_state->reverb && m_state->reverb->baked();
+}
+
+std::shared_ptr<const ReverbProbeData> AudioWorld::probesAtListener() const
+{
+    const Vec3& point = m_state->frame.ear.position;
+    for (const ReverbProbes* probes : m_probes) {
+        if (probes->data.id == 0 || !probes->activeAndEnabled() || !probes->contains(point)) {
+            continue;
+        }
+        if (auto data = scene().services().resources().share<ReverbProbeData>(probes->data.id)) {
+            return data;
+        }
+    }
+
+    return nullptr;
 }
 
 void AudioWorld::add(AmbientZone& zone)
@@ -561,6 +595,7 @@ void AudioWorld::updateReverb()
             });
         }
         m_state->reverb->setListener(frame.ear);
+        m_state->reverb->setProbes(probesAtListener());
     }
     const ReverbResponse response = reflections ? m_state->reverb->response() : ReverbResponse{};
     m_state->reverbNode->setParams({response, m_state->zone, frame.ear, frame.binaural});

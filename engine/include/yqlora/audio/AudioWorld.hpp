@@ -22,7 +22,9 @@ class AudioListener;
 class AudioSource;
 class Component;
 class AudioVoice;
+class ReverbProbes;
 struct AcousticPath;
+struct ReverbProbeData;
 
 // Звук сцены: её источники, слушатель, разовые звуки и шины. Звучит только
 // идущая игра - копия Play и собранная игра; редактируемая сцена молчит,
@@ -83,6 +85,13 @@ public:
     void add(ReverbZone& zone);
     void remove(const ReverbZone& zone);
 
+    void add(ReverbProbes& probes);
+    void remove(const ReverbProbes& probes);
+
+    // Отзвук сейчас берётся из запечённых проб (слушатель в коробке
+    // ReverbProbes с данными), а не считается на ходу.
+    bool reverbBaked() const;
+
     void add(AmbientZone& zone);
     void remove(const AmbientZone& zone);
 
@@ -129,6 +138,8 @@ private:
     // геометрию и слушателя, забрать отклик, смешать зоны.
     void ensureReverb();
     void updateReverb();
+    // Запечённые пробы, в коробке которых слушатель; nullptr - их нет.
+    std::shared_ptr<const ReverbProbeData> probesAtListener() const;
     ReverbPreset blendZones() const;
     // Фон: громкости зон в точке слушателя, их голоса.
     void updateAmbience(float deltaSeconds);
@@ -147,6 +158,7 @@ private:
     std::vector<AudioListener*> m_listeners;
     std::vector<ReverbZone*> m_zones;
     std::vector<AmbientZone*> m_ambientZones;
+    std::vector<ReverbProbes*> m_probes;
     std::map<std::string, BusOverride, std::less<>> m_overrides;
 };
 
