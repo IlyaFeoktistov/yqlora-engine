@@ -220,6 +220,8 @@ the scene it is components:
   skeleton (`SkinData`) and the bone nodes. A model from a file sets it.
 - **`CharacterAnimator`** picks the animations of a character by its
   movement (see [animation](animation.md#ready-components-done)).
+- **`TwoBoneIK`**, **`LookAtIK`** and **`AimIK`** correct the animated
+  pose: a limb reaches a target, a head looks, a held thing aims.
 - The time and the binding of tracks are run-time state and are not
   saved; the properties are.
 

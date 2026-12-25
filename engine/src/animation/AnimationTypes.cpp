@@ -2,6 +2,7 @@
 
 #include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/animation/CharacterAnimator.hpp"
+#include "yqlora/animation/InverseKinematics.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -36,6 +37,34 @@ void registerAnimationTypes(TypeRegistry& registry)
         .method("isPlaying", &AnimationPlayer::isPlaying)
         .method("isPaused", &AnimationPlayer::isPaused)
         .method("current", &AnimationPlayer::current);
+    // После системы анимации: IK поправляет позу, которую она дала.
+    registry.registerSystem<IkSystem>();
+    registry.registerComponent<TwoBoneIK>()
+        .category(std::string(categories::kAnimation))
+        .property("end", &TwoBoneIK::end)
+        .property("target", &TwoBoneIK::target)
+        .property("pole", &TwoBoneIK::pole)
+        .property("alignEnd", &TwoBoneIK::alignEnd)
+        .property("weight", &TwoBoneIK::weight)
+        .range(0.0f, 1.0f);
+    registry.registerComponent<LookAtIK>()
+        .category(std::string(categories::kAnimation))
+        .property("bones", &LookAtIK::bones)
+        .property("target", &LookAtIK::target)
+        .property("forward", &LookAtIK::forward)
+        .property("maxAngle", &LookAtIK::maxAngle, PropertyHint::Angle)
+        .range(0.0f, 180.0f)
+        .property("weight", &LookAtIK::weight)
+        .range(0.0f, 1.0f);
+    registry.registerComponent<AimIK>()
+        .category(std::string(categories::kAnimation))
+        .property("bones", &AimIK::bones)
+        .property("pointer", &AimIK::pointer)
+        .property("target", &AimIK::target)
+        .property("maxAngle", &AimIK::maxAngle, PropertyHint::Angle)
+        .range(0.0f, 180.0f)
+        .property("weight", &AimIK::weight)
+        .range(0.0f, 1.0f);
     registry.registerComponent<CharacterAnimator>()
         .category(std::string(categories::kAnimation))
         .requiresNode<Node3D>()

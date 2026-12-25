@@ -451,6 +451,21 @@
         "CharacterAnimator": {
             "name": "Character Animator",
             "description": "Picks the animation of a character by its movement: idle, walk, run, crouch, crouched walk, jump - and blends between them. Put it on the player node with a CharacterController and the model with animations under it."
+        },
+        "TwoBoneIK": {
+            "name": "Limb IK",
+            "description": "Pulls the end of an arm or a leg (a hand, a foot) to a target, bending the elbow or knee toward a pole: a hand on a door handle, a foot on a step. Works over the animation, with a weight."
+        },
+        "LookAtIK": {
+            "name": "Look At IK",
+            "description": "Turns the head, neck and spine toward a target within a limit: a character follows the player with its eyes. The turn is shared between the bones evenly."
+        },
+        "AimIK": {
+            "name": "Aim IK",
+            "description": "Aims what a character holds (a gun, a torch) at a target by turning the bones of the arm or the body."
+        },
+        "IkSystem": {
+            "description": "IK solvers of the scene: after the animation they correct the pose - limbs reach targets, heads look, held things aim."
         }
     },
     "editor": {
@@ -1542,7 +1557,13 @@
         "runSpeed": "Run speed",
         "fade": "Fade",
         "player": "Player",
-        "animation": "Animation"
+        "animation": "Animation",
+        "end": "End",
+        "pole": "Pole",
+        "alignEnd": "Align end",
+        "forward": "Forward",
+        "maxAngle": "Limit",
+        "pointer": "Pointer"
     },
     "enum": {
         "Point": "Point",
@@ -2707,6 +2728,27 @@
             "crouchSpeed": "The speed the crouched walk was made at, m/s.",
             "fade": "Time of the blend from one animation to another, seconds.",
             "player": "The player to play on. Empty - the first AnimationPlayer in the branch of the node (a character model has one itself)."
+        },
+        "TwoBoneIK": {
+            "end": "The end of the limb: a hand or a foot. Its parent is the elbow or knee, the parent of that the shoulder or hip.",
+            "target": "Where the end reaches.",
+            "pole": "Where the bend of the elbow or knee points. Empty - where the joint is bent now.",
+            "alignEnd": "The end also turns like the target: the palm lies on the handle.",
+            "weight": "0 - the animated pose as is, 1 - the end exactly on the target."
+        },
+        "LookAtIK": {
+            "bones": "Bones from the spine to the head: the turn is shared between them.",
+            "target": "What to look at.",
+            "forward": "Where the last bone looks, in its own axes.",
+            "maxAngle": "The head turns no further than this from the animated pose.",
+            "weight": "0 - the animated pose as is, 1 - looking at the target."
+        },
+        "AimIK": {
+            "bones": "Bones that turn: shoulder, forearm, hand or spine.",
+            "pointer": "What is aimed: its forward (-Z) looks at the target (the muzzle of a gun).",
+            "target": "Where to aim.",
+            "maxAngle": "Turns no further than this from the animated pose.",
+            "weight": "0 - the animated pose as is, 1 - exactly at the target."
         }
     },
     "category": {

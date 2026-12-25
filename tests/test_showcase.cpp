@@ -17,6 +17,7 @@
 #include <yqlora/animation/AnimationFile.hpp>
 #include <yqlora/animation/AnimationPlayer.hpp>
 #include <yqlora/animation/CharacterAnimator.hpp>
+#include <yqlora/animation/InverseKinematics.hpp>
 #include <yqlora/audio/AcousticProbeData.hpp>
 #include <yqlora/audio/AcousticProbes.hpp>
 #include <yqlora/audio/AcousticScene.hpp>
@@ -234,6 +235,12 @@ constexpr Text kTexts[] = {
     {"showcase.hint.yardLamp",
      "A lamp: the intensity of the light animated by steps",
      "Лампа: яркость света анимирована ступеньками"},
+    {"showcase.hint.yardWatcher",
+     "Look At IK: the dummy follows your head with its spine, neck and head, within 80 degrees",
+     "IK взгляда: манекен провожает вашу голову спиной, шеей и головой, в пределах 80 градусов"},
+    {"showcase.hint.yardReacher",
+     "Limb IK: the hand reaches for the floating ball, the elbow bends toward its pole",
+     "IK конечности: рука тянется к плавающему шару, локоть гнётся к полюсу"},
     {"showcase.hint.yardRow",
      "Every animation of the dummy model: idle, walk, run, crouch, crouched walk, jump, wave. The last one walks and "
      "waves at once: a layer masked to the shoulder over the walk",
@@ -1964,6 +1971,49 @@ void buildYard(const Generator& generator, Scene& scene)
         }
     }
     hint(generator, root, "Row Hint", {0.0f, 0.0f, -1.0f}, {26.0f, 3.0f, 4.0f}, "showcase.hint.yardRow");
+
+    // IK: наблюдатель провожает взглядом голову игрока, другой тянется рукой
+    // к плавающему шару.
+    Node* eyes = scene.root()->find("Player/Head");
+    REQUIRE(eyes);
+    auto* watcher = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.dummy}, root));
+    REQUIRE(watcher);
+    watcher->setName("Watcher");
+    watcher->transform().setPosition({-4.0f, 0.0f, 9.0f});
+    watcher->getComponent<AnimationPlayer>()->autoplay = {assets.dummyAnimations.at("Idle")};
+    auto& look = watcher->addComponent<LookAtIK>();
+    for (const char* bone :
+         {"Dummy/Hips/Spine",
+          "Dummy/Hips/Spine/Chest",
+          "Dummy/Hips/Spine/Chest/Neck",
+          "Dummy/Hips/Spine/Chest/Neck/Head"}) {
+        Node* found = watcher->find(bone);
+        REQUIRE(found);
+        look.bones.push_back(NodeRef{found->id()});
+    }
+    look.target = NodeRef{eyes->id()};
+    look.maxAngle = 80.0f;
+    hint(generator, root, "Watcher Hint", {-4.0f, 0.0f, 9.0f}, {4.0f, 3.0f, 4.0f}, "showcase.hint.yardWatcher");
+
+    auto* reacher = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.dummy}, root));
+    REQUIRE(reacher);
+    reacher->setName("Reacher");
+    reacher->transform().setPosition({4.0f, 0.0f, 9.0f});
+    reacher->transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    reacher->getComponent<AnimationPlayer>()->autoplay = {assets.dummyAnimations.at("Idle")};
+    Node3D& ball = meshNode(root, "Ball", builtin::kSphereMesh, assets.coinMaterial, {4.9f, 1.3f, 9.0f});
+    ball.transform().setScale(Vec3(0.2f));
+    auto& drift = ball.addComponent<Oscillator>();
+    drift.setPositionAmplitude({0.0f, 0.35f, 0.45f});
+    drift.setPeriod(4.0f);
+    auto& reach = reacher->addComponent<TwoBoneIK>();
+    Node* handBone = reacher->find("Dummy/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R");
+    REQUIRE(handBone);
+    reach.end = NodeRef{handBone->id()};
+    reach.target = NodeRef{ball.id()};
+    Node3D& elbowPole = at(*reacher, "Elbow Pole", {0.6f, 1.0f, 1.0f});
+    reach.pole = NodeRef{elbowPole.id()};
+    hint(generator, root, "Reacher Hint", {4.0f, 0.0f, 9.0f}, {4.0f, 3.0f, 4.0f}, "showcase.hint.yardReacher");
 }
 
 void buildMenu(const Generator& generator, Scene& scene)

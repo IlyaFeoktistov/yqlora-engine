@@ -294,6 +294,17 @@ the same step of the MVP: they use the same skeleton.
   `LookAtIK` (head and spine turn toward a target within limits, spread
   over several bones), `AimIK` (a weapon's axis points at a target),
   `ChainIK` (FABRIK for tails, tentacles, cables, with limits per bone).
+- **How it is done** (IK.1): `IkSystem` runs in `systems.update` right
+  after `AnimationSystem`. Before solving, it puts every bone back to the
+  pose it had before IK, if nobody changed the bone since IK wrote it, so a
+  solution never piles up over frames and a partial weight stays put even
+  with no animation. `TwoBoneIK` finds the joint by the law of cosines in
+  the plane of the root, the target and the pole (`solveTwoBone`), turns the
+  root and then the middle bone, and blends their local rotations with the
+  weight. `LookAtIK` and `AimIK` turn their bones about one axis, the
+  angle shared evenly (a parent carries its children, so the turns add
+  up), within `maxAngle` from the animated pose, in two passes, so a
+  pointer away from the axis (a gun in a hand) still lands on the target.
 - **Foot placement**: `FootIK` casts rays down from each foot through the
   physics world, moves the feet onto the ground and turns them to its
   slope, lowers the hips so the lower foot reaches, and smooths it all so
@@ -416,7 +427,7 @@ village, with a sign by every place:
 - A test plays the yard: the door reaches its open angle, the character's
   bones move with walk, a crossfade passes through both poses.
 
-### IK.1 Limbs, look and aim
+### IK.1 Limbs, look and aim [done]
 
 - `TwoBoneIK` with a pole, `LookAtIK` with limits spread over bones,
   `AimIK`, weights.
