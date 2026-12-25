@@ -6,7 +6,7 @@ One wind for the whole scene: grass, trees, cloth and particles sway
 together, from the same zones and the same gusts. Wind is a field of
 velocity in the world; whoever needs it reads it.
 
-## Decisions [planned, after the MVP, after noise]
+## Decisions [planned, in the MVP after noise]
 
 - **One field, many readers.** `WindSystem` (a scene system) knows the
   wind zones and answers `velocityAt(position)` in metres per second.

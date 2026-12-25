@@ -8,7 +8,7 @@ values everywhere.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after step 5]
+## Decisions [planned, in the MVP before wind]
 
 - **One source of algorithms**: [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
   (MIT), pinned to a commit like the other libraries. It ships the same

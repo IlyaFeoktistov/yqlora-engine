@@ -213,8 +213,8 @@ A panel at the bottom, a tab next to Files and Log.
 
 Skeletons and blending of poses (SK.1, SK.2) are in the MVP right after the
 first version of animation: characters need bones before anything else of
-this file's "Later". IK and ragdolls (IK.1 to IK.3, RD.1) follow in the MVP after navigation
-and AI.
+this file's "Later". IK and ragdolls (IK.1 to IK.3, RD.1) follow right after them, in
+the same step of the MVP: they use the same skeleton.
 
 - **Skins from glTF**: a model's skin becomes a skeleton (bones as nodes of
   the model's prefab, so a sword is attached by putting it under a hand

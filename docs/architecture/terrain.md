@@ -6,7 +6,7 @@ Large outdoor ground sculpted and painted with brushes in the scene view,
 with its own level of detail, collisions and holes; grass, flowers, bushes,
 trees and rocks painted onto it and onto any surface, swaying in the wind.
 
-## Decisions [planned, after the MVP, after wind]
+## Decisions [planned: terrain and vegetation in the MVP, soft ground after it]
 
 - **The terrain is a component and a resource.** `Terrain` (on `Node3D`)
   places and draws a `.yterrain` resource: the heights, the layers with

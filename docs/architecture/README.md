@@ -94,28 +94,35 @@ The rest of the MVP, in this order; each stage has its plan with phases
 9. **Particles** **[done]**: [particles](particles.md), the guide [fire and smoke](../guide/fire-and-smoke.md); the module `Noise`
    comes with noise after the MVP.
 10. **Audio** (step 7) **[done]**: [audio](audio.md), the guide [sound and music](../guide/audio.md).
-11. **Animation and skeletons** **[next]**: [animation](animation.md) (A.1 to A.4,
-   SK.1, SK.2): without it a prototype has no characters.
-12. **Post-processing**: [post-processing](post-processing.md), realistic
-   by default, stylised (cartoon, pixels) by its parameters.
-13. **Reflections and material templates**: [materials](materials.md#reflections-planned)
-   (RF.1 to RF.4): reflection probes, mirrors, glass and metal.
-14. **Graphics settings**: [graphics settings](graphics-settings.md) (GS.1 to GS.3):
-   anisotropic filtering, anti-aliasing, quality presets, every effect for the player.
-15. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
-   and the moon, nights; the weather itself comes after the MVP.
-16. **Navigation and characters' AI**: [navigation](navigation.md),
+11. **Animation, skeletons, IK and ragdolls** **[next]**: [animation](animation.md) (A.1 to A.4,
+   SK.1 to SK.3, IK.1 to IK.3, RD.1): without it a prototype has no characters; ragdolls and IK
+   use the same skeleton, so they come with it.
+12. **Navigation and characters' AI**: [navigation](navigation.md),
    [AI](ai.md); AI walks the navigation map, so they come together.
-17. **IK and ragdolls**: [animation](animation.md) (IK.1 to IK.3, RD.1).
-18. **Vehicles**: [vehicles](vehicles.md).
-19. **Decals**: [decals](decals.md).
-20. **Splines**: [splines](splines.md).
-21. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
-22. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
-23. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
-24. **Checking the whole MVP**: every step tried in the live editor and
+13. **Post-processing**: [post-processing](post-processing.md), realistic
+   by default, stylised (cartoon, pixels) by its parameters.
+14. **Decals**: [decals](decals.md).
+15. **Splines**: [splines](splines.md).
+16. **Terrain**: [terrain](terrain.md) (TR.1 to TR.4): heights, level of detail, collisions,
+   brushes.
+17. **Noise and wind**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
+   particles), [wind](wind.md) (WD.1 to WD.3): vegetation and cloth sway in it.
+18. **Vegetation**: [terrain](terrain.md) (FO.1 to FO.3): grass, bushes, trees and rocks
+   painted on the terrain and on any surface.
+19. **Cloth and ropes**: [cloth](cloth.md) (CL.1 to CL.4).
+20. **Reflections and material templates**: [materials](materials.md#reflections-planned)
+   (RF.1 to RF.4): reflection probes, mirrors, glass and metal.
+21. **Graphics settings**: [graphics settings](graphics-settings.md) (GS.1 to GS.3):
+   anisotropic filtering, anti-aliasing, quality presets, every effect for the player.
+22. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
+   and the moon, nights; the weather itself comes after the MVP.
+23. **Vehicles**: [vehicles](vehicles.md).
+24. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
+25. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
+26. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
+27. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-25. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+28. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP, by importance; each later item waits for what it builds on:
 
@@ -126,17 +133,13 @@ After the MVP, by importance; each later item waits for what it builds on:
    animation and audio.
 4. **Accessibility and subtitles**: [accessibility](accessibility.md).
 5. **World streaming**: [world streaming](streaming.md).
-6. **Noise, wind, weather, water**: [noise](noise.md)
-   (and the module `Noise` of particles), [wind](wind.md),
-   [weather](weather.md), [water](water.md); weather needs wind and
-   particles.
+6. **Weather and water**: [weather](weather.md), [water](water.md); weather
+   needs wind and particles.
 7. **Hair and fur**: [hair](hair.md) (HR.1 to HR.4): hair cards, spring bones (they feel the wind), fur shells.
 8. **Luau**.
 9. **Video**: [video](video.md).
-10. **ECS, terrain and vegetation, cloth and ropes**: [ECS](ecs.md),
-    [terrain](terrain.md), [cloth](cloth.md); ECS needs the instancing of
-    particles, terrain also the wind and world streaming, cloth the wind
-    and the run-time meshes of blockout.
+10. **ECS**: [ECS](ecs.md), thousands of objects of one kind (crowds, units,
+    bullets); it needs the instancing of particles.
 11. **Soft ground: mud and snow**: [terrain](terrain.md#soft-ground-mud-and-snow): wheels and
     feet sink and leave ruts and tracks; needs terrain and vehicles.
 12. **The rest of the photorealism stage**: [rendering](rendering.md#photorealism-by-default-planned-after-the-mvp).

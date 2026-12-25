@@ -6,7 +6,7 @@ Flags, curtains, capes, awnings, sails, nets and soft ropes that hang,
 collide with bodies and characters and blow in the wind, fast enough for
 many of them in a game scene.
 
-## Decisions [planned, after the MVP, after wind]
+## Decisions [planned, in the MVP after wind]
 
 - **Jolt soft bodies.** Jolt (already in the build) simulates soft bodies
   with edge, bend and volume constraints in its own threads, collides them

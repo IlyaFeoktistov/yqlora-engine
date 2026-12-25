@@ -8,7 +8,7 @@
 
 Пометки состояния: см. [README](README.ru.md).
 
-## Решения [planned, after step 5]
+## Решения [planned, in the MVP before wind]
 
 - **Один источник алгоритмов**: [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
   (MIT), закреплён на коммите, как остальные библиотеки. В нём одни и те же

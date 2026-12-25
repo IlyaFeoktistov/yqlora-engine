@@ -7,7 +7,7 @@
 кусты, деревья и камни, нарисованные на ней и на любой поверхности и
 качающиеся на ветру.
 
-## Решения [planned, after the MVP, after wind]
+## Решения [planned: terrain and vegetation in the MVP, soft ground after it]
 
 - **Ландшафт - компонент и ресурс.** `Terrain` (на `Node3D`) ставит и
   рисует ресурс `.yterrain`: высоты, слои с их весами, дыры и виды
