@@ -17,6 +17,8 @@ documents keep only how the engine works.
 | [Engine context and the frame](frame.md) | engine services, game time, scene systems, the order of a frame |
 | [Rendering](rendering.md) | cameras, layers, views, the RHI, shaders, Prepare and the render graph |
 | [Post-processing](post-processing.md) | auto exposure, bloom, anti-aliasing, depth of field, grading, volumes, stylised looks, a game's own effects |
+| [Graphics settings](graphics-settings.md) | what the player chooses about the picture: anisotropic filtering, anti-aliasing, presets, effects |
+| [Hair and fur](hair.md) | hair cards and their shader, spring bones, fur shells |
 | [Shader graph](shader-graph.md) | shaders from blocks compiled to `.yshader`, the graph editor shared with visual scripts (after the MVP) |
 | [Shaders, materials and lights](materials.md) | shaders, materials and their slots, lights, sky and atmosphere, ambient light, shadows, glTF materials |
 | [Noise](noise.md) | noise in code, scripts, textures and shaders from one set of algorithms |
@@ -96,20 +98,24 @@ The rest of the MVP, in this order; each stage has its plan with phases
    SK.1, SK.2): without it a prototype has no characters.
 12. **Post-processing**: [post-processing](post-processing.md), realistic
    by default, stylised (cartoon, pixels) by its parameters.
-13. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
+13. **Reflections and material templates**: [materials](materials.md#reflections-planned)
+   (RF.1 to RF.4): reflection probes, mirrors, glass and metal.
+14. **Graphics settings**: [graphics settings](graphics-settings.md) (GS.1 to GS.3):
+   anisotropic filtering, anti-aliasing, quality presets, every effect for the player.
+15. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
    and the moon, nights; the weather itself comes after the MVP.
-14. **Navigation and characters' AI**: [navigation](navigation.md),
+16. **Navigation and characters' AI**: [navigation](navigation.md),
    [AI](ai.md); AI walks the navigation map, so they come together.
-15. **IK and ragdolls**: [animation](animation.md) (IK.1 to IK.3, RD.1).
-16. **Vehicles**: [vehicles](vehicles.md).
-17. **Decals**: [decals](decals.md).
-18. **Splines**: [splines](splines.md).
-19. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
-20. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
-21. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
-22. **Checking the whole MVP**: every step tried in the live editor and
+17. **IK and ragdolls**: [animation](animation.md) (IK.1 to IK.3, RD.1).
+18. **Vehicles**: [vehicles](vehicles.md).
+19. **Decals**: [decals](decals.md).
+20. **Splines**: [splines](splines.md).
+21. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
+22. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
+23. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
+24. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-23. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+25. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP, by importance; each later item waits for what it builds on:
 
@@ -124,20 +130,23 @@ After the MVP, by importance; each later item waits for what it builds on:
    (and the module `Noise` of particles), [wind](wind.md),
    [weather](weather.md), [water](water.md); weather needs wind and
    particles.
-7. **Luau**.
-8. **Video**: [video](video.md).
-9. **ECS, terrain and vegetation, cloth and ropes**: [ECS](ecs.md),
+7. **Hair and fur**: [hair](hair.md) (HR.1 to HR.4): hair cards, spring bones (they feel the wind), fur shells.
+8. **Luau**.
+9. **Video**: [video](video.md).
+10. **ECS, terrain and vegetation, cloth and ropes**: [ECS](ecs.md),
     [terrain](terrain.md), [cloth](cloth.md); ECS needs the instancing of
     particles, terrain also the wind and world streaming, cloth the wind
     and the run-time meshes of blockout.
-10. **Soft ground: mud and snow**: [terrain](terrain.md#soft-ground-mud-and-snow): wheels and
+11. **Soft ground: mud and snow**: [terrain](terrain.md#soft-ground-mud-and-snow): wheels and
     feet sink and leave ruts and tracks; needs terrain and vehicles.
-11. **The rest of the photorealism stage**: [rendering](rendering.md#photorealism-by-default-planned-after-the-mvp).
-12. **The shader graph, 2D, visual scripts**: [shader graph](shader-graph.md)
+12. **The rest of the photorealism stage**: [rendering](rendering.md#photorealism-by-default-planned-after-the-mvp).
+13. **The shader graph, 2D, visual scripts**: [shader graph](shader-graph.md)
     (it needs the time of wind and the depth sampling of post-processing),
     visual scripts on its graph editor.
-13. **Multiplayer**: [multiplayer](networking.md).
-14. **Platforms**: [platforms](platforms.md), after the Vulkan backend.
+14. **Multiplayer**: [multiplayer](networking.md).
+15. **Platforms**: [platforms](platforms.md), after the Vulkan backend.
+16. **Hardware ray tracing (RTX)**: [rendering](rendering.md#hardware-ray-tracing-planned-after-the-vulkan-backend),
+    after the Vulkan backend: shadows, reflections, AO and GI by rays, each with a raster fallback.
 
 Protecting a game comes before the first game is sold
 ([building](build.md#protecting-a-game-planned-after-the-mvp)).

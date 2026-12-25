@@ -501,8 +501,8 @@ reflections on metals and glossy surfaces (image-based lighting).
   (signs, interface in the world, a cartoon style); values between blend.
 - Everything stays on the GPU, with no read back, so a day and night cycle
   does not stall the frame.
-- Reflection probes (local cubes placed in the scene) come after the MVP
-  and use the same filtering.
+- Reflection probes (local cubes placed in the scene) use the same
+  filtering: [reflections](#reflections-planned).
 
 ## Shadows [done]
 
@@ -576,6 +576,104 @@ Lights give shadows, their meshes cast and receive them.
 - **After the MVP**: contact shadows, shadows from transparent surfaces, ray
   tracing. Shadows of alpha-tested materials come with
   [glTF materials](#gltf-materials-done).
+
+## Reflections [planned]
+
+What shiny surfaces show beyond the sky: a room in a polished floor, a
+face in a mirror, a street in a shop window. Three primitives of the
+engine, each on its own and each with its switch, and ready material
+templates on top of them. In the MVP right after
+[post-processing](post-processing.md), which brings the HDR frame and the
+render graph passes these need; screen-space reflections (SSR) stay in
+the photorealism stage.
+
+- **Reflection probes** (`ReflectionProbe` component): a box in the scene
+  whose cube is captured from its centre and filtered by GGX exactly as
+  the sky light ([ambient light and reflections](#ambient-light-and-reflections-done));
+  surfaces inside the box reflect it with box projection (parallax
+  correction), so the walls of a room line up in a glossy floor.
+  `mode`: `Baked` (captured in the editor with a button, stored as a cube
+  texture next to the scene, costs nothing in the game), `OnDemand`
+  (captured when a script calls `capture()`: the light of a room changed),
+  `Realtime` (one face per frame, for a moving scene). `blendDistance`
+  fades between overlapping probes, `priority` decides inside each other;
+  outside every probe the sky light is used, as now.
+- **Planar reflections** (`PlanarReflection` component on a flat mesh):
+  the scene is drawn again from the camera mirrored in the plane, with an
+  oblique near plane so nothing behind the mirror gets in, into a texture
+  the materials of that mesh read. This is the only way to a true mirror
+  and to the reflection of a calm lake; it costs a second drawing of the
+  scene, so: `resolutionScale` (0.5 by default), `layers` (what is
+  reflected: no particles, no small things), `maxDistance`, `updateEvery`
+  frames, and a project limit of active planes (`maxPlanarReflections`,
+  2 by default) taking the nearest visible ones; a plane outside the view
+  draws nothing. Rough surfaces blur it by its mips.
+- **Shaders read them through one file**, `<yqlora/reflections.glsl>`:
+  `Standard` and every surface shader get probes with no work
+  (`lighting.glsl` picks the probe), and `planarReflection(screenUv,
+  normal, roughness)` for shaders that want the mirror; without a
+  `PlanarReflection` on the mesh it returns the probe, so a template works
+  anywhere.
+- **Material templates** in the creation window ("Material from a
+  template"), copied into the project like shader templates, so a game
+  changes them freely: `Mirror` (planar, a tint, smudges by a texture),
+  `Glass` (transparent, refraction from the colour of the scene behind,
+  tint, roughness for frosted glass, thin or thick), `Metal` presets of
+  `Standard` (steel, iron, gold, copper, aluminium by measured colours),
+  `Water` (the template of [water](water.md), which reads the planar
+  reflection when its surface has one).
+
+### From code
+
+Every property is set in the inspector and from code; `capture()` of a
+probe; `PlanarReflection::setEnabled` to turn a mirror off when the player
+leaves the room; the project limit in the `Rendering` section.
+
+### Where the engine ends and the game begins
+
+The engine captures and draws reflections, picks probes, limits the
+mirrors and gives the templates. Where the mirrors hang, which rooms get
+probes, how glass and metal of the game look, and a mirror that shows
+something that is not there (a horror trick: a second camera, its own
+layers) are the game's, built from the same components.
+
+### RF.1 Reflection probes
+
+- `ReflectionProbe`, capture of the six faces through the render graph,
+  filtering by the sky light's code, box projection and blending in
+  `lighting.glsl`, the `Baked` cube file and its cooking, the "Bake
+  reflections" button and the box gizmo in the editor.
+- Tests: inside a red box a probe makes a glossy floor reddish and outside
+  it the floor reflects the sky; box projection puts a wall's reflection
+  under the wall, not at infinity; a baked probe loads from its file
+  without a capture; two overlapping probes blend in `blendDistance`.
+
+### RF.2 Planar reflections
+
+- `PlanarReflection`, the mirrored camera with the oblique near plane, its
+  pass in the render graph, the texture for the mesh's materials,
+  `<yqlora/reflections.glsl>`, the limits and culling, rough blur by mips.
+- Tests (on OpenGL): a red cube in front of a mirror is seen in it at the
+  mirrored place; a cube behind the mirror is not; a plane out of view
+  adds no pass; over the limit only the nearest planes draw; a layer
+  left out of `layers` is not reflected.
+
+### RF.3 Material templates
+
+- `Mirror`, `Glass`, `Metal` presets, the "Material from a template" entry
+  of the creation window; refraction from the colour of the scene behind
+  transparent objects; the `Water` template reads the planar reflection.
+- Tests: every template compiles and draws; glass tints and shifts what is
+  behind it; frosted glass blurs it; a mirror template without a
+  `PlanarReflection` reflects the probe.
+
+### RF.4 The reflections corner of the showcase and documents
+
+- A room in the showcase with a sign by every place: a bathroom mirror, a
+  glossy floor with a probe and without, a shop window, frosted glass, a
+  row of metals, a calm pond with a planar reflection.
+- Documents: this file (marks [done]), rendering, scene (the components),
+  the guide "Mirrors, glass and metal", README.
 
 ## Baked lighting [planned]
 

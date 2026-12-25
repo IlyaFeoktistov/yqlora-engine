@@ -171,8 +171,9 @@ room for it:
   more mode of the camera exposure), bloom, temporal anti-aliasing (TAA),
   then depth of field, motion blur, colour grading; volumes and a game's
   own effects. The plan is [post-processing](post-processing.md).
-- **Lighting**: reflection probes placed in the scene, ambient occlusion
-  (SSAO), then global illumination.
+- **Lighting**: ambient occlusion (SSAO), screen-space reflections, then
+  global illumination; reflection probes and mirrors come earlier, in the
+  MVP ([reflections](materials.md#reflections-planned)).
 - **Area lights**: a rectangle and a disc (computed with LTC); directional, point and spot lights exist from step 5,
   and so does the sun, a directional light with a flag.
 - **Shadows beyond step 5** (which brings sun cascades, an atlas for spot
@@ -181,6 +182,37 @@ room for it:
 - **Clouds and volumetric fog** on top of the tables of the atmosphere.
 
 The content and order of the stage are agreed separately, before it starts.
+
+## Hardware ray tracing [planned, after the Vulkan backend]
+
+Rays traced by the GPU (what NVIDIA sells as RTX; AMD from the RX 6000
+series and Intel Arc have it too) through the standard APIs, so any
+engine may use it with no licence: Vulkan (`VK_KHR_acceleration_structure`,
+`VK_KHR_ray_query`) and D3D12 (DXR). OpenGL has no ray tracing, so it
+comes after the Vulkan backend, as the last part of the picture.
+
+- **Every effect is an option with a fallback**: on a GPU without ray
+  tracing, or with it off in the [graphics settings](graphics-settings.md),
+  the raster way stays (shadow maps, probes, SSR, SSAO); the picture only
+  gets better, never breaks.
+- **Effects, in order of value**: shadows (exact and soft by the light's
+  size, no cascades and no acne), reflections (everything, also what is off
+  screen, on any surface, rough ones too), ambient occlusion, then global
+  illumination (bounced light in real time, without baking).
+- **Acceleration structures** from the meshes the renderer already
+  draws: built once for static meshes, refitted each frame for skinned and
+  moving ones, with LODs and a distance limit.
+- **Few rays and a denoiser**: one or less ray per pixel and a ready
+  denoiser (AMD FidelityFX denoisers, MIT) with the motion vectors of TAA,
+  so it runs at game frame rates.
+- **Upscalers**: FSR 2 and 3 (MIT) go with it; NVIDIA DLSS has its own SDK
+  licence (free for games, with conditions), so it is an option a game
+  turns on knowingly, checked against [selling games](build.md).
+- **Ray queries in shaders**: `<yqlora/raytracing.glsl>` gives
+  `traceShadow` and `traceReflection` to surface shaders, so a game's own
+  shader uses them like the engine's.
+
+The phases are written when the Vulkan backend is done.
 
 ## The RHI stage [done]
 
