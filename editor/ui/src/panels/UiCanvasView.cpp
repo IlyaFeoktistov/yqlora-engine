@@ -20,6 +20,7 @@
 #include "yqlora/ui/UiSystem.hpp"
 
 #include <array>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,7 @@ constexpr float kAnchorSize = 5.0f;
 constexpr float kAnchorHeight = 10.0f;
 using math::kHalf;
 constexpr const char* kAnchorMenu = "UiAnchors";
+constexpr float kPercent = 100.0f;
 
 // Ручки по порядку UiHandle (кроме Move) и их доли прямоугольника.
 struct HandlePoint {
@@ -116,24 +118,73 @@ void UiCanvasView::draw(EditorContext& context, UiCanvas& canvas, const ImVec2& 
     }
     ui->layout();
     const Vec2 screen = glm::max(ui->screenSize(), Vec2(1.0f));
-    const float fit = std::min(size.x / screen.x, size.y / screen.y);
-    const Vec2 fitted = screen * fit;
-    Placement placement{toVec(origin) + (toVec(size) - fitted) * kHalf, fit};
+    const Vec2 panel = toVec(size);
+    // Колесо и средняя кнопка - по всей панели, и там, где экрана не видно.
+    const bool panelHovered = ImGui::IsWindowHovered()
+                              && ImGui::IsMouseHoveringRect(origin, ImVec2(origin.x + size.x, origin.y + size.y));
+    handleView(panel, screen, toVec(origin), panelHovered);
 
-    ImGui::SetCursorScreenPos(toImVec(placement.offset));
-    if (!m_view.resize(context.host.renderer(), toImVec(fitted))) {
-        return;
+    const CanvasPlacement view = m_viewport.placement(panel, screen);
+    const Placement placement{toVec(origin) + view.offset, view.scale};
+    const CanvasVisibleArea area = visibleArea(view, panel, screen);
+    bool hovered = false;
+    if (area.size.x >= 1.0f && area.size.y >= 1.0f && m_view.resize(context.host.renderer(), toImVec(area.size))) {
+        ImGui::SetCursorScreenPos(toImVec(toVec(origin) + area.origin));
+        m_view.image(toImVec(area.size));
+        hovered = ImGui::IsItemHovered();
+        acceptDrop(context, canvas, placement);
+        FrameData frame;
+        extractUi(scene, frame);
+        placeUiFrame(frame.ui, view, area);
+        m_view.render(context.host.renderer(), frame);
     }
-    m_view.image(toImVec(fitted));
-    const bool hovered = ImGui::IsItemHovered();
-    acceptDrop(context, canvas, placement);
-    FrameData frame;
-    extractUi(scene, frame);
-    m_view.render(context.host.renderer(), frame);
 
     handleMouse(context, canvas, placement, hovered);
     drawOverlay(context, canvas, placement);
+    drawZoom(panel, screen, origin);
     drawAnchorMenu(context);
+}
+
+void UiCanvasView::handleView(const Vec2& panel, const Vec2& screen, const Vec2& origin, bool hovered)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (hovered && io.MouseWheel != 0.0f) {
+        m_viewport.zoomAt(toVec(io.MousePos) - origin, std::pow(kCanvasZoomStep, io.MouseWheel), panel, screen);
+    }
+    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Middle)) {
+        m_panning = true;
+    }
+    if (m_panning) {
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Middle)) {
+            m_viewport.pan(toVec(io.MouseDelta), panel, screen);
+        } else {
+            m_panning = false;
+        }
+    }
+    if (hovered && ImGui::IsKeyPressed(ImGuiKey_Home, false)) {
+        m_viewport.fit();
+    }
+}
+
+void UiCanvasView::drawZoom(const Vec2& panel, const Vec2& screen, const ImVec2& origin)
+{
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const int percent = static_cast<int>(std::round(m_viewport.zoom(panel, screen) * kPercent));
+    const std::string label = std::to_string(percent) + "%";
+    const std::string fit = tr("editor.ui.fitView");
+    const float height = ImGui::GetFrameHeight();
+    ImGui::SetCursorScreenPos(
+        ImVec2(origin.x + style.WindowPadding.x, origin.y + panel.y - height - style.WindowPadding.y)
+    );
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label.c_str());
+    ImGui::SameLine();
+    ImGui::BeginDisabled(m_viewport.fitted());
+    if (ImGui::SmallButton(fit.c_str())) {
+        m_viewport.fit();
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("editor.ui.fitViewTip").c_str());
 }
 
 void UiCanvasView::drawOverlay(EditorContext& context, UiCanvas& canvas, const Placement& placement)

@@ -33,6 +33,7 @@ add_library(yqlora_editor STATIC
     src/ArchiveImport.cpp
     src/BodyChainBuilder.cpp
     src/BlockoutCreation.cpp
+    src/CanvasViewport.cpp
     src/BlockoutEditing.cpp
     src/ModelExport.cpp
     src/ChainBuilder.cpp

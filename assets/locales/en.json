@@ -874,7 +874,9 @@
             "guide": "Open the guide"
         },
         "ui": {
-            "anchors": "Anchors"
+            "anchors": "Anchors",
+            "fitView": "Fit",
+            "fitViewTip": "Show the whole interface screen (Home). The wheel zooms to the cursor, the middle button moves the view."
         },
         "particles": {
             "modules": "Modules",

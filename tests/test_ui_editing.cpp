@@ -3,12 +3,14 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/CanvasViewport.hpp>
 #include <yqlora/editor/ComponentSnapshot.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/SceneEditing.hpp>
 #include <yqlora/editor/UiEditing.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/platform/Files.hpp>
+#include <yqlora/render/FrameData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -153,4 +155,56 @@ TEST_CASE_FIXTURE(Fixture, "UI editing: a dropped texture makes an image of its 
     CHECK_FALSE(dropFont(session, *control, icons));
     REQUIRE(session.undo());
     CHECK(label->font().id == builtin::kDefaultFont);
+}
+
+TEST_CASE("Canvas view: fitted until zoomed, zoom keeps the point under the cursor, limits, pan, fit")
+{
+    const Vec2 panel(800.0f, 600.0f);
+    const Vec2 screen(1920.0f, 1080.0f);
+    CanvasViewport viewport;
+    const CanvasPlacement fitted = viewport.placement(panel, screen);
+    CHECK(fitted.scale == doctest::Approx(800.0f / 1920.0f));
+    CHECK(fitted.offset.y == doctest::Approx((600.0f - 1080.0f * fitted.scale) * 0.5f));
+    CHECK(viewport.fitted());
+
+    const Vec2 cursor(300.0f, 200.0f);
+    const Vec2 before = (cursor - fitted.offset) / fitted.scale;
+    viewport.zoomAt(cursor, 4.0f, panel, screen);
+    const CanvasPlacement zoomed = viewport.placement(panel, screen);
+    CHECK(viewport.zoom(panel, screen) == doctest::Approx(4.0f));
+    const Vec2 after = (cursor - zoomed.offset) / zoomed.scale;
+    CHECK(after.x == doctest::Approx(before.x));
+    CHECK(after.y == doctest::Approx(before.y));
+
+    viewport.zoomAt(cursor, 1000.0f, panel, screen);
+    CHECK(viewport.zoom(panel, screen) == doctest::Approx(kMaxCanvasZoom));
+    const Vec2 beforePan = viewport.placement(panel, screen).offset;
+    viewport.pan(Vec2(10.0f, -5.0f), panel, screen);
+    CHECK(viewport.placement(panel, screen).offset == beforePan + Vec2(10.0f, -5.0f));
+    viewport.fit();
+    CHECK(viewport.placement(panel, screen) == fitted);
+}
+
+TEST_CASE("Canvas view: the visible part and the interface frame in its points")
+{
+    const Vec2 panel(800.0f, 600.0f);
+    const Vec2 screen(1000.0f, 1000.0f);
+    const CanvasPlacement placement{Vec2(-500.0f, 100.0f), 2.0f};
+    const CanvasVisibleArea area = visibleArea(placement, panel, screen);
+    CHECK(area.origin == Vec2(0.0f, 100.0f));
+    CHECK(area.size == Vec2(800.0f, 500.0f));
+
+    UiFrameData ui;
+    ui.screenSize = screen;
+    ui.vertices.push_back({.position = Vec2(300.0f, 50.0f)});
+    ui.batches.push_back({.clip = Rect{Vec2(250.0f, 0.0f), Vec2(100.0f, 100.0f)}});
+    placeUiFrame(ui, placement, area);
+    // Точка экрана (300, 50) - в панели (100, 200), в видной части - (100, 100).
+    CHECK(ui.vertices[0].position == Vec2(100.0f, 100.0f));
+    CHECK(ui.batches[0].clip->position == Vec2(0.0f, 0.0f));
+    CHECK(ui.batches[0].clip->size == Vec2(200.0f, 200.0f));
+    CHECK(ui.screenSize == area.size);
+
+    // Экран целиком за краем панели - видно ничего.
+    CHECK(visibleArea({Vec2(900.0f, 0.0f), 1.0f}, panel, screen).size.x == 0.0f);
 }

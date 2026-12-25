@@ -219,7 +219,10 @@ the HUD come from and how menus animate.
   (the size of the reference resolution, or the Game window size): the
   rectangles with their anchors, handles to move and resize, presets of
   anchors (corners, edges, centre, full) in a menu, snapping to the pixel
-  grid and to the edges of siblings.
+  grid and to the edges of siblings. The wheel zooms to the cursor, the
+  middle button moves the view, Home or the "Fit" button fits it again;
+  the interface is drawn at the zoom, not stretched, so text and borders
+  stay sharp (`CanvasViewport`, `placeUiFrame`).
 - "Add node" offers the controls; a texture dropped onto the canvas makes
   an `Image`, a font onto a `Label` sets its font.
 - The Game window shows the interface as the player sees it, at the
