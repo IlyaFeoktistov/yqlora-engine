@@ -32,6 +32,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Audio: sources in space with headphone (HRTF) sound, buses with effects, walls that muffle, reverb from the geometry and by zones, sound around obstacles, ambience zones, baked probes, hits and footsteps by surface, player volumes ([sound and music](docs/guide/audio.md))
 - [x] Player interface: canvases, layout, text, buttons and fields, menus and pause, themes, a 2D view in the editor, settings of the player (display, graphics with AMD FSR 1, key rebinding, language), translations of a game, ready main, pause and settings menus ([player interface and menus](docs/guide/ui.md))
 - [x] Running a game without the editor: a built folder with the player and a package, scene changes and loading in the background, saves, the game window, a splash screen, export and import of projects and scenes ([building a game](docs/guide/build.md))
+- [x] Animation: any property of nodes and components on a time line, keys with curves, recording, a preview in the scene, events, playing from code and with the time scale ([animating a door](docs/guide/animation.md))
 - [ ] Documentation: public API, engine internals, editor user guide
 
 After the MVP: a photorealistic picture by default

@@ -51,6 +51,7 @@ private:
         Keys,
         Box,
         Event,
+        CurveKey,
     };
 
     // Где шкала на экране: левый край дорожек, верх строк, высота строки.
@@ -80,6 +81,19 @@ private:
     void handleTimelineMouse(EditorContext& context, const Layout& layout, const AnimationData& animation);
     void handleKeyboard(EditorContext& context, const AnimationData& animation);
     void drawKeyMenu(EditorContext& context);
+    // Вид кривых: кривые чисел дорожки m_curveTrack поверх строк, ключ
+    // тянут по времени и значению, двойной щелчок - новый ключ на
+    // ближайшей кривой, правый щелчок - касательная и удаление.
+    void drawCurves(EditorContext& context, const Layout& layout, const AnimationData& animation);
+    bool handleCurveClick(EditorContext& context, const Layout& layout, const AnimationData& animation);
+    void dragCurveKey(EditorContext& context, const Layout& layout, float mouseTime);
+    void drawCurveMenu(EditorContext& context);
+    void drawCurveKeyFields(EditorContext& context, const AnimationData& animation);
+    // Дорожка вида кривых, если он включён и она идёт по кривой.
+    const AnimationTrack* curveTrack(const AnimationData& animation) const;
+    CurveView curveView(const Layout& layout, const AnimationTrack& track) const;
+    ImVec2 curvePoint(const Layout& layout, const CurveView& view, float time, float value) const;
+    float curveValueAt(const Layout& layout, const CurveView& view, float y) const;
     void drawTrackMenu(EditorContext& context);
     void drawEventMenu(EditorContext& context, const AnimationData& animation);
     // Выбранный узел без проигрывателя: кнопка "Анимировать".
@@ -96,6 +110,13 @@ private:
     // Номера дорожек по строкам панели.
     std::vector<std::size_t> m_rows;
     bool m_snap = true;
+    bool m_curves = false;
+    std::optional<std::size_t> m_curveTrack;
+    // Выбранный ключ вида кривых и число (0 - x), за которое его взяли.
+    std::optional<std::size_t> m_curveKey;
+    // Номер тянутого ключа в m_dragOriginal.
+    std::size_t m_curveKeyStart = 0;
+    int m_curveComponent = 0;
 
     Drag m_drag = Drag::None;
     ImVec2 m_dragStart{};

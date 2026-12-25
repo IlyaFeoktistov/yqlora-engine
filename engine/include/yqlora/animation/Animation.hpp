@@ -93,6 +93,15 @@ YQLORA_API bool isAnimatable(PropertyType type);
 // - ступенькой.
 YQLORA_API bool isInterpolated(PropertyType type);
 
+// Сколько чисел у значения типа, идущего по кривой: 1 у float, 2-4 у
+// векторов, 0 у ступенек. Каждое число - своя кривая.
+YQLORA_API int interpolatedComponents(PropertyType type);
+
+// Числа значения по компонентам (x, y, z, w; у float только x, у
+// ступенек нули) и значение типа type из них: кривые идут по каждому числу.
+YQLORA_API Vec4 animatedComponents(const PropertyValue& value);
+YQLORA_API PropertyValue animatedValue(PropertyType type, const Vec4& components);
+
 // Тип значения ключа у дорожки типа trackType: как у свойства, только
 // перечисление хранится именем значения (порядок значений в коде можно
 // менять), а ссылка на узел - путём от корня проигрывателя (анимация

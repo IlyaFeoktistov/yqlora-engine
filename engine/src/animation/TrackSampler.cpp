@@ -13,49 +13,6 @@ namespace yqlora {
 
 namespace {
 
-int componentCount(PropertyType type)
-{
-    switch (type) {
-    case PropertyType::Float: return 1;
-    case PropertyType::Vector2: return 2;
-    case PropertyType::Vector3: return 3;
-    case PropertyType::Vector4: return 4;
-    default: return 0;
-    }
-}
-
-// Числа значения по компонентам (x, y, z, w); у float только x.
-Vec4 componentsOf(const PropertyValue& value)
-{
-    return std::visit(
-        [](const auto& v) -> Vec4 {
-            using T = std::decay_t<decltype(v)>;
-            if constexpr (std::is_same_v<T, float>) {
-                return Vec4(v, 0.0f, 0.0f, 0.0f);
-            } else if constexpr (std::is_same_v<T, Vec2>) {
-                return Vec4(v, 0.0f, 0.0f);
-            } else if constexpr (std::is_same_v<T, Vec3>) {
-                return Vec4(v, 0.0f);
-            } else if constexpr (std::is_same_v<T, Vec4>) {
-                return v;
-            } else {
-                return Vec4(0.0f);
-            }
-        },
-        value
-    );
-}
-
-PropertyValue valueOf(PropertyType type, const Vec4& components)
-{
-    switch (type) {
-    case PropertyType::Float: return components.x;
-    case PropertyType::Vector2: return Vec2(components);
-    case PropertyType::Vector3: return Vec3(components);
-    default: return components;
-    }
-}
-
 // Цвет из sRGB в линейный и обратно; альфа как есть. У Vec3 w не используется.
 Vec4 toLinear(const Vec4& color)
 {
@@ -129,9 +86,9 @@ std::optional<TrackSampler> TrackSampler::make(
     sampler.m_type = track.type;
     if (isInterpolated(track.type)) {
         sampler.m_color = property.hint() == PropertyHint::Color;
-        sampler.m_components.resize(static_cast<std::size_t>(componentCount(track.type)));
+        sampler.m_components.resize(static_cast<std::size_t>(interpolatedComponents(track.type)));
         for (const AnimationKey& key : track.keys) {
-            Vec4 value = componentsOf(key.value);
+            Vec4 value = animatedComponents(key.value);
             if (sampler.m_color) {
                 value = toLinear(value);
             }
@@ -172,7 +129,7 @@ PropertyValue TrackSampler::sample(float time) const
             value[static_cast<glm::length_t>(i)] = evaluate(m_components[i], time);
         }
 
-        return valueOf(m_type, m_color ? toSrgb(value) : value);
+        return animatedValue(m_type, m_color ? toSrgb(value) : value);
     }
     if (m_steps.empty()) {
         return defaultPropertyValue(m_type);

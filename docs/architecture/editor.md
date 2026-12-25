@@ -240,6 +240,29 @@ what it does, not by knowing its name.
   layout would put it, unless `imgui.ini` already knows it
   (`dockNewWindows`).
 
+## Animation panel [done]
+
+- `AnimationEditing` (`editor/`, owned by the session) is the panel
+  without ImGui: the player and the animation being edited, the time, the
+  selected keys, Rec and the preview. Edits are `AnimationChangeCommand`
+  (the animation before and after, merged while dragging) in the shared
+  history; the cache gets the new data at once, the file is written by
+  Ctrl+S with the scene (`EditorSession::save`), and `modified` includes
+  animations. Rec wraps the commands of `SceneEditing` that change
+  properties (`setProperty`, `setTransform`, `commitComponentEdit`) in a
+  `RecordedCommand`: the properties the edit really changed get keys in
+  the same undo step.
+- The preview keeps the values it overwrote and gives them back around
+  everything that reads the scene as saved (`withoutPreview` around
+  `SceneDocument::save` and `refreshModified`) and before Play and a
+  reload of the game module.
+- Operations on keys and curves are free functions over `AnimationData`
+  (`setKey`, `moveKeys`, `copyKeys`, `moveTrackKey`, ...) and the time
+  scale is `TimelineView`, so they are tested without a window.
+- `AnimationPanel` (`editor/ui`) draws it, a tab next to Files and Log;
+  the inspector draws the key diamonds through `PropertyKeys`. The details
+  of the panel are in [animation](animation.md#editor-the-animation-panel-done).
+
 ## Building scripts [done]
 
 - `ScriptBuild` builds the game module on its own thread, one build at a

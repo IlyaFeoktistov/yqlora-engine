@@ -10,6 +10,7 @@
 #include "yqlora/editor/ProjectFiles.hpp"
 #include "yqlora/editor/ResourceLabel.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
+#include "yqlora/math/Curve.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
@@ -20,8 +21,10 @@
 #include <imgui_stdlib.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <string>
 
 namespace yqlora::editor {
@@ -50,6 +53,10 @@ constexpr float kLengthSpeed = 0.01f;
 constexpr const char* kKeyMenu = "AnimationKeyMenu";
 constexpr const char* kTrackMenu = "AnimationTrackMenu";
 constexpr const char* kEventMenu = "AnimationEventMenu";
+constexpr const char* kCurveMenu = "AnimationCurveMenu";
+// Кривая рисуется отрезками не длиннее этого, точки.
+constexpr float kCurveSegment = 4.0f;
+constexpr float kCurveThickness = 1.5f;
 constexpr const char* kTimeFormat = "%.2f s";
 
 ImU32 color(const Vec4& value, float alpha = 1.0f)
@@ -75,7 +82,9 @@ std::string trackLabel(const AnimationTrack& track)
 
 void AnimationPanel::draw(EditorContext& context)
 {
-    if (!beginWindow(context)) {
+    // Вкладку спрятали или окно закрыли: предпросмотр возвращает сцене значения.
+    if (!beginWindow(context) || !visible()) {
+        context.session.animationEditing().stopPreview();
         ImGui::End();
 
         return;
@@ -244,6 +253,9 @@ void AnimationPanel::drawToolbar(EditorContext& context, AnimationPlayer& player
         ImGui::PopStyleColor();
     }
     ImGui::SetItemTooltip("%s", tr("editor.animation.record").c_str());
+    ImGui::SameLine();
+    iconToggle(icons::kCurves, m_curves);
+    ImGui::SetItemTooltip("%s", tr("editor.animation.curves").c_str());
 }
 
 void AnimationPanel::drawAnimationChoice(EditorContext& context, AnimationPlayer& player)
@@ -321,6 +333,10 @@ void AnimationPanel::drawTimeline(EditorContext& context, const AnimationData& a
     layout.namesWidth = std::clamp(layout.size.x * kNamesShare, kMinNamesWidth, kMaxNamesWidth);
     layout.rulerHeight = ImGui::GetFrameHeight();
     layout.rowHeight = ImGui::GetFrameHeight();
+    if (m_curves) {
+        // Строка полей выбранного ключа кривой под шкалой.
+        layout.size.y -= ImGui::GetFrameHeightWithSpacing();
+    }
     if (layout.size.x <= layout.namesWidth || layout.size.y <= layout.rulerHeight) {
         return;
     }
@@ -335,8 +351,12 @@ void AnimationPanel::drawTimeline(EditorContext& context, const AnimationData& a
     handleTimelineMouse(context, layout, animation);
     handleKeyboard(context, animation);
     drawKeyMenu(context);
+    drawCurveMenu(context);
     drawTrackMenu(context);
     drawEventMenu(context, animation);
+    if (m_curves) {
+        drawCurveKeyFields(context, animation);
+    }
 }
 
 void AnimationPanel::drawRuler(EditorContext& context, const Layout& layout, const AnimationData& animation)
@@ -427,6 +447,16 @@ void AnimationPanel::drawRows(EditorContext& context, const Layout& layout, cons
             known ? trackLabel(track).c_str() : tr("editor.animation.skippedTrack").c_str()
         );
         list.PopClipRect();
+        if (m_curves && m_curveTrack == m_rows[row]) {
+            list.AddRectFilled(
+                ImVec2(layout.origin.x, top),
+                ImVec2(left, top + layout.rowHeight),
+                color(colors.animationTime, kBoxAlpha)
+            );
+        }
+        if (m_curves) {
+            continue;
+        }
         list.PushClipRect(ImVec2(left, top), ImVec2(right, top + layout.rowHeight), true);
         for (std::size_t key = 0; key < track.keys.size(); ++key) {
             const float x = left + m_view.timeToX(track.keys[key].time);
@@ -441,6 +471,9 @@ void AnimationPanel::drawRows(EditorContext& context, const Layout& layout, cons
             );
         }
         list.PopClipRect();
+    }
+    if (m_curves) {
+        drawCurves(context, layout, animation);
     }
     if (m_drag == Drag::Box) {
         const ImVec2 mouse = ImGui::GetMousePos();
@@ -523,6 +556,8 @@ void AnimationPanel::handleTimelineMouse(EditorContext& context, const Layout& l
             m_drag = Drag::Length;
         } else if (onRuler) {
             m_drag = Drag::Time;
+        } else if (m_curves) {
+            handleCurveClick(context, layout, animation);
         } else if (const auto key = keyAt(layout, animation, mouse)) {
             std::vector<KeyRef> selection(editing.selection().begin(), editing.selection().end());
             if (io.KeyCtrl) {
@@ -596,6 +631,11 @@ void AnimationPanel::handleTimelineMouse(EditorContext& context, const Layout& l
             }
         }
         break;
+    case Drag::CurveKey:
+        if (dragged) {
+            dragCurveKey(context, layout, mouseTime);
+        }
+        break;
     case Drag::Box:
     case Drag::None: break;
     }
@@ -625,6 +665,14 @@ void AnimationPanel::handleTimelineMouse(EditorContext& context, const Layout& l
         m_dragOriginal.reset();
     }
 
+    // В виде кривых имя дорожки выбирает её кривые.
+    if (m_curves && hovered && !inTimeline && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        const float offset = (mouse.y - layout.origin.y - layout.rulerHeight) / layout.rowHeight;
+        if (offset >= 0.0f && static_cast<std::size_t>(offset) < m_rows.size()) {
+            m_curveTrack = m_rows[static_cast<std::size_t>(offset)];
+            m_curveKey.reset();
+        }
+    }
     if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
         m_menuTime = std::max(snapTime(mouseTime, snapStep()), 0.0f);
         if (!inTimeline) {
@@ -633,6 +681,11 @@ void AnimationPanel::handleTimelineMouse(EditorContext& context, const Layout& l
             if (row < m_rows.size()) {
                 m_menuTrack = m_rows[row];
                 ImGui::OpenPopup(kTrackMenu);
+            }
+        } else if (m_curves) {
+            if (handleCurveClick(context, layout, animation) && m_curveKey) {
+                m_drag = Drag::None;
+                ImGui::OpenPopup(kCurveMenu);
             }
         } else if (const auto key = keyAt(layout, animation, mouse)) {
             if (!contains(editing.selection(), *key)) {
@@ -646,6 +699,239 @@ void AnimationPanel::handleTimelineMouse(EditorContext& context, const Layout& l
             m_selectedEvent.reset();
             ImGui::OpenPopup(kEventMenu);
         }
+    }
+}
+
+const AnimationTrack* AnimationPanel::curveTrack(const AnimationData& animation) const
+{
+    if (!m_curves || !m_curveTrack || *m_curveTrack >= animation.tracks.size()) {
+        return nullptr;
+    }
+    const AnimationTrack& track = animation.tracks[*m_curveTrack];
+
+    return track.unknownSource.empty() && isInterpolated(track.type) ? &track : nullptr;
+}
+
+CurveView AnimationPanel::curveView(const Layout& layout, const AnimationTrack& track) const
+{
+    return fitTrackView(track, m_view.xToTime(0.0f), m_view.xToTime(layout.size.x - layout.namesWidth));
+}
+
+ImVec2 AnimationPanel::curvePoint(const Layout& layout, const CurveView& view, float time, float value) const
+{
+    const float top = layout.origin.y + layout.rulerHeight;
+    const float height = layout.size.y - layout.rulerHeight;
+    const float share = (value - view.valueMin) / (view.valueMax - view.valueMin);
+
+    return {layout.timelineLeft() + m_view.timeToX(time), top + (1.0f - share) * height};
+}
+
+float AnimationPanel::curveValueAt(const Layout& layout, const CurveView& view, float y) const
+{
+    const float top = layout.origin.y + layout.rulerHeight;
+    const float height = layout.size.y - layout.rulerHeight;
+
+    return view.valueMin + (1.0f - (y - top) / height) * (view.valueMax - view.valueMin);
+}
+
+void AnimationPanel::drawCurves(EditorContext& context, const Layout& layout, const AnimationData& animation)
+{
+    ImDrawList& list = *ImGui::GetWindowDrawList();
+    const EditorColors& colors = context.theme.colors();
+    const float left = layout.timelineLeft();
+    const float right = layout.origin.x + layout.size.x;
+    const float top = layout.origin.y + layout.rulerHeight;
+    const float bottom = layout.origin.y + layout.size.y;
+    list.AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), ImGui::GetColorU32(ImGuiCol_FrameBg));
+    const AnimationTrack* track = curveTrack(animation);
+    if (!track) {
+        list.AddText(
+            ImVec2(left + ImGui::GetStyle().FramePadding.x, top + ImGui::GetStyle().FramePadding.y),
+            ImGui::GetColorU32(ImGuiCol_TextDisabled),
+            tr("editor.animation.chooseCurve").c_str()
+        );
+
+        return;
+    }
+    const CurveView view = curveView(layout, *track);
+    if (view.valueMin < 0.0f && view.valueMax > 0.0f) {
+        const float zero = curvePoint(layout, view, 0.0f, 0.0f).y;
+        list.AddLine(ImVec2(left, zero), ImVec2(right, zero), ImGui::GetColorU32(ImGuiCol_Border));
+    }
+    const std::array<Vec4, 4> axes{colors.axisX, colors.axisY, colors.axisZ, colors.axisW};
+    const int components = interpolatedComponents(track->type);
+    const float radius = kKeyRadius;
+    for (int c = 0; c < components; ++c) {
+        const Curve curve = componentCurve(*track, c);
+        const ImU32 lineColor = color(components == 1 ? colors.animationKey : axes[static_cast<std::size_t>(c)]);
+        ImVec2 previous = curvePoint(layout, view, m_view.xToTime(0.0f), evaluate(curve, m_view.xToTime(0.0f)));
+        for (float x = kCurveSegment; x <= right - left; x += kCurveSegment) {
+            const float time = m_view.xToTime(x);
+            const ImVec2 point = curvePoint(layout, view, time, evaluate(curve, time));
+            list.AddLine(previous, point, lineColor, kCurveThickness);
+            previous = point;
+        }
+        for (std::size_t key = 0; key < curve.keys.size(); ++key) {
+            const ImVec2 point = curvePoint(layout, view, curve.keys[key].time, curve.keys[key].value);
+            const bool chosen = m_curveKey == key && m_curveComponent == c;
+            list.AddCircleFilled(point, radius, chosen ? color(colors.selectionOutline) : lineColor);
+        }
+    }
+}
+
+bool AnimationPanel::handleCurveClick(EditorContext& context, const Layout& layout, const AnimationData& animation)
+{
+    const AnimationTrack* track = curveTrack(animation);
+    if (!track) {
+        return false;
+    }
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const CurveView view = curveView(layout, *track);
+    const int components = interpolatedComponents(track->type);
+    for (int c = 0; c < components; ++c) {
+        const Curve curve = componentCurve(*track, c);
+        for (std::size_t key = 0; key < curve.keys.size(); ++key) {
+            const ImVec2 point = curvePoint(layout, view, curve.keys[key].time, curve.keys[key].value);
+            if (std::abs(point.x - mouse.x) <= kKeyReach && std::abs(point.y - mouse.y) <= kKeyReach) {
+                m_curveKey = key;
+                m_curveKeyStart = key;
+                m_curveComponent = c;
+                m_drag = Drag::CurveKey;
+                m_dragOriginal = animation;
+
+                return true;
+            }
+        }
+    }
+    m_curveKey.reset();
+    if (!ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        return false;
+    }
+    // Новый ключ на кривой, ближайшей к курсору по высоте.
+    const float time = std::max(snapTime(m_view.xToTime(mouse.x - layout.timelineLeft()), snapStep()), 0.0f);
+    int nearest = 0;
+    float distance = std::numeric_limits<float>::max();
+    for (int c = 0; c < components; ++c) {
+        const float y = curvePoint(layout, view, time, evaluate(componentCurve(*track, c), time)).y;
+        if (std::abs(y - mouse.y) < distance) {
+            distance = std::abs(y - mouse.y);
+            nearest = c;
+        }
+    }
+    const float value = curveValueAt(layout, view, mouse.y);
+    const std::size_t trackIndex = *m_curveTrack;
+    std::size_t added = 0;
+    context.session.animationEditing().change([&](AnimationData& data) {
+        added = addTrackKey(data.tracks[trackIndex], nearest, time, value);
+    });
+    context.session.finishEdit();
+    m_curveKey = added;
+    m_curveComponent = nearest;
+
+    return true;
+}
+
+void AnimationPanel::dragCurveKey(EditorContext& context, const Layout& layout, float mouseTime)
+{
+    if (!m_dragOriginal || !m_curveTrack || !m_curveKey) {
+        return;
+    }
+    const AnimationTrack& original = m_dragOriginal->tracks.at(*m_curveTrack);
+    const CurveView view = curveView(layout, original);
+    const float value = curveValueAt(layout, view, ImGui::GetIO().MousePos.y);
+    const float startTime = original.keys.at(m_curveKeyStart).time;
+    const float time = std::max(snapTime(startTime + mouseTime - m_dragStartTime, snapStep()), 0.0f);
+    const std::size_t trackIndex = *m_curveTrack;
+    std::size_t moved = 0;
+    context.session.animationEditing().change(
+        [&](AnimationData& data) {
+            data = *m_dragOriginal;
+            moved = moveTrackKey(data.tracks[trackIndex], m_curveKeyStart, m_curveComponent, time, value);
+        },
+        true
+    );
+    m_curveKey = moved;
+}
+
+void AnimationPanel::drawCurveMenu(EditorContext& context)
+{
+    if (!ImGui::BeginPopup(kCurveMenu)) {
+        return;
+    }
+    AnimationEditing& editing = context.session.animationEditing();
+    const std::optional<std::size_t> track = m_curveTrack;
+    const std::optional<std::size_t> key = m_curveKey;
+    if (track && key) {
+        ImGui::TextDisabled("%s", tr("editor.animation.tangent").c_str());
+        for (std::size_t i = 0; i < std::size(EnumNames<CurveTangent>::names); ++i) {
+            const std::string_view name = EnumNames<CurveTangent>::names[i];
+            if (ImGui::MenuItem(trOr("enum." + std::string(name), name).c_str())) {
+                editing.change([&](AnimationData& data) {
+                    setTrackKeyTangent(data.tracks.at(*track), *key, static_cast<CurveTangent>(i));
+                });
+                context.session.finishEdit();
+            }
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("editor.animation.deleteKeys").c_str())) {
+            const std::vector<KeyRef> keys{{*track, *key}};
+            editing.change([&](AnimationData& data) {
+                deleteKeys(data, keys);
+            });
+            m_curveKey.reset();
+            context.session.finishEdit();
+        }
+    }
+    ImGui::EndPopup();
+}
+
+void AnimationPanel::drawCurveKeyFields(EditorContext& context, const AnimationData& animation)
+{
+    const AnimationTrack* track = curveTrack(animation);
+    if (!track || !m_curveKey || *m_curveKey >= track->keys.size()) {
+        ImGui::TextDisabled("%s", tr("editor.animation.curveHelp").c_str());
+
+        return;
+    }
+    AnimationEditing& editing = context.session.animationEditing();
+    const AnimationKey& key = track->keys[*m_curveKey];
+    const auto c = static_cast<glm::length_t>(m_curveComponent);
+    const std::size_t trackIndex = *m_curveTrack;
+    const std::size_t keyIndex = *m_curveKey;
+    float point[2] = {key.time, animatedComponents(key.value)[c]};
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+    if (ImGui::DragFloat2("##curveKey", point, kLengthSpeed)) {
+        std::size_t moved = keyIndex;
+        editing.change(
+            [&](AnimationData& data) {
+                moved = moveTrackKey(data.tracks[trackIndex], keyIndex, m_curveComponent, point[0], point[1]);
+            },
+            true
+        );
+        m_curveKey = moved;
+    }
+    if (ImGui::IsItemDeactivated()) {
+        context.session.finishEdit();
+    }
+    if (key.tangent != CurveTangent::Free) {
+        return;
+    }
+    ImGui::SameLine();
+    float slopes[2] = {key.inSlope[c], key.outSlope[c]};
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+    if (ImGui::DragFloat2("##curveSlopes", slopes, kLengthSpeed)) {
+        editing.change(
+            [&](AnimationData& data) {
+                AnimationKey& changed = data.tracks[trackIndex].keys[keyIndex];
+                changed.inSlope[c] = slopes[0];
+                changed.outSlope[c] = slopes[1];
+            },
+            true
+        );
+    }
+    ImGui::SetItemTooltip("%s", tr("editor.animation.slopes").c_str());
+    if (ImGui::IsItemDeactivated()) {
+        context.session.finishEdit();
     }
 }
 

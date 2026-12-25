@@ -257,6 +257,83 @@ std::vector<KeyRef> pasteKeys(AnimationData& animation, const CopiedKeys& copied
     return result;
 }
 
+Curve componentCurve(const AnimationTrack& track, int component)
+{
+    Curve curve;
+    const auto c = static_cast<glm::length_t>(component);
+    for (const AnimationKey& key : track.keys) {
+        curve.keys.push_back({
+            .time = key.time,
+            .value = animatedComponents(key.value)[c],
+            .tangent = key.tangent,
+            .inSlope = key.inSlope[c],
+            .outSlope = key.outSlope[c],
+        });
+    }
+
+    return curve;
+}
+
+std::size_t moveTrackKey(AnimationTrack& track, std::size_t key, int component, float time, float value)
+{
+    AnimationKey moved = track.keys.at(key);
+    Vec4 components = animatedComponents(moved.value);
+    components[static_cast<glm::length_t>(component)] = value;
+    moved.value = animatedValue(track.type, components);
+    moved.time = std::max(time, 0.0f);
+    track.keys.erase(track.keys.begin() + static_cast<std::ptrdiff_t>(key));
+    std::erase_if(track.keys, [&](const AnimationKey& other) {
+        return std::abs(other.time - moved.time) < kKeyTimeEpsilon;
+    });
+    const auto at = std::ranges::upper_bound(track.keys, moved.time, {}, &AnimationKey::time);
+
+    return static_cast<std::size_t>(track.keys.insert(at, std::move(moved)) - track.keys.begin());
+}
+
+std::size_t addTrackKey(AnimationTrack& track, int component, float time, float value)
+{
+    Vec4 components(0.0f);
+    for (int i = 0; i < interpolatedComponents(track.type); ++i) {
+        components[static_cast<glm::length_t>(i)] = evaluate(componentCurve(track, i), time);
+    }
+    components[static_cast<glm::length_t>(component)] = value;
+    AnimationData single;
+    single.tracks.push_back(track);
+    const TrackAddress address{.node = track.node, .component = track.component, .property = track.property};
+    const KeyRef
+        ref = setKey(single, address, track.type, std::max(time, 0.0f), animatedValue(track.type, components), false);
+    track = std::move(single.tracks.front());
+
+    return ref.key;
+}
+
+void setTrackKeyTangent(AnimationTrack& track, std::size_t key, CurveTangent tangent)
+{
+    AnimationKey& changed = track.keys.at(key);
+    if (tangent == CurveTangent::Free) {
+        for (int i = 0; i < interpolatedComponents(track.type); ++i) {
+            const Curve curve = componentCurve(track, i);
+            changed.inSlope[static_cast<glm::length_t>(i)] = inSlopeOf(curve, key);
+            changed.outSlope[static_cast<glm::length_t>(i)] = outSlopeOf(curve, key);
+        }
+    }
+    changed.tangent = tangent;
+}
+
+CurveView fitTrackView(const AnimationTrack& track, float from, float to)
+{
+    CurveView view{.timeMin = from, .timeMax = to};
+    bool first = true;
+    for (int i = 0; i < interpolatedComponents(track.type); ++i) {
+        const CurveView fitted = fitCurveView(componentCurve(track, i), from, to);
+        view.valueMin = first ? fitted.valueMin : std::min(view.valueMin, fitted.valueMin);
+        view.valueMax = first ? fitted.valueMax : std::max(view.valueMax, fitted.valueMax);
+        first = false;
+    }
+
+    return view;
+}
+
 std::optional<std::string> nodePath(const Node& root, const Node& node)
 {
     std::vector<const Node*> chain;

@@ -8,7 +8,7 @@ time line.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned]
+## Decisions [done]
 
 - **Any registered property can be animated.** A track names a node and a
   property of the node or of one of its components; what can be animated
@@ -29,8 +29,9 @@ Status marks: see [README](README.md).
 - **Angles are interpolated as numbers**: `Transform3D.rotation` is Euler
   degrees, so keys 0 and 720 spin a wheel twice. The short way is chosen
   when a key is made, not when it plays: the editor writes a new rotation
-  key as the angles closest to the neighbouring key
-  (`math::closestEulerDegrees`), so 350 then 10 is stored as 350 then 370
+  key with each angle shifted by whole turns to the closest of the
+  neighbouring key (`setKey`; the manipulator already keeps the angles
+  continuous with `math::closestEulerDegrees`), so 350 then 10 is stored as 350 then 370
   and passes through 0. Bones of skeletons (SK.1) have their own rotation
   tracks of quaternions.
 - **Animation runs in the update phase**, as the scene system
@@ -47,7 +48,7 @@ Status marks: see [README](README.md).
   from glTF, animating values inside a material. Each of them comes as an
   addition, without changing the format of `.yanim` (see "Later").
 
-## Animation resource
+## Animation resource [done]
 
 A `.yanim` file (JSON, `FileFormat` version 1):
 
@@ -112,7 +113,7 @@ A `.yanim` file (JSON, `FileFormat` version 1):
   kept in the file as it was. The type of a track is checked against the
   property when the animation starts; another type is not converted.
 
-## Playing
+## Playing [done]
 
 ```cpp
 auto& player = node().component<AnimationPlayer>();
@@ -147,7 +148,7 @@ player.stop();                  // to the start, values stay as they are
 - A reload of the resource (a new revision) resolves the tracks again and
   keeps the time.
 
-## From code
+## From code [done]
 
 Everything the inspector and the panel do is in the API: `AnimationPlayer`
 methods `play`, `stop`, `pause`, `resume`, `seek`, `time`, `length`,
@@ -168,17 +169,17 @@ script switches `walk` and `attack`. Blending, layers and state machines
 of characters come with skeletons (SK.2) as engine primitives; which
 states a character has is the game's.
 
-## Editor: the Animation panel
+## Editor: the Animation panel [done]
 
 A panel at the bottom, a tab next to Files and Log.
 
 ```
-[AnimationPlayer: Hero v] [walk v] [|<] [>] [>|]  0.50 / 2.00 s  [Loop v] [* Rec]
+Hero [walk v] [|<] [>] [>|] [x]  0.50 s / 2.00 s  [Loop v] [snap 0.10 s] [Rec] [Curves]
 -----------------------------------------------------------------------------
- Tracks                     | 0.0      0.5      1.0      1.5      2.0
- Body/Arm  rotationDegrees  |  <>                <>                <>
- Body  MeshRenderer.visible |                            <>
- Events                     |                  |
+                                | 0        0.5      1        1.5      2
+ Body/Arm  Transform3D.rotation |  <>                <>                <>
+ Body  MeshRenderer.visible     |                            <>
+ Events                         |                  |>
 ```
 
 - The panel edits the animations of the `AnimationPlayer` selected in the
@@ -191,22 +192,36 @@ A panel at the bottom, a tab next to Files and Log.
   a line dragged with the mouse, snapping of time to steps (0.1 s by
   default, off with Shift), the length dragged at the end of the ruler.
 - **Keys**: diamonds on the rows of tracks; select by click, Ctrl+click and
-  a frame; drag in time; Delete; copy and paste at the current time;
-  the interpolation of the selected keys in the context menu.
-- **Adding keys**: a key button next to every property in the inspector
-  ("Add key at the current time", a filled button when the property has a
-  key at that time); the record mode (Rec): every change of a property in
+  a frame; drag in time; Delete; Ctrl+C and Ctrl+V at the current time;
+  the tangent of the selected keys and deleting them in the context menu;
+  deleting a track in the menu of its name. Events are flags on their own
+  row: added by its context menu at the clicked time, dragged in time, a
+  click opens the node, component and method (the methods without
+  arguments of that component type to choose from).
+- **Scroll**: the wheel zooms the time to the cursor (`TimelineView`),
+  Shift+wheel and the middle button scroll it; the divisions are 1, 2 or
+  5 times a power of ten, never closer than 60 pixels.
+- **Adding keys**: a key diamond to the left of every animatable property
+  in the inspector, and "Add a key at the current time" in the menu of
+  the row (a filled diamond: a key at this time, an outline: the property
+  has a track; `PropertyKeys` beside `PropertyOverrides`); the record mode (Rec): every change of a property in
   the inspector or by a manipulator adds or changes a key of its track,
   creating the track when there is none.
 - **Preview**: dragging the time or pressing play applies the animation to
   the edited scene. The values the animation changes are kept before the
-  first preview and written back when the preview stops, the panel closes,
-  the scene is saved or compared for "unsaved", so a preview never makes the
-  scene changed and never gets into the file.
-- **Curves** of a track (the value over time with the tangent handles) are
-  a second view of the panel, switched by a button; it opens float tracks
-  and the components of vectors and draws and edits them with the code of
-  the curve fields (`CurveEditing`).
+  first preview and written back when the preview stops, the panel is
+  hidden or closed, the scene is saved or compared for "unsaved", Play
+  starts or the game module reloads, so a preview never makes the scene
+  changed and never gets into the file or into the game.
+- **Curves** of a track (the value over time) are a second view of the
+  panel, switched by a button: the name of a float or vector track on the
+  left shows a curve per component (the colours of the axes) on the same
+  time scale. A key is dragged in time and value, a double click adds a
+  key on the nearest curve with the other components taken from their
+  curves, a right click sets the tangent; a key is one for all components,
+  so moving it in time moves it on every curve. The fields under the view
+  give the exact time and value, and the slopes of a `Free` tangent. The
+  window of values is `fitCurveView` of the curve fields of the inspector.
 - The logic (selection of keys, commands, snapping, preview with restoring)
   lives in `editor/src` without ImGui; the panel in `editor/ui` only draws
   it.
@@ -263,7 +278,7 @@ the same step of the MVP: they use the same skeleton.
 
 ## Phases (a commit per phase)
 
-### A.1 Resource and interpolation
+### A.1 Resource and interpolation [done]
 
 - `AnimationData` (tracks, keys, events), the `.yanim` loader and writer,
   the resource kind.
@@ -277,7 +292,7 @@ the same step of the MVP: they use the same skeleton.
   an error of the track; the file goes through JSON and back keeping
   unknown tracks.
 
-### A.2 Playing
+### A.2 Playing [done]
 
 - `AnimationPlayer`, `AnimationSystem` in `systems.update`, resolving
   paths, `None`, `Loop`, `PingPong`, negative speed, events, `onFinished`.
@@ -286,7 +301,7 @@ the same step of the MVP: they use the same skeleton.
   track with one message; an event is called once when a frame jumps over
   it; `stop` keeps the values; a new revision keeps the time.
 
-### A.3 Animation panel
+### A.3 Animation panel [done]
 
 - The panel, the time line, keys and their commands in the history,
   the key button in the inspector, Rec, preview with restoring.
@@ -295,7 +310,7 @@ the same step of the MVP: they use the same skeleton.
   one of 350 is stored as 370; after the preview the scene is not changed;
   snapping of time.
 
-### A.4 Curves and documents
+### A.4 Curves and documents [done]
 
 - The curves view; documents: this file (marks [done]), scene (the
   component), project (the format), editor (the panel), the guide

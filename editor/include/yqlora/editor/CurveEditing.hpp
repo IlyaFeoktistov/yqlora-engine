@@ -32,7 +32,8 @@ struct CurveView {
 
 inline constexpr float kMinCurveSpan = 1.0f;
 
-CurveView fitCurveView(const Curve& curve);
+// Окно кривой во времени from..to: значения по ключам и по самой кривой там.
+CurveView fitCurveView(const Curve& curve, float from = 0.0f, float to = 1.0f);
 
 // Новый ключ (time, value) с касательной Auto.
 std::size_t addCurveKey(Curve& curve, float time, float value);

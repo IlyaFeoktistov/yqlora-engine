@@ -3,6 +3,7 @@
 #include "yqlora/animation/Animation.hpp"
 #include "yqlora/animation/AnimationBinding.hpp"
 #include "yqlora/editor/Command.hpp"
+#include "yqlora/editor/CurveEditing.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/NodeId.hpp"
@@ -103,6 +104,28 @@ CopiedKeys copyKeys(const AnimationData& animation, std::span<const KeyRef> keys
 
 // Ставит скопированные ключи от time; ссылки на поставленные.
 std::vector<KeyRef> pasteKeys(AnimationData& animation, const CopiedKeys& copied, float time);
+
+// Кривые дорожки (вид кривых панели): у дорожки чисел - кривая на каждое
+// число значения, а ключ один на все, поэтому сдвиг ключа по времени
+// сдвигает его на всех кривых.
+
+// Кривая числа component (0 - x) дорожки; ключи те же, по порядку.
+Curve componentCurve(const AnimationTrack& track, int component);
+
+// Ключ key дорожки - во время time, его число component - value; ключ,
+// на чьё время он встал, уходит. Новый номер ключа.
+std::size_t moveTrackKey(AnimationTrack& track, std::size_t key, int component, float time, float value);
+
+// Новый ключ в time: число component - value, остальные - как кривые
+// дорожки там сейчас, так что форма других кривых не меняется. Его номер.
+std::size_t addTrackKey(AnimationTrack& track, int component, float time, float value);
+
+// Касательная ключа на всех кривых; Free начинает с наклонов, что кривые
+// там имели, чтобы форма не прыгнула.
+void setTrackKeyTangent(AnimationTrack& track, std::size_t key, CurveTangent tangent);
+
+// Окно значений для всех кривых дорожки во времени from..to.
+CurveView fitTrackView(const AnimationTrack& track, float from, float to);
 
 // Путь узла node от root ("Body/Arm", пусто - сам root); nullopt, если node
 // не в ветке root.

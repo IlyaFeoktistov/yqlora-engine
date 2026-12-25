@@ -306,3 +306,43 @@ TEST_CASE("Animation timeline: ticks by 1, 2 and 5, zoom keeps the time under th
     CHECK(keysInBox(animation, rows, 1, 0, 2.5f, 0.5f) == std::vector<KeyRef>{{0, 1}, {0, 2}, {1, 1}, {1, 2}});
     CHECK(keysInBox(animation, rows, 1, 1, 0.0f, 0.0f) == std::vector<KeyRef>{{1, 0}});
 }
+
+TEST_CASE("Animation curves: a component curve, a key moved on one curve moves on all, a new key keeps the others")
+{
+    AnimationData animation;
+    setKey(animation, kPosition, PropertyType::Vector3, 0.0f, Vec3(0.0f, 10.0f, 0.0f), false);
+    setKey(animation, kPosition, PropertyType::Vector3, 2.0f, Vec3(4.0f, 10.0f, -2.0f), false);
+    AnimationTrack& track = animation.tracks[0];
+    for (AnimationKey& key : track.keys) {
+        key.tangent = CurveTangent::Linear;
+    }
+    const Curve x = componentCurve(track, 0);
+    REQUIRE(x.keys.size() == 2);
+    CHECK(x.keys[1].value == 4.0f);
+    CHECK(componentCurve(track, 1).keys[0].value == 10.0f);
+
+    // Ключ взяли за y и сдвинули позже второго: он уходит в конец целиком.
+    const std::size_t moved = moveTrackKey(track, 0, 1, 3.0f, 20.0f);
+    CHECK(moved == 1);
+    CHECK(track.keys[1].time == 3.0f);
+    CHECK(std::get<Vec3>(track.keys[1].value) == Vec3(0.0f, 20.0f, 0.0f));
+    CHECK(track.keys[0].time == 2.0f);
+
+    // Новый ключ на x в 2.5: y и z - те, что кривые дают там.
+    const std::size_t added = addTrackKey(track, 0, 2.5f, 7.0f);
+    const Vec3 value = std::get<Vec3>(track.keys[added].value);
+    CHECK(value.x == 7.0f);
+    CHECK(value.y == doctest::Approx(15.0f));
+    CHECK(value.z == doctest::Approx(-1.0f));
+
+    // Free берёт наклоны, что были, и форма не прыгает.
+    const float before = evaluate(componentCurve(track, 2), 2.25f);
+    setTrackKeyTangent(track, added, CurveTangent::Free);
+    CHECK(track.keys[added].tangent == CurveTangent::Free);
+    CHECK(evaluate(componentCurve(track, 2), 2.25f) == doctest::Approx(before));
+
+    const CurveView view = fitTrackView(track, 0.0f, 3.0f);
+    CHECK(view.timeMax == 3.0f);
+    CHECK(view.valueMax >= 20.0f);
+    CHECK(view.valueMin <= -2.0f);
+}

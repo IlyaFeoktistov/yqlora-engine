@@ -942,7 +942,11 @@
             "key": "There is a key at the current time",
             "track": "The property has a track, no key at this time",
             "notAnimated": "\"{}\" has no animation player.",
-            "animate": "Animate \"{}\""
+            "animate": "Animate \"{}\"",
+            "curves": "Curves view: the values of a track over time. A track name on the left chooses its curves.",
+            "chooseCurve": "Choose a track of numbers or vectors on the left to see its curves.",
+            "curveHelp": "Drag a key, double click for a new key, right click for the tangent.",
+            "slopes": "In and out slopes (value per second) of a Free tangent."
         }
     },
     "projects": {

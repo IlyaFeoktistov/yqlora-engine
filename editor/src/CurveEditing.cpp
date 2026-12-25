@@ -77,13 +77,16 @@ Vec2 CurveView::fromShare(const Vec2& share) const
     };
 }
 
-CurveView fitCurveView(const Curve& curve)
+CurveView fitCurveView(const Curve& curve, float from, float to)
 {
     // Ноль всегда в окне: множители размера и скорости видно от него.
     float low = 0.0f;
     float high = 0.0f;
     for (int i = 0; i <= kFitSamples; ++i) {
-        const float value = evaluate(curve, static_cast<float>(i) / static_cast<float>(kFitSamples));
+        const float value = evaluate(
+            curve,
+            from + (to - from) * static_cast<float>(i) / static_cast<float>(kFitSamples)
+        );
         low = std::min(low, value);
         high = std::max(high, value);
     }
@@ -101,7 +104,7 @@ CurveView fitCurveView(const Curve& curve)
         high = low + kMinCurveSpan;
     }
 
-    return {.valueMin = low, .valueMax = high};
+    return {.timeMin = from, .timeMax = to, .valueMin = low, .valueMax = high};
 }
 
 std::size_t addCurveKey(Curve& curve, float time, float value)

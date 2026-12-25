@@ -206,6 +206,19 @@ How sound plays, moves through space and is mixed is in
 | `onLateUpdate(delta)` | game only | after all updates: follow cameras **[done]** |
 | `onStop` | game only | release what `onStart` took |
 
+### Animation components [done]
+
+How animations are stored and played is in [animation](animation.md); in
+the scene it is one component:
+
+- **`AnimationPlayer`** plays `.yanim` animations on the tree from its
+  `root` (its own node when empty): properties of nodes and components by
+  paths, events by method names. The system `AnimationSystem` moves its
+  time in `systems.update`, on game time with its scale, or by the clock
+  with `unscaled`. While nothing plays it writes nothing.
+- The time and the binding of tracks are run-time state and are not
+  saved; the properties are.
+
 ### Phase lists instead of a tree walk [done]
 
 - A scene keeps one list per phase (fixed update, update, late update) and

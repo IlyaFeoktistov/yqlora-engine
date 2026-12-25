@@ -121,6 +121,11 @@ its `type`, `enabled` and the fields of its record; a module of an unknown
 type is kept as it was (the format is in
 [particles](particles.md#effect-resource)).
 
+`*.yanim`: an animation - `length`, `loop`, tracks with the node path,
+component, property, the type of their values and keys, and events; a
+track that does not read is kept as it was (the format is in
+[animation](animation.md#animation-resource-done)).
+
 `*.yscene` and `*.yprefab` (a scene and a prefab, one format): the root
 node with its properties, components and children. A prefab instance stands
 in place of a node as a record: the prefab, the instance ID and the

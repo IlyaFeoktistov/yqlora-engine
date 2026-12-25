@@ -96,7 +96,8 @@ The rest of the MVP, in this order; each stage has its plan with phases
 10. **Audio** (step 7) **[done]**: [audio](audio.md), the guide [sound and music](../guide/audio.md).
 11. **Animation, skeletons, IK and ragdolls** **[next]**: [animation](animation.md) (A.1 to A.4,
    SK.1 to SK.3, IK.1 to IK.3, RD.1): without it a prototype has no characters; ragdolls and IK
-   use the same skeleton, so they come with it.
+   use the same skeleton, so they come with it. A.1 to A.4 are done, the guide
+   [animating a door](../guide/animation.md).
 12. **Navigation and characters' AI**: [navigation](navigation.md),
    [AI](ai.md); AI walks the navigation map, so they come together.
 13. **Post-processing**: [post-processing](post-processing.md), realistic
