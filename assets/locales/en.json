@@ -1527,7 +1527,8 @@
         "autoplay": "Autoplay",
         "root": "Root",
         "skin": "Skin",
-        "bones": "Bones"
+        "bones": "Bones",
+        "mask": "Mask"
     },
     "enum": {
         "Point": "Point",
@@ -1663,7 +1664,9 @@
         "Stream": "Stream",
         "Auto": "Auto",
         "Constant": "Constant",
-        "Free": "Free"
+        "Free": "Free",
+        "Override": "Override",
+        "Additive": "Additive"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2664,11 +2667,18 @@
             "speed": "Speed multiplier: 2 is twice as fast, 0.5 twice as slow, negative plays backwards.",
             "root": "The node from which the tracks find nodes by their paths. Empty - the node of the player.",
             "unscaled": "Count real time: the animation runs during a pause and ignores slow motion. For menus and interface.",
-            "onFinished": "Methods called when an animation without a loop reaches its end."
+            "onFinished": "Methods called when an animation without a loop reaches its end.",
+            "layers": "Layers over the base animation: each with a name (a script plays on it by the name: playLayer), a weight, override or add, and a mask - the branches it changes. Waving while running is a layer masked to the shoulder."
         },
         "MeshSkin": {
             "skin": "The skeleton of the mesh from the model file: where each bone was in the bind pose.",
             "bones": "The bone nodes in the order of the bones of the skeleton. A model fills them by itself; a sword in a hand is a child of the hand bone node."
+        },
+        "AnimationLayer": {
+            "name": "Name of the layer: a script plays an animation on it by this name (playLayer).",
+            "weight": "How much of the layer shows: 0 - none, 1 - all of it.",
+            "blend": "Override replaces the values under the layer, Additive adds the change of the animation from its first frame (breathing, recoil).",
+            "mask": "Nodes whose branches the layer changes (the node and everything under it). Empty - the whole tree."
         }
     },
     "category": {

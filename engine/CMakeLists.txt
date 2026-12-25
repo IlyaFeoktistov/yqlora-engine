@@ -221,6 +221,7 @@ add_library(yqlora SHARED
     src/animation/AnimationCooked.cpp
     src/animation/AnimationFile.cpp
     src/animation/AnimationPlayer.cpp
+    src/animation/AnimationPose.cpp
     src/animation/AnimationTypes.cpp
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp

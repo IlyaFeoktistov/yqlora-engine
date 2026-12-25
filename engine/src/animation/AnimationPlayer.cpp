@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <tuple>
 #include <vector>
 
 namespace yqlora {
@@ -17,27 +19,22 @@ namespace {
 // Больше проходов цикла за кадр события не вызывают: кадр в минуту у
 // анимации в сотую секунды звал бы их тысячи раз. Время при этом верное.
 constexpr int kMaxLoopPassesPerFrame = 16;
+// Основной слой - первый, слои layers идут за ним.
+constexpr std::size_t kBaseLayer = 0;
+constexpr float kReferenceTime = 0.0f;
 
 } // namespace
 
-const AnimationData* AnimationPlayer::data(std::uint64_t& revision) const
+const AnimationData* AnimationPlayer::data(const Ref<AnimationData>& animation, std::uint64_t& revision) const
 {
     const Scene* scene = owner() ? owner()->scene() : nullptr;
-    if (!scene || m_current.id == 0) {
+    if (!scene || animation.id == 0) {
         return nullptr;
     }
-    const auto loaded = scene->services().resources().get<AnimationData>(m_current.id);
+    const auto loaded = scene->services().resources().get<AnimationData>(animation.id);
     revision = loaded.revision;
 
     return loaded.data;
-}
-
-float AnimationPlayer::length() const
-{
-    std::uint64_t revision = 0;
-    const AnimationData* animation = data(revision);
-
-    return animation ? animation->length : 0.0f;
 }
 
 Node* AnimationPlayer::rootNode() const
@@ -50,40 +47,167 @@ Node* AnimationPlayer::rootNode() const
     return owner();
 }
 
+AnimationPlayer::LayerState& AnimationPlayer::layerState(std::size_t index)
+{
+    if (m_layers.size() < layers.size() + 1) {
+        m_layers.resize(layers.size() + 1);
+    }
+
+    return m_layers[index];
+}
+
+std::optional<std::size_t> AnimationPlayer::layerIndex(std::string_view name) const
+{
+    const auto found = std::ranges::find(layers, name, &AnimationLayer::name);
+
+    return found != layers.end() ? std::optional(static_cast<std::size_t>(found - layers.begin()) + 1) : std::nullopt;
+}
+
+AnimationPlayer::State* AnimationPlayer::newest(std::size_t layer)
+{
+    return layer < m_layers.size() && !m_layers[layer].states.empty() ? &m_layers[layer].states.back() : nullptr;
+}
+
+const AnimationPlayer::State* AnimationPlayer::newest(std::size_t layer) const
+{
+    return layer < m_layers.size() && !m_layers[layer].states.empty() ? &m_layers[layer].states.back() : nullptr;
+}
+
+void AnimationPlayer::start(std::size_t layer, Ref<AnimationData> animation, float seconds)
+{
+    LayerState& target = layerState(layer);
+    if (seconds > 0.0f) {
+        // Прежние теряют вес за то же время, за какое новая его набирает.
+        for (State& state : target.states) {
+            state.fade = -state.weight / seconds;
+        }
+    } else {
+        target.states.clear();
+    }
+    if (animation.id == 0) {
+        return;
+    }
+    std::uint64_t revision = 0;
+    const AnimationData* loaded = data(animation, revision);
+    State state;
+    state.animation = animation;
+    state.time = speed < 0.0f && loaded ? loaded->length : 0.0f;
+    state.weight = seconds > 0.0f ? 0.0f : 1.0f;
+    state.fade = seconds > 0.0f ? 1.0f / seconds : 0.0f;
+    target.states.push_back(std::move(state));
+    target.paused = false;
+    target.dirty = true;
+    m_reported.clear();
+}
+
 void AnimationPlayer::play(Ref<AnimationData> animation)
 {
-    m_current = animation;
-    m_playing = animation.id != 0;
-    m_paused = false;
-    m_direction = 1.0f;
-    m_binding.reset();
-    m_reported.clear();
-    m_time = speed < 0.0f ? length() : 0.0f;
-    m_dirty = true;
+    start(kBaseLayer, animation, 0.0f);
+}
+
+void AnimationPlayer::crossFade(Ref<AnimationData> animation, float seconds)
+{
+    start(kBaseLayer, animation, std::max(seconds, 0.0f));
 }
 
 void AnimationPlayer::stop()
 {
-    m_playing = false;
-    m_paused = false;
-    m_time = 0.0f;
-    m_dirty = false;
+    LayerState& base = layerState(kBaseLayer);
+    if (base.states.empty()) {
+        return;
+    }
+    base.states.erase(base.states.begin(), base.states.end() - 1);
+    base.states.back().playing = false;
+    base.states.back().time = 0.0f;
+    base.states.back().weight = 1.0f;
+    base.states.back().fade = 0.0f;
+    base.paused = false;
+    base.dirty = false;
 }
 
 void AnimationPlayer::pause()
 {
-    m_paused = m_playing;
+    layerState(kBaseLayer).paused = isPlaying();
 }
 
 void AnimationPlayer::resume()
 {
-    m_paused = false;
+    layerState(kBaseLayer).paused = false;
 }
 
 void AnimationPlayer::seek(float seconds)
 {
-    m_time = std::clamp(seconds, 0.0f, length());
-    m_dirty = true;
+    if (State* state = newest(kBaseLayer)) {
+        state->time = std::clamp(seconds, 0.0f, length());
+        layerState(kBaseLayer).dirty = true;
+    }
+}
+
+bool AnimationPlayer::playLayer(std::string_view layer, Ref<AnimationData> animation, float seconds)
+{
+    const auto index = layerIndex(layer);
+    if (!index) {
+        return false;
+    }
+    start(*index, animation, std::max(seconds, 0.0f));
+
+    return true;
+}
+
+bool AnimationPlayer::stopLayer(std::string_view layer, float seconds)
+{
+    const auto index = layerIndex(layer);
+    if (!index) {
+        return false;
+    }
+    start(*index, {}, std::max(seconds, 0.0f));
+
+    return true;
+}
+
+bool AnimationPlayer::setLayerWeight(std::string_view layer, float weight)
+{
+    const auto index = layerIndex(layer);
+    if (!index) {
+        return false;
+    }
+    layers[*index - 1].weight = std::clamp(weight, 0.0f, 1.0f);
+
+    return true;
+}
+
+float AnimationPlayer::time() const
+{
+    const State* state = newest(kBaseLayer);
+
+    return state ? state->time : 0.0f;
+}
+
+bool AnimationPlayer::isPlaying() const
+{
+    const State* state = newest(kBaseLayer);
+
+    return state && state->playing && !m_layers[kBaseLayer].paused;
+}
+
+bool AnimationPlayer::isPaused() const
+{
+    return !m_layers.empty() && m_layers[kBaseLayer].paused;
+}
+
+Ref<AnimationData> AnimationPlayer::current() const
+{
+    const State* state = newest(kBaseLayer);
+
+    return state ? state->animation : Ref<AnimationData>{};
+}
+
+float AnimationPlayer::length() const
+{
+    std::uint64_t revision = 0;
+    const AnimationData* animation = data(current(), revision);
+
+    return animation ? animation->length : 0.0f;
 }
 
 void AnimationPlayer::onStart()
@@ -93,17 +217,18 @@ void AnimationPlayer::onStart()
     }
 }
 
-void AnimationPlayer::bind(const AnimationData& animation)
+void AnimationPlayer::bind(State& state, const AnimationData& animation)
 {
     const Node* from = rootNode();
     const Scene* scene = owner() ? owner()->scene() : nullptr;
+    state.binding.reset();
+    state.reference.clear();
     if (!from || !scene) {
-        m_binding.reset();
-
         return;
     }
-    m_binding.emplace(animation, *from, scene->services().registry());
-    for (const std::string& problem : m_binding->problems()) {
+    state.binding.emplace(animation, *from, scene->services().registry());
+    state.binding->sample(kReferenceTime, state.reference);
+    for (const std::string& problem : state.binding->problems()) {
         if (m_reported.insert(problem).second) {
             log::warn("Animation track of '{}' is skipped: {}", owner()->name(), problem);
         }
@@ -112,7 +237,11 @@ void AnimationPlayer::bind(const AnimationData& animation)
 
 void AnimationPlayer::invalidateBinding()
 {
-    m_binding.reset();
+    for (LayerState& layer : m_layers) {
+        for (State& state : layer.states) {
+            state.binding.reset();
+        }
+    }
 }
 
 void AnimationPlayer::fireEvents(const AnimationData& animation, float from, float to, bool inclusiveEnd)
@@ -151,79 +280,204 @@ void AnimationPlayer::fireEvents(const AnimationData& animation, float from, flo
     }
 }
 
-void AnimationPlayer::finish()
+bool AnimationPlayer::step(State& state, const AnimationData& animation, float deltaSeconds, bool events)
 {
-    m_playing = false;
-    onFinished.emit();
+    const float length = animation.length;
+    state.time = std::clamp(state.time, 0.0f, length);
+    float step = deltaSeconds * speed * state.direction;
+    int passes = 0;
+    while (step != 0.0f) {
+        const bool forward = step > 0.0f;
+        const float edge = forward ? length : 0.0f;
+        const float distance = std::abs(edge - state.time);
+        const bool reachesEdge = std::abs(step) >= distance;
+        const float to = reachesEdge ? edge : state.time + step;
+        const bool lastPass = ++passes > kMaxLoopPassesPerFrame;
+        if (events && !lastPass) {
+            fireEvents(animation, state.time, to, reachesEdge && animation.loop == AnimationLoop::None);
+        }
+        if (!reachesEdge) {
+            state.time = to;
+
+            return false;
+        }
+        step -= forward ? distance : -distance;
+        if (animation.loop == AnimationLoop::None) {
+            state.time = edge;
+
+            return true;
+        }
+        if (animation.loop == AnimationLoop::Loop) {
+            state.time = forward ? 0.0f : length;
+            if (lastPass) {
+                // Дальше без событий: только время внутри цикла.
+                state.time = std::fmod(std::abs(step), length);
+                state.time = forward ? state.time : length - state.time;
+
+                return false;
+            }
+        } else {
+            state.time = edge;
+            state.direction = -state.direction;
+            step = -step;
+            if (lastPass) {
+                return false;
+            }
+        }
+    }
+
+    return false;
+}
+
+bool AnimationPlayer::layerPose(std::size_t layer, AnimationPose& pose, bool& lost)
+{
+    const Scene& scene = *owner()->scene();
+    pose.clear();
+    // Средневзвешенное состояний слоя по каждой цели: смесь по накопленному
+    // весу даёт тот же итог, что сумма значений с весами, делённая на сумму.
+    struct Mix {
+        AnimationTarget target;
+        PropertyValue value;
+        float weight = 0.0f;
+    };
+    std::map<std::tuple<NodeId, ComponentId, const Property*>, Mix> mixes;
+    AnimationPose sampled;
+    for (const State& state : m_layers[layer].states) {
+        if (!state.binding || state.weight <= 0.0f) {
+            continue;
+        }
+        sampled.clear();
+        state.binding->sample(state.time, sampled);
+        sampled.forEach([&](const AnimationTarget& target, const PropertyValue& value) {
+            Mix& mix = mixes[{target.node, target.component, target.property}];
+            if (mix.weight <= 0.0f) {
+                mix = {target, value, state.weight};
+
+                return;
+            }
+            mix.weight += state.weight;
+            mix.value = blendValue(mix.value, value, state.weight / mix.weight, *target.property);
+        });
+    }
+    // Слой весит меньше единицы (весь проявляется или гаснет): остаток - то,
+    // что сейчас в сцене под ним.
+    for (const auto& [key, mix] : mixes) {
+        if (mix.weight >= 1.0f) {
+            pose.set(mix.target, mix.value);
+            continue;
+        }
+        const std::optional<PropertyValue> below = readTarget(mix.target, scene);
+        if (!below) {
+            lost = true;
+            continue;
+        }
+        pose.set(mix.target, blendValue(*below, mix.value, mix.weight, *mix.target.property));
+    }
+
+    return !pose.empty();
+}
+
+bool AnimationPlayer::masked(const AnimationLayer& layer, const AnimationTarget& target) const
+{
+    if (layer.mask.empty()) {
+        return true;
+    }
+    const Scene* scene = owner()->scene();
+    for (const Node* node = scene->find(target.node); node; node = node->parent()) {
+        if (std::ranges::any_of(layer.mask, [&](const NodeRef& ref) {
+                return ref.id == node->id();
+            })) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void AnimationPlayer::advance(float deltaSeconds)
 {
-    if (m_current.id == 0 || (!m_playing && !m_dirty)) {
+    Scene* scene = owner() ? owner()->scene() : nullptr;
+    layerState(kBaseLayer);
+    const bool anything = std::ranges::any_of(m_layers, [](const LayerState& layer) {
+        return layer.dirty || std::ranges::any_of(layer.states, [](const State& state) {
+                   return state.playing || state.fade != 0.0f;
+               });
+    });
+    if (!scene || !anything) {
         return;
     }
-    std::uint64_t revision = 0;
-    const AnimationData* animation = data(revision);
-    if (!animation) {
-        return;
-    }
-    // Новая ревизия ресурса (файл перечитан, анимация из кода изменена) -
-    // заново привязывает дорожки и оставляет время.
-    if (!m_binding || revision != m_boundRevision) {
-        bind(*animation);
-        m_boundRevision = revision;
-    }
-    const float length = animation->length;
-    m_time = std::clamp(m_time, 0.0f, length);
     bool finished = false;
-    if (m_playing && !m_paused) {
-        float step = deltaSeconds * speed * m_direction;
-        int passes = 0;
-        while (step != 0.0f) {
-            const bool forward = step > 0.0f;
-            const float edge = forward ? length : 0.0f;
-            const float distance = std::abs(edge - m_time);
-            const bool reachesEdge = std::abs(step) >= distance;
-            const float to = reachesEdge ? edge : m_time + step;
-            const bool lastPass = ++passes > kMaxLoopPassesPerFrame;
-            if (!lastPass) {
-                fireEvents(*animation, m_time, to, reachesEdge && animation->loop == AnimationLoop::None);
+    for (std::size_t l = 0; l < m_layers.size(); ++l) {
+        LayerState& layer = m_layers[l];
+        for (std::size_t s = 0; s < layer.states.size(); ++s) {
+            State& state = layer.states[s];
+            std::uint64_t revision = 0;
+            const AnimationData* animation = data(state.animation, revision);
+            if (!animation) {
+                continue;
             }
-            if (!reachesEdge) {
-                m_time = to;
-                break;
+            // Новая ревизия ресурса (файл перечитан, анимация из кода
+            // изменена) - привязка заново, время остаётся.
+            if (!state.binding || revision != state.boundRevision) {
+                bind(state, *animation);
+                state.boundRevision = revision;
             }
-            step -= forward ? distance : -distance;
-            if (animation->loop == AnimationLoop::None) {
-                m_time = edge;
-                finished = true;
-                break;
+            state.weight = std::clamp(state.weight + state.fade * deltaSeconds, 0.0f, 1.0f);
+            if (state.fade > 0.0f && state.weight >= 1.0f) {
+                state.fade = 0.0f;
             }
-            if (animation->loop == AnimationLoop::Loop) {
-                m_time = forward ? 0.0f : length;
-                if (lastPass) {
-                    // Дальше без событий: только время внутри цикла.
-                    m_time = std::fmod(std::abs(step), length);
-                    m_time = forward ? m_time : length - m_time;
-                    break;
-                }
-            } else {
-                m_time = edge;
-                m_direction = -m_direction;
-                step = -step;
-                if (lastPass) {
-                    break;
-                }
+            const bool latest = s + 1 == layer.states.size();
+            if (state.playing && !layer.paused && step(state, *animation, deltaSeconds, latest)) {
+                state.playing = false;
+                finished = finished || (l == kBaseLayer && latest);
             }
         }
+        // Затухшие уходят.
+        std::erase_if(layer.states, [](const State& state) {
+            return state.fade < 0.0f && state.weight <= 0.0f;
+        });
     }
-    if (m_binding && !m_binding->apply(m_time, *owner()->scene())) {
+
+    // Основной слой, затем слои поверх него по порядку.
+    bool lost = false;
+    AnimationPose result;
+    layerPose(kBaseLayer, result, lost);
+    AnimationPose top;
+    for (std::size_t l = 1; l < m_layers.size() && l <= layers.size(); ++l) {
+        const AnimationLayer& settings = layers[l - 1];
+        const State* latest = newest(l);
+        if (settings.weight <= 0.0f || !latest || !layerPose(l, top, lost)) {
+            continue;
+        }
+        top.forEach([&](const AnimationTarget& target, const PropertyValue& value) {
+            if (!masked(settings, target)) {
+                return;
+            }
+            const PropertyValue* below = result.find(target);
+            const std::optional<PropertyValue> base = below ? std::optional(*below) : readTarget(target, *scene);
+            if (!base) {
+                return;
+            }
+            if (settings.blend == AnimationBlend::Additive) {
+                const PropertyValue* reference = latest->reference.find(target);
+                result.set(
+                    target,
+                    reference ? addValue(*base, value, *reference, settings.weight, *target.property) : *base
+                );
+            } else {
+                result.set(target, blendValue(*base, value, settings.weight, *target.property));
+            }
+        });
+    }
+    if (!result.write(*scene) || lost) {
         // Цель ушла из сцены: в следующий раз привязка заново.
-        m_binding.reset();
+        invalidateBinding();
     }
-    m_dirty = false;
+    for (LayerState& layer : m_layers) {
+        layer.dirty = false;
+    }
     if (finished) {
-        finish();
+        onFinished.emit();
     }
 }
 

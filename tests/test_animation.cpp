@@ -5,6 +5,7 @@
 
 #include <yqlora/animation/Animation.hpp>
 #include <yqlora/animation/AnimationFile.hpp>
+#include <yqlora/animation/AnimationPose.hpp>
 #include <yqlora/animation/TrackSampler.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
@@ -320,4 +321,34 @@ TEST_CASE("Animation: a quaternion track turns the short way and stays a unit ro
     CHECK(glm::length(half) == doctest::Approx(1.0f));
     const Quat result(half.w, half.x, half.y, half.z);
     CHECK(glm::degrees(glm::angle(result)) == doctest::Approx(10.0f).epsilon(0.02));
+}
+
+TEST_CASE("Animation pose: rotations blend and add by the arc, steps switch at half way")
+{
+    const Property quaternion = Property::field("quaternion", PropertyType::Vector4, PropertyHint::Quaternion);
+    const auto rotation = [](float degrees) {
+        const Quat q = glm::angleAxis(glm::radians(degrees), Vec3(0.0f, 0.0f, 1.0f));
+
+        return PropertyValue(Vec4(q.x, q.y, q.z, q.w));
+    };
+    const auto angle = [](const PropertyValue& value) {
+        const Vec4 v = std::get<Vec4>(value);
+
+        return glm::degrees(glm::angle(Quat(v.w, v.x, v.y, v.z)));
+    };
+    CHECK(angle(blendValue(rotation(0.0f), rotation(90.0f), 0.5f, quaternion)) == doctest::Approx(45.0f).epsilon(0.01));
+    // К 30 прибавить половину поворота от 10 к 50 - это 50.
+    CHECK(
+        angle(addValue(rotation(30.0f), rotation(50.0f), rotation(10.0f), 0.5f, quaternion))
+        == doctest::Approx(50.0f).epsilon(0.01)
+    );
+
+    const Property flag = Property::field("visible", PropertyType::Bool);
+    CHECK(std::get<bool>(blendValue(true, false, 0.4f, flag)) == true);
+    CHECK(std::get<bool>(blendValue(true, false, 0.6f, flag)) == false);
+    CHECK(std::get<bool>(addValue(true, false, true, 1.0f, flag)) == true);
+
+    const Property position = Property::field("position", PropertyType::Vector3);
+    CHECK(std::get<Vec3>(blendValue(Vec3(0.0f), Vec3(4.0f), 0.25f, position)) == Vec3(1.0f));
+    CHECK(std::get<Vec3>(addValue(Vec3(1.0f), Vec3(5.0f), Vec3(3.0f), 0.5f, position)) == Vec3(2.0f));
 }

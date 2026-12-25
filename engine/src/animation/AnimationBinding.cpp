@@ -1,5 +1,6 @@
 #include "yqlora/animation/AnimationBinding.hpp"
 
+#include "yqlora/animation/AnimationPose.hpp"
 #include "yqlora/reflection/ComponentLookup.hpp"
 #include "yqlora/reflection/ObjectAccess.hpp"
 #include "yqlora/scene/Component.hpp"
@@ -111,6 +112,13 @@ bool AnimationBinding::apply(float time, const Scene& scene) const
     }
 
     return allFound;
+}
+
+void AnimationBinding::sample(float time, AnimationPose& pose) const
+{
+    for (const Bound& bound : m_bound) {
+        pose.set(bound.target, bound.sampler.sample(time));
+    }
 }
 
 std::vector<AnimationTarget> AnimationBinding::targets() const

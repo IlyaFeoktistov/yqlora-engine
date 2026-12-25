@@ -335,3 +335,78 @@ TEST_CASE_FIXTURE(Fixture, "AnimationPlayer: autoplay starts with the game, noth
     CHECK(x() > 0.0f);
     CHECK(x() < 4.0f);
 }
+
+namespace {
+
+// Box стоит на x = value всё время.
+AnimationData holdAt(float value, const char* node = "Box")
+{
+    AnimationData animation;
+    animation.length = 1.0f;
+    animation.loop = AnimationLoop::Loop;
+    animation.tracks.push_back(
+        {.node = node,
+         .component = "Transform3D",
+         .property = "position",
+         .type = PropertyType::Vector3,
+         .keys = {key(0.0f, Vec3(value, 0.0f, 0.0f))}}
+    );
+
+    return animation;
+}
+
+} // namespace
+
+TEST_CASE_FIXTURE(Fixture, "AnimationPlayer: halfway through a cross fade the value is halfway between the animations")
+{
+    player->play(add(holdAt(0.0f)));
+    run(0.2f);
+    player->crossFade(add(holdAt(10.0f)), 1.0f);
+    run(0.5f);
+    CHECK(x() == doctest::Approx(5.0f).epsilon(0.02));
+    run(0.7f);
+    CHECK(x() == doctest::Approx(10.0f));
+}
+
+TEST_CASE_FIXTURE(Fixture, "AnimationPlayer: a masked layer changes only its own branch, over the base")
+{
+    auto& arm = root->addChild<Node3D>("Arm");
+    AnimationData base = holdAt(1.0f);
+    base.tracks.push_back(holdAt(1.0f, "Arm").tracks.front());
+    AnimationData wave = holdAt(5.0f);
+    wave.tracks.push_back(holdAt(5.0f, "Arm").tracks.front());
+    player->layers.push_back({.name = "Wave", .mask = {NodeRef{arm.id()}}});
+    player->play(add(base));
+    REQUIRE(player->playLayer("Wave", add(wave), 0.0f));
+    CHECK_FALSE(player->playLayer("Nope", add(wave), 0.0f));
+    run(0.2f);
+    CHECK(x() == doctest::Approx(1.0f));
+    CHECK(arm.transform().position().x == doctest::Approx(5.0f));
+
+    // Половинный вес - половина пути от основы к слою.
+    REQUIRE(player->setLayerWeight("Wave", 0.5f));
+    run(kFrame);
+    CHECK(arm.transform().position().x == doctest::Approx(3.0f));
+
+    // Слой отпускает за секунду: к концу - снова основа.
+    player->setLayerWeight("Wave", 1.0f);
+    REQUIRE(player->stopLayer("Wave", 1.0f));
+    run(1.2f);
+    CHECK(arm.transform().position().x == doctest::Approx(1.0f));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "AnimationPlayer: an additive layer adds its change from its first frame, nothing with weight 0"
+)
+{
+    player->layers.push_back({.name = "Breathe", .weight = 0.0f, .blend = AnimationBlend::Additive});
+    player->play(add(holdAt(3.0f)));
+    // Прибавка: от 0 в первом кадре до 2 к концу.
+    REQUIRE(player->playLayer("Breathe", add(slide(1.0f, AnimationLoop::Loop, 2.0f)), 0.0f));
+    run(0.5f);
+    CHECK(x() == doctest::Approx(3.0f));
+    player->setLayerWeight("Breathe", 1.0f);
+    run(kFrame);
+    CHECK(x() == doctest::Approx(3.0f + 2.0f * (0.5f + kFrame)).epsilon(0.02));
+}

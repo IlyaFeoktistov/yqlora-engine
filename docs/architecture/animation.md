@@ -122,6 +122,8 @@ player.speed = 1.5f;
 player.seek(0.5f);
 if (!player.isPlaying()) { ... }
 player.stop();                  // to the start, values stay as they are
+player.crossFade(run, 0.3f);    // run takes over in 0.3 s
+player.playLayer("Wave", wave, 0.2f);  // on the layer "Wave", over the base
 ```
 
 - `AnimationPlayer` properties: `animations` (a list of `.yanim`
@@ -151,8 +153,9 @@ player.stop();                  // to the start, values stay as they are
 ## From code [done]
 
 Everything the inspector and the panel do is in the API: `AnimationPlayer`
-methods `play`, `stop`, `pause`, `resume`, `seek`, `time`, `length`,
-`isPlaying`, `isPaused`, `current`, its fields, and the `onFinished`
+methods `play`, `crossFade`, `stop`, `pause`, `resume`, `seek`, `playLayer`,
+`stopLayer`, `setLayerWeight`, `time`, `length`, `isPlaying`, `isPaused`,
+`current`, its fields, and the `onFinished`
 event; an animation made in code (`AnimationData` with tracks and keys,
 `addRuntimeAnimation`, changed with `updateRuntimeAnimation`) plays like
 one from a file,
@@ -261,7 +264,17 @@ the same step of the MVP: they use the same skeleton.
   import setting `animationLoops`).
 - **Blending of poses**, needed by IK and by any character: crossfade,
   layers with bone masks (the upper body shoots while the legs run), and
-  additive poses (breathing, a hit reaction on top).
+  additive poses (breathing, a hit reaction on top). An animation of the
+  player gives a pose (`AnimationPose`: values by target) instead of
+  writing; every layer keeps its states (the newest gains weight, the
+  older ones lose it) and mixes them as a weighted mean, the rest of a
+  weight below 1 coming from what is under the layer. `layers` of the
+  player (name, weight, `Override` or `Additive`, a mask of nodes whose
+  branches the layer changes) lie over the base one by one; an additive
+  layer adds the change of its animation from its first frame. Numbers mix
+  linearly, quaternions by the arc (`blendValue`, `addValue`), steps switch
+  at half way. Events and `onFinished` come from the newest animation of a
+  layer.
 - **IK solvers as components on the skeleton's node**, run after the
   animation and before rendering, each with a `weight` to blend it in or
   out: `TwoBoneIK` (a limb: target, pole for the knee or elbow direction),
@@ -362,7 +375,7 @@ the same step of the MVP: they use the same skeleton.
 - Tests: a glTF animation of bones plays and moves the bone nodes; a
   rotation between two keys goes the short way.
 
-### SK.2 Blending of poses
+### SK.2 Blending of poses [done]
 
 - Crossfade, layers with bone masks, additive poses.
 - Tests: halfway through a crossfade a bone is halfway between the poses;

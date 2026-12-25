@@ -15,6 +15,7 @@ namespace yqlora {
 
 class Component;
 class Node;
+class AnimationPose;
 class Scene;
 class TypeRegistry;
 
@@ -43,6 +44,9 @@ public:
     // Пишет в свойства значения момента time. false, если цель какой-то
     // дорожки ушла из сцены: её пропустили, нужна новая привязка.
     bool apply(float time, const Scene& scene) const;
+
+    // Значения момента time в позу pose, не в сцену: для смешивания.
+    void sample(float time, AnimationPose& pose) const;
 
     // Привязанные свойства по порядку дорожек: что анимация меняет.
     std::vector<AnimationTarget> targets() const;
