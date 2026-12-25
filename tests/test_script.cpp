@@ -45,6 +45,8 @@ public:
 
     int updates = 0;
     std::string found;
+    // Мировое положение узла после шага, через node3D().
+    Vec3 worldAfterMove{0.0f};
 
 protected:
     void onUpdate(float deltaSeconds) override
@@ -53,6 +55,7 @@ protected:
         transform().setPosition(
             transform().position() + Vec3(input().actionValue("MoveX") * speed * deltaSeconds, 0.0f, 0.0f)
         );
+        worldAfterMove = node3D().worldPosition();
         if (const Node* target = findNode("Target")) {
             found = target->name();
         }
@@ -195,5 +198,6 @@ TEST_CASE_FIXTURE(Fixture, "Script: reaches the engine through its node and scen
 
     CHECK(mover.updates == 1);
     CHECK(root.transform().position().x == doctest::Approx(1.0f));
+    CHECK(mover.worldAfterMove.x == doctest::Approx(1.0f));
     CHECK(mover.found == "Target");
 }

@@ -80,8 +80,8 @@ void Carrier::onFixedUpdate(float stepSeconds)
 {
     auto* body = dynamic_cast<yqlora::Node3D*>(scene().find(m_held));
     const auto* view = dynamic_cast<const yqlora::Node3D*>(scene().find(camera));
-    const auto* self = dynamic_cast<const yqlora::Node3D*>(&node());
-    if (!body || !view || !self) {
+    const yqlora::Node3D* self = &node3D();
+    if (!body || !view) {
         m_held = {};
 
         return;

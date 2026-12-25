@@ -111,7 +111,7 @@ void Gun::dropCrate()
 {
     // Новый экземпляр ребёнком корня сцены; в игре - со следующего кадра.
     if (auto* box = static_cast<yqlora::Node3D*>(scene().instantiate(crate, *scene().root()))) {
-        box->setWorldPosition(static_cast<yqlora::Node3D&>(node()).worldPosition());
+        box->setWorldPosition(node3D().worldPosition());
     }
 }
 
@@ -122,7 +122,7 @@ void Gun::fire()
     if (!bullet) {
         return;
     }
-    bullet->setWorldPosition(static_cast<yqlora::Node3D&>(node()).worldPosition());
+    bullet->setWorldPosition(node3D().worldPosition());
     // Через две секунды пуля возвращается в пул со значениями префаба.
     const yqlora::NodeId id = bullet->id();
     timers().after(2.0f, [this, id] {

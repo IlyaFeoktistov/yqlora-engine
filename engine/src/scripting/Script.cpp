@@ -31,12 +31,17 @@ Scene& Script::scene() const
     return *scene;
 }
 
-Transform3D& Script::transform() const
+Node3D& Script::node3D() const
 {
     auto* spatial = dynamic_cast<Node3D*>(&node());
-    assert(spatial && "Script::transform: the node of the script is not a Node3D");
+    assert(spatial && "Script::node3D: the node of the script is not a Node3D");
 
-    return spatial->transform();
+    return *spatial;
+}
+
+Transform3D& Script::transform() const
+{
+    return node3D().transform();
 }
 
 const Input& Script::input() const

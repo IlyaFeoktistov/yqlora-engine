@@ -114,7 +114,7 @@ void Gun::dropCrate()
 {
     // A new instance as a child of the scene root; in a game from the next frame.
     if (auto* box = static_cast<yqlora::Node3D*>(scene().instantiate(crate, *scene().root()))) {
-        box->setWorldPosition(static_cast<yqlora::Node3D&>(node()).worldPosition());
+        box->setWorldPosition(node3D().worldPosition());
     }
 }
 
@@ -125,7 +125,7 @@ void Gun::fire()
     if (!bullet) {
         return;
     }
-    bullet->setWorldPosition(static_cast<yqlora::Node3D&>(node()).worldPosition());
+    bullet->setWorldPosition(node3D().worldPosition());
     // In two seconds the bullet goes back into the pool with the prefab values.
     const yqlora::NodeId id = bullet->id();
     timers().after(2.0f, [this, id] {

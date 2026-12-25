@@ -21,6 +21,7 @@ class InputBindings;
 class Input;
 class DebugDraw;
 class AudioWorld;
+class Node3D;
 class PhysicsWorld;
 class SaveData;
 class SceneRequests;
@@ -70,7 +71,10 @@ protected:
     // Вызывать, пока скрипт в сцене (с onEnterScene / onEnable до onStop).
     Node& node() const;
     Scene& scene() const;
-    // Положение узла; узел скрипта должен быть пространственным (Node3D).
+    // Узел как пространственный: мировое положение, взгляд, setWorldPosition.
+    // Узел скрипта должен быть Node3D.
+    Node3D& node3D() const;
+    // Локальное положение узла, то же условие.
     Transform3D& transform() const;
     // Ввод кадра с действиями из настроек проекта.
     const Input& input() const;
