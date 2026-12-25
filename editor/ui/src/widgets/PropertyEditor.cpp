@@ -103,7 +103,8 @@ void rowLabel(const Property& property, PropertyValue& value, PropertyResult& re
     // В узком окне подпись обрезается: полный текст - подсказкой.
     const bool clipped = ImGui::CalcTextSize(label.c_str()).x + 2.0f * ImGui::GetStyle().FramePadding.x
                          > ImGui::GetContentRegionAvail().x;
-    if (property.type() == PropertyType::Float) {
+    // Громкость тянут ползунком в децибелах, не подписью.
+    if (property.type() == PropertyType::Float && property.hint() != PropertyHint::Volume) {
         dragLabel(
             "##label",
             label.c_str(),
@@ -350,7 +351,13 @@ void valueField(
             result.changed = ImGui::DragInt("##value", &std::get<int>(value)) || result.changed;
         }
         break;
-    case PropertyType::Float: floatField("##value", std::get<float>(value), -FLT_MIN, "%.3f", result); break;
+    case PropertyType::Float:
+        if (property.hint() == PropertyHint::Volume) {
+            volumeField("##value", std::get<float>(value), result);
+        } else {
+            floatField("##value", std::get<float>(value), -FLT_MIN, "%.3f", result);
+        }
+        break;
     case PropertyType::String:
         if (property.hint() == PropertyHint::ComponentType) {
             result.changed = componentTypeCombo(std::get<std::string>(value), context.registry) || result.changed;
@@ -358,6 +365,8 @@ void valueField(
             result.changed = inputControlField(std::get<std::string>(value), context.input) || result.changed;
         } else if (property.hint() == PropertyHint::InputActionName) {
             result.changed = inputActionCombo(std::get<std::string>(value), context.inputActions) || result.changed;
+        } else if (property.hint() == PropertyHint::AudioBusName) {
+            result.changed = audioBusCombo(std::get<std::string>(value), context.audioBuses) || result.changed;
         } else if (property.hint() == PropertyHint::InputActionGroup) {
             result.changed = inputActionGroupField(std::get<std::string>(value), context.inputActions)
                              || result.changed;

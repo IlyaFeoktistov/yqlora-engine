@@ -206,6 +206,7 @@ add_library(yqlora SHARED
     src/audio/AudioRuntime.cpp
     src/audio/AudioTypes.cpp
     src/audio/AudioWorld.cpp
+    src/audio/Decibels.cpp
     src/audio/Miniaudio.cpp
     src/math/Curve.cpp
     src/math/Euler.cpp

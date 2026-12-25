@@ -6,6 +6,7 @@
 #include <string>
 
 namespace yqlora {
+struct AudioBus;
 class ResourceDatabase;
 class Scene;
 class TypeRegistry;
@@ -26,6 +27,9 @@ bool componentTypeCombo(std::string& value, const TypeRegistry& registry);
 // пусто. Имя, которого среди них нет, видно как есть: его могли удалить из
 // настроек, а поле сохранило.
 bool inputActionCombo(std::string& value, std::span<const InputAction> actions);
+
+// Шина из шин проекта; имени, которого нет среди них, список не меняет.
+bool audioBusCombo(std::string& value, std::span<const AudioBus> buses);
 
 // Группа действий ввода (PropertyHint::InputActionGroup): своё имя в поле
 // или одна из групп действий проекта из списка рядом. Новая группа

@@ -8,6 +8,7 @@
 #include <string>
 
 namespace yqlora {
+struct AudioBus;
 
 class Component;
 class Input;
@@ -56,6 +57,8 @@ struct PropertyEditorContext {
     const Input& input;
     // Действия ввода проекта (PropertyHint::InputActionName, InputActionGroup).
     std::span<const InputAction> inputActions;
+    // Шины раздела Audio (PropertyHint::AudioBusName).
+    std::span<const AudioBus> audioBuses;
     // Ресурсы проекта для ссылок на ресурсы. nullptr, если проекта нет.
     const ResourceDatabase* resources = nullptr;
     // Загруженные ресурсы: вид файла для списков и данные для превью.

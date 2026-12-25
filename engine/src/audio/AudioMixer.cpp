@@ -151,20 +151,19 @@ void AudioMixer::apply(const std::vector<AudioBus>& buses)
 
 void AudioMixer::wire()
 {
-    // Родитель шины: по цепочке родителей не встречая её же; пусто, нет
-    // такой или по кругу - Master, а у Master - выход движка.
+    // Родитель шины - по audioBusParent; у Master и у шины, чей родитель не
+    // создался, - Master или выход движка.
+    const auto descOf = [&](std::string_view name) -> const AudioBus* {
+        const Bus* bus = find(name);
+
+        return bus ? &bus->desc : nullptr;
+    };
     const auto parentOf = [&](const Bus& bus) -> void* {
-        if (bus.desc.name == kMasterBus) {
+        const std::string name = audioBusParent(bus.desc, descOf);
+        if (name.empty()) {
             return ma_engine_get_endpoint(&m_engine);
         }
-        Bus* parent = find(bus.desc.parent);
-        std::set<const Bus*> visited{&bus};
-        for (const Bus* step = parent; step && step->desc.name != kMasterBus; step = find(step->desc.parent)) {
-            if (!visited.insert(step).second) {
-                parent = nullptr;
-                break;
-            }
-        }
+        Bus* parent = find(name);
         if (!parent || !parent->ready) {
             parent = find(kMasterBus);
         }

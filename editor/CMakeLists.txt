@@ -65,6 +65,7 @@ add_library(yqlora_editor STATIC
     src/ProbeBaking.cpp
     src/AudioClipInspection.cpp
     src/AudioGizmoLines.cpp
+    src/AudioBusTree.cpp
     src/MaterialPreview.cpp
     src/PlayMode.cpp
     src/ReferenceFields.cpp
@@ -170,6 +171,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/panels/LogPanel.cpp
     ui/src/panels/ProjectManagerPanel.cpp
     ui/src/panels/ProjectSettingsPanel.cpp
+    ui/src/panels/AudioBusTreeView.cpp
     ui/src/panels/EditorSettingsPanel.cpp
     ui/src/panels/ResourceInspector.cpp
     ui/src/panels/SceneTreePanel.cpp

@@ -885,7 +885,14 @@
             "loadMode": "Load mode",
             "loadModeHelp": "Decompress: the whole sound is decoded at load, for short effects that sound often. Stream: the file is kept as it is and decoded while playing, for music and long ambience.",
             "forceMono": "Mono",
-            "forceMonoHelp": "Mix the channels into one: a sound in the world is one source anyway, and it takes half the memory."
+            "forceMonoHelp": "Mix the channels into one: a sound in the world is one source anyway, and it takes half the memory.",
+            "buses": "Buses",
+            "muted": "muted",
+            "removeBus": "Remove bus",
+            "addBus": "Add bus"
+        },
+        "units": {
+            "decibels": "dB"
         }
     },
     "projects": {

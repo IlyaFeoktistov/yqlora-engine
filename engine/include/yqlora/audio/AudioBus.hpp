@@ -4,6 +4,7 @@
 #include "yqlora/reflection/Record.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -86,6 +87,14 @@ struct AudioBus {
 // Master с лимитером и под ним Music, Effects, Voice, Interface (не стоит на паузе).
 YQLORA_API std::vector<AudioBus> defaultAudioBuses();
 
+// Куда идёт выход шины bus: её parent, если такая шина есть и цепочка
+// родителей не замыкается; иначе Master. У самого Master - пусто: он идёт
+// на выход. find - шина по имени, nullptr - такой нет.
+YQLORA_API std::string audioBusParent(
+    const AudioBus& bus,
+    const std::function<const AudioBus*(std::string_view)>& find
+);
+
 } // namespace yqlora
 
 YQLORA_ENUM_NAMES(yqlora::AudioEffectType, "LowPass", "HighPass", "Delay", "Reverb", "Limiter")
@@ -110,8 +119,8 @@ YQLORA_RECORD(
 YQLORA_RECORD(
     yqlora::AudioBus,
     field("name", &yqlora::AudioBus::name),
-    field("parent", &yqlora::AudioBus::parent),
-    field("volume", &yqlora::AudioBus::volume).range(0.0f, 1.0f),
+    field("parent", &yqlora::AudioBus::parent, PropertyHint::AudioBusName),
+    field("volume", &yqlora::AudioBus::volume, PropertyHint::Volume).range(0.0f, 1.0f),
     field("mute", &yqlora::AudioBus::mute),
     field("pausedWithGame", &yqlora::AudioBus::pausedWithGame),
     field("effects", &yqlora::AudioBus::effects)

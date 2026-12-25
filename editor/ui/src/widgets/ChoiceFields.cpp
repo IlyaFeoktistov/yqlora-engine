@@ -1,5 +1,6 @@
 #include "yqlora/editor/ui/widgets/ChoiceFields.hpp"
 
+#include "yqlora/audio/AudioBus.hpp"
 #include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/input/InputSettings.hpp"
@@ -64,6 +65,23 @@ bool inputActionCombo(std::string& value, std::span<const InputAction> actions)
         pick({}, none);
         for (const InputAction& action : actions) {
             pick(action.name, action.name);
+        }
+        ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
+bool audioBusCombo(std::string& value, std::span<const AudioBus> buses)
+{
+    bool changed = false;
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##value", value.c_str())) {
+        for (const AudioBus& bus : buses) {
+            if (ImGui::Selectable(bus.name.c_str(), bus.name == value)) {
+                value = bus.name;
+                changed = true;
+            }
         }
         ImGui::EndCombo();
     }

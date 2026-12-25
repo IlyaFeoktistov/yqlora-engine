@@ -1,5 +1,7 @@
 #include "yqlora/audio/AudioBus.hpp"
 
+#include <set>
+
 namespace yqlora {
 
 std::vector<AudioBus> defaultAudioBuses()
@@ -25,6 +27,23 @@ std::vector<AudioBus> defaultAudioBuses()
         child(kVoiceBus, true),
         child(kInterfaceBus, false),
     };
+}
+
+std::string audioBusParent(const AudioBus& bus, const std::function<const AudioBus*(std::string_view)>& find)
+{
+    if (bus.name == kMasterBus) {
+        return {};
+    }
+    const AudioBus* parent = find(bus.parent);
+    std::set<std::string_view> visited{bus.name};
+    for (const AudioBus* step = parent; step && step->name != kMasterBus; step = find(step->parent)) {
+        if (!visited.insert(step->name).second) {
+            parent = nullptr;
+            break;
+        }
+    }
+
+    return parent ? parent->name : std::string(kMasterBus);
 }
 
 } // namespace yqlora

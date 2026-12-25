@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/style/Theme.hpp"
 
+#include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/ui/core/EditorHost.hpp"
@@ -26,6 +27,7 @@ PropertyEditorContext propertyEditorContext(const EditorContext& context)
         .registry = session.registry(),
         .input = context.host.input(),
         .inputActions = inputSettingsOf(session.scene().services()).actions,
+        .audioBuses = audioSettingsOf(session.scene().services()).buses(),
         .resources = project ? &project->resources() : nullptr,
         .cache = session.scene().services().resources(),
         .renderer = context.host.renderer(),

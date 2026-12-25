@@ -1,8 +1,10 @@
 #include "yqlora/editor/ui/panels/ProjectSettingsPanel.hpp"
 
+#include "yqlora/editor/ui/panels/AudioBusTreeView.hpp"
 #include "yqlora/editor/ui/widgets/PropertyContext.hpp"
 #include "yqlora/editor/ui/widgets/PropertyTable.hpp"
 
+#include "yqlora/audio/AudioSettings.hpp"
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/LayerUsage.hpp"
@@ -88,6 +90,9 @@ void ProjectSettingsPanel::draw(EditorContext& context)
                 }
             }
         );
+    }
+    if (selected->typeName() == typeNameOf<AudioSettings>()) {
+        drawAudioBusTree(context);
     }
     ImGui::EndChild();
     drawPendingQuestion(session);

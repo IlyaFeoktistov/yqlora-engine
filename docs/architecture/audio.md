@@ -140,7 +140,8 @@ settings menu shows.
 - The selected source draws its `minDistance` and `maxDistance` spheres
   and its cone. **[done]**
 - The Audio section shows the bus tree with volumes and effect chains;
-  fields of clips and buses take drops from Files and from the tree.
+  fields of clips take drops from Files, fields of buses pick from the
+  buses of the project. **[done]**
 
 ## Phases (a commit per phase)
 
@@ -470,12 +471,26 @@ Split into three parts, a commit each.
   cone rims lie at `minDistance` along `-Z`; a zone is scaled by its node,
   its blend edge stays in metres.
 
-#### AU.9c The bus tree
+#### AU.9c The bus tree [done]
 
 - The Audio section shows the buses as a tree by their parents, with
   volumes in decibels, mute and effect chains.
-- Tests (logic without the interface): the tree of the default buses; a
-  change of a bus volume is one edit of the settings file.
+- Tests (logic without the interface): decibels and volume convert both
+  ways; the tree of the default buses and of buses with a loop of parents;
+  a change of a bus volume is one edit of the settings file.
+- How it is made: volumes stay a factor 0..1 in files and code;
+  `volumeToDecibels` and `decibelsToVolume` (`Decibels.hpp`, 0 dB the top,
+  `kMinDecibels` and below - silence) convert them, and the
+  `PropertyHint::Volume` of a property (bus, source, ambient zone, levels
+  of a reverb zone) makes the editor show a slider in decibels. The rule
+  of a bus parent is one function, `audioBusParent`, used by the mixer and
+  by `audioBusTree` of the editor. The Audio section hides the `buses`
+  list from its table and draws the tree: a row per bus with its loudness
+  in decibels, an open bus shows all its fields and effects, add and
+  remove buttons; each change is one edit of the section
+  (`setAudioBuses`). Bus fields (`PropertyHint::AudioBusName`: the bus of
+  a source and of an ambient zone, the parent of a bus) pick from the
+  buses of the project.
 
 ### AU.10 Documents
 

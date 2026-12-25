@@ -2,7 +2,13 @@
 
 #include "yqlora/editor/ui/style/Theme.hpp"
 
+#include "yqlora/audio/Decibels.hpp"
+#include "yqlora/i18n/Translate.hpp"
+
 #include <imgui.h>
+
+#include <format>
+#include <string>
 
 namespace yqlora::editor {
 
@@ -47,6 +53,29 @@ void floatField(const char* id, float& value, float width, const char* format, P
     if (ImGui::InputFloat(id, &value, 0.0f, 0.0f, format)) {
         result.changed = true;
     }
+}
+
+std::string volumeText(float volume)
+{
+    const std::string unit = tr("editor.units.decibels");
+    if (volume <= 0.0f) {
+        return "-inf " + unit;
+    }
+
+    return std::format("{:.1f} {}", volumeToDecibels(volume), unit);
+}
+
+void volumeField(const char* id, float& volume, PropertyResult& result)
+{
+    float decibels = volumeToDecibels(volume);
+    // Тишина - готовым текстом, иначе число ползунка с единицей.
+    const std::string format = volume <= 0.0f ? volumeText(volume) : "%.1f " + tr("editor.units.decibels");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::SliderFloat(id, &decibels, kMinDecibels, 0.0f, format.c_str())) {
+        volume = decibelsToVolume(decibels);
+        result.changed = true;
+    }
+    result.dragging = result.dragging || ImGui::IsItemActive();
 }
 
 void vectorFields(float* values, int count, float speed, const EditorColors& colors, PropertyResult& result)

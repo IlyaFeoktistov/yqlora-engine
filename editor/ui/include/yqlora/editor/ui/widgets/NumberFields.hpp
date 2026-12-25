@@ -4,6 +4,8 @@
 
 #include <imgui.h>
 
+#include <string>
+
 namespace yqlora::editor {
 
 struct EditorColors;
@@ -27,6 +29,13 @@ void dragLabel(
 // Поле числа без подписи заданной ширины. format влияет только на показ:
 // введённое значение сохраняется с полной точностью.
 void floatField(const char* id, float& value, float width, const char* format, PropertyResult& result);
+
+// Громкость 0..1 текстом в децибелах: "-6.0 дБ", тишина - "-inf дБ".
+std::string volumeText(float volume);
+
+// Громкость 0..1 ползунком в децибелах на всю ширину: 0 дБ справа, тишина
+// (-inf) слева. Хранится по-прежнему множитель.
+void volumeField(const char* id, float& volume, PropertyResult& result);
 
 // Числа вектора в одну строку, у каждого своя цветная подпись.
 void vectorFields(float* values, int count, float speed, const EditorColors& colors, PropertyResult& result);

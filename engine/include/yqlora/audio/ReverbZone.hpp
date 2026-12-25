@@ -87,11 +87,11 @@ YQLORA_API ReverbPreset blendReverbZones(std::vector<ReverbZoneSample> zones);
 YQLORA_RECORD(
     yqlora::ReverbPreset,
     field("computed", &yqlora::ReverbPreset::computed).range(0.0f, 1.0f),
-    field("level", &yqlora::ReverbPreset::level).range(0.0f, 1.0f),
+    field("level", &yqlora::ReverbPreset::level, PropertyHint::Volume).range(0.0f, 1.0f),
     field("decay", &yqlora::ReverbPreset::decay).range(yqlora::kMinZoneDecay, yqlora::kMaxZoneDecay),
     field("damping", &yqlora::ReverbPreset::damping).range(0.0f, 1.0f),
     field("roomSize", &yqlora::ReverbPreset::roomSize).range(0.0f, yqlora::kMaxZoneRoomSize),
-    field("echoLevel", &yqlora::ReverbPreset::echoLevel).range(0.0f, 1.0f),
+    field("echoLevel", &yqlora::ReverbPreset::echoLevel, PropertyHint::Volume).range(0.0f, 1.0f),
     field("echoDelay", &yqlora::ReverbPreset::echoDelay).range(0.0f, yqlora::kMaxZoneEchoDelay),
     field("echoFeedback", &yqlora::ReverbPreset::echoFeedback).range(0.0f, yqlora::kMaxZoneEchoFeedback)
 )
