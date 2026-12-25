@@ -85,6 +85,9 @@ public:
     // Данные экземпляров (PipelineDesc::instanceLayout) - с offset байт от
     // начала буфера.
     virtual void setInstanceBuffer(const Buffer& buffer, std::size_t offset = 0) = 0;
+    // Второй поток вершин (PipelineDesc::secondVertexLayout) - с offset байт
+    // от начала буфера.
+    virtual void setSecondVertexBuffer(const Buffer& buffer, std::size_t offset = 0) = 0;
 
     // offset кратно DeviceLimits::uniformOffsetAlignment.
     virtual void setUniformBuffer(

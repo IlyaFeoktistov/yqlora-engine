@@ -88,6 +88,7 @@ void GlCommandList::beginRenderPass(const rhi::RenderPassDesc& desc)
     m_pipeline = nullptr;
     m_vertexBuffer = nullptr;
     m_instanceBuffer = nullptr;
+    m_secondVertexBuffer = nullptr;
 }
 
 void GlCommandList::endRenderPass()
@@ -238,6 +239,13 @@ unsigned int GlCommandList::applyAttributes(
     return enabled;
 }
 
+void GlCommandList::setSecondVertexBuffer(const rhi::Buffer& buffer, std::size_t offset)
+{
+    m_secondVertexBuffer = &static_cast<const GlBuffer&>(buffer);
+    m_secondVertexOffset = offset;
+    m_layoutDirty = true;
+}
+
 void GlCommandList::setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset)
 {
     m_instanceBuffer = &static_cast<const GlBuffer&>(buffer);
@@ -325,9 +333,15 @@ void GlCommandList::applyVertexLayout()
     const rhi::PipelineDesc& desc = m_pipeline->desc();
     requireThat(desc.vertexLayout.attributes.empty() || m_vertexBuffer != nullptr, "draw: no vertex buffer");
     requireThat(desc.instanceLayout.attributes.empty() || m_instanceBuffer != nullptr, "draw: no instance buffer");
+    requireThat(
+        desc.secondVertexLayout.attributes.empty() || m_secondVertexBuffer != nullptr,
+        "draw: no second vertex buffer"
+    );
 
-    const unsigned int enabled = applyAttributes(desc.vertexLayout, m_vertexBuffer, m_vertexOffset, 0)
-                                 | applyAttributes(desc.instanceLayout, m_instanceBuffer, m_instanceOffset, 1);
+    const unsigned int
+        enabled = applyAttributes(desc.vertexLayout, m_vertexBuffer, m_vertexOffset, 0)
+                  | applyAttributes(desc.instanceLayout, m_instanceBuffer, m_instanceOffset, 1)
+                  | applyAttributes(desc.secondVertexLayout, m_secondVertexBuffer, m_secondVertexOffset, 0);
     // Входы прошлой раскладки, которых в этой нет.
     for (unsigned int location = 0; (m_enabledAttributes >> location) != 0U; ++location) {
         if ((m_enabledAttributes & ~enabled & (1U << location)) != 0U) {

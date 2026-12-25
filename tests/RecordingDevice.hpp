@@ -24,6 +24,7 @@ enum class CommandKind {
     SetVertexBuffer,
     SetIndexBuffer,
     SetInstanceBuffer,
+    SetSecondVertexBuffer,
     SetUniformBuffer,
     SetTexture,
     GenerateMipmaps,
@@ -99,6 +100,7 @@ public:
     void draw(std::uint32_t vertexCount, std::uint32_t firstVertex) override;
     void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) override;
     void setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
+    void setSecondVertexBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
     void drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex) override;
     void drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t firstIndex) override;
 
@@ -124,6 +126,7 @@ private:
     std::set<std::pair<std::uint32_t, std::uint32_t>> m_bound;
     bool m_hasVertexBuffer = false;
     bool m_hasInstanceBuffer = false;
+    bool m_hasSecondVertexBuffer = false;
     bool m_hasIndexBuffer = false;
 };
 

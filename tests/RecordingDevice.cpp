@@ -117,6 +117,7 @@ void RecordingCommandList::bindPipeline(const rhi::Pipeline& pipeline)
     m_hasVertexBuffer = false;
     m_hasIndexBuffer = false;
     m_hasInstanceBuffer = false;
+    m_hasSecondVertexBuffer = false;
     m_device.recorded.push_back({.kind = CommandKind::BindPipeline, .shader = pipeline.desc().shader->desc().name});
 }
 
@@ -204,6 +205,13 @@ void RecordingCommandList::setInstanceBuffer(const rhi::Buffer& buffer, std::siz
     m_device.recorded.push_back({CommandKind::SetInstanceBuffer});
 }
 
+void RecordingCommandList::setSecondVertexBuffer(const rhi::Buffer& buffer, std::size_t /*offset*/)
+{
+    requireThat(buffer.desc().usage == rhi::BufferUsage::Vertex, "setSecondVertexBuffer: not a vertex buffer");
+    m_hasSecondVertexBuffer = true;
+    m_device.recorded.push_back({CommandKind::SetSecondVertexBuffer});
+}
+
 void RecordingCommandList::drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t)
 {
     checkDrawable();
@@ -249,6 +257,10 @@ void RecordingCommandList::checkDrawable() const
     requireThat(
         m_pipeline->desc().instanceLayout.attributes.empty() || m_hasInstanceBuffer,
         "draw: no instance buffer"
+    );
+    requireThat(
+        m_pipeline->desc().secondVertexLayout.attributes.empty() || m_hasSecondVertexBuffer,
+        "draw: no second vertex buffer"
     );
 }
 

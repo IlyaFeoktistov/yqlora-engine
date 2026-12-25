@@ -4,6 +4,7 @@
 #include "yqlora/math/Math.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/ShadowCascades.hpp"
+#include "yqlora/render/UniformRing.hpp"
 #include "yqlora/rhi/RhiTypes.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 #include "yqlora/shader/UniformLayout.hpp"
@@ -104,6 +105,13 @@ struct alignas(16) ObjectUniforms {
     Mat4 normalMatrix{1.0f};
     // MeshRenderer::receiveShadows: 0 - тени на объект не падают.
     int receiveShadows = 1;
+};
+
+// Матрицы костей меша со скином (блок Skin в uniforms.glsl): из пространства
+// меша в пространство меша по позе костей. Блок занят целиком; кости за
+// числом костей скина не читаются.
+struct alignas(16) SkinUniforms {
+    Mat4 bones[kMaxSkinBones]{};
 };
 
 // Эмиттер частиц (particles.glsl): из пространства частиц в мир, сетка
@@ -257,6 +265,15 @@ inline const UniformLayout kObjectBlock{
     },
 };
 
+inline const UniformLayout kSkinBlock{
+    "Skin",
+    {kObjectSet, 3},
+    sizeof(SkinUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(SkinUniforms, bones),
+    },
+};
+
 inline const UniformLayout kParticlesBlock{
     "Particles",
     {kObjectSet, 2},
@@ -314,6 +331,11 @@ YQLORA_API FrameUniforms frameUniforms(const FrameData& frame);
 YQLORA_API ShadowUniforms
 shadowUniforms(const FrameData& frame, const ViewData& view, std::span<const ShadowCascade> cascades);
 
+// Матрицы костей рисования item со скином в блок Skin (остальные - единичные).
+// Блок занят целиком, поэтому он кладётся в кольцо и привязывается
+// (setSkinUniforms) один раз на скин, а не на каждый подмеш.
+YQLORA_API UniformSlice pushSkinUniforms(UniformRing& uniforms, const FrameData& frame, const DrawItem& item);
+
 // Данные блока Atmosphere из настроек атмосферы окружения.
 YQLORA_API AtmosphereUniforms atmosphereUniforms(const Atmosphere& atmosphere);
 
@@ -326,6 +348,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kCaptureBlock,
     &kShadowBlock,
     &kParticlesBlock,
+    &kSkinBlock,
 };
 
 } // namespace yqlora

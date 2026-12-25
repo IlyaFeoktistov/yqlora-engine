@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace yqlora {
 
@@ -149,6 +150,21 @@ ShadowUniforms shadowUniforms(const FrameData& frame, const ViewData& view, std:
     }
 
     return result;
+}
+
+UniformSlice pushSkinUniforms(UniformRing& uniforms, const FrameData& frame, const DrawItem& item)
+{
+    // 16 КБ: в куче, а не на стеке потока рендера.
+    auto skin = std::make_unique<SkinUniforms>();
+    for (Mat4& bone : skin->bones) {
+        bone = Mat4(1.0f);
+    }
+    const std::size_t count = std::min<std::size_t>(item.skinCount, kMaxSkinBones);
+    for (std::size_t i = 0; i < count && item.skinOffset + i < frame.skinMatrices.size(); ++i) {
+        skin->bones[i] = frame.skinMatrices[item.skinOffset + i];
+    }
+
+    return uniforms.push(*skin);
 }
 
 } // namespace yqlora

@@ -8,6 +8,7 @@
 #include "yqlora/rhi/Device.hpp"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace yqlora {
@@ -76,7 +77,7 @@ private:
     };
 
     // view - блок View карты: ставится заново с каждым конвейером.
-    void drawCaster(rhi::CommandList& commands, const Caster& caster, const UniformSlice& view);
+    void drawCaster(rhi::CommandList& commands, const Caster& caster, const UniformSlice& view, const FrameData& frame);
 
     RenderGraph::TextureId addMap(
         RenderGraph& graph,
@@ -89,8 +90,13 @@ private:
     const RenderContext& m_context;
     std::unique_ptr<rhi::Shader> m_shader;
     std::unique_ptr<rhi::Pipeline> m_pipeline;
+    // Та же глубина для меша со скином.
+    std::unique_ptr<rhi::Shader> m_skinnedShader;
+    std::unique_ptr<rhi::Pipeline> m_skinnedPipeline;
     // Конвейер, привязанный последним в записи прохода.
     const rhi::Pipeline* m_bound = nullptr;
+    // Скин (DrawItem::skinOffset), чьи матрицы костей привязаны последними.
+    std::optional<std::uint32_t> m_boundSkin;
     std::unique_ptr<rhi::Sampler> m_compareSampler;
     std::unique_ptr<rhi::Sampler> m_depthSampler;
 };

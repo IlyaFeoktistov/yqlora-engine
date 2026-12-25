@@ -113,6 +113,10 @@ struct DrawItem {
     // MeshRenderer::castShadows и receiveShadows.
     bool castShadows = true;
     bool receiveShadows = true;
+    // Меш со скином (MeshSkin): его матрицы костей - FrameData::skinMatrices
+    // с skinOffset, skinCount штук. 0 - меш неподвижный.
+    std::uint32_t skinOffset = 0;
+    std::uint32_t skinCount = 0;
 };
 
 // Частица для шейдера (входы экземпляра particles.glsl): положение и
@@ -283,6 +287,10 @@ struct FrameData {
     float time = 0.0f;
     std::vector<ViewData> views;
     std::vector<DrawItem> drawItems;
+    // Матрицы костей мешей со скином подряд, у каждого свой кусок
+    // (DrawItem::skinOffset): из пространства меша в пространство меша по
+    // позе костей, как их ждёт блок Skin.
+    std::vector<Mat4> skinMatrices;
     // Материалы, которыми рисуются drawItems, каждый один раз.
     std::vector<FrameMaterial> materials;
     std::vector<FrameOverrides> overrides;

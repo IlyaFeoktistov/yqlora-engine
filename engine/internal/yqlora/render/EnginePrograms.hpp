@@ -27,6 +27,8 @@ YQLORA_API std::span<const EngineProgram> enginePrograms();
 namespace programs {
 
 inline constexpr std::string_view kShadowDepth = "shadow depth";
+// Та же глубина для меша со скином (YQLORA_SKINNED).
+inline constexpr std::string_view kShadowDepthSkinned = "shadow depth skinned";
 inline constexpr std::string_view kDebugLines = "debug lines";
 inline constexpr std::string_view kUi = "ui";
 inline constexpr std::string_view kTransmittance = "atmosphere/transmittance.frag";

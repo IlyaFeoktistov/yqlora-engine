@@ -322,7 +322,7 @@ the same step of the MVP: they use the same skeleton.
   component), project (the format), editor (the panel), the guide
   "Animating a door", README.
 
-### SK.1a Skins: data and import
+### SK.1a Skins: data and import [done]
 
 - `VertexSkin` and `MeshData::skin`, `SkinData` (`skin:Name`), skins of
   the model (`ModelSkin`, `ModelNode::skin`), reading joints, weights and
@@ -332,7 +332,7 @@ the same step of the MVP: they use the same skeleton.
   scale and the bones of the node; a static mesh has no bone stream; two
   copies of a skinned model each point at their own bone nodes.
 
-### SK.1b Skinning in the renderer
+### SK.1b Skinning in the renderer [done]
 
 - A second vertex stream in the RHI, skinned variants of surface shaders
   (and of the depth variant for shadows) through `standardVertex()`, the

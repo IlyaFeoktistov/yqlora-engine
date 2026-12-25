@@ -6,8 +6,18 @@
 #include <yqlora/vertex.glsl>
 
 layout(location = YQLORA_POSITION_LOCATION) in vec3 position;
+#ifdef YQLORA_SKINNED
+layout(location = YQLORA_JOINTS_LOCATION) in vec4 joints;
+layout(location = YQLORA_WEIGHTS_LOCATION) in vec4 weights;
+#endif
 
 void main()
 {
+#ifdef YQLORA_SKINNED
+    mat4 bones = skin.bones[int(joints.x)] * weights.x + skin.bones[int(joints.y)] * weights.y
+                 + skin.bones[int(joints.z)] * weights.z + skin.bones[int(joints.w)] * weights.w;
+    gl_Position = view.viewProjection * object.model * bones * vec4(position, 1.0);
+#else
     gl_Position = view.viewProjection * object.model * vec4(position, 1.0);
+#endif
 }

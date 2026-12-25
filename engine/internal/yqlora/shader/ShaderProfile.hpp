@@ -10,7 +10,7 @@ namespace yqlora {
 // Профиль шейдеров: то, что умеет каждый целевой API (см. rendering.md,
 // раздел Shaders). Шейдер вне профиля отвергается при компиляции. Новая
 // версия профиля - миграция файлов шейдеров проекта.
-inline constexpr int kShaderProfileVersion = 1;
+inline constexpr int kShaderProfileVersion = 2;
 
 // Наборы ресурсов по частоте смены.
 inline constexpr std::uint32_t kFrameSet = 0;
@@ -34,9 +34,18 @@ inline constexpr std::uint32_t kParticlePositionSizeLocation = 4;
 inline constexpr std::uint32_t kParticleColorLocation = 5;
 inline constexpr std::uint32_t kParticleVelocityRotationLocation = 6;
 inline constexpr std::uint32_t kParticleFrameLifeLocation = 7;
+// Второй поток вершин меша со скином (VertexSkin): номера костей и веса.
+inline constexpr std::uint32_t kJointsLocation = 8;
+inline constexpr std::uint32_t kWeightsLocation = 9;
 
 // Пределы OpenGL 3.3.
 inline constexpr std::size_t kMaxShaderTextures = 16;
 inline constexpr std::uint32_t kMaxUniformBlockSize = 16 * 1024;
+// Вариант шейдера для мешей со скином: вершина гнётся матрицами костей
+// блока Skin (standard.glsl, shadow/depth.vert).
+inline constexpr char kSkinnedDefine[] = "YQLORA_SKINNED";
+// Костей в блоке Skin: столько матриц влезает в наименьший блок uniform,
+// который даёт любая видеокарта профиля (YQLORA_MAX_BONES в uniforms.glsl).
+inline constexpr std::size_t kMaxSkinBones = kMaxUniformBlockSize / (16 * sizeof(float));
 
 } // namespace yqlora

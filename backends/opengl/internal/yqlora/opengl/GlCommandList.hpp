@@ -45,6 +45,7 @@ public:
     void draw(std::uint32_t vertexCount, std::uint32_t firstVertex) override;
     void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) override;
     void setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
+    void setSecondVertexBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
     void drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex) override;
     void drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t firstIndex) override;
 
@@ -81,6 +82,8 @@ private:
     std::size_t m_vertexOffset = 0;
     const GlBuffer* m_instanceBuffer = nullptr;
     std::size_t m_instanceOffset = 0;
+    const GlBuffer* m_secondVertexBuffer = nullptr;
+    std::size_t m_secondVertexOffset = 0;
     bool m_layoutDirty = true;
     unsigned int m_enabledAttributes = 0;
 };

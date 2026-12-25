@@ -57,11 +57,12 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
         // В грань куба целиком, без глубины.
         return {.depthTest = false, .depthWrite = false, .cull = rhi::CullMode::None};
     }
-    if (pass == MaterialPass::ShadowDepth) {
+    if (pass == MaterialPass::ShadowDepth || pass == MaterialPass::SkinnedShadowDepth) {
         // Как общий шейдер глубины ShadowPass: тень отбрасывают и тонкие
         // поверхности, видимые с одной стороны.
         return {
             .vertexLayout = meshVertexLayout(),
+            .secondVertexLayout = pass == MaterialPass::SkinnedShadowDepth ? skinVertexLayout() : rhi::VertexLayout{},
             .depthTest = true,
             .depthWrite = true,
             .depthBias = ShadowPass::kDepthBias,
@@ -95,6 +96,7 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
 
     return {
         .vertexLayout = meshVertexLayout(),
+        .secondVertexLayout = pass == MaterialPass::SkinnedSurface ? skinVertexLayout() : rhi::VertexLayout{},
         .depthTest = true,
         .depthWrite = !transparent,
         .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
@@ -136,6 +138,12 @@ const rhi::Pipeline* PipelineCache::get(
         if (material.shader->depthDesc) {
             created->depth = createShader(m_device, *material.shader->depthDesc);
         }
+        if (material.shader->skinnedDesc) {
+            created->skinned = createShader(m_device, *material.shader->skinnedDesc);
+        }
+        if (material.shader->skinnedDepthDesc) {
+            created->skinnedDepth = createShader(m_device, *material.shader->skinnedDepthDesc);
+        }
 
         return created;
     });
@@ -147,6 +155,8 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::ParticleMesh: shader = shaders.main.get(); break;
     case MaterialPass::Capture: shader = shaders.capture.get(); break;
     case MaterialPass::ShadowDepth: shader = shaders.depth.get(); break;
+    case MaterialPass::SkinnedSurface: shader = shaders.skinned.get(); break;
+    case MaterialPass::SkinnedShadowDepth: shader = shaders.skinnedDepth.get(); break;
     }
     if (!shader) {
         return nullptr;

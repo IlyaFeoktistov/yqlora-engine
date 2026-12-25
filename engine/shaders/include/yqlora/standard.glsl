@@ -14,6 +14,10 @@ layout(location = YQLORA_POSITION_LOCATION) in vec3 aPosition;
 layout(location = YQLORA_NORMAL_LOCATION) in vec3 aNormal;
 layout(location = YQLORA_UV0_LOCATION) in vec2 aUv0;
 layout(location = YQLORA_TANGENT_LOCATION) in vec4 aTangent;
+#ifdef YQLORA_SKINNED
+layout(location = YQLORA_JOINTS_LOCATION) in vec4 aJoints;
+layout(location = YQLORA_WEIGHTS_LOCATION) in vec4 aWeights;
+#endif
 
 layout(location = 0) out vec3 vWorldPosition;
 layout(location = 1) out vec3 vNormal;
@@ -21,14 +25,36 @@ layout(location = 2) out vec2 vUv0;
 // Касательная в мире и знак бинормали: bitangent = cross(normal, xyz) * w.
 layout(location = 3) out vec4 vTangent;
 
-// Вершина меша в мир и на экран.
+#ifdef YQLORA_SKINNED
+// Матрица вершины по её костям и весам (сумма весов - 1).
+mat4 skinMatrix()
+{
+    return skin.bones[int(aJoints.x)] * aWeights.x + skin.bones[int(aJoints.y)] * aWeights.y
+           + skin.bones[int(aJoints.z)] * aWeights.z + skin.bones[int(aJoints.w)] * aWeights.w;
+}
+#endif
+
+// Вершина меша в мир и на экран; у меша со скином - сначала по костям.
+// Свой шейдер поверхности, который зовёт её, гнётся без правок.
 void standardVertex()
 {
-    vec4 world = object.model * vec4(aPosition, 1.0);
+#ifdef YQLORA_SKINNED
+    mat4 bones = skinMatrix();
+    vec4 local = bones * vec4(aPosition, 1.0);
+    // Кости поворачивают, а неравномерно не растягивают: нормали и
+    // касательные идут той же матрицей, без обратной транспонированной.
+    vec3 normal = mat3(bones) * aNormal;
+    vec3 tangent = mat3(bones) * aTangent.xyz;
+#else
+    vec4 local = vec4(aPosition, 1.0);
+    vec3 normal = aNormal;
+    vec3 tangent = aTangent.xyz;
+#endif
+    vec4 world = object.model * local;
     vWorldPosition = world.xyz;
-    vNormal = mat3(object.normalMatrix) * aNormal;
+    vNormal = mat3(object.normalMatrix) * normal;
     vUv0 = aUv0;
-    vTangent = vec4(mat3(object.model) * aTangent.xyz, aTangent.w);
+    vTangent = vec4(mat3(object.model) * tangent, aTangent.w);
     gl_Position = view.viewProjection * world;
 }
 

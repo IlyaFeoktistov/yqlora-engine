@@ -1354,6 +1354,61 @@ TEST_CASE("OpenGL: a box above a plane shades it, not without castShadows or rec
     CHECK(scene.at(pixels, -2.0f, 0.0f) == doctest::Approx(lit).epsilon(0.05));
 }
 
+TEST_CASE("OpenGL: a skinned box bends with its bone, and its shadow too")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Левая половина коробки на кости 0 (на месте), правая - на кости 1,
+    // сдвинутой на 3 м по +Z: сверху видна скошенная коробка.
+    ShadowScene scene;
+    MeshData box = makeCube();
+    box.skin.resize(box.vertices.size());
+    for (std::size_t i = 0; i < box.vertices.size(); ++i) {
+        box.skin[i].joints = Vec4(box.vertices[i].position.x > 0.0f ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    scene.frame.skinMatrices = {Mat4(1.0f), glm::translate(Mat4(1.0f), Vec3(0.0f, 0.0f, 3.0f))};
+    const std::size_t red = scene.materials
+                                .add(scene.frame, Vec4(1.0f, 0.0f, 0.0f, 1.0f), MaterialBlend::Opaque, kRough);
+    const Mat4 world = glm::translate(Mat4(1.0f), Vec3(0.0f, 1.0f, 0.0f));
+    scene.frame.drawItems.push_back({
+        .mesh = &box,
+        .meshId = 2,
+        .indexCount = static_cast<std::uint32_t>(box.indices.size()),
+        .world = world,
+        .bounds = {Vec3(-1.0f, 0.0f, -1.0f), Vec3(1.0f, 2.0f, 4.0f)},
+        .material = red,
+        .layer = 0,
+        .skinOffset = 0,
+        .skinCount = 2,
+    });
+    // Солнце сбоку: тень того, что на высоте 1, ложится на 1 м левее.
+    scene.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+    const auto pixels = scene.render(*gl->renderer);
+
+    const auto colorAt = [&](float x, float y, float z) {
+        const CameraData& camera = scene.frame.views.front().camera;
+        const Vec4 clip = camera.projection * camera.view * Vec4(x, y, z, 1.0f);
+        const Vec2 ndc = Vec2(clip) / clip.w;
+        const int column = static_cast<int>((ndc.x * 0.5f + 0.5f) * ShadowScene::kTargetSize);
+        const int row = static_cast<int>((0.5f - ndc.y * 0.5f) * ShadowScene::kTargetSize);
+
+        return pixelAt(pixels, column, row, ShadowScene::kTargetSize);
+    };
+    const auto isRed = [](const Pixel& pixel) {
+        return pixel[0] > 2 * pixel[1] + 10 && pixel[0] > 2 * pixel[2] + 10;
+    };
+    // Левый край на месте, правый ушёл вперёд вместе с костью.
+    CHECK(isRed(colorAt(-0.45f, 1.5f, 0.0f)));
+    CHECK_FALSE(isRed(colorAt(0.45f, 1.5f, 0.0f)));
+    CHECK(isRed(colorAt(0.45f, 1.5f, 2.85f)));
+    // Тень правого края - тоже впереди: её отбрасывает меш по костям.
+    const float lit = scene.at(pixels, 3.0f, 0.0f);
+    CHECK(scene.at(pixels, -0.6f, 2.85f) < lit * 0.5f);
+    CHECK(scene.at(pixels, -0.6f, -0.4f) > lit * 0.5f);
+}
+
 TEST_CASE("OpenGL: a point light casts shadows in every direction")
 {
     const auto gl = openGl();

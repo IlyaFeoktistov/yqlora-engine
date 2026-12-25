@@ -93,6 +93,10 @@ struct ShaderData {
     // У поверхностного шейдера: он же с определением YQLORA_DEPTH, для карт
     // теней материалов с альфа-тестом (kAlphaCutoffField).
     std::optional<rhi::ShaderDesc> depthDesc{};
+    // У поверхностного шейдера: он же и его вариант глубины с определением
+    // YQLORA_SKINNED, для мешей со скином (MeshSkin).
+    std::optional<rhi::ShaderDesc> skinnedDesc{};
+    std::optional<rhi::ShaderDesc> skinnedDepthDesc{};
     // Размер блока Material; 0 - блока нет.
     std::uint32_t materialSize = 0;
     // В порядке объявления в шейдере.

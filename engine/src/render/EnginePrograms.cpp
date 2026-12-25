@@ -1,6 +1,7 @@
 #include "yqlora/render/EnginePrograms.hpp"
 
 #include "yqlora/render/AtmospherePass.hpp"
+#include "yqlora/shader/ShaderProfile.hpp"
 
 namespace yqlora {
 
@@ -21,6 +22,10 @@ std::vector<EngineProgram> makePrograms()
 {
     std::vector<EngineProgram> list{
         {std::string(programs::kShadowDepth), "shadow/depth.vert", "shadow/depth.frag", {}},
+        {std::string(programs::kShadowDepthSkinned),
+         "shadow/depth.vert",
+         "shadow/depth.frag",
+         {{.name = std::string(kSkinnedDefine)}}},
         {std::string(programs::kDebugLines), "debug/line.vert", "debug/line.frag", {}},
         {std::string(programs::kUi), "ui/ui.vert", "ui/ui.frag", {}},
         fullscreen(programs::kTransmittance),

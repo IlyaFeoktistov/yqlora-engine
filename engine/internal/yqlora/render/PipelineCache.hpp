@@ -26,6 +26,9 @@ enum class MaterialPass : std::uint8_t {
     ShadowDepth,
     Particle,
     ParticleMesh,
+    // Меш со скином: вариант YQLORA_SKINNED и второй поток вершин с костями.
+    SkinnedSurface,
+    SkinnedShadowDepth,
 };
 
 // Конвейеры материалов: по шейдеру и его ревизии, смешиванию, отсечению и
@@ -64,6 +67,8 @@ private:
         std::unique_ptr<rhi::Shader> main;
         std::unique_ptr<rhi::Shader> capture;
         std::unique_ptr<rhi::Shader> depth;
+        std::unique_ptr<rhi::Shader> skinned;
+        std::unique_ptr<rhi::Shader> skinnedDepth;
     };
 
     GpuResourceCache<Shaders> m_shaders;

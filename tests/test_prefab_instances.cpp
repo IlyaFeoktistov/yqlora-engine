@@ -10,6 +10,9 @@
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/Project.hpp>
+#include <yqlora/render/FrameData.hpp>
+#include <yqlora/render/FrameExtract.hpp>
+#include <yqlora/render/FrameMaterials.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/render/MeshSkin.hpp>
 #include <yqlora/render/PointLight3D.hpp>
@@ -688,4 +691,21 @@ TEST_CASE_FIXTURE(Fixture, "A skinned model gets a mesh skin whose bones are the
         CHECK(scene.find(skin->bones[0]) == lower);
         CHECK(scene.find(skin->bones[1]) == upper);
     }
+
+    // Кость сдвинули: в кадре - её матрица, а границы меша идут за ней.
+    auto* upper = dynamic_cast<Node3D*>(first->find("Lower/Upper"));
+    REQUIRE(upper);
+    upper->transform().setPosition(Vec3(5.0f, 1.0f, 0.0f));
+    scene.updateTransforms();
+    FrameData frame;
+    FrameMaterials materials(services.resources(), frame);
+    extractDrawItems(scene, materials, frame);
+    REQUIRE(frame.drawItems.size() == 2);
+    const DrawItem& item = frame.drawItems.front();
+    CHECK(item.skinCount == 2);
+    REQUIRE(frame.skinMatrices.size() == 4);
+    const Mat4& bone = frame.skinMatrices[item.skinOffset + 1];
+    CHECK(bone[3].x == doctest::Approx(5.0f));
+    CHECK(bone[3].y == doctest::Approx(0.0f));
+    CHECK(item.bounds.max.x >= 5.0f);
 }

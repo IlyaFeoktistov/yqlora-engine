@@ -101,6 +101,25 @@ ShaderDataResult buildShaderData(
         );
         result.errors.insert(result.errors.end(), depth.errors.begin(), depth.errors.end());
         data.depthDesc = std::move(depth.desc);
+        // Варианты для мешей со скином: тот же файл с YQLORA_SKINNED.
+        for (const bool depthOnly : {false, true}) {
+            std::vector<ShaderDefine> defines{{.name = kSkinnedDefine}};
+            if (depthOnly) {
+                defines.push_back({.name = kDepthDefine});
+            }
+            ShaderBuildResult skinned = buildShader(
+                compiler,
+                {
+                    .name = built.desc->name,
+                    .vertexPath = path,
+                    .fragmentPath = path,
+                    .defines = std::move(defines),
+                    .layouts = layouts,
+                }
+            );
+            result.errors.insert(result.errors.end(), skinned.errors.begin(), skinned.errors.end());
+            (depthOnly ? data.skinnedDepthDesc : data.skinnedDesc) = std::move(skinned.desc);
+        }
     }
     std::vector<std::string> materialErrors;
     collectMaterial(built.desc->reflection, data, materialErrors);

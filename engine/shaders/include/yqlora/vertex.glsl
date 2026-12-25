@@ -12,5 +12,8 @@
 #define YQLORA_PARTICLE_COLOR_LOCATION 5
 #define YQLORA_PARTICLE_VELOCITY_ROTATION_LOCATION 6
 #define YQLORA_PARTICLE_FRAME_LIFE_LOCATION 7
+// Второй поток вершин меша со скином: номера четырёх костей (числами) и веса.
+#define YQLORA_JOINTS_LOCATION 8
+#define YQLORA_WEIGHTS_LOCATION 9
 
 #endif

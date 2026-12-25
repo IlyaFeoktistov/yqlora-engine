@@ -64,4 +64,16 @@ layout(set = 3, binding = 0, std140) uniform Object {
     int receiveShadows;
 } object;
 
+#ifdef YQLORA_SKINNED
+// Столько матриц влезает в наименьший блок uniform (16 КБ).
+#define YQLORA_MAX_BONES 256
+
+// Матрицы костей меша со скином: из пространства меша в пространство меша
+// по позе костей (обратная мировая меша * мировая кости * обратная привязки),
+// поэтому object.model по-прежнему ведёт меш в мир.
+layout(set = 3, binding = 3, std140) uniform Skin {
+    mat4 bones[YQLORA_MAX_BONES];
+} skin;
+#endif
+
 #endif

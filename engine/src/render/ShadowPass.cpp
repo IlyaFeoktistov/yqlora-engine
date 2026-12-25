@@ -59,6 +59,16 @@ ShadowPass::ShadowPass(const RenderContext& context)
           .colorFormat = rhi::Format::None,
           .depthFormat = kFormat,
       }))
+    , m_skinnedShader(context.device.createShader(engineProgram(programs::kShadowDepthSkinned, kEngineBlocks)))
+    , m_skinnedPipeline(context.device.createPipeline({
+          .shader = m_skinnedShader.get(),
+          .vertexLayout = meshVertexLayout(),
+          .secondVertexLayout = skinVertexLayout(),
+          .depthBias = kDepthBias,
+          .cull = rhi::CullMode::None,
+          .colorFormat = rhi::Format::None,
+          .depthFormat = kFormat,
+      }))
     , m_compareSampler(context.device.createSampler(
           {.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = false, .compare = true}
       ))
@@ -151,6 +161,7 @@ RenderGraph::TextureId ShadowPass::addMap(
         .name = name,
         .depth = RenderGraph::Target{map, rhi::LoadOp::Clear},
         .record = [this,
+                   &frame,
                    regions = std::move(regions),
                    casters = std::move(casters)](rhi::CommandList& commands, const RenderGraph&) {
             for (std::size_t i = 0; i < regions.size(); ++i) {
@@ -162,8 +173,9 @@ RenderGraph::TextureId ShadowPass::addMap(
                     ViewUniforms{.viewProjection = regions[i].viewProjection}
                 );
                 m_bound = nullptr;
+                m_boundSkin.reset();
                 for (const Caster& caster : casters[i]) {
-                    drawCaster(commands, caster, view);
+                    drawCaster(commands, caster, view, frame);
                 }
             }
         },
@@ -172,28 +184,40 @@ RenderGraph::TextureId ShadowPass::addMap(
     return map;
 }
 
-void ShadowPass::drawCaster(rhi::CommandList& commands, const Caster& caster, const UniformSlice& view)
+void ShadowPass::drawCaster(
+    rhi::CommandList& commands,
+    const Caster& caster,
+    const UniformSlice& view,
+    const FrameData& frame
+)
 {
-    const rhi::Pipeline* pipeline = caster.material ? m_context.pipelines.get(
-                                                          *caster.material,
-                                                          MaterialPass::ShadowDepth,
-                                                          rhi::Format::None,
-                                                          kFormat
-                                                      )
-                                                    : nullptr;
+    const DrawItem& item = *caster.item;
+    const bool skinned = item.skinCount > 0;
+    const rhi::Pipeline* pipeline = caster.material
+                                        ? m_context.pipelines.get(
+                                              *caster.material,
+                                              skinned ? MaterialPass::SkinnedShadowDepth : MaterialPass::ShadowDepth,
+                                              rhi::Format::None,
+                                              kFormat
+                                          )
+                                        : nullptr;
     // Вариант глубины бэкенд не собрал - тень сплошная, как у остальных.
+    const rhi::Pipeline* solid = skinned ? m_skinnedPipeline.get() : m_pipeline.get();
     if (!pipeline) {
-        pipeline = m_pipeline.get();
+        pipeline = solid;
     }
     if (pipeline != m_bound) {
         commands.bindPipeline(*pipeline);
         setUniforms(commands, kViewBlock, view);
         m_bound = pipeline;
     }
-    if (pipeline != m_pipeline.get()) {
+    if (pipeline != solid) {
         bindMaterial(commands, m_context, *pipeline->desc().shader, *caster.material, caster.overrides);
     }
-    const DrawItem& item = *caster.item;
+    if (skinned && item.skinOffset != m_boundSkin) {
+        setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, item));
+        m_boundSkin = item.skinOffset;
+    }
     setUniforms(commands, kObjectBlock, m_context.uniforms.push(ObjectUniforms{.model = item.world}));
     drawMesh(commands, m_context.meshes.get(item), item.firstIndex, item.indexCount);
 }

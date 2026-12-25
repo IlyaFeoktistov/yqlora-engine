@@ -15,11 +15,15 @@ struct MeshData;
 
 // Раскладка Vertex по местам входов профиля шейдеров (ShaderProfile.hpp) для конвейеров, которые рисуют меши.
 YQLORA_API rhi::VertexLayout meshVertexLayout();
+// Второй поток вершин меша со скином: VertexSkin.
+YQLORA_API rhi::VertexLayout skinVertexLayout();
 
 // Меш в видеопамяти.
 struct GpuMesh {
     std::unique_ptr<rhi::Buffer> vertices;
     std::unique_ptr<rhi::Buffer> indices;
+    // Поток костей меша со скином (MeshData::skin); nullptr у неподвижного.
+    std::unique_ptr<rhi::Buffer> skin;
     std::uint32_t indexCount = 0;
 };
 

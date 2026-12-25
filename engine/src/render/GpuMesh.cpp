@@ -8,6 +8,17 @@
 
 namespace yqlora {
 
+rhi::VertexLayout skinVertexLayout()
+{
+    return {
+        .stride = sizeof(VertexSkin),
+        .attributes = {
+            {kJointsLocation, rhi::VertexFormat::Float4, offsetof(VertexSkin, joints)},
+            {kWeightsLocation, rhi::VertexFormat::Float4, offsetof(VertexSkin, weights)},
+        },
+    };
+}
+
 rhi::VertexLayout meshVertexLayout()
 {
     return {
@@ -30,6 +41,10 @@ std::unique_ptr<GpuMesh> uploadMesh(rhi::Device& device, const MeshData& data)
     mesh->vertices = device.createBuffer({.size = vertices.size(), .usage = rhi::BufferUsage::Vertex}, vertices);
     mesh->indices = device.createBuffer({.size = indices.size(), .usage = rhi::BufferUsage::Index}, indices);
     mesh->indexCount = static_cast<std::uint32_t>(data.indices.size());
+    if (!data.skin.empty()) {
+        const std::span<const std::byte> skin = std::as_bytes(std::span(data.skin));
+        mesh->skin = device.createBuffer({.size = skin.size(), .usage = rhi::BufferUsage::Vertex}, skin);
+    }
 
     return mesh;
 }
@@ -45,6 +60,9 @@ void drawMesh(rhi::CommandList& commands, const GpuMesh& mesh, std::uint32_t fir
         return;
     }
     commands.setVertexBuffer(*mesh.vertices);
+    if (mesh.skin) {
+        commands.setSecondVertexBuffer(*mesh.skin);
+    }
     commands.setIndexBuffer(*mesh.indices);
     commands.drawIndexed(indexCount, firstIndex);
 }

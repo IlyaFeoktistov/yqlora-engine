@@ -83,6 +83,10 @@ struct PipelineDesc {
     // (drawInstanced): данные экземпляра из буфера setInstanceBuffer. Номера
     // входов не те же, что у vertexLayout.
     VertexLayout instanceLayout{};
+    // Второй поток вершин из своего буфера (setSecondVertexBuffer): данные,
+    // которые есть не у всех мешей и поэтому не в основной вершине. Номера
+    // входов не те же, что у vertexLayout. Пусто - потока нет.
+    VertexLayout secondVertexLayout{};
     bool depthTest = true;
     bool depthWrite = true;
     CompareOp depthCompare = CompareOp::Less;

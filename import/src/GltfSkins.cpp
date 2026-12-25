@@ -1,5 +1,8 @@
 #include "yqlora/import/GltfSkins.hpp"
 
+#include "yqlora/core/Log.hpp"
+#include "yqlora/shader/ShaderProfile.hpp"
+
 #include <cgltf.h>
 #include <glm/gtc/type_ptr.hpp>
 
@@ -15,6 +18,14 @@ constexpr int kTranslationColumn = 3;
 SkinData readGltfSkin(const cgltf_data& data, std::size_t index, float scale)
 {
     const cgltf_skin& source = data.skins[index];
+    if (source.joints_count > kMaxSkinBones) {
+        log::warn(
+            "glTF skin '{}' has {} bones, at most {} bend a mesh: vertices of the others stay in the bind pose",
+            source.name ? source.name : "",
+            source.joints_count,
+            kMaxSkinBones
+        );
+    }
     SkinData skin;
     skin.inverseBindMatrices.assign(source.joints_count, Mat4(1.0f));
     if (source.inverse_bind_matrices && source.inverse_bind_matrices->count >= source.joints_count) {

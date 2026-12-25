@@ -9,6 +9,8 @@
 #include "yqlora/resource/BuiltinResourceTable.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
+#include <optional>
+
 namespace yqlora {
 
 MeshPass::MeshPass(const RenderContext& context)
@@ -34,13 +36,15 @@ void MeshPass::draw(
 )
 {
     const rhi::Pipeline* bound = nullptr;
+    std::optional<std::uint32_t> boundSkin;
     for (const DrawItem* item : visible) {
         const FrameMaterial* material = &frame.materials[item->material];
-        const rhi::Pipeline* pipeline = m_context.pipelines
-                                            .get(*material, MaterialPass::Surface, kHdrColorFormat, kDepthFormat);
+        const bool skinned = item->skinCount > 0;
+        const MaterialPass pass = skinned ? MaterialPass::SkinnedSurface : MaterialPass::Surface;
+        const rhi::Pipeline* pipeline = m_context.pipelines.get(*material, pass, kHdrColorFormat, kDepthFormat);
         if (!pipeline) {
             material = &m_error;
-            pipeline = m_context.pipelines.get(*material, MaterialPass::Surface, kHdrColorFormat, kDepthFormat);
+            pipeline = m_context.pipelines.get(*material, pass, kHdrColorFormat, kDepthFormat);
         }
         if (!pipeline) {
             continue;
@@ -77,6 +81,11 @@ void MeshPass::draw(
             .receiveShadows = item->receiveShadows ? 1 : 0,
         };
         setUniforms(commands, kObjectBlock, m_context.uniforms.push(object));
+        // Матрицы костей скина - одни на все его подмеши.
+        if (skinned && boundSkin != item->skinOffset) {
+            setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, *item));
+            boundSkin = item->skinOffset;
+        }
         drawMesh(commands, m_context.meshes.get(*item), item->firstIndex, item->indexCount);
     }
 }
