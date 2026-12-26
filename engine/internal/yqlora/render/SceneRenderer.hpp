@@ -10,8 +10,12 @@
 namespace yqlora {
 
 class AtmospherePass;
+class BloomPass;
 class DebugLinePass;
+class DownsamplePass;
 class EnvironmentLighting;
+class HistoryTextures;
+class ExposurePass;
 class MeshPass;
 class ParticlePass;
 class OutputPass;
@@ -31,7 +35,9 @@ class Texture;
 // интерфейс - у Renderer; здесь только то, что и в каком порядке рисуется.
 class YQLORA_API SceneRenderer {
 public:
-    SceneRenderer(const RenderContext& context, TransientTextures& transients);
+    // history - текстуры истории видов (автоэкспозиция), их кадры
+    // заканчивает владелец, как и временные.
+    SceneRenderer(const RenderContext& context, TransientTextures& transients, HistoryTextures& history);
     ~SceneRenderer();
 
     SceneRenderer(const SceneRenderer&) = delete;
@@ -52,6 +58,9 @@ private:
     std::unique_ptr<AtmospherePass> m_atmosphere;
     std::unique_ptr<DebugLinePass> m_debugLines;
     std::unique_ptr<EnvironmentLighting> m_environment;
+    std::unique_ptr<DownsamplePass> m_downsample;
+    std::unique_ptr<ExposurePass> m_exposure;
+    std::unique_ptr<BloomPass> m_bloom;
     std::unique_ptr<MeshPass> m_meshPass;
     std::unique_ptr<ParticlePass> m_particlePass;
     std::unique_ptr<OutputPass> m_outputPass;

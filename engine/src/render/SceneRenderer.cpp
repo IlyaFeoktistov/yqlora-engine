@@ -1,9 +1,12 @@
 #include "yqlora/render/SceneRenderer.hpp"
 
 #include "yqlora/render/AtmospherePass.hpp"
+#include "yqlora/render/BloomPass.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
+#include "yqlora/render/DownsamplePass.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/EnvironmentLighting.hpp"
+#include "yqlora/render/ExposurePass.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/OutputPass.hpp"
@@ -51,12 +54,15 @@ int scaledSide(int side, float scale)
 
 } // namespace
 
-SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& transients)
+SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& transients, HistoryTextures& history)
     : m_context(context)
     , m_transients(transients)
     , m_atmosphere(std::make_unique<AtmospherePass>(context))
     , m_debugLines(std::make_unique<DebugLinePass>(context))
     , m_environment(std::make_unique<EnvironmentLighting>(context))
+    , m_downsample(std::make_unique<DownsamplePass>(context))
+    , m_exposure(std::make_unique<ExposurePass>(context, history, *m_downsample))
+    , m_bloom(std::make_unique<BloomPass>(context, *m_downsample))
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
@@ -92,10 +98,11 @@ void SceneRenderer::draw(
     }
 
     // Свет и смешивание прозрачного считаются в линейном RGB, поэтому сцена
-    // идёт в HDR-цель с глубиной итоговой цели. При масштабе рендера меньше 1
-    // у сцены свои цели меньшего размера, а до итоговой кадр растягивает
-    // UpscalePass; проходам владельца вида нужна глубина итоговой цели, и
-    // такой кадр рисуется в полном размере.
+    // идёт в HDR-цель со своей глубиной, которую читают проходы после
+    // сцены (глубину заднего буфера окна прочитать нельзя). При масштабе
+    // рендера меньше 1 цели сцены меньше, а до итоговой кадр растягивает
+    // UpscalePass; проходы владельца вида рисуют в итоговую цель с глубиной
+    // сцены, и такой кадр рисуется в полном размере.
     const bool ownerPasses = std::ranges::any_of(frame.views, [](const ViewData& view) {
         return !view.passes.empty();
     });
@@ -108,13 +115,12 @@ void SceneRenderer::draw(
         .format = kHdrColorFormat,
         .usage = rhi::kColorTarget | rhi::kSampled,
     });
-    const RenderGraph::TextureId sceneDepthId = scaled ? graph.create({
-                                                             .width = width,
-                                                             .height = height,
-                                                             .format = depth.desc().format,
-                                                             .usage = rhi::kDepthTarget,
-                                                         })
-                                                       : depthId;
+    const RenderGraph::TextureId sceneDepthId = graph.create({
+        .width = width,
+        .height = height,
+        .format = kDepthFormat,
+        .usage = rhi::kDepthTarget | rhi::kSampled,
+    });
     const AtmosphereUniforms atmosphere = atmosphereUniforms(frame.environment.atmosphere);
     FrameUniforms uniforms = frameUniforms(frame);
     uniforms.environmentMaxMip = EnvironmentLighting::kMaxSpecularMip;
@@ -125,6 +131,7 @@ void SceneRenderer::draw(
         .environmentSampler = &m_environment->sampler(),
         .shadowCompareSampler = &m_shadowPass->compareSampler(),
         .shadowDepthSampler = &m_shadowPass->depthSampler(),
+        .exposureSampler = &m_exposure->sampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -136,6 +143,7 @@ void SceneRenderer::draw(
     std::vector<UniformSlice> viewUniforms(frame.views.size());
     std::vector<EngineResources> viewResources(frame.views.size(), frameResources);
     std::vector<EngineTextureIds> viewTextures(frame.views.size());
+    std::vector<ExposurePass::ViewExposureIds> exposures(frame.views.size());
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
         prepared[i] = prepareView(frame.drawItems, frame.materials, view);
@@ -146,7 +154,6 @@ void SceneRenderer::draw(
                 .viewProjection = viewProjection,
                 .inverseViewProjection = glm::inverse(viewProjection),
                 .cameraPosition = view.camera.position,
-                .exposure = view.exposure.factor,
             }
         );
         viewResources[i].view = viewUniforms[i];
@@ -154,12 +161,14 @@ void SceneRenderer::draw(
         std::vector<ShadowCascade> cascades;
         const RenderGraph::TextureId shadowCascades = m_shadowPass->addCascades(graph, frame, view, cascades);
         viewResources[i].shadows = m_context.uniforms.push(shadowUniforms(frame, view, cascades));
+        exposures[i] = m_exposure->addTo(graph, view, &color);
         viewTextures[i] = {
             .transmittance = frameLuts.transmittance,
             .skyView = luts.skyView,
             .aerialPerspective = luts.aerialPerspective,
             .shadowCascades = shadowCascades,
             .shadowAtlas = shadowAtlas,
+            .exposure = exposures[i].drawn,
         };
     }
     // Небо для освещения - из камеры первого вида, обычно главной.
@@ -203,6 +212,18 @@ void SceneRenderer::draw(
             },
         });
     }
+    // Автоэкспозиция меряет кадр со всеми видами: камеры поверх друг друга
+    // (руки поверх мира) видят одно и то же и привыкают вместе.
+    for (std::size_t i = 0; i < frame.views.size(); ++i) {
+        m_exposure->addAdaptation(graph, frame.views[i], exposures[i], hdrId, frame.deltaTime);
+    }
+    // Постобработка всего кадра - главной камеры, как и тональная компрессия:
+    // виды рисуются в одну HDR-цель.
+    const PostProcessEffects& effects = frame.views.front().postProcess;
+    std::optional<OutputBloom> bloom;
+    if (effects.bloom.enabled && effects.bloom.intensity > 0.0f) {
+        bloom = OutputBloom{.texture = m_bloom->addTo(graph, hdrId, effects.bloom), .settings = effects.bloom};
+    }
     const ToneMapping toneMapping = frame.views.front().exposure.toneMapping;
     if (scaled) {
         const RenderGraph::TextureId toneMapped = graph.create({
@@ -211,10 +232,10 @@ void SceneRenderer::draw(
             .format = kOutputColorFormat,
             .usage = rhi::kColorTarget | rhi::kSampled,
         });
-        m_outputPass->addTo(graph, hdrId, toneMapped, toneMapping);
+        m_outputPass->addTo(graph, hdrId, toneMapped, toneMapping, bloom);
         m_upscalePass->addTo(graph, toneMapped, colorId, frame.sharpness);
     } else {
-        m_outputPass->addTo(graph, hdrId, colorId, toneMapping);
+        m_outputPass->addTo(graph, hdrId, colorId, toneMapping, bloom);
     }
     // Проходы владельцев видов рисуют поверх итогового кадра, в sRGB, и
     // проверяют глубину сцены. В кадре из нескольких видов глубина - уже
@@ -228,7 +249,7 @@ void SceneRenderer::draw(
             .visible = prepared[i].items,
             .viewUniforms = viewUniforms[i],
             .color = colorId,
-            .depth = depthId,
+            .depth = sceneDepthId,
         };
         for (ViewPass* pass : view.passes) {
             pass->addTo(graph, input);

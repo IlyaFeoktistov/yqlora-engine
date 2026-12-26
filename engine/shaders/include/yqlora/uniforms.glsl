@@ -52,9 +52,18 @@ layout(set = 1, binding = 0, std140) uniform View {
     // Из точки экрана в мир: по ней небо находит направление пикселя.
     mat4 inverseViewProjection;
     vec3 cameraPosition;
-    // Множитель экспозиции: всё, что пишется в HDR-цель, умножается на него.
-    float exposure;
 } view;
+
+// Экспозиция вида: текстура 1 x 1 с множителем яркости (ручная экспозиция
+// камеры или подобранная автоэкспозицией), см. kExposureSlot в
+// EngineUniforms.hpp.
+layout(set = 1, binding = 8) uniform sampler2D viewExposure;
+
+// Множитель экспозиции: всё, что пишется в HDR-цель, умножается на него.
+float exposure()
+{
+    return texelFetch(viewExposure, ivec2(0), 0).r;
+}
 
 layout(set = 3, binding = 0, std140) uniform Object {
     mat4 model;

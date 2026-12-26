@@ -9,6 +9,7 @@
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/Light3D.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/render/PostProcess.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/Layers.hpp"
 #include "yqlora/scene/NodeId.hpp"
@@ -51,6 +52,12 @@ struct ViewData {
     Vec4 background{0.0f, 0.0f, 0.0f, 1.0f};
     LayerMask mask = kAllLayers;
     ViewExposure exposure{};
+    // Постобработка вида, уже смешанная из стека (PostProcessSystem). Вид
+    // без камеры, как и его экспозиция, нейтрален: без эффектов.
+    PostProcessEffects postProcess = noPostProcess();
+    // Камера, через которую смотрит вид (0 - без камеры): вместе с целью
+    // кадра она находит текстуры истории вида от прошлого кадра.
+    NodeId cameraNode = 0;
     // Отладка: освещённое подкрашено цветом каскада тени солнца (красный,
     // зелёный, синий, жёлтый от ближнего к дальнему).
     bool showShadowCascades = false;
@@ -285,6 +292,10 @@ inline constexpr std::size_t kMaxPunctualLights = 32;
 struct FrameData {
     // Время игры сцены, секунды (GameTime::elapsed): часы шейдеров.
     float time = 0.0f;
+    // Настоящие секунды с прошлого кадра (без шкалы времени игры и паузы):
+    // за них привыкает автоэкспозиция. Окно редактора, где сцена стоит,
+    // ставит время своего кадра.
+    float deltaTime = 0.0f;
     std::vector<ViewData> views;
     std::vector<DrawItem> drawItems;
     // Матрицы костей мешей со скином подряд, у каждого свой кусок

@@ -33,6 +33,14 @@ struct TextureDesc {
     bool cube = false;
 };
 
+// Текстура вида a подходит на место текстуры вида b: тот же размер, формат,
+// назначение и мипы (повторно используемые текстуры графа и истории).
+constexpr bool sameTextureKind(const TextureDesc& a, const TextureDesc& b)
+{
+    return a.width == b.width && a.height == b.height && a.format == b.format && a.usage == b.usage
+           && a.mipmaps == b.mipmaps && a.cube == b.cube;
+}
+
 // Сколько мипов у текстуры: 1 без мипмапов, иначе до 1 x 1.
 constexpr int mipLevelCount(const TextureDesc& desc)
 {
@@ -61,6 +69,7 @@ constexpr std::size_t formatUnitBytes(Format format)
     switch (format) {
     case Format::Rgba8:
     case Format::Rgba8Srgb:
+    case Format::R32Float:
     case Format::Depth24Stencil8:
     case Format::Depth32Float: return 4;
     case Format::Rgba16Float: return 8;

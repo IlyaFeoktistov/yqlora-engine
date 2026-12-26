@@ -26,6 +26,11 @@ float exposureFactor(float ev100)
     return 1.0f / (kSaturationMargin * std::exp2(ev100));
 }
 
+float exposureEv(float factor)
+{
+    return -std::log2(kSaturationMargin * factor);
+}
+
 Camera3D::Camera3D(std::string name)
     : Node3D(std::move(name))
 {

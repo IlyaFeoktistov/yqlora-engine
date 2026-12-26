@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/render/GraphicsApi.hpp"
+#include "yqlora/render/PostProcess.hpp"
 
 namespace yqlora {
 
@@ -53,6 +54,9 @@ public:
     float renderScale = 1.0f;
     // Резкость после растягивания (0..1), только при renderScale меньше 1.
     float sharpness = kDefaultSharpness;
+
+    // Постобработка по умолчанию: под настройками камер и объёмами.
+    PostProcessEffects postProcess;
 
     // API для системы, на которой работает программа.
     GraphicsApi currentPlatformApi() const;

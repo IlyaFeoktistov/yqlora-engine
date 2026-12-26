@@ -62,8 +62,9 @@ Status marks: see [README](README.md).
      decoded by the GPU (`Rgba8Srgb`); data textures (normal, metallic,
      roughness) are linear;
   2. the views of a frame are drawn into a linear HDR colour target
-     (`Rgba16Float`, a transient texture of the graph) with the depth of the
-     final target, so transparent items blend in linear RGB;
+     (`Rgba16Float`, a transient texture of the graph) with a depth of
+     their own that later passes can read, so transparent items blend in
+     linear RGB;
   3. an output pass (`<yqlora/output.glsl>`) encodes the HDR target into
      sRGB and writes the final target (the window or a `RenderTarget`,
      `kOutputColorFormat`), which ImGui shows unchanged. Tone mapping is in
@@ -291,10 +292,12 @@ models and the sky agree with each other and nothing is converted later.
 - **Exposure of the camera**: `Camera3D::exposure` in EV100 (15 by default:
   a sunny day), the factor is `1 / (1.2 * 2^EV100)`. The exposure is
   applied in the shaders before writing the HDR target (pre-exposure), so
-  the sun and its disc stay within `Rgba16Float`. The editor viewport uses
-  the exposure of the main camera of the scene, so the editor shows what
-  the game shows. Auto exposure comes after the MVP as one more mode of the
-  same property.
+  the sun and its disc stay within `Rgba16Float`. Shaders take it through
+  `exposure()` of `uniforms.glsl`: a 1 x 1 texture of the view, so auto
+  exposure, computed on the GPU, goes the same way
+  ([post-processing](post-processing.md)). The editor viewport uses the
+  exposure of the main camera of the scene, so the editor shows what the
+  game shows.
 - **Tone mapping** in the output pass: `Camera3D::toneMapping` (`AgX` by
   default, `Aces`, `Neutral` (Khronos PBR Neutral), `None`), taken from the
   main camera, since all views of a frame share one HDR target. After tone
@@ -385,15 +388,26 @@ are undone like any other.
 - **Exposure**: `<yqlora/exposure.glsl>` gives `exposed(luminance)`, used by
   `shade()` and the sky: the exposure of the view, clamped below the
   largest half float so a bright sun never becomes infinity.
-- **Clouds** [planned, after MVP] are part of the built-in `Physical`,
-  with their own switch and parameters; your own clouds are still written
-  in your own sky shader. First a layer at a height: coverage, density,
-  height, wind (an offset over time), shape from noises
-  ([noise](noise.md)), lighting by the sun and the sky, forward scattering
-  near the sun. Then volumetric clouds: a ray march through the layer with
-  the same light, cloud shadows on the ground (through the sun shadows) and
+- **Clouds** [planned] come in phase PP.8 of
+  [post-processing](post-processing.md). They are part of the built-in
+  `Physical`, with their own switch and
+  parameters; your own clouds are still written in your own sky shader.
+  Volumetric from the start: a ray march through a layer of the
+  atmosphere (bottom and top height) whose density comes from 3D noises
+  ([noise](noise.md)): coverage, density, cloud type (flat layers to tall
+  heaps), erosion of the edges, wind (an offset over time and its
+  direction). Light is the same as everywhere: the sun through the
+  atmosphere's transmittance, so at sunset the side facing the sun is
+  orange and the far side of the sky dark blue by itself; the sky light
+  from below and above; forward scattering (a silver edge towards the
+  sun) and multiple scattering approximated by octaves; powder darkening
+  of the thick parts. Tint and brightness multipliers exist for a style,
+  neutral by default. Cloud shadows on the ground (a shadow map of the
+  layer from the sun, read by `lighting.glsl` and the volumetric fog) and
   their part in the sky light. Clouds change the sky capture, so with wind
-  it repeats at a limited rate rather than every frame.
+  it repeats at a limited rate rather than every frame. The march is done
+  at a low resolution with temporal reprojection (history textures) and
+  brought up to the frame.
 
 ## Night sky: stars and the moon [planned, after MVP]
 
@@ -455,8 +469,8 @@ shaders, so every backend can do it.
   and transparent, so far objects fade into the haze of the sky colour.
 - **Heights**: the scene origin lies on the ground of the planet, the Y of
   the camera is its height (at least 1 m above the ground).
-- Clouds and volumetric fog come after the MVP, on top of the same
-  tables.
+- Volumetric fog and clouds come with
+  [post-processing](post-processing.md), on top of the same tables.
 
 ## Ambient light and reflections [done]
 

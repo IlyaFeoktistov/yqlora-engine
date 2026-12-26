@@ -44,7 +44,7 @@ vec3 sunDiscLuminance(vec3 direction)
     float limb = (1.0 - material.limbDarkening * (1.0 - mu)) / (1.0 - material.limbDarkening / 3.0);
     vec3 transmittance = atmosphereTransmittance(view.cameraPosition, direction);
     vec3 disc = frame.sunColor / solidAngle * transmittance * material.sunDiscIntensity;
-    float peak = max(disc.r, max(disc.g, disc.b)) * view.exposure;
+    float peak = max(disc.r, max(disc.g, disc.b)) * exposure();
 
     return disc * limb * softDiscEdge(fromCenter, material.sunDiscSoftness, peak);
 }

@@ -203,9 +203,8 @@ void GlCommandList::generateMipmaps(rhi::Texture& texture)
 {
     requireThat(!m_inPass, "generateMipmaps: inside a render pass");
     const auto& glTexture = static_cast<const GlTexture&>(texture);
-    glBindTexture(glTexture.target(), glTexture.id());
+    const ScopedTextureBinding binding(glTexture.target(), glTexture.id());
     glGenerateMipmap(glTexture.target());
-    glBindTexture(glTexture.target(), 0);
 }
 
 unsigned int GlCommandList::applyAttributes(

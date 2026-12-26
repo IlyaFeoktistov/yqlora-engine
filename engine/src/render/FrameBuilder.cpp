@@ -25,6 +25,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
 {
     FrameData frame;
     frame.time = static_cast<float>(scene.time().elapsed());
+    frame.deltaTime = scene.time().unscaledDelta();
     FrameMaterials materials(scene.services().resources(), frame);
     const GraphicsSettings& graphics = graphicsSettingsOf(scene.services());
     const GraphicsChoice& choice = scene.services().graphics();

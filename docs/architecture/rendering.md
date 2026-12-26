@@ -171,15 +171,16 @@ room for it:
   more mode of the camera exposure), bloom, temporal anti-aliasing (TAA),
   then depth of field, motion blur, colour grading; volumes and a game's
   own effects. The plan is [post-processing](post-processing.md).
-- **Lighting**: ambient occlusion (SSAO), screen-space reflections, then
-  global illumination; reflection probes and mirrors come earlier, in the
+- **Lighting**: screen-space reflections, then global illumination
+  (ambient occlusion comes with post-processing); reflection probes and mirrors come earlier, in the
   MVP ([reflections](materials.md#reflections-planned)).
 - **Area lights**: a rectangle and a disc (computed with LTC); directional, point and spot lights exist from step 5,
   and so does the sun, a directional light with a flag.
 - **Shadows beyond step 5** (which brings sun cascades, an atlas for spot
   and point lights, softness by light size, alpha-tested casters): contact
   shadows, shadows from transparent surfaces, ray tracing.
-- **Clouds and volumetric fog** on top of the tables of the atmosphere.
+- **Clouds, volumetric fog and ambient occlusion** come earlier, with
+  [post-processing](post-processing.md).
 
 The content and order of the stage are agreed separately, before it starts.
 

@@ -615,6 +615,13 @@
         "Perception": {
             "name": "Perception",
             "description": "What a character sees, hears and remembers. Writes the target, where it was last seen and the last noise to the blackboard of its behaviour agent."
+        },
+        "PostProcessVolume": {
+            "name": "Post-processing volume",
+            "description": "Changes the look of the picture for a camera inside its shape: exposure, glow and the other effects it overrides. Outside the shape it fades over the blend distance; volumes of a higher priority lie over lower ones. A cave darker and bluer, a dream blurred, a hit flashing red by its weight from code."
+        },
+        "PostProcessSystem": {
+            "description": "Post-processing volumes of the scene and the settings of each camera frame: the project defaults, then the camera, then the volumes around it."
         }
     },
     "editor": {
@@ -1817,7 +1824,22 @@
         "onHeard": "Heard a noise",
         "factions": "Factions",
         "attitudes": "Attitudes",
-        "attitude": "Attitude"
+        "attitude": "Attitude",
+        "minEv": "Min EV",
+        "maxEv": "Max EV",
+        "compensation": "Compensation",
+        "speedUp": "Speed to light",
+        "speedDown": "Speed to dark",
+        "metering": "Metering",
+        "scatter": "Scatter",
+        "threshold": "Threshold",
+        "knee": "Knee",
+        "tint": "Tint",
+        "autoExposure": "Auto exposure",
+        "bloom": "Bloom",
+        "overrides": "Overridden fields",
+        "postProcess": "Post-processing",
+        "settings": "Settings"
     },
     "enum": {
         "Jump": "Jump",
@@ -1974,7 +1996,9 @@
         "Warning": "Warning",
         "Error": "Error",
         "Hostile": "Hostile",
-        "Friendly": "Friendly"
+        "Friendly": "Friendly",
+        "CenterWeighted": "Centre weighted",
+        "Spot": "Spot"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2079,8 +2103,9 @@
             "cullingMask": "The layers of nodes this camera draws.",
             "clear": "What the camera clears before drawing. Sky: the sky of the environment behind everything. Colour and depth: the background colour. Depth only: keep the picture under it (a camera on top of another). Nothing: draw over everything.",
             "background": "The colour of empty pixels when Clear is Colour and depth.",
-            "exposure": "How much light the camera needs, in EV100: 15 for a sunny day, 12 for an overcast day, about 7 for a room, 2 for a street at night. Bigger is a darker picture.",
-            "toneMapping": "How bright colours fit the screen. AgX: soft, like film (default). Aces: more contrast, bright colours shift in hue. Neutral: keeps colours, compresses only the brightest. None: everything above white is cut off."
+            "exposure": "How much light the camera needs, in EV100: 15 for a sunny day, 12 for an overcast day, about 7 for a room, 2 for a street at night. Bigger is a darker picture. Used when auto exposure is off; with it on, the frame picks its exposure itself.",
+            "toneMapping": "How bright colours fit the screen. AgX: soft, like film (default). Aces: more contrast, bright colours shift in hue. Neutral: keeps colours, compresses only the brightest. None: everything above white is cut off.",
+            "postProcess": "Effects over the picture of this camera, on top of the project defaults. Only the overridden fields count; volumes around the camera lie on top."
         },
         "Light3D": {
             "color": "The colour of the light.",
@@ -2143,7 +2168,8 @@
             "shadowFilterSamples": "Samples for smoothing soft shadows: more is a smoother penumbra, but costs more. 32 is usual.",
             "shadowMaxPenumbra": "The widest penumbra of soft shadows, in metres: limits the softness of far shadows. 3 is usual.",
             "renderScale": "The share of the window size the scene is drawn at: 1 is full size, 0.5 draws a quarter of the pixels and is much faster. AMD FSR 1 brings the picture to the window; the player interface stays sharp. A player may change it in the settings menu of the game.",
-            "sharpness": "How much the picture is sharpened after it is brought to the window, from 0 to 1; only below a render scale of 1. 0.8 is usual."
+            "sharpness": "How much the picture is sharpened after it is brought to the window, from 0 to 1; only below a render scale of 1. 0.8 is usual.",
+            "postProcess": "Effects over the picture of every camera, unless a camera or a volume overrides them."
         },
         "RigidBody": {
             "motion": "Static: never moves (a wall, the floor). Kinematic: moved only by code and carries what stands on it (a platform, a door). Dynamic: moved by forces and collisions (a crate, a ball).",
@@ -3209,6 +3235,37 @@
             "onSeen": "A target has been noticed.",
             "onLost": "A noticed target is out of sight; the character still remembers where it was.",
             "onHeard": "A noise has been heard: where and who made it."
+        },
+        "PostProcessVolume": {
+            "shape": "Where the volume acts and how far outside it fades.",
+            "priority": "Volumes of a higher priority lie over lower ones where they overlap.",
+            "weight": "How much of the volume is applied, 0..1: a game fades an effect in and out by changing it.",
+            "settings": "The effects the volume changes; only the overridden fields count."
+        },
+        "PostProcessSettings": {
+            "effects": "Values of the effects.",
+            "overrides": "Fields that replace the value below, as effect.field: bloom.intensity. A field not in the list is left as it is below."
+        },
+        "PostProcessEffects": {
+            "autoExposure": "The frame picks its exposure by the brightness of what is seen and gets used to it smoothly, like an eye.",
+            "bloom": "Glow around bright places: a share of the light of each pixel spreads around it."
+        },
+        "AutoExposure": {
+            "enabled": "Pick the exposure by the frame instead of the manual exposure of the camera.",
+            "minEv": "The darkest scene the exposure follows, EV100: darker than this the frame just gets darker.",
+            "maxEv": "The brightest scene the exposure follows, EV100: brighter than this the frame just gets brighter.",
+            "compensation": "Correction on top of the picked exposure, in stops: +1 makes the frame twice as bright.",
+            "speedUp": "How fast the eye gets used to more light, stops per second; 0 - at once.",
+            "speedDown": "How fast the eye gets used to the dark, stops per second: usually slower than to light; 0 - at once.",
+            "metering": "Which part of the frame the brightness is measured by: all of it evenly, the middle more than the edges, or only the middle."
+        },
+        "Bloom": {
+            "enabled": "Bright places glow.",
+            "intensity": "Share of the light of a pixel that spreads around it: with a small share only what is far brighter than white visibly glows.",
+            "scatter": "Width of the glow: 0 narrow, 1 over the whole frame.",
+            "threshold": "Brightness below which a pixel does not glow, after exposure: 1 is white. 0 - no threshold, everything glows by its light.",
+            "knee": "Softness of the threshold: the share of it over which the glow grows in.",
+            "tint": "Colour of the glow."
         }
     },
     "category": {

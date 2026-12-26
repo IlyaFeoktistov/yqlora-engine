@@ -408,10 +408,11 @@ TEST_CASE("Renderer: what a view does not see is not drawn")
 
     const std::vector<CommandKind> kinds = device.kinds();
     CHECK(std::ranges::count(kinds, CommandKind::DrawIndexed) == 0);
-    // Остаются только сцена вида (пустая), проход вывода и две карты теней
-    // (атлас и каскады) - стёртые, без отрисовки: теней в кадре нет.
+    // Остаются только сцена вида (пустая), проход вывода, экспозиция вида и
+    // две карты теней (атлас и каскады) - стёртые, без отрисовки: теней в
+    // кадре нет, а экспозиция записывается очисткой.
     CHECK(std::ranges::count(kinds, CommandKind::Draw) == 1);
-    CHECK(std::ranges::count(kinds, CommandKind::BeginPass) == 4);
+    CHECK(std::ranges::count(kinds, CommandKind::BeginPass) == 5);
 }
 
 TEST_CASE("EnvironmentLighting: the sky is captured again only when it changes")
@@ -527,4 +528,51 @@ TEST_CASE("RHI: an instanced draw needs the instance buffer of its pipeline and 
     REQUIRE(draw != device.recorded.end());
     CHECK(draw->value == 6);
     CHECK(draw->instances == 2);
+}
+
+namespace {
+
+bool drewWith(const RecordingDevice& device, std::string_view shader)
+{
+    return std::ranges::any_of(device.recorded, [&](const test::Command& command) {
+        return command.kind == CommandKind::BindPipeline && command.shader == shader;
+    });
+}
+
+} // namespace
+
+TEST_CASE("Renderer: auto exposure and bloom go through the RHI contracts, turned off their passes are gone")
+{
+    auto owned = std::make_unique<RecordingDevice>();
+    RecordingDevice& device = *owned;
+    Renderer renderer(GraphicsApi::OpenGL, std::move(owned), nullptr);
+    const auto render = [&](bool autoExposure, bool bloom, float threshold = 0.0f) {
+        FrameData frame;
+        PostProcessEffects effects;
+        effects.autoExposure.enabled = autoExposure;
+        effects.bloom.enabled = bloom;
+        effects.bloom.threshold = threshold;
+        frame.views.push_back({.camera = kTestCamera, .postProcess = effects});
+        frame.deltaTime = 1.0f / 60.0f;
+        device.recorded.clear();
+        renderer.render(frame);
+        renderer.present();
+    };
+
+    // Два кадра: во втором автоэкспозиция читает историю первого.
+    render(true, true);
+    render(true, true);
+    CHECK(drewWith(device, "post/luminance.frag"));
+    CHECK(drewWith(device, "post/adapt.frag"));
+    CHECK(drewWith(device, "post/upsample.frag"));
+    CHECK_FALSE(drewWith(device, "bloom prefilter"));
+
+    render(false, false);
+    CHECK_FALSE(drewWith(device, "post/luminance.frag"));
+    CHECK_FALSE(drewWith(device, "post/adapt.frag"));
+    CHECK_FALSE(drewWith(device, "post/upsample.frag"));
+
+    // С порогом первый уровень свечения - свой шейдер.
+    render(false, true, 1.0f);
+    CHECK(drewWith(device, "bloom prefilter"));
 }

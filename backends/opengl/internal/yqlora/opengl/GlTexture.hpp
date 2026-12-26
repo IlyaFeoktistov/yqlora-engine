@@ -65,4 +65,21 @@ private:
     unsigned int m_sampler = 0;
 };
 
+// Привязывает текстуру к текущему текстурному блоку на время своей жизни,
+// потом возвращает ту, что была. Текстура может создаваться посреди
+// рисования (первый кадр с материалом), и блок, к которому только что
+// привязали ресурс шейдера, должен остаться с ним.
+class ScopedTextureBinding {
+public:
+    ScopedTextureBinding(unsigned int target, unsigned int texture);
+    ~ScopedTextureBinding();
+
+    ScopedTextureBinding(const ScopedTextureBinding&) = delete;
+    ScopedTextureBinding& operator=(const ScopedTextureBinding&) = delete;
+
+private:
+    unsigned int m_target = 0;
+    unsigned int m_previous = 0;
+};
+
 } // namespace yqlora::opengl

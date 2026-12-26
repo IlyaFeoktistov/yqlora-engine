@@ -179,6 +179,8 @@ void GamePanel::draw(EditorContext& context)
     const RenderSystem* render = scene.system<RenderSystem>();
     const bool hasCamera = render && render->mainCamera();
     FrameData frame = hasCamera ? extractFrame(scene, size.x / size.y) : FrameData{};
+    // Вне игры сцена стоит, а глаз привыкает к свету по часам окна.
+    frame.deltaTime = ImGui::GetIO().DeltaTime;
     if (hasCamera) {
         // Отладка, которую включила сама игра, и выбранная в меню окна.
         DebugChannels channels = context.settings.gameDebugChannels;

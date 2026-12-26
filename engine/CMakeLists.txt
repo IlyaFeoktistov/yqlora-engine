@@ -56,6 +56,10 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upscale/upscale.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upscale/easu.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upscale/rcas.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/downsample.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/luminance.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/adapt.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/upsample.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -350,6 +354,7 @@ add_library(yqlora SHARED
     src/reflection/ComponentRules.cpp
     src/reflection/Method.cpp
     src/reflection/Property.cpp
+    src/reflection/PropertyBlend.cpp
     src/reflection/PropertyJson.cpp
     src/reflection/TypeBuilder.cpp
     src/reflection/TypeInfo.cpp
@@ -364,6 +369,12 @@ add_library(yqlora SHARED
     src/render/UiPass.cpp
     src/render/UpscalePass.cpp
     src/render/PointLight3D.cpp
+    src/render/PostProcess.cpp
+    src/render/PostProcessSystem.cpp
+    src/render/ExposurePass.cpp
+    src/render/DownsamplePass.cpp
+    src/render/BloomPass.cpp
+    src/render/HistoryTextures.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp
     src/render/EnvironmentLighting.cpp

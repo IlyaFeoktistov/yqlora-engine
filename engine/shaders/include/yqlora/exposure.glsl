@@ -14,7 +14,7 @@ const float YQLORA_MIN_EXPOSURE = 1e-12;
 // Яркость в нитах с экспозицией вида, готовая для HDR-цели.
 vec3 exposed(vec3 luminance)
 {
-    return min(luminance * view.exposure, vec3(YQLORA_MAX_EXPOSED));
+    return min(luminance * exposure(), vec3(YQLORA_MAX_EXPOSED));
 }
 
 #endif

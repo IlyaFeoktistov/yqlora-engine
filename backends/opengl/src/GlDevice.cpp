@@ -161,8 +161,14 @@ std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)
     if ((desc.usage & rhi::kColorTarget) == 0U) {
         throw std::logic_error("readPixels: the texture is not a colour target");
     }
-    const bool singleChannel = desc.format == rhi::Format::R8;
-    const std::size_t pixelSize = singleChannel ? 1 : 4;
+    const bool singleChannel = desc.format == rhi::Format::R8 || desc.format == rhi::Format::R32Float;
+    GLenum type = GL_UNSIGNED_BYTE;
+    if (desc.format == rhi::Format::R32Float) {
+        type = GL_FLOAT;
+    } else if (desc.format == rhi::Format::Rgba16Float) {
+        type = GL_HALF_FLOAT;
+    }
+    const std::size_t pixelSize = rhi::formatUnitBytes(desc.format);
     const std::size_t rowSize = static_cast<std::size_t>(desc.width) * pixelSize;
     std::vector<std::byte> pixels(rowSize * static_cast<std::size_t>(desc.height));
 
@@ -171,7 +177,7 @@ std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
     glBindFramebuffer(GL_FRAMEBUFFER, glTexture.isBackBuffer() ? 0U : framebuffer(&glTexture, nullptr));
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, desc.width, desc.height, singleChannel ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glReadPixels(0, 0, desc.width, desc.height, singleChannel ? GL_RED : GL_RGBA, type, pixels.data());
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
 
     // OpenGL рисует с осью y вверх: первая строка в памяти - нижняя.

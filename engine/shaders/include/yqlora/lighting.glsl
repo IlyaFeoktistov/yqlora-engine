@@ -45,7 +45,7 @@ struct Surface {
 // получит всё, и на экране остаётся его заданная яркость.
 float emissionScale(float exposureWeight)
 {
-    return mix(1.0 / max(view.exposure, YQLORA_MIN_EXPOSURE), 1.0, exposureWeight);
+    return mix(1.0 / max(exposure(), YQLORA_MIN_EXPOSURE), 1.0, exposureWeight);
 }
 
 // Свечение без освещения (частицы, вывески): дымка по пути до камеры и

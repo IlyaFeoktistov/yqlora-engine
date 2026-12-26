@@ -65,9 +65,6 @@ struct alignas(16) ViewUniforms {
     // Из точки экрана в мир: по ней небо находит направление пикселя.
     Mat4 inverseViewProjection{1.0f};
     Vec3 cameraPosition{0.0f};
-    // Множитель яркости вида (ViewExposure::factor): шейдеры умножают на
-    // него всё, что пишут в HDR-цель.
-    float exposure = 1.0f;
 };
 
 // Атмосфера в единицах шейдера (atmosphere.glsl): км и коэффициенты на км.
@@ -207,7 +204,6 @@ inline const UniformLayout kViewBlock{
         YQLORA_UNIFORM_MEMBER(ViewUniforms, viewProjection),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, inverseViewProjection),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, cameraPosition),
-        YQLORA_UNIFORM_MEMBER(ViewUniforms, exposure),
     },
 };
 
@@ -322,6 +318,12 @@ inline constexpr rhi::BindingSlot kShadowCascadesSlot{kViewSet, 4};
 inline constexpr rhi::BindingSlot kShadowCascadesDepthSlot{kViewSet, 5};
 inline constexpr rhi::BindingSlot kShadowAtlasSlot{kViewSet, 6};
 inline constexpr rhi::BindingSlot kShadowAtlasDepthSlot{kViewSet, 7};
+
+// Экспозиция вида (ExposurePass): текстура 1 x 1, в которой множитель
+// яркости; всё, что пишется в HDR-цель, умножается на него (exposure() в
+// uniforms.glsl). Текстура, а не число в блоке View: автоэкспозицию
+// считает видеокарта, и её результат не возвращается на процессор.
+inline constexpr rhi::BindingSlot kExposureSlot{kViewSet, 8};
 
 // Данные блока Frame из снимка кадра.
 YQLORA_API FrameUniforms frameUniforms(const FrameData& frame);

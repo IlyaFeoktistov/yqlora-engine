@@ -14,6 +14,8 @@
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/PointLight3D.hpp"
+#include "yqlora/render/PostProcessSystem.hpp"
+#include "yqlora/render/PostProcessVolume.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/render/SpotLight3D.hpp"
 
@@ -43,7 +45,12 @@ void registerRenderTypes(TypeRegistry& registry)
         .property("clear", &Camera3D::clear, &Camera3D::setClear)
         .property("background", &Camera3D::background, &Camera3D::setBackground, PropertyHint::Color)
         .property("exposure", &Camera3D::exposure, &Camera3D::setExposure)
-        .property("toneMapping", &Camera3D::toneMapping, &Camera3D::setToneMapping);
+        .property("toneMapping", &Camera3D::toneMapping, &Camera3D::setToneMapping)
+        .property(
+            "postProcess",
+            static_cast<const PostProcessSettings& (Camera3D::*)() const>(&Camera3D::postProcess),
+            &Camera3D::setPostProcess
+        );
 
     registry.registerNode<Light3D>()
         .property("color", &Light3D::color, &Light3D::setColor, PropertyHint::Color)
@@ -136,7 +143,17 @@ void registerRenderTypes(TypeRegistry& registry)
         .property("skin", &MeshSkin::skin)
         .property("bones", &MeshSkin::bones);
 
+    registry.registerComponent<PostProcessVolume>()
+        .category(std::string(categories::kRendering))
+        .requiresNode<Node3D>()
+        .property("shape", &PostProcessVolume::shape)
+        .property("priority", &PostProcessVolume::priority)
+        .property("weight", &PostProcessVolume::weight)
+        .range(0.0f, 1.0f)
+        .property("settings", &PostProcessVolume::settings);
+
     registry.registerSystem<RenderSystem>();
+    registry.registerSystem<PostProcessSystem>();
 
     registry.registerSettings<DisplaySettings>("display")
         .property("width", &DisplaySettings::width)
@@ -175,7 +192,8 @@ void registerRenderTypes(TypeRegistry& registry)
         .property("renderScale", &GraphicsSettings::renderScale)
         .range(kMinRenderScale, kMaxRenderScale)
         .property("sharpness", &GraphicsSettings::sharpness)
-        .range(0.0f, 1.0f);
+        .range(0.0f, 1.0f)
+        .property("postProcess", &GraphicsSettings::postProcess);
 }
 
 } // namespace yqlora

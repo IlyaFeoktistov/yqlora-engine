@@ -107,7 +107,8 @@ TEST_CASE("TypeRegistry: properties include base types, base first")
             "clear",
             "background",
             "exposure",
-            "toneMapping"
+            "toneMapping",
+            "postProcess"
         }
     );
     // У компонентов корень - Component.

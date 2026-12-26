@@ -254,12 +254,19 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
     const EditorHost& host = context.host;
     Scene& scene = context.session.scene();
     FrameData frame = extractFrame(scene, aspect, previewLighting(context));
+    // Сцена редактора стоит, а глаз привыкает к свету по часам окна.
+    frame.deltaTime = ImGui::GetIO().DeltaTime;
     extractDebugLines(scene, context.settings.sceneDebugChannels, frame);
-    // Окно сцены показывает кадр с экспозицией главной камеры: как в игре.
+    // Окно сцены показывает кадр с экспозицией и постобработкой главной
+    // камеры, а объёмы постобработки - там, где стоит камера редактора.
     const RenderSystem* render = scene.system<RenderSystem>();
+    const Camera3D* main = render ? render->mainCamera() : nullptr;
+    const CameraData camera = m_camera.cameraData(aspect);
     frame.views = {{
-        .camera = m_camera.cameraData(aspect),
-        .exposure = viewExposure(render ? render->mainCamera() : nullptr),
+        .camera = camera,
+        .exposure = viewExposure(main),
+        .postProcess = viewPostProcess(&scene, main, camera.position),
+        .cameraNode = main ? main->id() : 0,
         .showShadowCascades = context.settings.viewportShadowCascades,
     }};
     // Небо сцены за объектами, а без него (выключено или в сцене нет) -
@@ -420,6 +427,7 @@ void ViewportPanel::drawCameraPreview(EditorContext& context, const CameraPrevie
     // Только эта камера, как её увидит игра: без гизмо и без остальных камер.
     const float aspect = rect.size.x / rect.size.y;
     FrameData frame = extractFrame(context.session.scene(), aspect, previewLighting(context));
+    frame.deltaTime = ImGui::GetIO().DeltaTime;
     const Camera3D& camera = *preview.camera;
     frame.views = {
         preview.pose ? cameraView(camera, aspect, preview.pose->pose, preview.pose->fov) : cameraView(camera, aspect)

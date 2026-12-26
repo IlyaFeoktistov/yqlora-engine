@@ -45,7 +45,8 @@ public:
     virtual CommandList& commands() = 0;
 
     // Нарисованная картинка цели (текстура с kColorTarget, вне прохода):
-    // строки сверху вниз, плотно, как в createTexture. Ждёт, пока видеокарта
+    // строки сверху вниз, плотно, как в createTexture, пиксели в формате
+    // текстуры (у Rgba16Float - половинные float, у R32Float - float). Ждёт, пока видеокарта
     // дорисует, поэтому только для тестов и снимков экрана, не каждый кадр.
     virtual std::vector<std::byte> readPixels(Texture& texture) = 0;
 

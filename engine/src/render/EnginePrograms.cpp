@@ -11,6 +11,7 @@ constexpr std::string_view kFullscreen = "fullscreen.vert";
 // Определение, по которому output.glsl выбирает компрессию.
 constexpr std::string_view kToneMappingDefinePrefix = "YQLORA_TONE_MAPPING_";
 constexpr std::string_view kAerialSlicesDefine = "YQLORA_AERIAL_SLICES";
+constexpr std::string_view kBloomThresholdDefine = "YQLORA_BLOOM_THRESHOLD";
 
 // Проход по всему экрану: общая вершинная стадия и своя фрагментная.
 EngineProgram fullscreen(std::string_view fragment, std::vector<ShaderDefine> defines = {})
@@ -40,6 +41,14 @@ std::vector<EngineProgram> makePrograms()
         fullscreen(programs::kBrdf),
         fullscreen(programs::kEasu),
         fullscreen(programs::kRcas),
+        fullscreen(programs::kDownsample),
+        {std::string(programs::kBloomPrefilter),
+         std::string(kFullscreen),
+         std::string(programs::kDownsample),
+         {{.name = std::string(kBloomThresholdDefine)}}},
+        fullscreen(programs::kUpsample),
+        fullscreen(programs::kLuminance),
+        fullscreen(programs::kAdapt),
     };
     for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
         const auto toneMapping = static_cast<ToneMapping>(i);

@@ -30,4 +30,10 @@ YQLORA_API ViewData cameraView(const Camera3D& camera, float aspect, const Pose&
 // nullptr - как у новой камеры.
 YQLORA_API ViewExposure viewExposure(const Camera3D* camera);
 
+// Постобработка вида с настройками camera (nullptr - только проекта),
+// смотрящего из point сцены scene: её объёмы там и настройки проекта. Без
+// сцены или её системы - только настройки камеры поверх значений по
+// умолчанию.
+YQLORA_API PostProcessEffects viewPostProcess(const Scene* scene, const Camera3D* camera, const Vec3& point);
+
 } // namespace yqlora

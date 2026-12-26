@@ -59,6 +59,7 @@
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/PointLight3D.hpp"
+#include "yqlora/render/PostProcessVolume.hpp"
 #include "yqlora/render/SpotLight3D.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/PrefabPool.hpp"
@@ -158,6 +159,7 @@ const IconRow kIcons[] = {
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},
+    {PostProcessVolume::staticTypeName(), icons::kPostProcessVolume},
     {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {AcousticProbes::staticTypeName(), icons::kAcousticProbes},
     {ImpactSound::staticTypeName(), icons::kImpactSound},

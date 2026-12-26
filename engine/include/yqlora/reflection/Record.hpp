@@ -93,6 +93,29 @@ RecordField<Owner, Value> field(std::string_view name, Value Owner::* member, Pr
     return {name, member, hint};
 }
 
+// Имя поля member записи Owner в её описании; пусто - поле не описано.
+// Код задаёт поле членом класса, а файлы и пути полей знают его по имени.
+template <Record Owner, typename Value>
+std::string_view recordFieldName(Value Owner::* member)
+{
+    std::string_view result;
+    std::apply(
+        [&](const auto&... fields) {
+            const auto match = [&](const auto& field) {
+                if constexpr (std::is_same_v<std::remove_cvref_t<decltype(field.member)>, Value Owner::*>) {
+                    if (field.member == member) {
+                        result = field.name;
+                    }
+                }
+            };
+            (match(fields), ...);
+        },
+        RecordFields<Owner>::fields()
+    );
+
+    return result;
+}
+
 // Запись хранится как RecordValue: поля по порядку описания.
 template <Record T>
 struct PropertyStorage<T> {

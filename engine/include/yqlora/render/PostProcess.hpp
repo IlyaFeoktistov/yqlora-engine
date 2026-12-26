@@ -1,0 +1,160 @@
+#pragma once
+
+#include "yqlora/core/Export.hpp"
+#include "yqlora/math/Math.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
+#include "yqlora/reflection/Record.hpp"
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace yqlora {
+
+// По какой части кадра автоэкспозиция меряет яркость.
+enum class ExposureMetering : std::uint8_t {
+    // Весь кадр поровну.
+    Average,
+    // Середина кадра весит больше краёв.
+    CenterWeighted,
+    // Только середина кадра.
+    Spot,
+};
+
+// Пределы экспозиции в EV100: от ночи под луной до снега под солнцем.
+inline constexpr float kMinExposureEv = -10.0f;
+inline constexpr float kMaxExposureEv = 24.0f;
+// Скорость привыкания глаза, EV в секунду: на свет быстрее, чем в темноту.
+inline constexpr float kDefaultExposureSpeedUp = 3.0f;
+inline constexpr float kDefaultExposureSpeedDown = 1.0f;
+inline constexpr float kMaxExposureSpeed = 100.0f;
+inline constexpr float kMaxExposureCompensation = 10.0f;
+
+// Автоэкспозиция: кадр сам подбирает EV100 по яркости того, что видно, и
+// плавно привыкает к ней. Включённая заменяет ручную экспозицию камеры.
+struct AutoExposure {
+    bool enabled = true;
+    float minEv = -4.0f;
+    float maxEv = 18.0f;
+    // Поправка в EV поверх подобранной: +1 - кадр вдвое светлее.
+    float compensation = 0.0f;
+    float speedUp = kDefaultExposureSpeedUp;
+    float speedDown = kDefaultExposureSpeedDown;
+    ExposureMetering metering = ExposureMetering::CenterWeighted;
+
+    bool operator==(const AutoExposure&) const = default;
+};
+
+// Свечение ярких мест: доля энергии каждого пикселя расходится вокруг него.
+// Без порога заметно светится только то, что намного ярче белого.
+struct Bloom {
+    bool enabled = true;
+    // Доля энергии пикселя, которая расходится вокруг.
+    float intensity = 0.04f;
+    // Ширина свечения: 0 - узкое, 1 - на весь кадр.
+    float scatter = 0.7f;
+    // Яркость, ниже которой пиксель не светится (после экспозиции); 0 -
+    // без порога, светится всё по своей энергии.
+    float threshold = 0.0f;
+    // Мягкость порога: доля порога, за которую свечение нарастает.
+    float knee = 0.5f;
+    // Цвет свечения (sRGB).
+    Vec3 tint{1.0f};
+
+    bool operator==(const Bloom&) const = default;
+};
+
+// Все эффекты постобработки, по записи на эффект. Новый эффект - новая
+// запись здесь, её строка в описании ниже и свой проход.
+struct PostProcessEffects {
+    AutoExposure autoExposure;
+    Bloom bloom;
+
+    bool operator==(const PostProcessEffects&) const = default;
+};
+
+// Настройки камеры или объёма поверх того, что под ними: значения эффектов
+// и пути полей, которые они заменяют ("bloom.intensity"). Поле без пути в
+// overrides не трогается, сколько бы оно ни было.
+struct YQLORA_API PostProcessSettings {
+    PostProcessEffects effects;
+    std::vector<std::string> overrides;
+
+    bool overridden(std::string_view path) const;
+    void setOverridden(std::string_view path, bool on);
+
+    // Задаёт поле field эффекта effect и отмечает его заменённым:
+    // settings.set(&PostProcessEffects::bloom, &Bloom::intensity, 0.1f).
+    template <typename Effect, typename Value>
+    void set(Effect PostProcessEffects::* effect, Value Effect::* field, const Value& value)
+    {
+        effects.*effect.*field = value;
+        setOverridden(postProcessPath(effect, field), true);
+    }
+
+    template <typename Effect, typename Value>
+    static std::string postProcessPath(Effect PostProcessEffects::* effect, Value Effect::* field)
+    {
+        return std::string(recordFieldName(effect)) + kPathSeparator + std::string(recordFieldName(field));
+    }
+
+    static constexpr char kPathSeparator = '.';
+
+    bool operator==(const PostProcessSettings&) const = default;
+};
+
+// Все эффекты выключены: кадр выходит таким, как нарисован. Так рисуется
+// вид не через камеру сцены (тесты, свои кадры).
+YQLORA_API PostProcessEffects noPostProcess();
+
+// Слой стека: настройки и доля, с которой они ложатся.
+struct PostProcessLayer {
+    const PostProcessSettings* settings = nullptr;
+    float weight = 1.0f;
+};
+
+// Эффекты кадра: поверх defaults слои по порядку, у каждого только
+// заменённые поля, каждое смешано со значением под ним по весу слоя
+// (blendProperty). Путь, которого нет у эффектов, пропускается.
+YQLORA_API PostProcessEffects
+blendPostProcess(const PostProcessEffects& defaults, std::span<const PostProcessLayer> layers);
+
+} // namespace yqlora
+
+YQLORA_ENUM_NAMES(yqlora::ExposureMetering, "Average", "CenterWeighted", "Spot")
+
+YQLORA_RECORD(
+    yqlora::AutoExposure,
+    field("enabled", &yqlora::AutoExposure::enabled),
+    field("minEv", &yqlora::AutoExposure::minEv).range(yqlora::kMinExposureEv, yqlora::kMaxExposureEv),
+    field("maxEv", &yqlora::AutoExposure::maxEv).range(yqlora::kMinExposureEv, yqlora::kMaxExposureEv),
+    field("compensation", &yqlora::AutoExposure::compensation)
+        .range(-yqlora::kMaxExposureCompensation, yqlora::kMaxExposureCompensation),
+    field("speedUp", &yqlora::AutoExposure::speedUp).range(0.0f, yqlora::kMaxExposureSpeed),
+    field("speedDown", &yqlora::AutoExposure::speedDown).range(0.0f, yqlora::kMaxExposureSpeed),
+    field("metering", &yqlora::AutoExposure::metering)
+)
+
+YQLORA_RECORD(
+    yqlora::Bloom,
+    field("enabled", &yqlora::Bloom::enabled),
+    field("intensity", &yqlora::Bloom::intensity).range(0.0f, 1.0f),
+    field("scatter", &yqlora::Bloom::scatter).range(0.0f, 1.0f),
+    field("threshold", &yqlora::Bloom::threshold).min(0.0f),
+    field("knee", &yqlora::Bloom::knee).range(0.0f, 1.0f),
+    field("tint", &yqlora::Bloom::tint, PropertyHint::Color)
+)
+
+YQLORA_RECORD(
+    yqlora::PostProcessEffects,
+    field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
+    field("bloom", &yqlora::PostProcessEffects::bloom)
+)
+
+YQLORA_RECORD(
+    yqlora::PostProcessSettings,
+    field("effects", &yqlora::PostProcessSettings::effects),
+    field("overrides", &yqlora::PostProcessSettings::overrides)
+)

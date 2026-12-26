@@ -23,6 +23,7 @@ GlFormat glFormat(rhi::Format format)
     case rhi::Format::Rgba8Srgb: return {GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE};
     case rhi::Format::Rgba16Float: return {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT};
     case rhi::Format::R8: return {GL_R8, GL_RED, GL_UNSIGNED_BYTE};
+    case rhi::Format::R32Float: return {GL_R32F, GL_RED, GL_FLOAT};
     case rhi::Format::Depth24Stencil8: return {GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8};
     case rhi::Format::Depth32Float: return {GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT};
     // У сжатых формат и тип пикселей не нужны: данные идут блоками.
@@ -69,63 +70,64 @@ GlTexture::GlTexture(GlDevice& device, const rhi::TextureDesc& desc, std::span<c
     const GlFormat format = glFormat(desc.format);
     const GLenum bindTarget = target();
     glGenTextures(1, &m_texture);
-    glBindTexture(bindTarget, m_texture);
-    // Строки в pixels плотные; по умолчанию OpenGL ждёт строки по 4 байта.
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    // Строки идут сверху вниз и попадают в текстуру первой строкой при v = 0:
-    // это и есть uv0 = (0, 0) в левом верхнем углу, переворачивать не нужно.
-    // У кубической - каждая грань, пикселей нет: её рисуют.
-    const int faces = desc.cube ? rhi::kCubeFaces : 1;
-    // Готовые мипы - все уровни из пикселей, иначе только первый.
-    const int levels = desc.mipsInPixels ? rhi::mipLevelCount(desc) : 1;
-    std::size_t offset = 0;
-    for (int face = 0; face < faces; ++face) {
-        const GLenum faceTarget = desc.cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face)
-                                            : GL_TEXTURE_2D;
-        for (int level = 0; level < levels; ++level) {
-            const int width = rhi::mipSize(desc.width, level);
-            const int height = rhi::mipSize(desc.height, level);
-            const std::size_t size = rhi::levelByteSize(desc.format, width, height);
-            const bool hasPixels = !desc.cube && offset + size <= pixels.size();
-            const void* data = hasPixels ? pixels.data() + offset : nullptr;
-            if (rhi::isBlockFormat(desc.format)) {
-                if (!hasPixels) {
-                    throw std::logic_error("A compressed texture needs all its pixels");
+    {
+        const ScopedTextureBinding binding(bindTarget, m_texture);
+        // Строки в pixels плотные; по умолчанию OpenGL ждёт строки по 4 байта.
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        // Строки идут сверху вниз и попадают в текстуру первой строкой при v = 0:
+        // это и есть uv0 = (0, 0) в левом верхнем углу, переворачивать не нужно.
+        // У кубической - каждая грань, пикселей нет: её рисуют.
+        const int faces = desc.cube ? rhi::kCubeFaces : 1;
+        // Готовые мипы - все уровни из пикселей, иначе только первый.
+        const int levels = desc.mipsInPixels ? rhi::mipLevelCount(desc) : 1;
+        std::size_t offset = 0;
+        for (int face = 0; face < faces; ++face) {
+            const GLenum faceTarget = desc.cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face)
+                                                : GL_TEXTURE_2D;
+            for (int level = 0; level < levels; ++level) {
+                const int width = rhi::mipSize(desc.width, level);
+                const int height = rhi::mipSize(desc.height, level);
+                const std::size_t size = rhi::levelByteSize(desc.format, width, height);
+                const bool hasPixels = !desc.cube && offset + size <= pixels.size();
+                const void* data = hasPixels ? pixels.data() + offset : nullptr;
+                if (rhi::isBlockFormat(desc.format)) {
+                    if (!hasPixels) {
+                        throw std::logic_error("A compressed texture needs all its pixels");
+                    }
+                    glCompressedTexImage2D(
+                        faceTarget,
+                        level,
+                        static_cast<GLenum>(format.internalFormat),
+                        width,
+                        height,
+                        0,
+                        static_cast<GLsizei>(size),
+                        data
+                    );
+                } else {
+                    glTexImage2D(
+                        faceTarget,
+                        level,
+                        format.internalFormat,
+                        width,
+                        height,
+                        0,
+                        format.format,
+                        format.type,
+                        data
+                    );
                 }
-                glCompressedTexImage2D(
-                    faceTarget,
-                    level,
-                    static_cast<GLenum>(format.internalFormat),
-                    width,
-                    height,
-                    0,
-                    static_cast<GLsizei>(size),
-                    data
-                );
-            } else {
-                glTexImage2D(
-                    faceTarget,
-                    level,
-                    format.internalFormat,
-                    width,
-                    height,
-                    0,
-                    format.format,
-                    format.type,
-                    data
-                );
+                offset += size;
             }
-            offset += size;
         }
+        if (desc.mipmaps && !desc.mipsInPixels) {
+            glGenerateMipmap(bindTarget);
+        }
+        // Сэмплер с мипмапами читает мипы, только если они есть (контракт
+        // rhi::SamplerDesc): без этого OpenGL считал бы текстуру без мипов
+        // неполной и читал бы нули.
+        glTexParameteri(bindTarget, GL_TEXTURE_MAX_LEVEL, rhi::mipLevelCount(desc) - 1);
     }
-    if (desc.mipmaps && !desc.mipsInPixels) {
-        glGenerateMipmap(bindTarget);
-    }
-    // Сэмплер с мипмапами читает мипы, только если они есть (контракт
-    // rhi::SamplerDesc): без этого OpenGL считал бы текстуру без мипов
-    // неполной и читал бы нули.
-    glTexParameteri(bindTarget, GL_TEXTURE_MAX_LEVEL, rhi::mipLevelCount(desc) - 1);
-    glBindTexture(bindTarget, 0);
     // Без мипмапов фильтр по умолчанию (с мипмапами) делает текстуру неполной.
     setOwnSampling({.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = desc.mipmaps});
 }
@@ -157,12 +159,25 @@ GlTexture::~GlTexture()
 void GlTexture::setOwnSampling(const rhi::SamplerDesc& sampling)
 {
     const GLenum bindTarget = target();
-    glBindTexture(bindTarget, m_texture);
+    const ScopedTextureBinding binding(bindTarget, m_texture);
     glTexParameteri(bindTarget, GL_TEXTURE_WRAP_S, wrapMode(sampling.wrap));
     glTexParameteri(bindTarget, GL_TEXTURE_WRAP_T, wrapMode(sampling.wrap));
     glTexParameteri(bindTarget, GL_TEXTURE_MIN_FILTER, minFilter(sampling));
     glTexParameteri(bindTarget, GL_TEXTURE_MAG_FILTER, magFilter(sampling));
-    glBindTexture(bindTarget, 0);
+}
+
+ScopedTextureBinding::ScopedTextureBinding(unsigned int target, unsigned int texture)
+    : m_target(target)
+{
+    GLint previous = 0;
+    glGetIntegerv(target == GL_TEXTURE_CUBE_MAP ? GL_TEXTURE_BINDING_CUBE_MAP : GL_TEXTURE_BINDING_2D, &previous);
+    m_previous = static_cast<unsigned int>(previous);
+    glBindTexture(target, texture);
+}
+
+ScopedTextureBinding::~ScopedTextureBinding()
+{
+    glBindTexture(m_target, m_previous);
 }
 
 GlSampler::GlSampler(const rhi::SamplerDesc& desc)

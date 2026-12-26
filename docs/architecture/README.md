@@ -16,7 +16,7 @@ documents keep only how the engine works.
 | [Types and reflection](reflection.md) | type registry, properties, methods, types declared at run time |
 | [Engine context and the frame](frame.md) | engine services, game time, scene systems, the order of a frame |
 | [Rendering](rendering.md) | cameras, layers, views, the RHI, shaders, Prepare and the render graph |
-| [Post-processing](post-processing.md) | auto exposure, bloom, anti-aliasing, depth of field, grading, volumes, stylised looks, a game's own effects |
+| [Post-processing](post-processing.md) | auto exposure, bloom, anti-aliasing, depth of field, grading, lens flares and dirt, light shafts, ambient occlusion, volumetric fog, clouds, global illumination, volumes, stylised looks, a game's own effects |
 | [Graphics settings](graphics-settings.md) | what the player chooses about the picture: anisotropic filtering, anti-aliasing, presets, effects |
 | [Hair and fur](hair.md) | hair cards and their shader, spring bones, fur shells |
 | [Shader graph](shader-graph.md) | shaders from blocks compiled to `.yshader`, the graph editor shared with visual scripts (after the MVP) |
@@ -102,7 +102,9 @@ The rest of the MVP, in this order; each stage has its plan with phases
    guides [characters that walk around obstacles](../guide/navigation.md)
    and [an enemy that patrols and chases](../guide/enemy-ai.md).
 13. **Post-processing** **[next]**: [post-processing](post-processing.md), realistic
-   by default, stylised (cartoon, pixels) by its parameters.
+   by default, stylised (cartoon, pixels) by its parameters; ambient occlusion,
+   volumetric fog with light shafts, clouds, live global illumination, lens flares
+   and dirt.
 14. **Decals**: [decals](decals.md).
 15. **Splines**: [splines](splines.md).
 16. **Terrain**: [terrain](terrain.md) (TR.1 to TR.4): heights, level of detail, collisions,

@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
+#include "yqlora/render/PostProcess.hpp"
 #include "yqlora/render/ToneMapping.hpp"
 #include "yqlora/scene/Layers.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -148,6 +149,23 @@ public:
         m_toneMapping = toneMapping;
     }
 
+    // Постобработка камеры поверх настроек проекта; объёмы, которые её
+    // накрывают, ложатся поверх (PostProcessSystem).
+    const PostProcessSettings& postProcess() const
+    {
+        return m_postProcess;
+    }
+
+    PostProcessSettings& postProcess()
+    {
+        return m_postProcess;
+    }
+
+    void setPostProcess(const PostProcessSettings& settings)
+    {
+        m_postProcess = settings;
+    }
+
 protected:
     void onEnterScene() override;
     void onExitScene() override;
@@ -162,6 +180,7 @@ private:
     Vec4 m_background{0.08f, 0.09f, 0.12f, 1.0f};
     float m_exposure = kDefaultCameraExposure;
     ToneMapping m_toneMapping = kDefaultCameraToneMapping;
+    PostProcessSettings m_postProcess;
 };
 
 // Множитель яркости при экспозиции ev100: 1 / (1.2 * 2^ev100), как у
@@ -169,6 +188,9 @@ private:
 // Яркость в нитах, умноженная на него, около 1 у белого при правильной
 // экспозиции.
 YQLORA_API float exposureFactor(float ev100);
+
+// EV100, при котором множитель яркости - factor: обратное к exposureFactor.
+YQLORA_API float exposureEv(float factor);
 
 // Имя свойства order в реестре: по нему редактор меняет порядок командой с отменой.
 inline constexpr char kCameraOrderProperty[] = "order";

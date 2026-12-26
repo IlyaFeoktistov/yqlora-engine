@@ -1,7 +1,11 @@
 #include "yqlora/render/FrameBuilder.hpp"
 #include "yqlora/render/FrameExtract.hpp"
 
+#include "yqlora/render/PostProcessSystem.hpp"
 #include "yqlora/render/RenderSystem.hpp"
+#include "yqlora/scene/Scene.hpp"
+
+#include <array>
 
 namespace yqlora {
 
@@ -28,6 +32,8 @@ ViewData cameraView(const Camera3D& camera, float aspect)
         .background = math::srgbToLinear(camera.background()),
         .mask = camera.cullingMask(),
         .exposure = viewExposure(&camera),
+        .postProcess = viewPostProcess(camera.scene(), &camera, camera.worldPosition()),
+        .cameraNode = camera.id(),
     };
 }
 
@@ -36,12 +42,24 @@ ViewData cameraView(const Camera3D& camera, float aspect, const Pose& pose, floa
     ViewData view = cameraView(camera, aspect);
     view.camera.view = glm::inverse(glm::translate(Mat4(1.0f), pose.position) * glm::mat4_cast(pose.rotation));
     view.camera.position = pose.position;
+    view.postProcess = viewPostProcess(camera.scene(), &camera, pose.position);
     if (fovDegrees > 0.0f) {
         view.camera
             .projection = math::perspective(glm::radians(fovDegrees), aspect, camera.nearPlane(), camera.farPlane());
     }
 
     return view;
+}
+
+PostProcessEffects viewPostProcess(const Scene* scene, const Camera3D* camera, const Vec3& point)
+{
+    const PostProcessSystem* system = scene ? scene->system<PostProcessSystem>() : nullptr;
+    if (!system) {
+        return camera ? blendPostProcess({}, std::array{PostProcessLayer{&camera->postProcess()}})
+                      : PostProcessEffects{};
+    }
+
+    return system->settingsAt(camera, point);
 }
 
 ViewExposure viewExposure(const Camera3D* camera)

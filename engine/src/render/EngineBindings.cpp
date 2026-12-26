@@ -44,7 +44,8 @@ std::vector<RenderGraph::TextureId> EngineTextureIds::reads() const
           environmentSpecular,
           environmentBrdf,
           shadowCascades,
-          shadowAtlas}) {
+          shadowAtlas,
+          exposure}) {
         if (id) {
             result.push_back(*id);
         }
@@ -66,6 +67,7 @@ EngineResources withTextures(EngineResources resources, const RenderGraph& graph
     resources.environmentBrdf = texture(ids.environmentBrdf);
     resources.shadowCascades = texture(ids.shadowCascades);
     resources.shadowAtlas = texture(ids.shadowAtlas);
+    resources.exposure = texture(ids.exposure);
 
     return resources;
 }
@@ -92,6 +94,7 @@ void bindEngineResources(rhi::CommandList& commands, const rhi::Shader& shader, 
     bindTexture(commands, shader, kShadowCascadesDepthSlot, resources.shadowCascades, resources.shadowDepthSampler);
     bindTexture(commands, shader, kShadowAtlasSlot, resources.shadowAtlas, resources.shadowCompareSampler);
     bindTexture(commands, shader, kShadowAtlasDepthSlot, resources.shadowAtlas, resources.shadowDepthSampler);
+    bindTexture(commands, shader, kExposureSlot, resources.exposure, resources.exposureSampler);
 }
 
 } // namespace yqlora

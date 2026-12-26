@@ -129,6 +129,7 @@ add_executable(yqlora_tests
     test_debug_draw.cpp
     test_physics_joints.cpp
     test_physics_queries.cpp
+    test_post_process.cpp
     test_physics_shapes.cpp
     test_code_editor.cpp
     test_compiler_diagnostics.cpp

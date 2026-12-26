@@ -65,9 +65,14 @@ code of a game.
   through `exposure()` of `uniforms.glsl`, for manual exposure too (its
   value is written there), so there is one path and no branch. The frame
   is drawn with the exposure of the previous frame: one frame late,
-  invisible at adaptation speeds. It is one more mode of the camera's
-  exposure (`Auto` beside the manual EV), with `minEV`, `maxEV`,
-  `compensation` and a metering mask (centre weighted by default). A
+  invisible at adaptation speeds. A history keeps two textures that swap
+  roles each frame (read last frame's, write this frame's), since a pass
+  may not read the texture it draws into; the speeds are in EV per second
+  of real time (`FrameData::deltaTime`), 0 means at once. The first frame
+  of a view starts from the camera's manual exposure within the limits.
+  The record `AutoExposure` is on by default and then replaces the
+  camera's manual EV; it has `minEv`, `maxEv`, `compensation` and a
+  metering mask (centre weighted by default). A
   histogram with compute shaders comes later behind the same settings.
 - **Colour grading is a LUT.** White balance, lift, gamma, gain,
   contrast, saturation, hue shift, curves and an optional `.cube` LUT file
@@ -99,12 +104,27 @@ code of a game.
   halo, a white wall has none. The energy is kept (the spread share is
   taken from the pixel), so the exposure does not change. An optional
   `threshold` with a soft knee (off by default) gives the stylised kind;
-  tint, a dirt texture with its intensity. A progressive downsample and
-  upsample with a 13-tap filter (no flicker on small bright points).
+  tint (dirt on the lens is `LensDirt`). A progressive downsample and
+  upsample with a 13-tap filter (no flicker on small bright points). The
+  bloom texture is mixed in by the output pass before tone mapping, so it
+  costs no extra pass over the frame.
 - **`LensFlare`**: ghosts and a halo of bright sources along the line
   through the centre of the frame, as a camera lens makes them: a look,
   not what an eye sees, so it is off by default; intensity, count and
   spacing of the ghosts, halo width, chromatic shift, a starburst texture.
+  Flares of the sun are the same effect: the sun in the frame is the
+  brightest source.
+- **`LensDirt`**: dirt on the lens - a texture of smudges and streaks seen
+  only where bright light comes through the lens: bloom and flares light
+  it up (the sun from behind, headlights). Intensity and texture; without
+  a texture or at intensity 0 there is none. Off by default.
+- **`LightShafts`**: screen-space light shafts - rays from the sun (or from
+  the bright sky behind the edges of objects), cut by objects through the
+  depth of the frame: a radial blur from the sun's point on the screen over
+  a mask of the sky. Intensity, ray length, density, decay, colour (the
+  sun's by default), a switch; a sun behind the camera gives no shafts. Off
+  by default: it is a look. Shafts in `VolumetricFog` below are real light
+  in the air, from every light; these are cheaper and need no fog.
 - **`Antialiasing`**: `None`, `FXAA` (cheap, after tone mapping), `TAA`
   (jitter, reprojection by motion vectors, neighbourhood clamping, a
   sharpening amount). TAA is the default; an MSAA target is not used with
@@ -128,9 +148,70 @@ code of a game.
   light, shadows of the lights in the same bands. A cartoon look is
   `Toon` materials, `Outline` and grading; a realistic one is the
   defaults.
-- Ambient occlusion (SSAO), screen-space reflections and fog belong to
-  the lighting part of the photorealism stage, not here; they plug into
-  the same stack of settings.
+- **`VolumetricFog`**: light scattered by the air itself, so shafts of
+  the sun through trees and windows, the cone of a torch or a headlight
+  and a glow around lamps are seen, and their shadows cut them. A grid of
+  cells along the view frustum (froxels, 3D textures, slices growing with
+  distance): each cell gets the density of the air (global, thinning with
+  height, plus `FogVolume` components with a shape and a noise texture,
+  moved by the wind), and the light that reaches it from the sun (through
+  its shadow cascades), point and spot lights (through the shadow atlas)
+  and the sky (ambient harmonics), with an anisotropic phase function
+  (forward scattering: the fog glows towards the sun). Then the cells are
+  integrated along each view ray into scattered light and transmittance,
+  and every pixel (opaque, transparent and the sky) is fogged by the cell
+  at its depth, so nothing is drawn twice. Jitter of the cells and
+  reprojection of the previous frame (history textures) remove banding.
+  Fields: density, albedo (colour), anisotropy, height of the base and
+  height falloff, distance it covers, the share of the sky light, the
+  number of slices; a light has its own `volumetric` multiplier (0 - it
+  does not light the fog). By default it is on with a thin haze, as real
+  air; it is turned off or made thick like any effect. The aerial
+  perspective of the atmosphere stays for distances beyond the fog grid.
+  No compute shaders: slices are drawn by fragment passes, like the
+  atmosphere tables.
+- **`AmbientOcclusion`**: ambient light and reflections of the sky are
+  dimmed in creases, corners, gaps and where objects touch the ground, so
+  objects sit in the world instead of floating. GTAO (ground truth ambient
+  occlusion, Jimenez 2016): horizons searched in the depth along a few
+  directions per pixel, with the normals of a depth and normal prepass of
+  the opaque items; a bent normal for the sky light and specular
+  occlusion for reflections; denoised by a depth aware blur and by TAA.
+  It goes into `shade()` as the occlusion of ambient light and
+  reflections, multiplied with the occlusion of the material's map, never
+  on direct light. Fields: intensity, radius in metres, a falloff with
+  distance, quality (directions and steps), half resolution, a switch. On
+  by default.
+- **Clouds**: a part of the sky, designed in
+  [materials](materials.md#sky-shaders-done); they come in
+  PP.8 with their own records in the `Physical` sky material.
+- **`GlobalIllumination`**: light that bounces: a sunlit red wall tints
+  the floor beside it, a room lit through a window is bright in its depth,
+  a cave entrance glows inside. Live, so it follows the time of day, moving
+  objects and lights switched by the game; baked lighting
+  ([materials](materials.md#baked-lighting-planned)) stays for the
+  cheapest static scenes and blends with it. Two parts, no compute
+  shaders and no ray tracing hardware:
+  - **an irradiance probe grid** (`GiVolume`, a box with a spacing): each
+    probe renders a small cube of the scene around it (lit by the sun,
+    the lights and the previous bounce of the grid, so bounces add up over
+    frames) and keeps its irradiance as spherical harmonics and its
+    distances to the walls; a few probes are updated per frame, nearest
+    and recently changed first. Surfaces take the light of the eight
+    probes around them, weighted by the distance tests, so light does not
+    leak through walls. This gives the light from what is off the screen;
+  - **screen-space GI** over it: rays in the depth of the frame pick the
+    colour of the previous frame (reprojected by motion vectors) for the
+    near detail the grid is too coarse for; denoised in time and space.
+  It replaces the sky's ambient light in `shade()` where a volume covers
+  the point (outside the sky light stays) and goes into the reflections
+  as the light of rough metals. Fields: intensity, bounce count (through
+  the feedback of the grid), the screen part's intensity and radius,
+  probe update budget per frame, a switch. On by default where a
+  `GiVolume` is; without it the scene lights as now.
+- Screen-space reflections belong to the lighting part of the
+  photorealism stage, not here; they plug into the same stack of
+  settings.
 
 ## From code
 
@@ -138,7 +219,7 @@ code of a game.
   field, read and set.
 - `PostProcessVolume`: `weight`, `priority`, shape, records; a game fades
   an effect by animating `weight`.
-- `scene.postProcess().settingsAt(camera)` - the blended settings this
+- `scene.system<PostProcessSystem>()->settingsAt(camera)` - the blended settings this
   frame (for a game's own effect that reads them).
 - A custom effect's material is changed like any material
   ([materials from scripts](materials.md#materials-from-scripts-done)).
@@ -162,7 +243,7 @@ and the game's own effects are the game.
 
 ## Phases (a commit per phase)
 
-### PP.1 The stack and the frame's needs
+### PP.1 The stack and the frame's needs [done]
 
 - Effect records with override flags, blending by the registry, the
   camera's settings, `PostProcessVolume`, the project defaults; depth
@@ -175,7 +256,7 @@ and the game's own effects are the game.
   history texture keeps its contents to the next frame of the same view;
   manual exposure through the texture draws the same picture as before.
 
-### PP.2 Auto exposure and bloom
+### PP.2 Auto exposure and bloom [done]
 
 - The luminance chain, adaptation, the exposure read from the texture,
   `Auto` exposure mode; bloom.
@@ -199,13 +280,16 @@ and the game's own effects are the game.
 ### PP.4 Depth of field, motion blur and the look
 
 - Depth of field, motion blur, vignette, grain, chromatic aberration,
-  lens distortion, lens flare.
+  lens distortion, lens flare, lens dirt, light shafts.
 - Tests: a point at the focus distance stays sharp and one far from it is
   blurred by the circle of confusion of the lens; motion blur of zero
   intensity changes nothing; each look effect at intensity 0 changes
   nothing (compared to the pass turned off); a lens flare of a bright
   point lies on the line through the centre of the frame and moves with
-  the point.
+  the point; lens dirt shows around a bright point and not on a dark
+  frame; shafts go from the sun's point on the screen, an object between
+  the camera and the sun leaves a dark streak behind it, and a sun behind
+  the camera gives no shafts.
 
 ### PP.5 Colour grading and custom effects
 
@@ -216,7 +300,60 @@ and the game's own effects are the game.
   runs at its point and in its order; its `intensity` blends in a
   volume and at 0 the pass is skipped.
 
-### PP.6 Stylised looks
+### PP.6 Ambient occlusion
+
+- A depth and normal prepass of the opaque items (the main pass then
+  draws with depth test `Equal`, no overdraw), GTAO at full or half
+  resolution, the blur, occlusion in `shade()` and the particles' lit
+  shader.
+- Tests: a plane in the open stays unoccluded; the inner corner of two
+  walls is darker than the middle of a wall by ambient light, and not
+  darker by a direct light alone; a box on a plane darkens the plane near
+  its base and not a radius away; intensity 0 and the switch off give the
+  picture without occlusion; the occlusion does not depend on the
+  distance of the camera to the corner.
+
+### PP.7 Volumetric fog
+
+- 3D render targets (a slice per pass), the density and lighting of the
+  cells, integration, fogging in `shade()` and the sky, `FogVolume`, the
+  `volumetric` multiplier of lights, jitter and reprojection.
+- Tests: an object at distance x behind a fog of density d keeps
+  exp(-d x) of its light; fog lit by the sun in front of a black wall
+  glows, unlit fog does not; a box between the camera and the sun leaves a
+  darker shaft behind it; the cone of a spot light is seen in the fog and
+  a caster cuts it; fog thins with height by its falloff; a `FogVolume`
+  thickens the fog only inside its shape; a light with `volumetric` 0
+  does not light the fog; fog turned off removes its passes.
+
+### PP.8 Clouds
+
+- Volumetric clouds of the `Physical` sky
+  ([materials](materials.md#sky-shaders-done)): 3D noise
+  textures, the march at low resolution with reprojection, lighting by the
+  sun through the atmosphere and the sky, cloud shadows on the ground and
+  in the fog, the sky capture at a limited rate with wind.
+- Tests: coverage 0 gives the sky without clouds, coverage 1 hides the
+  sun disc; at sunset the cloud side facing the sun is redder than the
+  far side; clouds move with the wind by its speed and direction; a cloud
+  between the sun and a plane shades the plane; with the switch off the
+  sky is the same as before.
+
+### PP.9 Global illumination
+
+- `GiVolume`, probe capture into small cubes with the lights and the
+  previous bounce, harmonics and distances per probe, the update budget,
+  sampling with visibility in `shade()`, screen-space GI with temporal
+  and spatial denoising, blending with the sky light outside volumes.
+- Tests: a white floor beside a sunlit red wall is redder than without
+  GI; a room with a window gets brighter inside with GI than with the sky
+  light alone, and its far corner stays darker than the window side; a
+  thin wall does not let the light of the sunlit side leak to the dark
+  side; a second bounce adds light (bounce count 2 is brighter than 1,
+  and the sum converges); moving the sun changes the probes within the
+  update budget's frames; with the switch off the picture is as before.
+
+### PP.10 Stylised looks
 
 - `Outline`, `Posterize`, `Pixelate`, the `Toon` surface shader.
 - Tests: an outline is drawn on a depth step and not on a flat wall
@@ -225,7 +362,7 @@ and the game's own effects are the game.
   `Toon` with 3 bands lights a sphere with no more than 3 levels of
   brightness from one light.
 
-### PP.7 Editor and documents
+### PP.11 Editor and documents
 
 - Inspectors with override checkboxes, the volume gizmo, post-processing
   in the scene view, "Create" items; a "Post-processing" guide, this

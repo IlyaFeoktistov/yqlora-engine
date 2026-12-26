@@ -14,14 +14,18 @@
 #include <yqlora/import/ShaderBuild.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialOverrides.hpp>
+#include <yqlora/math/Half.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
+#include <yqlora/render/BloomPass.hpp>
 #include <yqlora/render/BuiltinTextures.hpp>
+#include <yqlora/render/DownsamplePass.hpp>
 #include <yqlora/render/EngineUniforms.hpp>
 #include <yqlora/render/FrameExtract.hpp>
 #include <yqlora/render/FrameFormats.hpp>
 #include <yqlora/render/FrameMaterials.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
+#include <yqlora/render/HistoryTextures.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/OutputPass.hpp>
 #include <yqlora/render/Prepare.hpp>
@@ -45,6 +49,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <map>
 #include <memory>
@@ -242,7 +247,11 @@ TEST_CASE("OpenGL: a frame with a mesh and the editor passes is drawn into a tar
     const MeshData cube = makeCube();
     test::TestMaterials materials;
     FrameData frame;
-    frame.views.push_back({.camera = cameraAtZ(3.0f), .background = background, .passes = {&grid, &outline}});
+    frame.views.push_back({
+        .camera = cameraAtZ(3.0f),
+        .background = background,
+        .passes = {&grid, &outline},
+    });
     frame.drawItems.push_back({
         .mesh = &cube,
         .meshId = 1,
@@ -2086,4 +2095,286 @@ TEST_CASE("OpenGL: a horizontal particle lies flat and is not seen edge on from 
         ParticleRender::HorizontalBillboard
     );
     CHECK(int(pixelAt(fromAbove, kSize / 2, kSize / 2, kSize)[0]) > 200);
+}
+
+namespace {
+
+// HDR-пиксели текстуры Rgba16Float по строкам сверху вниз.
+std::vector<Vec4> hdrPixels(rhi::Device& device, rhi::Texture& texture)
+{
+    const std::vector<std::byte> bytes = device.readPixels(texture);
+    std::vector<std::uint16_t> halves(bytes.size() / sizeof(std::uint16_t));
+    std::memcpy(halves.data(), bytes.data(), bytes.size());
+    std::vector<Vec4> pixels;
+    for (std::size_t i = 0; i + 3 < halves.size(); i += 4) {
+        pixels.emplace_back(
+            math::fromHalf(halves[i]),
+            math::fromHalf(halves[i + 1]),
+            math::fromHalf(halves[i + 2]),
+            math::fromHalf(halves[i + 3])
+        );
+    }
+
+    return pixels;
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: a history texture keeps its contents to the next frame of the same view")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    rhi::Device& device = gl->renderer->device();
+    TransientTextures transients(device);
+    HistoryTextures history(device);
+    const rhi::TextureDesc desc{.format = rhi::Format::R32Float, .usage = rhi::kColorTarget | rhi::kSampled};
+    const HistoryKey key{.target = &device, .camera = 1, .name = "test"};
+    // Мельче, чем различает половинный float: значение хранится полностью.
+    constexpr float kValue = 2.5e-5f;
+
+    {
+        RenderGraph graph(transients);
+        const RenderGraph::TextureId id = graph.import(history.acquire(key, desc).current);
+        graph.addPass({.name = "write", .color = {id, rhi::LoadOp::Clear}, .clearColor = Vec4(kValue, 0, 0, 1)});
+        graph.execute(device.commands());
+    }
+    history.endFrame();
+    transients.endFrame();
+
+    const HistoryTextures::Acquired next = history.acquire(key, desc);
+    REQUIRE_FALSE(next.fresh);
+    const std::vector<std::byte> pixels = device.readPixels(next.previous);
+    REQUIRE(pixels.size() == sizeof(float));
+    float value = 0.0f;
+    std::memcpy(&value, pixels.data(), sizeof(float));
+    CHECK(value == kValue);
+}
+
+TEST_CASE("OpenGL: the downsample chain halves down to 1 x 1 and keeps a flat colour")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    TransientTextures transients(renderer.device());
+    const DownsamplePass downsample(renderer.context());
+    RenderGraph graph(transients);
+    const RenderGraph::TextureId source = graph.create({
+        .width = 8,
+        .height = 6,
+        .format = kHdrColorFormat,
+        .usage = rhi::kColorTarget | rhi::kSampled,
+    });
+    const Vec4 color(0.5f, 0.25f, 0.75f, 1.0f);
+    graph.addPass({.name = "fill", .color = {source, rhi::LoadOp::Clear}, .clearColor = color});
+    const std::vector<RenderGraph::TextureId> chain = downsample.addTo(graph, source);
+    REQUIRE(chain.size() == 3);
+    CHECK(graph.desc(chain[0]).width == 4);
+    CHECK(graph.desc(chain[0]).height == 3);
+    CHECK(graph.desc(chain[1]).width == 2);
+    CHECK(graph.desc(chain[1]).height == 1);
+    CHECK(graph.desc(chain[2]).width == 1);
+    CHECK(graph.desc(chain[2]).height == 1);
+    CHECK(downsample.addTo(graph, source, 1).size() == 1);
+    graph.execute(renderer.device().commands());
+
+    for (const RenderGraph::TextureId level : chain) {
+        for (const Vec4& pixel : hdrPixels(renderer.device(), graph.texture(level))) {
+            for (int channel = 0; channel < 3; ++channel) {
+                CHECK(pixel[channel] == doctest::Approx(color[channel]).epsilon(1e-3));
+            }
+        }
+    }
+}
+
+namespace {
+
+// Передняя грань белого куба на весь кадр под солнцем, кадр за кадром в
+// одну цель: у неё своя история автоэкспозиции. Яркость середины - в
+// линейном RGB, без тональной компрессии.
+class LitWall {
+public:
+    explicit LitWall(Renderer& renderer)
+        : m_renderer(renderer)
+        , m_target(renderer.createRenderTarget(kSize, kSize))
+    {
+    }
+
+    float frame(float lux, const AutoExposure& settings, float deltaTime = 0.0f)
+    {
+        FrameData frame;
+        PostProcessEffects effects = noPostProcess();
+        effects.autoExposure = settings;
+        // Грань в половине метра от камеры закрывает весь кадр.
+        frame.views.push_back({.camera = cameraAtZ(1.0f), .postProcess = effects});
+        frame.drawItems.push_back({
+            .mesh = &m_cube,
+            .meshId = 1,
+            .indexCount = static_cast<std::uint32_t>(m_cube.indices.size()),
+            .bounds = m_cube.bounds,
+            .material = m_materials.add(frame, Vec4(1.0f), MaterialBlend::Opaque, kRough),
+        });
+        frame.lights = {{.kind = LightKind::Directional, .direction = Vec3(0.0f, 0.0f, -1.0f), .color = Vec3(lux)}};
+        frame.deltaTime = deltaTime;
+        m_renderer.render(frame, *m_target);
+        const std::vector<std::byte> pixels = m_renderer.device().readPixels(m_target->color());
+        m_renderer.present();
+
+        return linearOf(pixelAt(pixels, kSize / 2, kSize / 2, kSize)[0]);
+    }
+
+private:
+    Renderer& m_renderer;
+    std::unique_ptr<RenderTarget> m_target;
+    MeshData m_cube = makeCube();
+    test::TestMaterials m_materials;
+};
+
+// Скорость 0 - без привыкания: экспозиция встаёт за один кадр.
+const AutoExposure kAuto{.enabled = true, .minEv = -10.0f, .maxEv = 20.0f, .speedUp = 0.0f, .speedDown = 0.0f};
+
+} // namespace
+
+TEST_CASE("OpenGL: auto exposure settles a scene twice as bright to an exposure half as large, within its limits")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    constexpr float kLux = 1000.0f;
+    LitWall wall(*gl->renderer);
+    // Первый кадр - с ручной экспозицией, дальше средняя яркость кадра
+    // выходит в 1 / (1.2 * 8) при любом свете.
+    wall.frame(kLux, kAuto);
+    const float settled = wall.frame(kLux, kAuto);
+    CHECK(settled == doctest::Approx(1.0f / 9.6f).epsilon(0.05));
+    wall.frame(2.0f * kLux, kAuto);
+    CHECK(wall.frame(2.0f * kLux, kAuto) == doctest::Approx(settled).epsilon(0.04));
+
+    // EV стены около log2(1000 / pi * 8) = 11.3: предел 10 не даёт привыкнуть,
+    // и вдвое более яркая стена вдвое ярче в кадре.
+    AutoExposure limited = kAuto;
+    limited.maxEv = 10.0f;
+    wall.frame(kLux, limited);
+    const float atLimit = wall.frame(kLux, limited);
+    wall.frame(2.0f * kLux, limited);
+    CHECK(wall.frame(2.0f * kLux, limited) == doctest::Approx(2.0f * atLimit).epsilon(0.05));
+
+    // Поправка +1 - кадр вдвое светлее.
+    AutoExposure brighter = kAuto;
+    brighter.compensation = 1.0f;
+    wall.frame(kLux, brighter);
+    CHECK(wall.frame(kLux, brighter) == doctest::Approx(2.0f * settled).epsilon(0.05));
+}
+
+TEST_CASE("OpenGL: auto exposure adapts at its speed in EV per second")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    constexpr float kLux = 1000.0f;
+    constexpr float kStep = 0.25f;
+    AutoExposure settings = kAuto;
+    settings.speedUp = 1.0f;
+    LitWall wall(*gl->renderer);
+    wall.frame(kLux, settings, kStep);
+    const float settled = wall.frame(kLux, settings, kStep);
+
+    // Свет вчетверо ярче - на 2 EV. Кадр рисуется с экспозицией прошлого:
+    // после четырёх кадров по четверти секунды она прошла 1 EV из 2.
+    std::vector<float> frames;
+    for (int i = 0; i < 9; ++i) {
+        frames.push_back(wall.frame(4.0f * kLux, settings, kStep));
+    }
+    CHECK(frames[0] == doctest::Approx(4.0f * settled).epsilon(0.05));
+    CHECK(frames[4] == doctest::Approx(2.0f * settled).epsilon(0.05));
+    CHECK(frames[8] == doctest::Approx(settled).epsilon(0.05));
+}
+
+namespace {
+
+constexpr int kBloomSize = 64;
+
+// Свечение картинки pixels (kBloomSize x kBloomSize, линейный RGB).
+std::vector<Vec4> bloomOf(Renderer& renderer, const std::vector<Vec4>& pixels, const Bloom& settings)
+{
+    std::vector<std::uint16_t> halves;
+    for (const Vec4& pixel : pixels) {
+        for (int channel = 0; channel < 4; ++channel) {
+            halves.push_back(math::toHalf(pixel[channel]));
+        }
+    }
+    std::unique_ptr<rhi::Texture> source = renderer.device().createTexture(
+        {.width = kBloomSize, .height = kBloomSize, .format = kHdrColorFormat},
+        std::as_bytes(std::span(halves))
+    );
+    TransientTextures transients(renderer.device());
+    const DownsamplePass downsample(renderer.context());
+    const BloomPass bloom(renderer.context(), downsample);
+    RenderGraph graph(transients);
+    const RenderGraph::TextureId result = bloom.addTo(graph, graph.import(*source), settings);
+    graph.execute(renderer.device().commands());
+
+    return hdrPixels(renderer.device(), graph.texture(result));
+}
+
+float average(const std::vector<Vec4>& pixels)
+{
+    float sum = 0.0f;
+    for (const Vec4& pixel : pixels) {
+        sum += pixel.r;
+    }
+
+    return sum / static_cast<float>(pixels.size());
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: physical bloom keeps the energy, a very bright point glows around and white barely changes")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    constexpr float kBright = 1000.0f;
+    constexpr int kCenter = kBloomSize / 2;
+    std::vector<Vec4> point(kBloomSize * kBloomSize, Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    point[kCenter * kBloomSize + kCenter] = Vec4(Vec3(kBright), 1.0f);
+    const Bloom settings;
+    const std::vector<Vec4> bloom = bloomOf(*gl->renderer, point, settings);
+    REQUIRE(bloom.size() == std::size_t(kBloomSize * kBloomSize / 4));
+
+    // Свечение - взвешенное среднее: средняя яркость кадра та же.
+    CHECK(average(bloom) == doctest::Approx(average(point)).epsilon(0.1));
+    // В выводе - mix(кадр, свечение, intensity). В четырёх пикселях от
+    // точки, где кадр чёрный, свечение видно (больше 1/255 после экспозиции).
+    const int half = kBloomSize / 2;
+    const float around = bloom[(half / 2) * half + half / 2 + 2].r * settings.intensity;
+    CHECK(around > 0.01f);
+
+    // Белая картинка светится сама собой: mix оставляет её белой.
+    const std::vector<Vec4> white(kBloomSize * kBloomSize, Vec4(1.0f));
+    for (const Vec4& pixel : bloomOf(*gl->renderer, white, settings)) {
+        CHECK(pixel.r == doctest::Approx(1.0f).epsilon(0.01));
+    }
+}
+
+TEST_CASE("OpenGL: with a threshold a picture below it does not glow")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    const std::vector<Vec4> dim(kBloomSize * kBloomSize, Vec4(0.5f, 0.5f, 0.5f, 1.0f));
+    const Bloom settings{.threshold = 1.0f, .knee = 0.5f};
+    for (const Vec4& pixel : bloomOf(*gl->renderer, dim, settings)) {
+        CHECK(pixel.r < 1e-3f);
+    }
+    // Выше порога - светится.
+    const std::vector<Vec4> bright(kBloomSize * kBloomSize, Vec4(4.0f, 4.0f, 4.0f, 1.0f));
+    CHECK(average(bloomOf(*gl->renderer, bright, settings)) > 1.0f);
 }

@@ -4,6 +4,7 @@
 #include "yqlora/render/GpuMesh.hpp"
 #include "yqlora/render/GpuTexture.hpp"
 #include "yqlora/render/GraphicsBackend.hpp"
+#include "yqlora/render/HistoryTextures.hpp"
 #include "yqlora/render/PipelineCache.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/SceneRenderer.hpp"
@@ -42,6 +43,7 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
     , m_pipelines(std::make_unique<PipelineCache>(*m_device))
     , m_uiTextures(std::make_unique<GpuResourceCache<rhi::Texture>>())
     , m_transients(std::make_unique<TransientTextures>(*m_device))
+    , m_history(std::make_unique<HistoryTextures>(*m_device))
     , m_context(
           std::make_unique<RenderContext>(RenderContext{
               *m_device,
@@ -53,7 +55,7 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
               *m_pipelines,
           })
       )
-    , m_scene(std::make_unique<SceneRenderer>(*m_context, *m_transients))
+    , m_scene(std::make_unique<SceneRenderer>(*m_context, *m_transients, *m_history))
 {
 }
 
@@ -61,6 +63,7 @@ Renderer::~Renderer()
 {
     // Объекты устройства удаляются раньше него.
     m_scene.reset();
+    m_history.reset();
     m_transients.reset();
     m_uiTextures.reset();
     m_pipelines.reset();
@@ -126,6 +129,7 @@ void Renderer::present()
     m_pipelines->endFrame();
     m_uiTextures->endFrame();
     m_transients->endFrame();
+    m_history->endFrame();
 }
 
 UiTexture Renderer::uiTexture(ResourceId id, std::uint64_t revision, const TextureData& data)

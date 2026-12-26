@@ -35,6 +35,9 @@ struct EngineResources {
     const rhi::Texture* shadowAtlas = nullptr;
     const rhi::Sampler* shadowCompareSampler = nullptr;
     const rhi::Sampler* shadowDepthSampler = nullptr;
+    // Экспозиция вида (ExposurePass) и её сэмплер: ближайший, без мипов.
+    const rhi::Texture* exposure = nullptr;
+    const rhi::Sampler* exposureSampler = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -47,6 +50,7 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> environmentBrdf{};
     std::optional<RenderGraph::TextureId> shadowCascades{};
     std::optional<RenderGraph::TextureId> shadowAtlas{};
+    std::optional<RenderGraph::TextureId> exposure{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

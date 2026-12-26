@@ -52,7 +52,7 @@ vec3 sky(vec3 direction)
         if (radius > 0.0 && toSun >= cos(outer)) {
             float fromCenter = acos(min(toSun, 1.0)) / radius;
             vec3 disc = frame.sunColor / (2.0 * kPi * (1.0 - cos(radius))) * material.sunDiscIntensity;
-            float peak = max(disc.r, max(disc.g, disc.b)) * view.exposure;
+            float peak = max(disc.r, max(disc.g, disc.b)) * exposure();
             color += disc * softDiscEdge(fromCenter, material.sunDiscSoftness, peak);
         }
 #endif

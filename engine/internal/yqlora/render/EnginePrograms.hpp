@@ -40,6 +40,12 @@ inline constexpr std::string_view kPrefilter = "environment/prefilter.frag";
 inline constexpr std::string_view kBrdf = "environment/brdf.frag";
 inline constexpr std::string_view kEasu = "upscale/easu.frag";
 inline constexpr std::string_view kRcas = "upscale/rcas.frag";
+inline constexpr std::string_view kDownsample = "post/downsample.frag";
+// Тот же фильтр с порогом свечения (YQLORA_BLOOM_THRESHOLD).
+inline constexpr std::string_view kBloomPrefilter = "bloom prefilter";
+inline constexpr std::string_view kUpsample = "post/upsample.frag";
+inline constexpr std::string_view kLuminance = "post/luminance.frag";
+inline constexpr std::string_view kAdapt = "post/adapt.frag";
 
 // Вывод кадра с компрессией toneMapping: своя программа на каждую.
 YQLORA_API std::string output(ToneMapping toneMapping);

@@ -6,20 +6,10 @@
 
 namespace yqlora {
 
-namespace {
-
-bool sameKind(const rhi::TextureDesc& a, const rhi::TextureDesc& b)
-{
-    return a.width == b.width && a.height == b.height && a.format == b.format && a.usage == b.usage
-           && a.mipmaps == b.mipmaps;
-}
-
-} // namespace
-
 rhi::Texture& TransientTextures::acquire(const rhi::TextureDesc& desc)
 {
     for (Entry& entry : m_entries) {
-        if (!entry.busy && sameKind(entry.texture->desc(), desc)) {
+        if (!entry.busy && rhi::sameTextureKind(entry.texture->desc(), desc)) {
             entry.busy = true;
             entry.lastUsedFrame = m_frame;
 
