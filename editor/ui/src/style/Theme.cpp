@@ -185,6 +185,9 @@ void applyEditorColors(const Json& json, EditorColors& colors)
     read("animationKey", colors.animationKey);
     read("animationTime", colors.animationTime);
     read("animationRecord", colors.animationRecord);
+    read("behaviorRunning", colors.behaviorRunning);
+    read("behaviorSuccess", colors.behaviorSuccess);
+    read("behaviorFailure", colors.behaviorFailure);
     read("viewportBackground", colors.viewportBackground);
     read("playMode", colors.playMode);
     read("axisX", colors.axisX);

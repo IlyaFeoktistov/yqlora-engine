@@ -39,6 +39,13 @@ bool navigationAreaCombo(std::string& value, std::span<const NavigationArea> are
 // Фракция из фракций проекта (PropertyHint::FactionName); пусто - без фракции.
 bool factionCombo(std::string& value, std::span<const std::string> factions);
 
+// Ключ доски из ключей дерева (PropertyHint::BlackboardKey); пусто - ключ не задан.
+bool blackboardKeyCombo(std::string& value, std::span<const std::string> keys);
+
+// Отношения фракций (PropertyHint::FactionMatrix) таблицей: клетка пары -
+// выбор отношения; отношение по умолчанию строки в списке не оставляет.
+bool factionMatrixField(ListValue& list, std::span<const std::string> factions);
+
 // Группа действий ввода (PropertyHint::InputActionGroup): своё имя в поле
 // или одна из групп действий проекта из списка рядом. Новая группа
 // появляется в списке, как только её получило хоть одно действие.

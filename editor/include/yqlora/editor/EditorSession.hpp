@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/AnimationEditing.hpp"
 #include "yqlora/editor/AudioClipInspection.hpp"
+#include "yqlora/editor/BehaviorEditing.hpp"
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
 #include "yqlora/editor/GameLibrary.hpp"
@@ -163,6 +164,16 @@ public:
     const AnimationEditing& animationEditing() const
     {
         return m_animationEditing;
+    }
+
+    BehaviorEditing& behaviorEditing()
+    {
+        return m_behaviorEditing;
+    }
+
+    const BehaviorEditing& behaviorEditing() const
+    {
+        return m_behaviorEditing;
     }
 
     // Просьбы показать цель ссылки в дереве и в "Файлах", см. Pings.
@@ -347,6 +358,7 @@ private:
     friend class SettingsEditing;
     friend class PrefabEditing;
     friend class AnimationEditing;
+    friend class BehaviorEditing;
 
     // Во время игры правка сцены в историю не попадает: по Stop сцена вернётся
     // как была. Правка настроек попадает всегда, она переживает Stop.
@@ -375,6 +387,7 @@ private:
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
     AnimationEditing m_animationEditing{*this};
+    BehaviorEditing m_behaviorEditing{*this};
     ProbeBaking m_probeBaking{*this};
     NavigationBaking m_navigationBaking{*this};
     AudioPreview m_audioPreview{*this};

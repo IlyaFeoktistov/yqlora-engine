@@ -41,6 +41,7 @@ add_executable(yqlora_tests
     test_type_catalog.cpp
     test_ui_layer.cpp
     test_behavior.cpp
+    test_behavior_editing.cpp
     test_behavior_leaves.cpp
     test_perception.cpp
     test_navigation.cpp

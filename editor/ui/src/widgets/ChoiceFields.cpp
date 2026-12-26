@@ -1,5 +1,6 @@
 #include "yqlora/editor/ui/widgets/ChoiceFields.hpp"
 
+#include "yqlora/ai/AiSettings.hpp"
 #include "yqlora/audio/AudioBus.hpp"
 #include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/i18n/Translate.hpp"
@@ -109,7 +110,10 @@ bool navigationAreaCombo(std::string& value, std::span<const NavigationArea> are
     return changed;
 }
 
-bool factionCombo(std::string& value, std::span<const std::string> factions)
+namespace {
+
+// Имя из списка names или "нет" (пустая строка).
+bool optionalNameCombo(std::string& value, std::span<const std::string> names)
 {
     bool changed = false;
     const std::string none = tr("editor.inspector.none");
@@ -119,13 +123,84 @@ bool factionCombo(std::string& value, std::span<const std::string> factions)
             value.clear();
             changed = true;
         }
-        for (const std::string& faction : factions) {
-            if (ImGui::Selectable(faction.c_str(), faction == value)) {
-                value = faction;
+        for (const std::string& name : names) {
+            if (ImGui::Selectable(name.c_str(), name == value)) {
+                value = name;
                 changed = true;
             }
         }
         ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
+} // namespace
+
+bool factionCombo(std::string& value, std::span<const std::string> factions)
+{
+    return optionalNameCombo(value, factions);
+}
+
+bool blackboardKeyCombo(std::string& value, std::span<const std::string> keys)
+{
+    return optionalNameCombo(value, keys);
+}
+
+bool factionMatrixField(ListValue& list, std::span<const std::string> factions)
+{
+    using Rows = PropertyStorage<std::vector<FactionAttitude>>;
+    AiSettings settings;
+    settings.attitudes = Rows::load(list);
+    if (factions.empty()) {
+        ImGui::TextDisabled("%s", tr("editor.settings.noFactions").c_str());
+
+        return false;
+    }
+    const int columns = static_cast<int>(factions.size()) + 1;
+    constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_HighlightHoveredColumn
+                                       | ImGuiTableFlags_BordersInnerV;
+    if (!ImGui::BeginTable("attitudes", columns, kFlags)) {
+        return false;
+    }
+    ImGui::TableSetupColumn("##faction", ImGuiTableColumnFlags_NoHide);
+    // Столбцы в обратном порядке: каждая пара - одна клетка, таблица - треугольник.
+    for (auto it = factions.rbegin(); it != factions.rend(); ++it) {
+        ImGui::TableSetupColumn(it->c_str(), ImGuiTableColumnFlags_AngledHeader | ImGuiTableColumnFlags_WidthFixed);
+    }
+    ImGui::TableAngledHeadersRow();
+    bool changed = false;
+    const std::span<const std::string_view> names = EnumNames<Attitude>::names;
+    for (std::size_t row = 0; row < factions.size(); ++row) {
+        ImGui::PushID(static_cast<int>(row));
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(factions[row].c_str());
+        for (std::size_t column = factions.size(); column-- > row;) {
+            ImGui::TableNextColumn();
+            ImGui::PushID(static_cast<int>(column));
+            const Attitude current = settings.attitude(factions[row], factions[column]);
+            const std::string shown = tr("enum." + std::string(enumName(current)));
+            ImGui::SetNextItemWidth(ImGui::CalcTextSize(shown.c_str()).x + ImGui::GetFrameHeight() * 2.0f);
+            if (ImGui::BeginCombo("##attitude", shown.c_str(), ImGuiComboFlags_NoArrowButton)) {
+                for (std::size_t value = 0; value < names.size(); ++value) {
+                    const auto attitude = static_cast<Attitude>(value);
+                    if (ImGui::Selectable(tr("enum." + std::string(names[value])).c_str(), attitude == current)) {
+                        settings.setAttitude(factions[row], factions[column], attitude);
+                        changed = true;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s - %s", factions[row].c_str(), factions[column].c_str());
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+    if (changed) {
+        list = Rows::store(settings.attitudes);
     }
 
     return changed;

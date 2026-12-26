@@ -1,5 +1,7 @@
 #include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/ai/BehaviorTreeFile.hpp"
 #include "yqlora/animation/AnimationFile.hpp"
+#include "yqlora/editor/BehaviorEditing.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
@@ -177,6 +179,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createParticleEffect(folder, name, newParticleEffect());
+     }},
+    {BehaviorTreeData::kResourceKind,
+     "editor.files.newBehaviorTree",
+     "New Behaviour Tree",
+     kBehaviorTreeFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createBehaviorTree(folder, name, newBehaviorTree(context.serializer.registry()));
      }},
     {AnimationData::kResourceKind,
      "editor.files.newAnimation",
@@ -581,6 +591,17 @@ std::optional<fs::path> ProjectFiles::createParticleEffect(
 {
     return createFile(ParticleEffectData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writeParticleEffectFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createBehaviorTree(
+    const fs::path& folder,
+    std::string_view name,
+    const BehaviorTreeData& data
+)
+{
+    return createFile(BehaviorTreeData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeBehaviorTreeFile(file, data);
     });
 }
 

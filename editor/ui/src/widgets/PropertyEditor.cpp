@@ -224,6 +224,11 @@ void listField(const Property& property, ListValue& list, const PropertyEditorCo
 
         return;
     }
+    if (property.hint() == PropertyHint::FactionMatrix) {
+        result.changed = factionMatrixField(list, context.factions) || result.changed;
+
+        return;
+    }
 
     std::optional<std::size_t> removed;
     if (!list.items.empty() && ImGui::BeginTable("items", kListColumnCount)) {
@@ -370,6 +375,8 @@ void valueField(
         } else if (property.hint() == PropertyHint::NavigationAreaName) {
             result.changed = navigationAreaCombo(std::get<std::string>(value), context.navigationAreas)
                              || result.changed;
+        } else if (property.hint() == PropertyHint::BlackboardKey && !context.blackboardKeys.empty()) {
+            result.changed = blackboardKeyCombo(std::get<std::string>(value), context.blackboardKeys) || result.changed;
         } else if (property.hint() == PropertyHint::FactionName) {
             result.changed = factionCombo(std::get<std::string>(value), context.factions) || result.changed;
         } else if (property.hint() == PropertyHint::InputActionGroup) {
@@ -757,6 +764,11 @@ PropertyResult drawProperty(
 PropertyResult drawProperty(const Property& property, SettingsSection& section, const PropertyEditorContext& context)
 {
     return drawPropertyRow(property, section, context, nullptr, nullptr);
+}
+
+PropertyResult drawProperty(const Property& property, BehaviorNode& node, const PropertyEditorContext& context)
+{
+    return drawPropertyRow(property, node, context, nullptr, nullptr);
 }
 
 PropertyResult drawRecordFields(const Property& record, const RecordValue& value, const PropertyEditorContext& context)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/ai/BehaviorTree.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <nlohmann/json.hpp>
@@ -242,6 +243,14 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const ParticleEffectData& data
+    );
+
+    // Дерево поведения name.ybehavior в папке folder. nullopt, если имя не
+    // годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createBehaviorTree(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const BehaviorTreeData& data
     );
 
     // Анимация name.yanim в папке folder. nullopt, если имя не годится,

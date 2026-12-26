@@ -8,6 +8,7 @@ namespace yqlora {
 class Component;
 class Node;
 class SettingsSection;
+class BehaviorNode;
 class TypeInfo;
 class TypeRegistry;
 } // namespace yqlora
@@ -43,6 +44,14 @@ bool drawPropertyTable(
     const PropertyEditorContext& widgets,
     const TypeInfo& type,
     SettingsSection& section,
+    const PropertyChanged& changed
+);
+
+bool drawPropertyTable(
+    const TypeRegistry& registry,
+    const PropertyEditorContext& widgets,
+    const TypeInfo& type,
+    BehaviorNode& node,
     const PropertyChanged& changed
 );
 

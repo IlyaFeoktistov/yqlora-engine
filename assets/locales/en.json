@@ -671,7 +671,8 @@
             "log": "Log",
             "projectSettings": "Project Settings",
             "editorSettings": "Editor settings",
-            "animation": "Animation"
+            "animation": "Animation",
+            "behaviorTree": "Behaviour tree"
         },
         "scripts": {
             "building": "Building scripts...",
@@ -783,6 +784,9 @@
                 "navigation": {
                     "map": "Navigation: baked maps",
                     "agents": "Navigation: agents, paths and velocities"
+                },
+                "ai": {
+                    "perception": "AI: sight cones, targets, memory and noises"
                 }
             }
         },
@@ -907,7 +911,8 @@
             "importArchiveMenu": "Import Archive Here...",
             "newParticleEffect": "Particle Effect",
             "newParticleShader": "Particle Shader",
-            "newAnimation": "Animation"
+            "newAnimation": "Animation",
+            "newBehaviorTree": "Behaviour Tree"
         },
         "play": {
             "play": "Play",
@@ -938,7 +943,8 @@
             "ScriptsSettings": "Scripts",
             "InputSettings": "Input",
             "PhysicsSettings": "Physics",
-            "DisplaySettings": "Display"
+            "DisplaySettings": "Display",
+            "noFactions": "Add factions above first."
         },
         "panel": {
             "maximize": "Maximize",
@@ -1030,7 +1036,8 @@
             "translation": "Translation",
             "particleEffect": "Particle effect",
             "audioClip": "Audio clip",
-            "acousticProbes": "Acoustic probes"
+            "acousticProbes": "Acoustic probes",
+            "behaviorTree": "Behaviour tree"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1136,6 +1143,22 @@
             "chooseCurve": "Choose a track of numbers or vectors on the left to see its curves.",
             "curveHelp": "Drag a key, double click for a new key, right click for the tangent.",
             "slopes": "In and out slopes (value per second) of a Free tangent."
+        },
+        "behavior": {
+            "nothingOpen": "Select a behaviour tree in Files or a node with a behaviour agent.",
+            "debugging": "Play: the running branch is blue, the last result of each node green or red.",
+            "selectAgent": "Play: select a node whose behaviour agent runs this tree to see it work.",
+            "nodes": "Nodes",
+            "addRoot": "Add root",
+            "keys": "Blackboard keys",
+            "newKey": "New key name",
+            "setInGame": "set by the game",
+            "missing": "(not loaded)",
+            "missingTooltip": "The type '{}' is not loaded: the node stays in the file as it is and fails while the game runs.",
+            "addChild": "Add child",
+            "delete": "Delete",
+            "other": "Other",
+            "selectNode": "Select a node to edit its fields."
         }
     },
     "projects": {

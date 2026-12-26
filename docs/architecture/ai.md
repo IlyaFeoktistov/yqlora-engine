@@ -152,8 +152,40 @@ after animation (an action may play an animation).
   `attitudes`, rows of a pair and its attitude, both ways. A faction is
   friendly to itself, different ones are neutral without a row, and no
   faction is neutral to everyone. `Perception::attitudeTo(node)` and
-  `ai().attitude(a, b)`. A table view of the attitudes like the layer
-  collision matrix comes with the editor of AI.4. **[next]**
+  `ai().attitude(a, b)`. The settings show the attitudes as a table of
+  factions, like the layer collision matrix; picking the default attitude
+  of a pair removes its row. **[done]**
+
+## Editor and debugging [done]
+
+- **The panel "Behaviour tree"** (`BehaviorTreePanel`, logic in
+  `BehaviorEditing` without the interface) opens the tree selected in Files
+  or the tree of the behaviour agent of the selected node. On the left the
+  blackboard keys (name, type, initial value; renaming a key renames it in
+  every field that reads it) and the nodes indented: a node is dragged onto
+  a node that takes children to become its last child, onto another to go
+  before it; the menu of a node adds children by shelves (composites,
+  decorators, leaves and the game's shelves) and deletes. On the right the
+  fields of the selected node, with the keys of the tree offered for
+  fields that read a key. Edits are commands of the common history and go
+  to the resource cache at once; the files are written on save, with the
+  scene. A node is addressed by the numbers of children from the root
+  (`BehaviorPath`). **[done]**
+- **A node whose type is not loaded** is shown in red as not loaded with
+  the name of its type, takes no children and stays in the file as it was.
+  **[done]**
+- **In Play** the panel shows the agent of the selected node when it runs
+  the open tree: the running branch in blue, the last result of every
+  other node in green or red (`behaviorNodeStates`, `runningBehaviorPath`),
+  and the values of its blackboard instead of the initial ones. **[done]**
+- **Files** create a tree ("Behaviour tree": a sequence with one wait, so
+  it builds at once). **[done]**
+- **The debug channel** `ai.perception` of the viewport: sight cones, rays
+  to targets (yellow while noticing, red when noticed), spheres where
+  targets were last seen and circles of noises heard in the last 1.5
+  seconds, as large as their loudness. **[done]**
+- A graph view over the same resource comes with the graph editor shared
+  with the shader graph and visual scripts, after the MVP. **[planned]**
 
 ## Where the engine ends and the game begins
 
@@ -207,7 +239,7 @@ engine.
   after losing sight and is forgotten after `memorySeconds`; a friendly
   faction is reported as friendly.
 
-### AI.4 Editor and debugging
+### AI.4 Editor and debugging [done]
 
 - The tree panel, creating `.ybehavior` in Files, the debug view of the
   running tree in Play, the perception debug channel, the table of

@@ -1,4 +1,5 @@
 #include "yqlora/editor/PropertyValues.hpp"
+#include "yqlora/ai/BehaviorNode.hpp"
 
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/reflection/PropertyJson.hpp"
@@ -153,6 +154,28 @@ std::optional<PropertyValue> defaultValue(
     const auto fresh = type ? type->createSettings() : nullptr;
 
     return fresh ? std::optional(property.get(*fresh)) : std::nullopt;
+}
+
+std::optional<PropertyValue> defaultValue(
+    const TypeRegistry& registry,
+    const BehaviorNode& node,
+    const Property& property
+)
+{
+    const TypeInfo* type = registry.find(node.typeName());
+    const auto fresh = type ? type->createBehaviorNode() : nullptr;
+
+    return fresh ? std::optional(property.get(*fresh)) : std::nullopt;
+}
+
+bool propertyShown(
+    const TypeRegistry& registry,
+    const TypeInfo& type,
+    const BehaviorNode& node,
+    const Property& property
+)
+{
+    return shownOn(registry, type, node, property);
 }
 
 std::string valueToText(const Property& property, const PropertyValue& value)

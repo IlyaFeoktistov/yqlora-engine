@@ -238,6 +238,17 @@ TEST_CASE("Perception: factions - a friendly faction is reported as friendly")
     CHECK(ai.attitude("Wolves", "Wolves") == Attitude::Friendly);
     CHECK(ai.attitude("", "Wolves") == Attitude::Neutral);
 
+    // Таблица в настройках: отношение по умолчанию строки не оставляет.
+    ai.setAttitude("Wolves", "Traders", Attitude::Hostile);
+    CHECK(ai.attitude("Traders", "Wolves") == Attitude::Hostile);
+    CHECK(ai.attitudes.size() == 3);
+    ai.setAttitude("Traders", "Wolves", Attitude::Neutral);
+    CHECK(ai.attitudes.size() == 2);
+    ai.setAttitude("Village", "Wolves", Attitude::Friendly);
+    CHECK(ai.attitude("Wolves", "Village") == Attitude::Friendly);
+    CHECK(ai.attitudes.size() == 2);
+    ai.setAttitude("Village", "Wolves", Attitude::Hostile);
+
     Scene scene{services};
     scene.setPlaying(true);
     scene.createRoot<Node3D>("Root");

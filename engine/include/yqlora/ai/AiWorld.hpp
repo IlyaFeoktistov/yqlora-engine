@@ -26,6 +26,8 @@ public:
     explicit AiWorld(Scene& scene);
 
     void update(float deltaSeconds) override;
+    void drawDebug(DebugLines& lines, const DebugChannels& channels) override;
+    void addDebugChannels(DebugChannels& channels) const override;
 
     // Шум в точке position, слышный на loudness метров (сквозь стену - меньше);
     // source - кто шумел, может быть пусто.
@@ -44,6 +46,14 @@ private:
     void writeBlackboard(Perception& perception) const;
     bool lineOfSight(const Perception& perception, const Vec3& from, const Vec3& to, NodeRef target) const;
 
+    // Недавние шумы для отладочной отрисовки.
+    struct HeardNoise {
+        Vec3 position{0.0f};
+        float loudness = 0.0f;
+        double time = 0.0;
+    };
+
+    std::vector<HeardNoise> m_noises;
     std::vector<Perception*> m_perceptions;
     std::vector<Perceivable*> m_targets;
     double m_time = 0.0;

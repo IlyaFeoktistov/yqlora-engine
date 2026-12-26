@@ -37,6 +37,10 @@ struct EditorColors {
     Vec4 animationKey{0.85f, 0.87f, 0.9f, 1.0f};
     Vec4 animationTime{0.38f, 0.66f, 0.98f, 1.0f};
     Vec4 animationRecord{0.93f, 0.3f, 0.3f, 1.0f};
+    // Панель "Дерево поведения" в Play: узел выполняется, последний итог узла.
+    Vec4 behaviorRunning{0.38f, 0.66f, 0.98f, 1.0f};
+    Vec4 behaviorSuccess{0.37f, 0.72f, 0.47f, 1.0f};
+    Vec4 behaviorFailure{0.93f, 0.4f, 0.36f, 1.0f};
     // Фон окна сцены, когда смотрим через камеру редактора.
     Vec4 viewportBackground{0.08f, 0.09f, 0.12f, 1.0f};
     // Рамка окна сцены и кнопка Play, пока идёт игра.

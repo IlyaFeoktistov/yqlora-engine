@@ -13,6 +13,7 @@ class Node;
 class SettingsSection;
 class TypeInfo;
 class TypeRegistry;
+class BehaviorNode;
 } // namespace yqlora
 
 namespace yqlora::editor {
@@ -32,6 +33,11 @@ std::optional<PropertyValue> defaultValue(
     const SettingsSection& section,
     const Property& property
 );
+std::optional<PropertyValue> defaultValue(
+    const TypeRegistry& registry,
+    const BehaviorNode& node,
+    const Property& property
+);
 
 // Свойство видно в инспекторе у этого объекта: shown и условие shownWhen
 // по значению другого его свойства. Условие с неизвестным свойством или не
@@ -47,6 +53,12 @@ bool propertyShown(
     const TypeRegistry& registry,
     const TypeInfo& type,
     const SettingsSection& section,
+    const Property& property
+);
+bool propertyShown(
+    const TypeRegistry& registry,
+    const TypeInfo& type,
+    const BehaviorNode& node,
     const Property& property
 );
 

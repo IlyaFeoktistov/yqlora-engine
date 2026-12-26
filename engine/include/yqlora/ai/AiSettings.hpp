@@ -43,6 +43,9 @@ public:
     std::vector<FactionAttitude> attitudes;
 
     Attitude attitude(std::string_view from, std::string_view to) const;
+    // Отношение пары: строка таблицы меняется, добавляется или, если
+    // отношение то же, что без неё, убирается.
+    void setAttitude(std::string_view first, std::string_view second, Attitude attitude);
 };
 
 YQLORA_API const AiSettings& aiSettingsOf(const EngineServices& services);

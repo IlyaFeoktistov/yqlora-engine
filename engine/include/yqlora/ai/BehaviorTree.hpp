@@ -70,6 +70,11 @@ YQLORA_API const BlackboardKeyType* findBlackboardKeyType(std::string_view name)
 YQLORA_API BehaviorNodeData
 behaviorNodeData(const TypeRegistry& registry, const BehaviorNode& node, std::vector<BehaviorNodeData> children = {});
 
+// Узел типа data.type с полями из data, без детей: его поля показывает и
+// правит редактор. nullptr - тип неизвестен или это не узел дерева; поле
+// не того типа остаётся по умолчанию.
+YQLORA_API std::unique_ptr<BehaviorNode> behaviorNodeObject(const TypeRegistry& registry, const BehaviorNodeData& data);
+
 // Объявить на доске ключи дерева (прежние ключи забываются).
 YQLORA_API void declareBlackboardKeys(Blackboard& blackboard, const BehaviorTreeData& tree);
 

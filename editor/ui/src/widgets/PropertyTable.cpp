@@ -1,5 +1,6 @@
 #include "yqlora/editor/ui/widgets/PropertyTable.hpp"
 
+#include "yqlora/ai/BehaviorNode.hpp"
 #include "yqlora/editor/PropertyValues.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
@@ -84,7 +85,7 @@ bool drawTable(
         }
         group = &propertyGroup;
         PropertyResult result;
-        if constexpr (std::is_same_v<Object, SettingsSection>) {
+        if constexpr (std::is_same_v<Object, SettingsSection> || std::is_same_v<Object, BehaviorNode>) {
             result = drawProperty(*property, object, widgets);
         } else if constexpr (std::is_same_v<Object, Component>) {
             const std::string lockedBy = propertyLockedBy(object, *property);
@@ -145,6 +146,17 @@ bool drawPropertyTable(
 )
 {
     return drawTable(registry, widgets, type, section, changed, nullptr, nullptr);
+}
+
+bool drawPropertyTable(
+    const TypeRegistry& registry,
+    const PropertyEditorContext& widgets,
+    const TypeInfo& type,
+    BehaviorNode& node,
+    const PropertyChanged& changed
+)
+{
+    return drawTable(registry, widgets, type, node, changed, nullptr, nullptr);
 }
 
 PropertyResult drawRecordTable(const PropertyEditorContext& widgets, const Property& record, const RecordValue& value)

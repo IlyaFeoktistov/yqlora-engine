@@ -88,6 +88,7 @@ void EditorSession::close()
     m_resourceEditing.finish();
     stop();
     m_animationEditing.clear();
+    m_behaviorEditing.clear();
     m_document.reset(0);
     m_history.clear();
     unloadGameModule();
@@ -193,7 +194,8 @@ bool EditorSession::openScene(const std::filesystem::path& path)
 
 bool EditorSession::modified() const
 {
-    return sceneModified() || m_animationEditing.modified() || (m_project && m_project->settings().modified());
+    return sceneModified() || m_animationEditing.modified() || m_behaviorEditing.modified()
+           || (m_project && m_project->settings().modified());
 }
 
 bool EditorSession::save()
@@ -211,8 +213,9 @@ bool EditorSession::save()
     m_services.resources().reload(m_document.id());
 
     const bool animationsSaved = m_animationEditing.save();
+    const bool treesSaved = m_behaviorEditing.save();
 
-    return m_project->settings().saveModified() && animationsSaved;
+    return m_project->settings().saveModified() && animationsSaved && treesSaved;
 }
 
 void EditorSession::refreshModified()

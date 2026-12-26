@@ -1,8 +1,12 @@
 #include "yqlora/ai/AiWorld.hpp"
 
+#include "yqlora/ai/AiDebug.hpp"
+
 #include "yqlora/ai/BehaviorAgent.hpp"
 #include "yqlora/ai/Perceivable.hpp"
 #include "yqlora/ai/Perception.hpp"
+#include "yqlora/debug/DebugLines.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -21,6 +25,16 @@ namespace {
 // Шаг доли первого взгляда нового восприятия: как у тиков деревьев.
 constexpr float kPhaseStep = 0.618034f;
 constexpr float kPerceptionPeriod = 1.0f / kPerceptionRate;
+// Сколько секунд шум виден на отладочной отрисовке.
+constexpr float kNoiseShownSeconds = 1.5f;
+// Отрезков на дугу конуса зрения.
+constexpr int kConeSegments = 16;
+constexpr DebugPen kConePen{.color = {0.3f, 0.8f, 1.0f, 1.0f}, .depthTest = true};
+constexpr DebugPen kNoticingPen{.color = {1.0f, 0.85f, 0.2f, 1.0f}, .depthTest = false};
+constexpr DebugPen kSeenPen{.color = {1.0f, 0.25f, 0.2f, 1.0f}, .depthTest = false};
+constexpr DebugPen kMemoryPen{.color = {1.0f, 0.55f, 0.1f, 1.0f}, .depthTest = false};
+constexpr DebugPen kNoisePen{.color = {0.7f, 0.5f, 1.0f, 1.0f}, .depthTest = true};
+constexpr float kMemoryMarkRadius = 0.25f;
 
 // node - сам ancestor или в его ветке.
 bool inBranch(const Node* node, const Node& ancestor)
@@ -212,6 +226,10 @@ void AiWorld::writeBlackboard(Perception& perception) const
 
 void AiWorld::noise(const Vec3& position, float loudness, NodeRef source)
 {
+    std::erase_if(m_noises, [&](const HeardNoise& noise) {
+        return m_time - noise.time > kNoiseShownSeconds;
+    });
+    m_noises.push_back({position, loudness, m_time});
     const std::vector<Perception*> perceptions = m_perceptions;
     for (Perception* perception : perceptions) {
         const auto* self = dynamic_cast<const Node3D*>(perception->owner());
@@ -233,6 +251,54 @@ void AiWorld::noise(const Vec3& position, float loudness, NodeRef source)
             }
         }
         perception->onHeard.emit(position, source);
+    }
+}
+
+void AiWorld::addDebugChannels(DebugChannels& channels) const
+{
+    for (const std::string_view channel : kAiDebugChannels) {
+        channels.emplace(channel);
+    }
+}
+
+void AiWorld::drawDebug(DebugLines& lines, const DebugChannels& channels)
+{
+    if (!channels.contains(kPerceptionDebugChannel)) {
+        return;
+    }
+    for (const Perception* perception : m_perceptions) {
+        const auto* self = dynamic_cast<const Node3D*>(perception->owner());
+        if (!self || !perception->activeAndEnabled()) {
+            continue;
+        }
+        const Vec3 eye = self->toWorld(perception->eyeOffset);
+        // Конус - в плоскости взгляда: края и дуга на дальности зрения.
+        const float yaw = yawDegreesOf(self->worldForward());
+        const float half = perception->sightAngle * 0.5f;
+        const auto edge = [&](float degrees) {
+            return eye + (lookRotationOf(yaw + degrees, 0.0f) * math::kWorldForward) * perception->sightRange;
+        };
+        lines.line(eye, edge(-half), kConePen);
+        lines.line(eye, edge(half), kConePen);
+        for (int i = 0; i < kConeSegments; ++i) {
+            const float from = -half + perception->sightAngle * static_cast<float>(i) / kConeSegments;
+            const float to = -half + perception->sightAngle * static_cast<float>(i + 1) / kConeSegments;
+            lines.line(edge(from), edge(to), kConePen);
+        }
+        for (const Perception::Memory& memory : perception->m_memory) {
+            const auto* body = scene().find<Node3D>(memory.node);
+            if (memory.visible && body) {
+                lines.line(eye, body->worldPosition(), memory.noticed ? kSeenPen : kNoticingPen);
+            } else if (memory.noticed) {
+                lines.sphere(memory.lastPosition, kMemoryMarkRadius, kMemoryPen);
+            }
+        }
+    }
+    const Quat flat = glm::angleAxis(glm::half_pi<float>(), Vec3(1.0f, 0.0f, 0.0f));
+    for (const HeardNoise& noise : m_noises) {
+        if (m_time - noise.time <= kNoiseShownSeconds) {
+            lines.circle(noise.position, flat, noise.loudness, kNoisePen);
+        }
     }
 }
 

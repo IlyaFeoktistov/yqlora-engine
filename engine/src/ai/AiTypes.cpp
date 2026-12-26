@@ -100,7 +100,7 @@ void registerAiTypes(TypeRegistry& registry)
 
     registry.registerSettings<AiSettings>("ai")
         .property("factions", &AiSettings::factions)
-        .property("attitudes", &AiSettings::attitudes);
+        .property("attitudes", &AiSettings::attitudes, PropertyHint::FactionMatrix);
     registry.registerSystem<AiWorld>();
     registry.registerComponent<Perceivable>()
         .category(std::string(categories::kAi))

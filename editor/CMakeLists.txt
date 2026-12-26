@@ -30,6 +30,7 @@ add_custom_command(
 add_library(yqlora_editor STATIC
     ${YQLORA_EDITOR_SHADERS_HEADER}
     src/AnimationEditing.cpp
+    src/BehaviorEditing.cpp
     src/AnimationTimeline.cpp
     src/ArchiveImport.cpp
     src/BodyChainBuilder.cpp
@@ -173,6 +174,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/panels/GamePanel.cpp
     ui/src/panels/InspectorPanel.cpp
     ui/src/panels/AnimationPanel.cpp
+    ui/src/panels/BehaviorTreePanel.cpp
     ui/src/panels/LogPanel.cpp
     ui/src/panels/ProjectManagerPanel.cpp
     ui/src/panels/ProjectSettingsPanel.cpp

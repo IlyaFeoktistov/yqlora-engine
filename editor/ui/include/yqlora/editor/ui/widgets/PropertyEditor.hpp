@@ -21,6 +21,7 @@ class ResourceCache;
 class ResourceDatabase;
 class Scene;
 class SettingsSection;
+class BehaviorNode;
 class TypeRegistry;
 
 } // namespace yqlora
@@ -65,6 +66,9 @@ struct PropertyEditorContext {
     std::span<const NavigationArea> navigationAreas;
     // Фракции раздела AI (PropertyHint::FactionName).
     std::span<const std::string> factions;
+    // Ключи доски открытого дерева поведения (PropertyHint::BlackboardKey);
+    // пусто - имя ключа вводится текстом.
+    std::span<const std::string> blackboardKeys;
     // Ресурсы проекта для ссылок на ресурсы. nullptr, если проекта нет.
     const ResourceDatabase* resources = nullptr;
     // Загруженные ресурсы: вид файла для списков и данные для превью.
@@ -121,6 +125,7 @@ PropertyResult drawProperty(
     const PropertyKeys* keys = nullptr
 );
 PropertyResult drawProperty(const Property& property, SettingsSection& section, const PropertyEditorContext& context);
+PropertyResult drawProperty(const Property& property, BehaviorNode& node, const PropertyEditorContext& context);
 
 // Поля записи без объекта (данные ресурса, который сам запись, см.
 // recordProperty) строками таблицы свойств, по строке на поле. В

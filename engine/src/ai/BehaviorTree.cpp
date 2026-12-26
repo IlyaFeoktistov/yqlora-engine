@@ -189,6 +189,20 @@ BehaviorNodeData behaviorNodeData(
     return data;
 }
 
+std::unique_ptr<BehaviorNode> behaviorNodeObject(const TypeRegistry& registry, const BehaviorNodeData& data)
+{
+    const TypeInfo* type = registry.find(data.type);
+    if (!type || type->kind() != TypeKind::BehaviorNode) {
+        return nullptr;
+    }
+    std::unique_ptr<BehaviorNode> node = type->createBehaviorNode();
+    if (node) {
+        propertiesFromJson(registry, *type, *node, Json::parse(data.fields, nullptr, false));
+    }
+
+    return node;
+}
+
 void declareBlackboardKeys(Blackboard& blackboard, const BehaviorTreeData& tree)
 {
     blackboard.clear();
