@@ -471,6 +471,10 @@
             "name": "Chain IK",
             "description": "Pulls the end of a chain of bones of any length to a target: a tail, a tentacle, a cable, the neck of a snake. Links keep their lengths, each joint bends no more than the limit."
         },
+        "NavigationRegion3D": {
+            "name": "Navigation region",
+            "description": "The static colliders of its branch are baked into a navigation map for an agent of the given size: characters find paths on it."
+        },
         "FootIK": {
             "name": "Foot IK",
             "description": "Puts the feet of a character on the ground: on steps and slopes a foot stands on what is under it and turns to its slope, the hips go down so the lower leg reaches. Smoothly, without jitter."
@@ -478,6 +482,9 @@
         "Ragdoll": {
             "name": "Ragdoll",
             "description": "Bodies on the bones of a skeleton held by joints with limits: follows the animation, reacts to hits with muscles or falls limp."
+        },
+        "NavigationWorld": {
+            "description": "Navigation maps of the scene and path queries: a path, the nearest point of a map, a ray along a map."
         },
         "RagdollSystem": {
             "description": "Ragdolls of the scene: after the animation and IK the bones follow the bodies, and the bodies get the pose to follow."
@@ -1558,6 +1565,13 @@
         "cooldown": "Cooldown",
         "stride": "Stride",
         "feet": "Feet",
+        "agentRadius": "Agent radius",
+        "agentHeight": "Agent height",
+        "maxSlope": "Max slope",
+        "cellSize": "Cell size",
+        "cellHeight": "Cell height",
+        "tileCells": "Tile cells",
+        "map": "Map",
         "landingVolume": "Landing volume",
         "groundLayers": "Ground layers",
         "groundDistance": "Ground distance",
@@ -2805,6 +2819,17 @@
             "smoothing": "How fast the feet and the hips follow the ground (per second): more is sharper, less is softer.",
             "alignToSlope": "Turn the feet to the slope of the ground.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
+        },
+        "NavigationRegion3D": {
+            "agentRadius": "Radius of the agents the map is for, m: walls are kept at this distance.",
+            "agentHeight": "Height of the agents, m: places lower than this are not walked under.",
+            "maxSlope": "The steepest slope that is walked, degrees.",
+            "stepHeight": "The highest step an agent walks up, m.",
+            "cellSize": "Size of a cell of the map across, m: smaller is more exact and slower to bake.",
+            "cellHeight": "Size of a cell of the map in height, m.",
+            "tileCells": "Side of a tile of the map in cells.",
+            "layers": "Layers of colliders that are walked on.",
+            "map": "The baked map of this region. Without it paths are not found."
         },
         "Ragdoll": {
             "mode": "Animated - the bodies follow the animation and push others; Powered - the hips follow the animation, muscles pull the rest to its pose, a hit moves a part and it comes back; Limp - no muscles, the body falls.",

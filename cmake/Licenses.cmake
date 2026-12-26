@@ -11,6 +11,7 @@ set(YQLORA_GAME_LICENSES
     "Dear ImGui|${imgui_SOURCE_DIR}/LICENSE.txt"
     "ImGuizmo|${imguizmo_SOURCE_DIR}/LICENSE"
     "Jolt Physics|${joltphysics_SOURCE_DIR}/LICENSE"
+    "Recast & Detour (Detour)|${recastnavigation_SOURCE_DIR}/License.txt"
     "FreeType|${freetype_SOURCE_DIR}/docs/FTL.TXT"
     "HarfBuzz|${harfbuzz_SOURCE_DIR}/COPYING"
     "msdfgen|${msdfgen_SOURCE_DIR}/LICENSE.txt"

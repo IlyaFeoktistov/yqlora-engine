@@ -331,8 +331,19 @@ FetchContent_Declare(miniaudio
     SOURCE_SUBDIR do-not-build
 )
 
+# Recast & Detour: карта навигации. Recast строит её из геометрии (нужен
+# только запеканию, в библиотеке импорта), Detour ищет по ней пути и ведёт
+# агентов (в библиотеке движка). Собираем свои цели из исходников, без их
+# CMake (демо, тесты, установка).
+FetchContent_Declare(recastnavigation
+    GIT_REPOSITORY https://github.com/recastnavigation/recastnavigation.git
+    GIT_TAG v1.6.0
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio recastnavigation
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -390,6 +401,22 @@ target_include_directories(msdfgen SYSTEM PUBLIC ${msdfgen_SOURCE_DIR})
 # видимости и C++11, как в его сборке по умолчанию.
 target_compile_definitions(msdfgen PUBLIC MSDFGEN_PUBLIC= MSDFGEN_USE_CPP11)
 set_target_properties(msdfgen PROPERTIES POSITION_INDEPENDENT_CODE ON)
+file(GLOB DETOUR_SOURCES
+    ${recastnavigation_SOURCE_DIR}/Detour/Source/*.cpp
+    ${recastnavigation_SOURCE_DIR}/DetourCrowd/Source/*.cpp
+    ${recastnavigation_SOURCE_DIR}/DetourTileCache/Source/*.cpp
+)
+add_library(detour STATIC ${DETOUR_SOURCES})
+target_include_directories(detour SYSTEM PUBLIC
+    ${recastnavigation_SOURCE_DIR}/Detour/Include
+    ${recastnavigation_SOURCE_DIR}/DetourCrowd/Include
+    ${recastnavigation_SOURCE_DIR}/DetourTileCache/Include
+)
+set_target_properties(detour PROPERTIES POSITION_INDEPENDENT_CODE ON)
+file(GLOB RECAST_SOURCES ${recastnavigation_SOURCE_DIR}/Recast/Source/*.cpp)
+add_library(recast STATIC ${RECAST_SOURCES})
+target_include_directories(recast SYSTEM PUBLIC ${recastnavigation_SOURCE_DIR}/Recast/Include)
+set_target_properties(recast PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ImGui и ImGuizmo входят в библиотеку движка, чтобы у всех модулей был один
 # контекст ImGui. Внутри неё функции ImGui экспортируются, снаружи импортируются.

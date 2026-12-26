@@ -7,6 +7,7 @@
 #include "yqlora/debug/DebugTypes.hpp"
 #include "yqlora/gameplay/GameplayTypes.hpp"
 #include "yqlora/input/InputTypes.hpp"
+#include "yqlora/navigation/NavigationTypes.hpp"
 #include "yqlora/particles/ParticleTypes.hpp"
 #include "yqlora/physics/PhysicsTypes.hpp"
 #include "yqlora/project/ProjectTypes.hpp"
@@ -31,6 +32,7 @@ void registerEngineTypes(TypeRegistry& registry)
     registerParticleTypes(registry);
     registerAudioTypes(registry);
     registerAnimationTypes(registry);
+    registerNavigationTypes(registry);
     registerGameplayTypes(registry);
     registerUiTypes(registry);
     registerScriptingTypes(registry);

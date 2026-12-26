@@ -1,0 +1,307 @@
+#include "yqlora/import/NavigationBake.hpp"
+
+#include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/physics/PhysicsQuery.hpp"
+#include "yqlora/physics/PhysicsWorld.hpp"
+#include "yqlora/scene/Scene.hpp"
+
+#include <DetourAlloc.h>
+#include <DetourNavMeshBuilder.h>
+#include <Recast.h>
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <memory>
+
+namespace yqlora {
+
+namespace {
+
+// Многоугольники карты - не больше шести углов (столько держит Detour).
+constexpr int kVerticesPerPolygon = 6;
+// Отрезок края карты - не длиннее этого, м: длинные края хуже обходят углы.
+constexpr float kMaxEdgeLength = 12.0f;
+// Насколько контур может отойти от краёв клеток, в клетках.
+constexpr float kMaxContourError = 1.3f;
+// Островки меньше этого (в клетках) выбрасываются, а области меньше второго
+// числа сливаются с соседями.
+constexpr int kMinRegionSide = 8;
+constexpr int kMergeRegionSide = 20;
+// Подробный меш высоты: шаг выборки в клетках и допуск по высоте в слоях.
+constexpr float kDetailSampleCells = 6.0f;
+constexpr float kDetailSampleError = 1.0f;
+// Поля тайла за его краем в клетках сверх радиуса агента: края соседних
+// тайлов сходятся.
+constexpr int kTileBorderExtra = 3;
+// Номер многоугольника Detour - 22 бита на тайл и многоугольник вместе.
+constexpr int kPolygonRefBits = 22;
+constexpr int kMaxTileBits = 14;
+// Флаг проходимого многоугольника: фильтр запросов пропускает его.
+constexpr unsigned short kWalkableFlag = 1;
+// Предел вершин тайла: Detour хранит номер вершины в 16 битах.
+constexpr int kMaxTileVertices = 0xFFFF;
+
+template <typename T, void (*Free)(T*)>
+struct RecastFree {
+    void operator()(T* object) const
+    {
+        Free(object);
+    }
+};
+
+using Heightfield = std::unique_ptr<rcHeightfield, RecastFree<rcHeightfield, rcFreeHeightField>>;
+using CompactHeightfield = std::
+    unique_ptr<rcCompactHeightfield, RecastFree<rcCompactHeightfield, rcFreeCompactHeightfield>>;
+using ContourSet = std::unique_ptr<rcContourSet, RecastFree<rcContourSet, rcFreeContourSet>>;
+using PolyMesh = std::unique_ptr<rcPolyMesh, RecastFree<rcPolyMesh, rcFreePolyMesh>>;
+using PolyMeshDetail = std::unique_ptr<rcPolyMeshDetail, RecastFree<rcPolyMeshDetail, rcFreePolyMeshDetail>>;
+
+// Треугольники для Recast: вершины подряд по три числа, номера - по три.
+struct Geometry {
+    std::vector<float> vertices;
+    std::vector<int> triangles;
+
+    int vertexCount() const
+    {
+        return static_cast<int>(vertices.size() / 3);
+    }
+
+    int triangleCount() const
+    {
+        return static_cast<int>(triangles.size() / 3);
+    }
+};
+
+bool inBranch(const Scene& scene, const NodeRef& ref, const Node& root)
+{
+    for (const Node* node = scene.find(ref); node; node = node->parent()) {
+        if (node == &root) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+Geometry collect(Scene& scene, PhysicsWorld& physics, const NavigationRegion3D& region)
+{
+    Geometry geometry;
+    physics.forEachStaticTriangle(region.layers, [&](const StaticTriangle& triangle) {
+        if (!inBranch(scene, triangle.node, region)) {
+            return;
+        }
+        for (const Vec3& corner : triangle.vertices) {
+            geometry.triangles.push_back(geometry.vertexCount());
+            geometry.vertices.insert(geometry.vertices.end(), {corner.x, corner.y, corner.z});
+        }
+    });
+
+    return geometry;
+}
+
+// Настройки Recast для области: размеры агента - в клетках.
+rcConfig configFor(const NavigationRegion3D& region)
+{
+    rcConfig config{};
+    config.cs = region.cellSize;
+    config.ch = region.cellHeight;
+    config.walkableSlopeAngle = region.maxSlope;
+    config.walkableHeight = static_cast<int>(std::ceil(region.agentHeight / config.ch));
+    config.walkableClimb = static_cast<int>(std::floor(region.stepHeight / config.ch));
+    config.walkableRadius = static_cast<int>(std::ceil(region.agentRadius / config.cs));
+    config.maxEdgeLen = static_cast<int>(kMaxEdgeLength / config.cs);
+    config.maxSimplificationError = kMaxContourError;
+    config.minRegionArea = kMinRegionSide * kMinRegionSide;
+    config.mergeRegionArea = kMergeRegionSide * kMergeRegionSide;
+    config.maxVertsPerPoly = kVerticesPerPolygon;
+    config.tileSize = region.tileCells;
+    config.borderSize = config.walkableRadius + kTileBorderExtra;
+    config.width = config.tileSize + config.borderSize * 2;
+    config.height = config.width;
+    config.detailSampleDist = config.cs * kDetailSampleCells;
+    config.detailSampleMaxError = config.ch * kDetailSampleError;
+
+    return config;
+}
+
+// Тайл (x, y) сетки с углом bounds: байты Detour; пусто - в тайле ходить негде.
+std::vector<std::uint8_t> bakeTile(
+    rcContext& context,
+    rcConfig config,
+    const Geometry& geometry,
+    const NavigationRegion3D& region,
+    const float* bounds,
+    int x,
+    int y
+)
+{
+    const float tileWorld = static_cast<float>(config.tileSize) * config.cs;
+    const float border = static_cast<float>(config.borderSize) * config.cs;
+    config.bmin[0] = bounds[0] + static_cast<float>(x) * tileWorld - border;
+    config.bmin[1] = bounds[1];
+    config.bmin[2] = bounds[2] + static_cast<float>(y) * tileWorld - border;
+    config.bmax[0] = bounds[0] + static_cast<float>(x + 1) * tileWorld + border;
+    config.bmax[1] = bounds[4];
+    config.bmax[2] = bounds[2] + static_cast<float>(y + 1) * tileWorld + border;
+
+    Heightfield heightfield(rcAllocHeightfield());
+    if (!heightfield
+        || !rcCreateHeightfield(
+            &context,
+            *heightfield,
+            config.width,
+            config.height,
+            config.bmin,
+            config.bmax,
+            config.cs,
+            config.ch
+        )) {
+        return {};
+    }
+    std::vector<unsigned char> areas(static_cast<std::size_t>(geometry.triangleCount()), RC_NULL_AREA);
+    rcMarkWalkableTriangles(
+        &context,
+        config.walkableSlopeAngle,
+        geometry.vertices.data(),
+        geometry.vertexCount(),
+        geometry.triangles.data(),
+        geometry.triangleCount(),
+        areas.data()
+    );
+    if (!rcRasterizeTriangles(
+            &context,
+            geometry.vertices.data(),
+            geometry.vertexCount(),
+            geometry.triangles.data(),
+            areas.data(),
+            geometry.triangleCount(),
+            *heightfield,
+            config.walkableClimb
+        )) {
+        return {};
+    }
+    rcFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
+    rcFilterLedgeSpans(&context, config.walkableHeight, config.walkableClimb, *heightfield);
+    rcFilterWalkableLowHeightSpans(&context, config.walkableHeight, *heightfield);
+
+    CompactHeightfield compact(rcAllocCompactHeightfield());
+    if (!compact
+        || !rcBuildCompactHeightfield(&context, config.walkableHeight, config.walkableClimb, *heightfield, *compact)
+        || !rcErodeWalkableArea(&context, config.walkableRadius, *compact) || !rcBuildDistanceField(&context, *compact)
+        || !rcBuildRegions(&context, *compact, config.borderSize, config.minRegionArea, config.mergeRegionArea)) {
+        return {};
+    }
+    ContourSet contours(rcAllocContourSet());
+    if (!contours || !rcBuildContours(&context, *compact, config.maxSimplificationError, config.maxEdgeLen, *contours)
+        || contours->nconts == 0) {
+        return {};
+    }
+    PolyMesh polygons(rcAllocPolyMesh());
+    PolyMeshDetail detail(rcAllocPolyMeshDetail());
+    if (!polygons || !detail || !rcBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polygons)
+        || !rcBuildPolyMeshDetail(
+            &context,
+            *polygons,
+            *compact,
+            config.detailSampleDist,
+            config.detailSampleMaxError,
+            *detail
+        )
+        || polygons->npolys == 0 || polygons->nverts >= kMaxTileVertices) {
+        return {};
+    }
+    // Одна область: всё проходимое - нулевая, проходимо фильтром по умолчанию.
+    for (int i = 0; i < polygons->npolys; ++i) {
+        if (polygons->areas[i] == RC_WALKABLE_AREA) {
+            polygons->areas[i] = 0;
+        }
+        polygons->flags[i] = kWalkableFlag;
+    }
+
+    dtNavMeshCreateParams params{};
+    params.verts = polygons->verts;
+    params.vertCount = polygons->nverts;
+    params.polys = polygons->polys;
+    params.polyAreas = polygons->areas;
+    params.polyFlags = polygons->flags;
+    params.polyCount = polygons->npolys;
+    params.nvp = polygons->nvp;
+    params.detailMeshes = detail->meshes;
+    params.detailVerts = detail->verts;
+    params.detailVertsCount = detail->nverts;
+    params.detailTris = detail->tris;
+    params.detailTriCount = detail->ntris;
+    params.walkableHeight = region.agentHeight;
+    params.walkableRadius = region.agentRadius;
+    params.walkableClimb = region.stepHeight;
+    params.tileX = x;
+    params.tileY = y;
+    params.tileLayer = 0;
+    std::copy_n(polygons->bmin, 3, params.bmin);
+    std::copy_n(polygons->bmax, 3, params.bmax);
+    params.cs = config.cs;
+    params.ch = config.ch;
+    params.buildBvTree = true;
+    unsigned char* bytes = nullptr;
+    int size = 0;
+    if (!dtCreateNavMeshData(&params, &bytes, &size)) {
+        return {};
+    }
+    std::vector<std::uint8_t> tile(bytes, bytes + size);
+    dtFree(bytes);
+
+    return tile;
+}
+
+} // namespace
+
+std::optional<NavigationMeshData> bakeNavigation(Scene& scene, const NavigationRegion3D& region, std::string& error)
+{
+    PhysicsWorld* physics = scene.system<PhysicsWorld>();
+    if (!physics) {
+        error = "the scene has no physics to bake from";
+
+        return std::nullopt;
+    }
+    const Geometry geometry = collect(scene, *physics, region);
+    if (geometry.triangles.empty()) {
+        error = "the region has no static colliders to walk on";
+
+        return std::nullopt;
+    }
+    rcContext context(false);
+    const rcConfig config = configFor(region);
+    float bounds[6]{};
+    rcCalcBounds(geometry.vertices.data(), geometry.vertexCount(), bounds, bounds + 3);
+    int gridWidth = 0;
+    int gridHeight = 0;
+    rcCalcGridSize(bounds, bounds + 3, config.cs, &gridWidth, &gridHeight);
+    const int tilesX = (gridWidth + config.tileSize - 1) / config.tileSize;
+    const int tilesY = (gridHeight + config.tileSize - 1) / config.tileSize;
+    const auto tileCount = static_cast<unsigned>(std::max(tilesX * tilesY, 1));
+    const int tileBits = std::min(std::bit_width(std::bit_ceil(tileCount)) - 1, kMaxTileBits);
+
+    NavigationMeshData data;
+    data.origin = {bounds[0], bounds[1], bounds[2]};
+    data.tileSize = static_cast<float>(config.tileSize) * config.cs;
+    data.maxTiles = 1 << tileBits;
+    data.maxPolygons = 1 << (kPolygonRefBits - tileBits);
+    for (int y = 0; y < tilesY; ++y) {
+        for (int x = 0; x < tilesX; ++x) {
+            std::vector<std::uint8_t> tile = bakeTile(context, config, geometry, region, bounds, x, y);
+            if (!tile.empty()) {
+                data.tiles.push_back(std::move(tile));
+            }
+        }
+    }
+    if (data.tiles.empty()) {
+        error = "nothing in the region is walkable for an agent of this size";
+
+        return std::nullopt;
+    }
+
+    return data;
+}
+
+} // namespace yqlora

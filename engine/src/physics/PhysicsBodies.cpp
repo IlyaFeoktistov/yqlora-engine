@@ -827,6 +827,7 @@ void PhysicsBodies::forEachStaticTriangle(LayerMask mask, const std::function<vo
                         materials[static_cast<std::size_t>(i)]
                     );
                     triangle.material = material ? &material->data() : &fallback;
+                    triangle.node = NodeRef{owner};
                     visit(triangle);
                 }
             }

@@ -229,6 +229,10 @@ add_library(yqlora SHARED
     src/animation/RagdollControl.cpp
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
+    src/navigation/NavigationMeshData.cpp
+    src/navigation/NavigationRegion3D.cpp
+    src/navigation/NavigationTypes.cpp
+    src/navigation/NavigationWorld.cpp
     src/particles/ParticleBuffer.cpp
     src/particles/ParticleCollision.cpp
     src/particles/ParticleEffect.cpp
@@ -478,14 +482,15 @@ add_library(yqlora::yqlora ALIAS yqlora)
 target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # Jolt - физика, FreeType, HarfBuzz и msdfgen - текст интерфейса игрока,
 # bc7_codec - распаковка сжатых текстур, zstd_decompress - записей пакета,
-# miniaudio и stb_vorbis - звук, Steam Audio - звук в пространстве.
+# miniaudio и stb_vorbis - звук, Steam Audio - звук в пространстве, Detour -
+# пути по карте навигации.
 # Разбор исходников (glTF, картинки, шейдеры) - в библиотеке импорта
 # (import/), игре он не нужен.
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
         yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec zstd_decompress
-        Jolt freetype harfbuzz msdfgen miniaudio_headers stb_headers steam_audio
+        Jolt freetype harfbuzz msdfgen miniaudio_headers stb_headers steam_audio detour
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")
 target_compile_definitions(yqlora INTERFACE

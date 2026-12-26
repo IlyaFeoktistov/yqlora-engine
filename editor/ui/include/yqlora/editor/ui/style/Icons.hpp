@@ -94,6 +94,7 @@ inline constexpr const char* kAimIK = "\uE180";              // target
 inline constexpr const char* kChainIK = "\uE4E3";            // cable
 inline constexpr const char* kFootIK = "\uE071";             // chevrons-down
 inline constexpr const char* kRagdoll = "\uE715";            // bone-fracture
+inline constexpr const char* kNavigationRegion = "\uE110";   // map
 inline constexpr const char* kKey = "\uE2D2";                // diamond: ключ анимации
 inline constexpr const char* kInputContext = "\uE0DF";       // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";             // heart

@@ -28,6 +28,8 @@ struct PhysicsMaterialData;
 struct StaticTriangle {
     Vec3 vertices[3]{};
     const PhysicsMaterialData* material = nullptr;
+    // Узел тела, которому треугольник принадлежит.
+    NodeRef node;
 };
 
 // Попадание луча или протянутой фигуры.

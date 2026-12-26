@@ -6,6 +6,7 @@
 #include "yqlora/core/SaveData.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
+#include "yqlora/navigation/NavigationWorld.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/NodeTree.hpp"
@@ -109,6 +110,14 @@ PhysicsWorld& Script::physics() const
 {
     PhysicsWorld* world = scene().system<PhysicsWorld>();
     assert(world && "physics: PhysicsWorld is registered with the engine types");
+
+    return *world;
+}
+
+NavigationWorld& Script::navigation() const
+{
+    NavigationWorld* world = scene().system<NavigationWorld>();
+    assert(world && "navigation: NavigationWorld is registered with the engine types");
 
     return *world;
 }

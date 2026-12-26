@@ -25,10 +25,22 @@ Status marks: see [README](README.md).
 
 ## Navigation map [planned]
 
-- **A navigation region** is a `NavigationRegion3D` node: what is nested in
-  it is baked (meshes and colliders; the `navigation` flag of a
-  `MeshRenderer` excludes a mesh). Parameters of the agent the map is built
-  for: radius, height, max slope, step height; cell and tile size.
+- **A navigation region** is a `NavigationRegion3D` node: the static
+  colliders of its branch on its `layers` are baked, what a character can
+  stand on (a mesh without a collider is not walked by physics either).
+  Parameters of the agent the map is built for: radius, height, max slope,
+  step height; cell and tile size. **[done]**
+- **How it is done** (NAV.1): `bakeNavigation` (the import library) takes
+  the triangles of static bodies from the physics of the scene
+  (`forEachStaticTriangle`, each with its node, so the branch filters them)
+  and runs the tiled pipeline of Recast per tile: a height field, filters
+  of low obstacles, ledges and low ceilings, erosion by the agent radius,
+  regions, contours, polygons and a detail mesh, then the bytes of a
+  Detour tile. The `.ynavmesh` file is a magic, the format version, the
+  tile grid and the tiles. `NavigationWorld` builds a Detour mesh per
+  region from its map (again when the resource changes) and asks the map
+  that has both points of a query; a path whose corridor stops short of
+  the target is no path. Heights of the map are exact to a cell height.
 - **Baking** in the editor with a button in the region inspector, in the
   background, without stalling the window; the result is a `.ynavmesh`
   resource next to the scene, referenced by the region. A scene without a
@@ -76,3 +88,69 @@ Status marks: see [README](README.md).
   agent reaches the target and fires the event; two agents facing each
   other in a corridor pass; a click on a point off the map leads to the
   nearest point of the map; a movement key interrupts the click path.
+
+## Where the engine ends and the game begins
+
+The engine gives the map and its baking, path queries, the agent with
+avoidance, areas, links, moving obstacles and walking by a click. Where a
+character goes and why is the game: its [AI](ai.md) trees and scripts.
+
+## From code
+
+- `navigation()` (the scene's `NavigationWorld`): `findPath(from, to)`,
+  `nearestPoint(point, maxDistance)`, `raycast(from, to)` along the map.
+- `NavigationAgent`: `setDestination`, `stop`, `path()`,
+  `remainingDistance()`, `isMoving()`; events `onArrived`, `onNoPath`,
+  `onStuck`.
+- `NavigationRegion3D`: the agent parameters, `map`.
+
+## Phases (a commit per phase)
+
+### NAV.1 The map and queries [done]
+
+- Recast & Detour (zlib, in `licenses.txt`). `NavigationRegion3D` with the
+  agent parameters; baking the colliders and meshes of its branch into a
+  tiled Detour mesh (`bakeNavigation`, in the import library: a game only
+  loads baked maps); the `.ynavmesh` resource (writer and loader, format
+  version 1); the scene system `NavigationWorld` with the maps of active
+  regions and the queries.
+- Tests: on a plane with a box a path goes around it; a point off the map
+  gives the nearest point on it; a ray along the map stops at the box; a
+  step lower than the step height is walked, a higher one splits the map;
+  a scene without a baked map finds no path and says so once; the file
+  goes through writing and loading unchanged.
+
+### NAV.2 The agent
+
+- `NavigationAgent` on DetourCrowd: through a `CharacterController` when
+  the node has one, otherwise moving the node along the height of the map;
+  turning to the movement; events.
+- Tests: an agent reaches its target and fires `onArrived`; an unreachable
+  target fires `onNoPath`; two agents facing each other in a corridor
+  pass; an agent with a controller walks up steps by physics; a blocked
+  agent fires `onStuck`.
+
+### NAV.3 Editor and areas
+
+- The bake button of the region inspector, in the background, the
+  `.ynavmesh` next to the scene; the map as a debug view of the viewport;
+  areas with costs in the project settings, the area of a mesh, the costs
+  of an agent; `NavigationLink3D`.
+- Tests (logic without the interface): baking writes the resource and the
+  region references it, undone in one step; a path prefers a cheaper area;
+  a link joins two separate platforms.
+
+### NAV.4 Moving obstacles and walking by a click
+
+- `NavigationObstacle` cutting the tiles at run time (DetourTileCache);
+  `clickToMove` of the `PlayerController` with an optional target marker.
+- Tests: a placed obstacle turns the path aside, a removed one gives the
+  way back; a click off the map leads to the nearest point of the map; a
+  movement key interrupts the click path.
+
+### NAV.5 The showcase and documents
+
+- A corner of the showcase: a maze with characters walking around each
+  other, a crate that blocks the way, a zone for walking by a click.
+  Documents: this file (marks [done]), scene, project, the guide
+  "Characters that walk around obstacles", README.

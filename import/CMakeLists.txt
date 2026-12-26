@@ -21,6 +21,7 @@ add_library(yqlora_import SHARED
     src/ImportLoaders.cpp
     src/MaterialAnnotations.cpp
     src/MeshTangents.cpp
+    src/NavigationBake.cpp
     src/OrmPacking.cpp
     src/PackageBuild.cpp
     src/PackageEntry.cpp
@@ -42,7 +43,7 @@ target_link_libraries(yqlora_import
     PUBLIC yqlora::internal
     PRIVATE
         cgltf_headers stb_headers mikktspace bc7_encoder zstd_compress
-        glslang glslang-default-resource-limits spirv-cross-core
+        glslang glslang-default-resource-limits spirv-cross-core recast detour
 )
 if(UNIX AND NOT APPLE)
     target_link_options(yqlora_import PRIVATE "LINKER:--exclude-libs,ALL")

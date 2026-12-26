@@ -22,6 +22,7 @@ class Input;
 class DebugDraw;
 class AudioWorld;
 class Node3D;
+class NavigationWorld;
 class PhysicsWorld;
 class SaveData;
 class SceneRequests;
@@ -102,6 +103,8 @@ protected:
     Timers timers();
     // Физический мир сцены: запросы, гравитация, пары без столкновений.
     PhysicsWorld& physics() const;
+    // Карты навигации сцены: пути, ближайшая точка карты, луч по карте.
+    NavigationWorld& navigation() const;
     // Звук сцены: разовые звуки (playOneShot), слушатель.
     AudioWorld& audio() const;
     // Отладочная отрисовка сцены: линии, стрелки и фигуры поверх мира.

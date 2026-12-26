@@ -226,6 +226,9 @@ the scene it is components:
   **`FootIK`** on a character puts its feet on the ground under them.
 - **`Ragdoll`** puts a body on each bone: following the animation, with
   muscles that bring a hit part back, or limp.
+- **`NavigationRegion3D`** (a node) bakes the static colliders of its
+  branch into a navigation map; the scene system `NavigationWorld` finds
+  paths on the maps (see [navigation](navigation.md)).
 - The time and the binding of tracks are run-time state and are not
   saved; the properties are.
 

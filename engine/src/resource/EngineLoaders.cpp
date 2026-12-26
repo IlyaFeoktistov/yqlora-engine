@@ -5,6 +5,7 @@
 #include "yqlora/audio/AudioClipLoader.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/material/MaterialLoader.hpp"
+#include "yqlora/navigation/NavigationMeshData.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
 #include "yqlora/physics/PhysicsMaterialLoader.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
@@ -30,6 +31,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<AnimationLoader>());
     cache.addLoader(std::make_unique<AudioClipLoader>());
     cache.addLoader(std::make_unique<AcousticProbeLoader>());
+    cache.addLoader(std::make_unique<NavigationMeshLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {
