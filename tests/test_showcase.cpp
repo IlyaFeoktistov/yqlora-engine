@@ -4781,6 +4781,58 @@ bool snapshot(Scene& game, const fs::path& file)
 } // namespace
 
 // Снимки сцен примера для глаз (по умолчанию пропущен): /tmp/showcase-*.png.
+// На любой частоте кадров обе ноги по очереди выходят вперёд на лестнице
+// (на частом кадре контроллер в отдельные кадры почти не сдвигается, и
+// ходьба заново начиналась с первого кадра - ноги замирали), а прыжок
+// одной высоты.
+TEST_CASE("Showcase: on the yard stairs both legs step forward and a jump is as high at any frame rate")
+{
+    for (const float fps : {20.0f, 60.0f, 144.0f, 240.0f}) {
+        CAPTURE(fps);
+        Showcase showcase;
+        REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+        showcase.run(0.5f);
+        auto* player = findInLevel<Node3D>(showcase, "Player");
+        auto* walker = findInLevel<PlayerController>(showcase, "Player");
+        auto* left = findInLevel<Node3D>(showcase, "Player/Dummy/Dummy/Hips/Thigh.L/Shin.L/Foot.L");
+        auto* right = findInLevel<Node3D>(showcase, "Player/Dummy/Dummy/Hips/Thigh.R/Shin.R/Foot.R");
+        REQUIRE(player);
+        REQUIRE(walker);
+        REQUIRE(left);
+        REQUIRE(right);
+        player->setWorldPosition({-12.0f, 0.1f, 11.2f});
+        showcase.run(0.3f);
+        walker->setInputEnabled(false);
+        walker->setMoveInput(0.0f, 1.0f);
+        // Вперёд стопы - к -Z в осях персонажа.
+        float leftAhead = 0.0f;
+        float rightAhead = 0.0f;
+        for (int i = 0; i < static_cast<int>(3.0f * fps); ++i) {
+            showcase.game.advance(1.0f / fps);
+            if (static_cast<float>(i) > fps * 0.8f) {
+                leftAhead = std::min(leftAhead, player->toLocal(left->worldPosition()).z);
+                rightAhead = std::min(rightAhead, player->toLocal(right->worldPosition()).z);
+            }
+        }
+        CHECK(leftAhead < -0.15f);
+        CHECK(rightAhead < -0.15f);
+
+        walker->setMoveInput(0.0f, 0.0f);
+        player->setWorldPosition({0.0f, 0.1f, 14.0f});
+        for (int i = 0; i < static_cast<int>(fps); ++i) {
+            showcase.game.advance(1.0f / fps);
+        }
+        const float base = player->worldPosition().y;
+        walker->jump();
+        float apex = base;
+        for (int i = 0; i < static_cast<int>(1.5f * fps); ++i) {
+            showcase.game.advance(1.0f / fps);
+            apex = std::max(apex, player->worldPosition().y);
+        }
+        CHECK(apex - base == doctest::Approx(walker->jumpHeight()).epsilon(0.02));
+    }
+}
+
 // Кадры подъёма манекена по лестнице двора сбоку, в temp/stairs-1NN.png:
 // походку на ступеньках видно глазами, а не только по высотам стоп.
 TEST_CASE("Showcase: stairs frames" * doctest::skip())

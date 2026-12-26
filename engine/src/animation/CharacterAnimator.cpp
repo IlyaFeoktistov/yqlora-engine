@@ -14,6 +14,10 @@ namespace {
 
 // Медленнее этого персонаж стоит, м/с.
 constexpr float kMoveThreshold = 0.15f;
+// Постоянная времени сглаживания скорости, с: на ступеньках контроллер в
+// отдельные кадры почти не сдвигается, и без сглаживания ходьба сменялась бы
+// стойкой и начиналась заново каждые несколько кадров - ноги замирали.
+constexpr float kSpeedSmoothing = 0.12f;
 // Скорость шага не уходит дальше этих долей от записанной: на месте ноги
 // не замирают, на большой скорости не мелькают.
 constexpr float kMinStepRate = 0.5f;
@@ -53,8 +57,13 @@ void CharacterAnimator::onUpdate(float deltaSeconds)
         return;
     }
     const auto* walker = owner()->getComponent<PlayerController>();
-    const Vec3 velocity = controller->velocity();
-    const float speed = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+    // У игрока - скорость, которую он просит: она ровная. Иначе - сдвиг
+    // контроллера, сглаженный.
+    const Vec3 velocity = walker ? walker->velocity() : controller->velocity();
+    const float measured = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+    const float smoothing = deltaSeconds > 0.0f ? 1.0f - std::exp(-deltaSeconds / kSpeedSmoothing) : 0.0f;
+    m_speed += (measured - m_speed) * smoothing;
+    const float speed = walker ? measured : m_speed;
     const bool moving = speed > kMoveThreshold;
     const bool crouching = walker && walker->isCrouching();
     const bool sprinting = walker && walker->isSprinting();
