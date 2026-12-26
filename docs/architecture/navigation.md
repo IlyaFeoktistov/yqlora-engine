@@ -232,6 +232,17 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
   to the nearest point of the map; a movement key interrupts the click
   path.
 
+### NAV.5a The paths room [done]
+
+- A room "Paths" through a portal at the east wall of the village, its map
+  baked by the generator next to the scene: two groups of dummies pass in
+  a 3 m corridor, one climbs a ladder onto a ledge and jumps down the
+  other side, one keeps off a costly swamp, a crate (a moving obstacle)
+  can be carried into the corridor, a corner walked by a click from above;
+  the navigation gizmos are on in the game view.
+- Test: the map is loaded and finds a path along the corridor, a dummy
+  walks the corridor, the climber gets onto the ledge.
+
 ### NAV.5 The showcase and documents
 
 - A room of the showcase: characters that walk around each other, climb

@@ -60,11 +60,20 @@
 #include <yqlora/i18n/Translation.hpp>
 #include <yqlora/i18n/TranslationFile.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
+#include <yqlora/import/NavigationBake.hpp>
 #include <yqlora/import/PackageBuild.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/input/InputContext.hpp>
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/material/MaterialFile.hpp>
+#include <yqlora/navigation/NavigationAgent.hpp>
+#include <yqlora/navigation/NavigationLink3D.hpp>
+#include <yqlora/navigation/NavigationMeshData.hpp>
+#include <yqlora/navigation/NavigationObstacle.hpp>
+#include <yqlora/navigation/NavigationRegion3D.hpp>
+#include <yqlora/navigation/NavigationSettings.hpp>
+#include <yqlora/navigation/NavigationSurface.hpp>
+#include <yqlora/navigation/NavigationWorld.hpp>
 #include <yqlora/particles/ParticleEffectFile.hpp>
 #include <yqlora/particles/ParticleEmitter.hpp>
 #include <yqlora/particles/ParticleModules.hpp>
@@ -147,6 +156,11 @@ constexpr const char* kCaveScene = "scenes/Cave.yscene";
 constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kYardScene = "scenes/Yard.yscene";
+constexpr const char* kPathsScene = "scenes/Paths.yscene";
+constexpr const char* kPathsMap = "scenes/Paths Navigation.ynavmesh";
+// Область навигации витрины: болото, его обходят.
+constexpr const char* kSwampArea = "Swamp";
+constexpr float kSwampCost = 5.0f;
 constexpr const char* kDummyModel = "models/Dummy.glb";
 constexpr const char* kArmsModel = "models/Arms.glb";
 // Лестница двора: ступени (подъём и глубина), площадка наверху.
@@ -241,6 +255,25 @@ constexpr Text kTexts[] = {
      "У бочек цилиндрические коллайдеры, у камня - выпуклый"},
     {"showcase.hint.gladePortal", "The portal leads to the sound glade", "Портал ведёт на звуковую поляну"},
     {"showcase.hint.yardPortal", "The portal leads to the animation yard", "Портал ведёт во двор анимации"},
+    {"showcase.hint.pathsPortal", "The portal leads to the paths: navigation", "Портал ведёт к тропам: навигация"},
+    {"showcase.hint.paths",
+     "Paths: characters walk a baked navigation map. Blue lines are the map, yellow - their paths",
+     "Тропы: персонажи ходят по запечённой карте навигации. Голубые линии - карта, жёлтые - их пути"},
+    {"showcase.hint.pathsCorridor",
+     "Two groups meet in a narrow corridor and pass each other without pushing",
+     "Две группы встречаются в узком коридоре и расходятся, не толкаясь"},
+    {"showcase.hint.pathsLedge",
+     "Links: up the ladder by climbing, down the other side by a jump",
+     "Связи: на уступ - по лестнице, вниз с другой стороны - прыжком"},
+    {"showcase.hint.pathsSwamp",
+     "The swamp is a costly area: the path goes around it, though walking through is shorter",
+     "Болото - дорогая область: путь обходит его, хотя напрямик короче"},
+    {"showcase.hint.pathsCrate",
+     "The crate is a moving obstacle: pick it up (E), put it in the corridor and watch the paths turn aside",
+     "Ящик - подвижное препятствие: поднимите его (E), поставьте в коридор - пути свернут в обход"},
+    {"showcase.hint.pathsClick",
+     "Here you walk by a click: the view from above, click where to go",
+     "Здесь ходят по щелчку: вид сверху, щёлкните, куда идти"},
     {"showcase.hint.yard",
      "The animation yard: you are a crash test dummy with bones. Walk, run (Shift), crouch (Ctrl), jump - the "
      "Character Animator picks the animation and blends it",
@@ -379,6 +412,7 @@ struct Assets {
     ResourceId portalSparks = 0;
     ResourceId coinMaterial = 0;
     ResourceId leatherMaterial = 0;
+    ResourceId swampMaterial = 0;
     // Плафон лампы: погасший и светящийся.
     ResourceId lampOffMaterial = 0;
     ResourceId lampGlowMaterial = 0;
@@ -388,6 +422,7 @@ struct Assets {
     ResourceId ice = 0;
     ResourceId bouncy = 0;
     ResourceId crate = 0;
+    ResourceId paths = 0;
     // Повторяющееся в сценах - префабы: портал, монетка, прыгучий мяч, камень.
     ResourceId portal = 0;
     ResourceId coin = 0;
@@ -902,6 +937,25 @@ struct PlayerRigs {
     Node3D* top = nullptr;
 };
 
+// Аниматор манекена на узле персонажа: его анимации и скорости, с какими
+// сняты шаги.
+CharacterAnimator& addDummyAnimator(const Generator& generator, Node& node)
+{
+    auto& animator = node.addComponent<CharacterAnimator>();
+    const auto& clips = generator.assets.dummyAnimations;
+    animator.idle = {clips.at("Idle")};
+    animator.walk = {clips.at("Walk")};
+    animator.run = {clips.at("Run")};
+    animator.crouch = {clips.at("Crouch")};
+    animator.crouchWalk = {clips.at("CrouchWalk")};
+    animator.jump = {clips.at("Jump")};
+    animator.walkSpeed = kDummyWalkSpeed;
+    animator.runSpeed = kDummyRunSpeed;
+    animator.crouchSpeed = kDummyCrouchSpeed;
+
+    return animator;
+}
+
 // Слой узла и всей его ветки.
 void setLayerOfBranch(Node& node, int layer)
 {
@@ -957,17 +1011,7 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
     walker.setWalkSpeed(kDummyWalkSpeed);
     walker.setSprintSpeed(kDummyRunSpeed);
     walker.setCrouchSpeed(kDummyCrouchSpeed);
-    auto& animator = player.addComponent<CharacterAnimator>();
-    const auto& clips = generator.assets.dummyAnimations;
-    animator.idle = {clips.at("Idle")};
-    animator.walk = {clips.at("Walk")};
-    animator.run = {clips.at("Run")};
-    animator.crouch = {clips.at("Crouch")};
-    animator.crouchWalk = {clips.at("CrouchWalk")};
-    animator.jump = {clips.at("Jump")};
-    animator.walkSpeed = kDummyWalkSpeed;
-    animator.runSpeed = kDummyRunSpeed;
-    animator.crouchSpeed = kDummyCrouchSpeed;
+    addDummyAnimator(generator, player);
     // Ноги по земле: на ступеньках каждая стопа - на своей ступени.
     auto& feet = player.addComponent<FootIK>();
     const auto bone = [&](const char* path) {
@@ -1317,6 +1361,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& yardDoor = at(root, "Yard Door", {-20.0f, 0.0f, 12.0f});
     yardDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
     addPortal(generator, yardDoor, Vec3(0.0f), assets.yard, "showcase.hint.yardPortal");
+    Node3D& pathsDoor = at(root, "Paths Door", {20.0f, 0.0f, 2.0f});
+    pathsDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    addPortal(generator, pathsDoor, Vec3(0.0f), assets.paths, "showcase.hint.pathsPortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -2371,6 +2418,186 @@ void buildYard(const Generator& generator, Scene& scene)
     hint(generator, root, "Sleeper Hint", {-8.5f, 0.0f, 12.0f}, {4.0f, 3.0f, 3.0f}, "showcase.hint.yardSleeper");
 }
 
+// Манекен-пешеход: контроллер персонажа, агент навигации со скоростью шага
+// манекена, аниматор и патруль по точкам route.
+Node3D& addWalker(
+    const Generator& generator,
+    Scene& scene,
+    Node& parent,
+    const std::string& name,
+    const Vec3& position,
+    const std::vector<NodeRef>& route
+)
+{
+    Node3D& walker = placePrefab(scene, parent, generator.assets.dummy, position);
+    walker.setName(name);
+    walker.addComponent<CharacterController>();
+    auto& agent = walker.addComponent<NavigationAgent>();
+    agent.speed = kDummyWalkSpeed;
+    addDummyAnimator(generator, walker);
+    auto& patrol = generator.script(walker, "Patrol", {{"wait", 0.4f}});
+    std::vector<PropertyValue> points(route.begin(), route.end());
+    REQUIRE(setProperty(patrol, "waypoints", PropertyValue{ListValue{.items = points}}, generator.registry));
+
+    return walker;
+}
+
+// Комната навигации: персонажи ходят по запечённой карте - расходятся в
+// коридоре, лезут по лестнице на уступ и спрыгивают, обходят болото; ящик
+// (подвижное препятствие) можно перенести им на дорогу; в углу - ходьба по
+// щелчку с видом сверху. Гизмо навигации включены.
+void buildPaths(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Paths");
+    Node& root = *scene.root();
+    auto& region = root.addChild<NavigationRegion3D>("Navigation");
+    block(
+        region,
+        "Ground",
+        BlockoutKind::Box,
+        {40.0f, 1.0f, 40.0f},
+        {0.0f, -1.0f, 0.0f},
+        builtin::kBlockoutFloorMaterial
+    );
+    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 14.0f});
+    addPortal(generator, root, {0.0f, 0.0f, 18.0f}, assets.village, "showcase.hint.back");
+    hint(generator, root, "Paths Hint", {0.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.paths");
+    generator.script(at(root, "Gizmos", Vec3(0.0f)), "NavigationGizmos");
+    Node3D& routes = at(root, "Routes", Vec3(0.0f));
+    const auto point = [&](const std::string& name, const Vec3& position) {
+        return NodeRef{at(routes, name, position).id()};
+    };
+
+    // Коридор в 3 м: две тройки идут навстречу и расходятся.
+    block(
+        region,
+        "North Wall",
+        BlockoutKind::Box,
+        {20.0f, 1.2f, 0.4f},
+        {0.0f, 0.0f, 2.5f},
+        builtin::kBlockoutGreyMaterial
+    );
+    block(
+        region,
+        "South Wall",
+        BlockoutKind::Box,
+        {20.0f, 1.2f, 0.4f},
+        {0.0f, 0.0f, 5.5f},
+        builtin::kBlockoutGreyMaterial
+    );
+    const NodeRef west = point("Corridor West", {-13.0f, 0.0f, 4.0f});
+    const NodeRef east = point("Corridor East", {13.0f, 0.0f, 4.0f});
+    for (int i = 0; i < 3; ++i) {
+        const float offset = static_cast<float>(i) * 1.2f;
+        addWalker(
+            generator,
+            scene,
+            root,
+            "Eastbound " + std::to_string(i + 1),
+            {-12.0f - offset, 0.0f, 3.6f + 0.4f * static_cast<float>(i)},
+            {east, west}
+        );
+        addWalker(
+            generator,
+            scene,
+            root,
+            "Westbound " + std::to_string(i + 1),
+            {12.0f + offset, 0.0f, 4.4f - 0.4f * static_cast<float>(i)},
+            {west, east}
+        );
+    }
+    hint(generator, root, "Corridor Hint", {0.0f, 0.0f, 7.5f}, {6.0f, 3.0f, 3.0f}, "showcase.hint.pathsCorridor");
+
+    // Уступ: на него ведёт лестница (подъём), с другой стороны - прыжок вниз.
+    constexpr float kLedge = 1.2f;
+    block(
+        region,
+        "Ledge",
+        BlockoutKind::Box,
+        {6.0f, kLedge, 4.0f},
+        {-12.0f, 0.0f, -9.0f},
+        builtin::kBlockoutGreyMaterial
+    );
+    for (const float side : {-0.4f, 0.4f}) {
+        meshNode(
+            root,
+            "Ladder Rail",
+            builtin::kCubeMesh,
+            builtin::kBlockoutOrangeMaterial,
+            {-12.0f + side, kLedge * 0.5f, -6.95f}
+        )
+            .transform()
+            .setScale({0.06f, kLedge, 0.06f});
+    }
+    auto& ladder = region.addChild<NavigationLink3D>("Ladder");
+    ladder.transform().setPosition({-12.0f, 0.0f, -6.2f});
+    ladder.end = {0.0f, kLedge, -1.6f};
+    ladder.kind = NavigationLinkKind::Climb;
+    ladder.speed = 1.0f;
+    auto& drop = region.addChild<NavigationLink3D>("Jump Down");
+    drop.transform().setPosition({-9.4f, kLedge, -9.0f});
+    drop.end = {1.8f, -kLedge, 0.0f};
+    drop.bidirectional = false;
+    drop.jumpHeight = 0.4f;
+    addWalker(
+        generator,
+        scene,
+        root,
+        "Climber",
+        {-14.0f, 0.0f, -4.0f},
+        {point("Ladder Foot", {-13.0f, 0.0f, -4.5f}),
+         point("Ledge Top", {-13.5f, kLedge, -10.0f}),
+         point("Below Ledge", {-6.5f, 0.0f, -9.0f})}
+    );
+    hint(generator, root, "Ledge Hint", {-12.0f, 0.0f, -4.5f}, {5.0f, 3.0f, 3.0f}, "showcase.hint.pathsLedge");
+
+    // Болото: проходимо, но дорого - путь идёт в обход его концов.
+    Node3D& swamp = block(
+        region,
+        "Swamp",
+        BlockoutKind::Box,
+        {4.0f, 0.05f, 8.0f},
+        {6.0f, 0.0f, -8.0f},
+        assets.swampMaterial
+    );
+    swamp.addComponent<NavigationSurface>().area = kSwampArea;
+    addWalker(
+        generator,
+        scene,
+        root,
+        "Swamp Walker",
+        {2.0f, 0.0f, -8.0f},
+        {point("Swamp East", {10.5f, 0.0f, -8.0f}), point("Swamp West", {1.5f, 0.0f, -8.0f})}
+    );
+    hint(generator, root, "Swamp Hint", {6.0f, 0.0f, -3.0f}, {5.0f, 3.0f, 3.0f}, "showcase.hint.pathsSwamp");
+
+    // Ящик - подвижное препятствие: поднимите (E) и поставьте в коридор.
+    Node3D& crate = placePrefab(scene, root, assets.crate, {-2.0f, 0.5f, 7.5f});
+    crate.addComponent<NavigationObstacle>();
+    hint(generator, root, "Crate Hint", {-2.0f, 0.0f, 8.5f}, {3.0f, 3.0f, 3.0f}, "showcase.hint.pathsCrate");
+
+    // Угол ходьбы по щелчку: вид сверху, курсор, метка цели.
+    Node3D& player = *static_cast<Node3D*>(scene.root()->find("Player"));
+    player.addComponent<NavigationAgent>().speed = kDummyWalkSpeed;
+    Node3D& marker = meshNode(root, "Click Marker", builtin::kCylinderMesh, assets.coinMaterial, Vec3(0.0f));
+    marker.transform().setScale({0.5f, 0.02f, 0.5f});
+    marker.setActive(false);
+    player.getComponent<PlayerController>()->setClickMarker(NodeRef{marker.id()});
+    Node3D& clicks = at(root, "Click Corner", {12.0f, 0.0f, 12.0f});
+    Node3D& zone = cameraZone(generator, clicks, "Click Zone", {8.0f, 3.0f, 8.0f}, rigs, *rigs.top);
+    generator.script(zone, "ClickZone");
+    hint(generator, clicks, "Click Hint", Vec3(0.0f), {8.0f, 3.0f, 8.0f}, "showcase.hint.pathsClick");
+
+    // Карта навигации - как её запекла бы кнопка редактора, рядом со сценой.
+    std::string error;
+    const auto map = bakeNavigation(scene, region, error);
+    INFO(error);
+    REQUIRE(map);
+    REQUIRE(writeNavigationMeshFile(kShowcase / kPathsMap, *map));
+    region.map = {generator.add(kPathsMap)};
+}
+
 void buildMenu(const Generator& generator, Scene& scene)
 {
     auto& root = scene.createRoot<Node>("Menu");
@@ -2593,6 +2820,10 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     lampGlow.values["emission"] = {1.0f, 0.8f, 0.55f};
     lampGlow.values["emissionIntensity"] = {40000.0f};
     assets.lampGlowMaterial = material("LampGlow", lampGlow);
+    MaterialData swamp;
+    swamp.values["baseColor"] = {0.25f, 0.32f, 0.12f, 1.0f};
+    swamp.values["roughness"] = {0.9f};
+    assets.swampMaterial = material("Swamp", swamp);
     MaterialData leather;
     leather.values["baseColor"] = {0.45f, 0.08f, 0.06f, 1.0f};
     leather.values["roughness"] = {0.6f};
@@ -2784,7 +3015,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     });
 
     // Сцены ссылаются друг на друга: сначала пустые файлы ради ID.
-    for (const char* file : {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene}) {
+    for (const char* file :
+         {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene, kPathsScene}) {
         Scene empty{services};
         empty.createRoot<Node>("Empty");
         REQUIRE(serializer.save(empty, kShowcase / file));
@@ -2795,8 +3027,13 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.cave = generator.add(kCaveScene);
     assets.glade = generator.add(kGladeScene);
     assets.yard = generator.add(kYardScene);
+    assets.paths = generator.add(kPathsScene);
     writePauseMenu(generator);
 
+    // Области навигации - до сцен: их карты печёт генератор.
+    project->settings().get<NavigationSettings>().setAreas(
+        {{.name = kSwampArea, .cost = kSwampCost, .color = {0.55f, 0.75f, 0.2f, 1.0f}}}
+    );
     const auto build = [&](const char* file, void (*make)(const Generator&, Scene&)) {
         Scene scene{services};
         make(generator, scene);
@@ -2807,6 +3044,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kCaveScene, buildCave);
     build(kGladeScene, buildGlade);
     build(kYardScene, buildYard);
+    build(kPathsScene, buildPaths);
     build(kMenuScene, buildMenu);
 
     auto& general = project->settings().get<GeneralSettings>();
@@ -2814,7 +3052,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     general.startupScene = {assets.menu};
     general.translations = translations;
     auto& buildSettings = project->settings().get<BuildSettings>();
-    buildSettings.scenes = {{assets.village}, {assets.workshop}, {assets.cave}, {assets.glade}, {assets.yard}};
+    buildSettings
+        .scenes = {{assets.village}, {assets.workshop}, {assets.cave}, {assets.glade}, {assets.yard}, {assets.paths}};
     REQUIRE(project->settings().save(general));
     REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
     REQUIRE(project->settings().save(buildSettings));
@@ -2824,6 +3063,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     names[kArmsLayer] = "FirstPersonArms";
     layers.setNames(names);
     REQUIRE(project->settings().save(layers));
+    REQUIRE(project->settings().save(project->settings().get<NavigationSettings>()));
     REQUIRE(project->save());
     services.setProject(nullptr);
 }
@@ -3274,6 +3514,34 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     auto* player = findInLevel<Node3D>(showcase, "Player");
     REQUIRE(player);
     CHECK(player->worldForward().x > 0.9f);
+}
+
+TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the ledge and keep off the swamp")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kPathsScene)}));
+    showcase.run(0.5f);
+    auto* navigation = showcase.game.system<NavigationWorld>();
+    REQUIRE(navigation);
+    // Карта запечена и загружена: путь вдоль коридора есть.
+    CHECK_FALSE(navigation->findPath({-12.0f, 0.0f, 4.0f}, {12.0f, 0.0f, 4.0f}).empty());
+    // Болото дорогое: путь через него длиннее прямой (обходит его концы).
+    const std::vector<Vec3> around = navigation->findPath({1.5f, 0.0f, -8.0f}, {10.5f, 0.0f, -8.0f});
+    REQUIRE(around.size() > 2);
+
+    auto* eastbound = findInLevel<Node3D>(showcase, "Eastbound 1");
+    auto* climber = findInLevel<Node3D>(showcase, "Climber");
+    REQUIRE(eastbound);
+    REQUIRE(climber);
+    const Vec3 start = eastbound->worldPosition();
+    float highest = 0.0f;
+    for (int i = 0; i < 20 * kFramesPerSecond; ++i) {
+        showcase.run(kFrame);
+        highest = std::max(highest, climber->worldPosition().y);
+    }
+    // Тройка прошла коридор, лазающий побывал на уступе.
+    CHECK(glm::length(eastbound->worldPosition() - start) > 5.0f);
+    CHECK(highest > 1.1f);
 }
 
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")
