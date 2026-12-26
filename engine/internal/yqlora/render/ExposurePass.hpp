@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/render/FrameData.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/rhi/Device.hpp"
 
@@ -57,16 +58,11 @@ public:
     }
 
 private:
-    struct Program {
-        std::unique_ptr<rhi::Shader> shader;
-        std::unique_ptr<rhi::Pipeline> pipeline;
-    };
-
     const RenderContext& m_context;
     HistoryTextures& m_history;
     const DownsamplePass& m_downsample;
-    Program m_luminance;
-    Program m_adapt;
+    FullscreenProgram m_luminance;
+    FullscreenProgram m_adapt;
     std::unique_ptr<rhi::Sampler> m_sampler;
     std::unique_ptr<rhi::Sampler> m_linearSampler;
 };

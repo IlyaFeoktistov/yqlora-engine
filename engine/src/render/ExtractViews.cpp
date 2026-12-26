@@ -60,7 +60,14 @@ PostProcessEffects viewPostProcess(const Scene* scene, const Camera3D* camera, c
                       : PostProcessEffects{};
     }
 
-    return system->settingsAt(camera, point);
+    PostProcessEffects effects = system->settingsAt(camera, point);
+    // Фокус на узле: расстояние до него этим кадром.
+    const NodeId focus = effects.depthOfField.focusNode.id;
+    if (const auto* node = focus != 0 ? dynamic_cast<const Node3D*>(scene->find(focus)) : nullptr) {
+        effects.depthOfField.focusDistance = glm::length(node->worldPosition() - point);
+    }
+
+    return effects;
 }
 
 ViewExposure viewExposure(const Camera3D* camera)

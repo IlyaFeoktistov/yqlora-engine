@@ -87,12 +87,73 @@ struct Antialiasing {
     bool operator==(const Antialiasing&) const = default;
 };
 
+inline constexpr float kDefaultFocusDistance = 10.0f;
+inline constexpr float kDefaultAperture = 2.8f;
+// Высота кадра полнокадрового датчика, мм: из неё и угла обзора камеры
+// выходит фокусное расстояние объектива.
+inline constexpr float kDefaultSensorHeight = 24.0f;
+inline constexpr int kDefaultApertureBlades = 6;
+inline constexpr int kMaxApertureBlades = 16;
+inline constexpr float kMinAperture = 0.7f;
+inline constexpr float kMaxAperture = 64.0f;
+// Предел кружка нерезкости в пикселях при высоте кадра 1080: дальше размытие
+// не растёт (цена прохода растёт с ним).
+inline constexpr float kDefaultMaxBlur = 24.0f;
+inline constexpr float kMaxBlurLimit = 64.0f;
+
+// Глубина резкости объектива: резко только то, что на расстоянии фокуса,
+// ближе и дальше - размыто кружком нерезкости настоящей линзы, по
+// диафрагме и фокусному расстоянию (из угла обзора камеры и sensorHeight).
+struct DepthOfField {
+    bool enabled = false;
+    // Метры от камеры.
+    float focusDistance = kDefaultFocusDistance;
+    // Узел, на который наведён фокус: если задан, расстояние до него
+    // заменяет focusDistance.
+    NodeRef focusNode{};
+    // Диафрагма, f-число: меньше - сильнее размытие.
+    float aperture = kDefaultAperture;
+    float sensorHeight = kDefaultSensorHeight;
+    // Лепестков диафрагмы: форма боке; меньше 3 - круг.
+    int blades = kDefaultApertureBlades;
+    bool nearBlur = true;
+    bool farBlur = true;
+    float maxBlur = kDefaultMaxBlur;
+
+    bool operator==(const DepthOfField&) const = default;
+};
+
+inline constexpr float kDefaultShutterAngle = 180.0f;
+inline constexpr float kMaxShutterAngle = 360.0f;
+inline constexpr int kDefaultMotionBlurSamples = 12;
+inline constexpr int kMaxMotionBlurSamples = 64;
+// Длина смаза не больше этой доли высоты кадра.
+inline constexpr float kDefaultMaxMotionBlur = 0.05f;
+
+// Размытие в движении, как у камеры с выдержкой: за время открытого
+// затвора предметы и вид сдвигаются, и их след смазывается.
+struct MotionBlur {
+    bool enabled = true;
+    // Угол затвора в градусах: доля кадра, пока затвор открыт (180 -
+    // половина), 0 - без смаза.
+    float shutterAngle = kDefaultShutterAngle;
+    int samples = kDefaultMotionBlurSamples;
+    // Доля смаза от поворота и движения камеры и от движения предметов.
+    float cameraShare = 1.0f;
+    float objectShare = 1.0f;
+    float maxBlur = kDefaultMaxMotionBlur;
+
+    bool operator==(const MotionBlur&) const = default;
+};
+
 // Все эффекты постобработки, по записи на эффект. Новый эффект - новая
 // запись здесь, её строка в описании ниже и свой проход.
 struct PostProcessEffects {
     AutoExposure autoExposure;
     Bloom bloom;
     Antialiasing antialiasing;
+    DepthOfField depthOfField;
+    MotionBlur motionBlur;
 
     bool operator==(const PostProcessEffects&) const = default;
 };
@@ -177,10 +238,35 @@ YQLORA_RECORD(
 )
 
 YQLORA_RECORD(
+    yqlora::DepthOfField,
+    field("enabled", &yqlora::DepthOfField::enabled),
+    field("focusDistance", &yqlora::DepthOfField::focusDistance).min(0.01f),
+    field("focusNode", &yqlora::DepthOfField::focusNode),
+    field("aperture", &yqlora::DepthOfField::aperture).range(yqlora::kMinAperture, yqlora::kMaxAperture),
+    field("sensorHeight", &yqlora::DepthOfField::sensorHeight).range(1.0f, 100.0f),
+    field("blades", &yqlora::DepthOfField::blades).range(0.0f, static_cast<float>(yqlora::kMaxApertureBlades)),
+    field("nearBlur", &yqlora::DepthOfField::nearBlur),
+    field("farBlur", &yqlora::DepthOfField::farBlur),
+    field("maxBlur", &yqlora::DepthOfField::maxBlur).range(1.0f, yqlora::kMaxBlurLimit)
+)
+
+YQLORA_RECORD(
+    yqlora::MotionBlur,
+    field("enabled", &yqlora::MotionBlur::enabled),
+    field("shutterAngle", &yqlora::MotionBlur::shutterAngle, PropertyHint::Angle).range(0.0f, yqlora::kMaxShutterAngle),
+    field("samples", &yqlora::MotionBlur::samples).range(2.0f, static_cast<float>(yqlora::kMaxMotionBlurSamples)),
+    field("cameraShare", &yqlora::MotionBlur::cameraShare).range(0.0f, 1.0f),
+    field("objectShare", &yqlora::MotionBlur::objectShare).range(0.0f, 1.0f),
+    field("maxBlur", &yqlora::MotionBlur::maxBlur).range(0.0f, 0.25f)
+)
+
+YQLORA_RECORD(
     yqlora::PostProcessEffects,
     field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
     field("bloom", &yqlora::PostProcessEffects::bloom),
-    field("antialiasing", &yqlora::PostProcessEffects::antialiasing)
+    field("antialiasing", &yqlora::PostProcessEffects::antialiasing),
+    field("depthOfField", &yqlora::PostProcessEffects::depthOfField),
+    field("motionBlur", &yqlora::PostProcessEffects::motionBlur)
 )
 
 YQLORA_RECORD(

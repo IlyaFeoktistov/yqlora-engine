@@ -2,6 +2,7 @@
 
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/MaterialBlock.hpp"
 #include "yqlora/render/PipelineCache.hpp"
@@ -20,7 +21,6 @@ namespace {
 
 // Свет неба - линейная яркость в нитах, больше 1.
 constexpr rhi::Format kFormat = rhi::Format::Rgba16Float;
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 // Куб, из которого читают проекция и фильтрация (их шейдеры, набор 2).
 constexpr rhi::BindingSlot kSourceSlot{kMaterialSet, 0};
 constexpr rhi::BindingSlot kPrefilterBlockSlot{kMaterialSet, 1};

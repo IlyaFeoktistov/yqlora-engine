@@ -142,12 +142,24 @@ code of a game.
   of the frame's exposure in its alpha and is rescaled when the exposure
   changes). TAA is the default; an MSAA target is not used with
   post-processing.
-- **`DepthOfField`**: focus distance (or a focus node), aperture (f-stop)
-  and focal length (from the camera's field of view and its `sensorSize`,
-  36 mm by default), so the blur follows a real lens; bokeh by a gather of
-  a disc with a blade count; near and far blur separately.
-- **`MotionBlur`**: intensity as a shutter angle, sample count, the
-  camera's share and the objects' share separately.
+- **`DepthOfField`**: focus distance (or a focus node, whose distance is
+  taken each frame), aperture (f-number) and focal length (from the
+  camera's vertical field of view and `sensorHeight`, 24 mm of a full
+  frame by default), so the circle of confusion is that of a real lens,
+  f^2 / (N (S1 - f)) * (S2 - S1) / S2; near and far blur separately, a
+  limit of the radius. Three passes: the circle of confusion at half size,
+  a gather on a golden angle spiral whose samples count where their own
+  circle reaches (Gustafsson's single pass bokeh; the background is not
+  smeared over a sharp foreground, the blades shape the bokeh), and a
+  composite with the sharp frame that lets a blurred foreground spill over.
+  Off by default.
+- **`MotionBlur`**: a shutter angle (180 degrees by default, 0 no smear),
+  sample count, the camera's share and the objects' share separately, a
+  limit of the length. McGuire's reconstruction filter: the longest smear
+  per 16 x 16 tile and among its neighbours, then a gather along it in
+  which nearer things cover farther ones (soft depth comparison), so a
+  still background stays sharp and a moving object's smear goes over it.
+  Uses the motion vectors, which then exist without TAA too.
 - **`ColorGrading`**: above.
 - **`Vignette`**, **`FilmGrain`**, **`ChromaticAberration`**, **`LensDistortion`**:
   intensity and their few shape fields.
@@ -292,11 +304,15 @@ and the game's own effects are the game.
 
 ### PP.4 Depth of field, motion blur and the look
 
+Three commits: PP.4a depth of field and motion blur [done], PP.4b
+vignette, grain, chromatic aberration and lens distortion, PP.4c lens
+flare, lens dirt and light shafts.
+
 - Depth of field, motion blur, vignette, grain, chromatic aberration,
   lens distortion, lens flare, lens dirt, light shafts.
 - Tests: a point at the focus distance stays sharp and one far from it is
-  blurred by the circle of confusion of the lens; motion blur of zero
-  intensity changes nothing; each look effect at intensity 0 changes
+  blurred by the circle of confusion of the lens; motion blur with a
+  closed shutter changes nothing, an open one smears a moving object; each look effect at intensity 0 changes
   nothing (compared to the pass turned off); a lens flare of a bright
   point lies on the line through the centre of the frame and moves with
   the point; lens dirt shows around a bright point and not on a dark

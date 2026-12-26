@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/render/FrameData.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/MotionHistory.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/rhi/Device.hpp"
@@ -43,8 +44,7 @@ public:
 private:
     const RenderContext& m_context;
     HistoryTextures& m_history;
-    std::unique_ptr<rhi::Shader> m_shader;
-    std::unique_ptr<rhi::Pipeline> m_pipeline;
+    FullscreenProgram m_program;
     std::unique_ptr<rhi::Sampler> m_nearest;
     std::unique_ptr<rhi::Sampler> m_linear;
 };
@@ -59,8 +59,7 @@ public:
     void addTo(RenderGraph& graph, RenderGraph::TextureId source, RenderGraph::TextureId target) const;
 
 private:
-    std::unique_ptr<rhi::Shader> m_shader;
-    std::unique_ptr<rhi::Pipeline> m_pipeline;
+    FullscreenProgram m_program;
     std::unique_ptr<rhi::Sampler> m_sampler;
 };
 

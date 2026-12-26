@@ -1,6 +1,7 @@
 #include "yqlora/render/SkyPass.hpp"
 
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/PipelineCache.hpp"
 #include "yqlora/render/ViewPass.hpp"
@@ -8,9 +9,6 @@
 namespace yqlora {
 
 namespace {
-
-// Треугольник на весь экран строит сам шейдер (sky.glsl).
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 
 } // namespace
 

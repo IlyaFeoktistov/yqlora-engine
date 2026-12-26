@@ -14,7 +14,6 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 constexpr std::string_view kHistoryName = "taa";
 constexpr rhi::BindingSlot kCurrentSlot{kMaterialSet, 0};
 constexpr rhi::BindingSlot kHistorySlot{kMaterialSet, 1};
@@ -43,25 +42,12 @@ const UniformLayout kTaaBlock{
 
 const UniformLayout* const kTaaLayouts[] = {&kTaaBlock};
 
-rhi::PipelineDesc fullscreenPipeline(const rhi::Shader& shader, rhi::Format color)
-{
-    return {
-        .shader = &shader,
-        .depthTest = false,
-        .depthWrite = false,
-        .cull = rhi::CullMode::None,
-        .colorFormat = color,
-        .depthFormat = rhi::Format::None,
-    };
-}
-
 } // namespace
 
 TaaPass::TaaPass(const RenderContext& context, HistoryTextures& history)
     : m_context(context)
     , m_history(history)
-    , m_shader(context.device.createShader(engineProgram(programs::kTaa, kTaaLayouts)))
-    , m_pipeline(context.device.createPipeline(fullscreenPipeline(*m_shader, kHdrColorFormat)))
+    , m_program(context, programs::kTaa, kHdrColorFormat, kTaaLayouts)
     , m_nearest(
           context.device.createSampler({.filter = rhi::Filter::Nearest, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
@@ -107,7 +93,7 @@ RenderGraph::TextureId TaaPass::addTo(
         .color = {result, rhi::LoadOp::Load},
         .reads = {inputs.hdr, previous, inputs.velocity, inputs.depth, inputs.exposure},
         .record = [this, inputs, previous, uniforms](rhi::CommandList& commands, const RenderGraph& passes) {
-            commands.bindPipeline(*m_pipeline);
+            commands.bindPipeline(*m_program.pipeline);
             const auto bind = [&](rhi::BindingSlot slot, RenderGraph::TextureId id, const rhi::Sampler& sampler) {
                 commands.setTexture(slot.set, slot.binding, passes.texture(id), sampler);
             };
@@ -125,8 +111,7 @@ RenderGraph::TextureId TaaPass::addTo(
 }
 
 FxaaPass::FxaaPass(const RenderContext& context)
-    : m_shader(context.device.createShader(engineProgram(programs::kFxaa)))
-    , m_pipeline(context.device.createPipeline(fullscreenPipeline(*m_shader, kOutputColorFormat)))
+    : m_program(context, programs::kFxaa, kOutputColorFormat)
     , m_sampler(
           context.device.createSampler({.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
@@ -142,7 +127,7 @@ void FxaaPass::addTo(RenderGraph& graph, RenderGraph::TextureId source, RenderGr
         .color = {target, rhi::LoadOp::Load},
         .reads = {source},
         .record = [this, source](rhi::CommandList& commands, const RenderGraph& passes) {
-            commands.bindPipeline(*m_pipeline);
+            commands.bindPipeline(*m_program.pipeline);
             commands.setTexture(kSourceSlot.set, kSourceSlot.binding, passes.texture(source), *m_sampler);
             commands.draw(kFullscreenTriangleVertices);
         },

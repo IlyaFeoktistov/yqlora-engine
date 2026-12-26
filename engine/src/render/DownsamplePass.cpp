@@ -13,21 +13,12 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 constexpr rhi::BindingSlot kSourceSlot{kMaterialSet, 0};
 
 } // namespace
 
 DownsamplePass::DownsamplePass(const RenderContext& context)
-    : m_shader(context.device.createShader(engineProgram(programs::kDownsample)))
-    , m_pipeline(context.device.createPipeline({
-          .shader = m_shader.get(),
-          .depthTest = false,
-          .depthWrite = false,
-          .cull = rhi::CullMode::None,
-          .colorFormat = kHdrColorFormat,
-          .depthFormat = rhi::Format::None,
-      }))
+    : m_program(context, programs::kDownsample, kHdrColorFormat)
     // Отсчёты фильтра стоят между текселями: линейное чтение усредняет
     // четыре сразу. По краю - без повтора, ровный цвет у края не темнеет.
     , m_sampler(
@@ -63,7 +54,7 @@ std::vector<RenderGraph::TextureId> DownsamplePass::addTo(
             .color = {to, rhi::LoadOp::Load},
             .reads = {from},
             .record = [this, from](rhi::CommandList& commands, const RenderGraph& passes) {
-                commands.bindPipeline(*m_pipeline);
+                commands.bindPipeline(*m_program.pipeline);
                 commands.setTexture(kSourceSlot.set, kSourceSlot.binding, passes.texture(from), *m_sampler);
                 commands.draw(kFullscreenTriangleVertices);
             },

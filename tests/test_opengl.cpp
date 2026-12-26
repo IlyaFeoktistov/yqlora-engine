@@ -19,6 +19,7 @@
 #include <yqlora/platform/Window.hpp>
 #include <yqlora/render/BloomPass.hpp>
 #include <yqlora/render/BuiltinTextures.hpp>
+#include <yqlora/render/DofPass.hpp>
 #include <yqlora/render/DownsamplePass.hpp>
 #include <yqlora/render/EngineUniforms.hpp>
 #include <yqlora/render/FrameExtract.hpp>
@@ -2419,14 +2420,23 @@ Vec2 velocityAt(rhi::Device& device, rhi::Texture& texture, int x, int y)
     return {math::fromHalf(halves[0]), math::fromHalf(halves[1])};
 }
 
-// Белый куб узла 7 с мировой матрицей world, вид camera со сглаживанием
-// mode; кадр в target. velocity - чем снять векторы (или nullptr).
+// Белый куб узла 7 с мировой матрицей world, вид camera с эффектами
+// effects; кадр в target. velocity - чем снять векторы (или nullptr).
+// Без эффектов, кроме сглаживания mode.
+PostProcessEffects antialiased(AntialiasingMode mode)
+{
+    PostProcessEffects effects = noPostProcess();
+    effects.antialiasing.mode = mode;
+
+    return effects;
+}
+
 void drawCubeFrame(
     Renderer& renderer,
     RenderTarget& target,
     const CameraData& camera,
     const Mat4& world,
-    AntialiasingMode mode,
+    const PostProcessEffects& effects,
     std::uint64_t teleports = 0,
     ViewPass* velocity = nullptr
 )
@@ -2434,8 +2444,6 @@ void drawCubeFrame(
     static const MeshData cube = makeCube();
     test::TestMaterials materials;
     FrameData frame;
-    PostProcessEffects effects = noPostProcess();
-    effects.antialiasing.mode = mode;
     frame.views.push_back({.camera = camera, .postProcess = effects});
     if (velocity) {
         frame.views.front().passes.push_back(velocity);
@@ -2476,7 +2484,7 @@ TEST_CASE("OpenGL: motion vectors follow the camera, a moving object and nothing
     auto target = renderer.createRenderTarget(kSize, kSize);
     VelocityCapture capture;
     const auto frameOf = [&](const CameraData& camera, const Mat4& world, std::uint64_t teleports = 0) {
-        drawCubeFrame(renderer, *target, camera, world, AntialiasingMode::Taa, teleports, &capture);
+        drawCubeFrame(renderer, *target, camera, world, antialiased(AntialiasingMode::Taa), teleports, &capture);
         REQUIRE(capture.texture);
         const Vec2 center = velocityAt(renderer.device(), *capture.texture, kSize / 2, kSize / 2);
         const Vec2 corner = velocityAt(renderer.device(), *capture.texture, 0, 0);
@@ -2529,7 +2537,7 @@ TEST_CASE("OpenGL: TAA of a still scene converges to the coverage of the edge pi
     // Образец: кадр в восемь раз больше, усреднённый по квадратам 8 x 8.
     constexpr int kScale = 8;
     auto large = renderer.createRenderTarget(kSize * kScale, kSize * kScale);
-    drawCubeFrame(renderer, *large, camera, world, AntialiasingMode::None);
+    drawCubeFrame(renderer, *large, camera, world, antialiased(AntialiasingMode::None));
     const std::vector<std::byte> fine = renderer.device().readPixels(large->color());
     renderer.present();
     const auto reference = [&](int x, int y) {
@@ -2546,7 +2554,7 @@ TEST_CASE("OpenGL: TAA of a still scene converges to the coverage of the edge pi
     auto target = renderer.createRenderTarget(kSize, kSize);
     std::vector<std::byte> pixels;
     for (std::uint32_t i = 0; i < 4 * MotionHistory::kJitterPhases; ++i) {
-        drawCubeFrame(renderer, *target, camera, world, AntialiasingMode::Taa);
+        drawCubeFrame(renderer, *target, camera, world, antialiased(AntialiasingMode::Taa));
         pixels = renderer.device().readPixels(target->color());
         renderer.present();
     }
@@ -2579,7 +2587,7 @@ TEST_CASE("OpenGL: FXAA leaves a flat colour alone and puts in-between shades on
     const Mat4 world = glm::rotate(Mat4(1.0f), glm::radians(30.0f), Vec3(0.0f, 0.0f, 1.0f));
     auto target = renderer.createRenderTarget(kSize, kSize);
     const auto inBetween = [&](AntialiasingMode mode, std::uint8_t& center) {
-        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), world, mode);
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), world, antialiased(mode));
         const std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
         renderer.present();
         center = pixelAt(pixels, kSize / 2, kSize / 2, kSize)[0];
@@ -2599,4 +2607,92 @@ TEST_CASE("OpenGL: FXAA leaves a flat colour alone and puts in-between shades on
     const int smooth = inBetween(AntialiasingMode::Fxaa, smoothCenter);
     CHECK(smoothCenter == plainCenter);
     CHECK(smooth > plain + 20);
+}
+
+namespace {
+
+// Ширина перехода края грани в средней строке: пиксели между 10 и 90
+// процентами яркости середины грани, справа от середины.
+int edgeWidth(const std::vector<std::byte>& pixels, int size)
+{
+    const int y = size / 2;
+    const float face = linearOf(pixelAt(pixels, size / 2, y, size)[0]);
+    int width = 0;
+    for (int x = size / 2; x < size; ++x) {
+        const float value = linearOf(pixelAt(pixels, x, y, size)[0]) / face;
+        width += value > 0.1f && value < 0.9f ? 1 : 0;
+    }
+
+    return width;
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: depth of field keeps the focus sharp and blurs the rest by the circle of confusion of the lens")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    constexpr int kLarge = 256;
+    auto target = renderer.createRenderTarget(kLarge, kLarge);
+    const auto frameWith = [&](const DepthOfField& settings) {
+        PostProcessEffects effects = noPostProcess();
+        effects.depthOfField = settings;
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    // Передняя грань куба - в 2.5 м от камеры.
+    constexpr float kFace = 2.5f;
+    DepthOfField focused{.enabled = true, .focusDistance = kFace, .aperture = 1.4f, .maxBlur = kMaxBlurLimit};
+    CHECK(edgeWidth(frameWith(focused), kLarge) <= 2);
+
+    DepthOfField near = focused;
+    // Объектив 21 мм (угол 60 градусов на полном кадре) размывает заметно
+    // только при близком фокусе.
+    near.focusDistance = 0.3f;
+    const float tanHalfFov = std::tan(glm::radians(30.0f));
+    const float radius = circleOfConfusionScale(near, tanHalfFov, float(kLarge)) * (kFace - near.focusDistance) / kFace;
+    REQUIRE(radius > 3.0f);
+    const int blurred = edgeWidth(frameWith(near), kLarge);
+    CAPTURE(radius);
+    // Край, размытый кругом радиуса r, переходит от 10 до 90 процентов
+    // примерно на 1.6 r.
+    CHECK(float(blurred) > 1.0f * radius);
+    CHECK(float(blurred) < 2.5f * radius);
+}
+
+TEST_CASE("OpenGL: motion blur with a closed shutter changes nothing, an open one smears a moving cube")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto movedFrame = [&](const PostProcessEffects& effects) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects);
+        renderer.present();
+        const Mat4 moved = glm::translate(Mat4(1.0f), Vec3(0.3f, 0.0f, 0.0f));
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), moved, effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    const std::vector<std::byte> still = movedFrame(noPostProcess());
+    PostProcessEffects closed = noPostProcess();
+    closed.motionBlur = {.enabled = true, .shutterAngle = 0.0f};
+    CHECK(movedFrame(closed) == still);
+
+    PostProcessEffects open = noPostProcess();
+    open.motionBlur = {.enabled = true, .shutterAngle = kMaxShutterAngle, .samples = 32, .maxBlur = 0.25f};
+    const std::vector<std::byte> smeared = movedFrame(open);
+    // Куб сдвинулся примерно на 6 пикселей за кадр: затвор на весь кадр
+    // смазывает край на столько же.
+    CHECK(edgeWidth(smeared, kSize) > edgeWidth(still, kSize) + 2);
 }

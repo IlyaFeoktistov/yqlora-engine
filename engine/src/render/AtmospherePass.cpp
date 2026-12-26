@@ -2,6 +2,7 @@
 
 #include "yqlora/math/Half.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
@@ -17,7 +18,6 @@ namespace {
 
 // Таблицы - линейная яркость и пропускание, могут быть больше 1.
 constexpr rhi::Format kLutFormat = rhi::Format::Rgba16Float;
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 // Своя таблица многократного рассеяния у шейдеров вида (march.glsl).
 constexpr rhi::BindingSlot kMultipleScatteringSlot{kMaterialSet, 0};
 

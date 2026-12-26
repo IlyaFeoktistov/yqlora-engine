@@ -3,12 +3,14 @@
 #include "yqlora/render/AtmospherePass.hpp"
 #include "yqlora/render/BloomPass.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
+#include "yqlora/render/DofPass.hpp"
 #include "yqlora/render/DownsamplePass.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/EnvironmentLighting.hpp"
 #include "yqlora/render/ExposurePass.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/MeshPass.hpp"
+#include "yqlora/render/MotionBlurPass.hpp"
 #include "yqlora/render/MotionHistory.hpp"
 #include "yqlora/render/OutputPass.hpp"
 #include "yqlora/render/ParticlePass.hpp"
@@ -75,6 +77,8 @@ SceneRenderer::SceneRenderer(
     , m_velocity(std::make_unique<VelocityPass>(context))
     , m_taa(std::make_unique<TaaPass>(context, history))
     , m_fxaa(std::make_unique<FxaaPass>(context))
+    , m_dof(std::make_unique<DofPass>(context))
+    , m_motionBlur(std::make_unique<MotionBlurPass>(context))
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
@@ -202,8 +206,11 @@ void SceneRenderer::draw(
         environment = m_environment->addTo(graph, frame, viewResources.front(), viewTextures.front());
 
     const DebugLinePass::Lines debugLines = m_debugLines->upload(frame);
-    // Векторы движения нужны TAA; где ничего не нарисовано, остаётся kNoVelocity.
-    const std::optional<RenderGraph::TextureId> velocityId = taa ? std::optional(graph.create({
+    // Векторы движения нужны TAA и размытию в движении; где ничего не
+    // нарисовано, остаётся kNoVelocity.
+    const bool motionBlur = effects.motionBlur.enabled && effects.motionBlur.shutterAngle > 0.0f;
+    const std::optional<RenderGraph::TextureId> velocityId = taa || motionBlur
+                                                                 ? std::optional(graph.create({
                                                                        .width = width,
                                                                        .height = height,
                                                                        .format = VelocityPass::kVelocityFormat,
@@ -263,9 +270,9 @@ void SceneRenderer::draw(
             });
         }
     }
-    // Сглаженный кадр - дальше вместо нарисованного.
+    // Каждый эффект в HDR - дальше вместо кадра до него.
     RenderGraph::TextureId frameColor = hdrId;
-    if (velocityId) {
+    if (taa) {
         frameColor = m_taa->addTo(
             graph,
             {.hdr = hdrId, .velocity = *velocityId, .depth = sceneDepthId, .exposure = exposures.front().drawn},
@@ -273,6 +280,18 @@ void SceneRenderer::draw(
             motions.front(),
             &color,
             effects.antialiasing.sharpness
+        );
+    }
+    if (effects.depthOfField.enabled) {
+        frameColor = m_dof->addTo(graph, frameColor, sceneDepthId, frame.views.front(), effects.depthOfField);
+    }
+    if (motionBlur) {
+        frameColor = m_motionBlur->addTo(
+            graph,
+            {.color = frameColor, .velocity = *velocityId, .depth = sceneDepthId},
+            frame.views.front(),
+            motions.front(),
+            effects.motionBlur
         );
     }
     // Автоэкспозиция меряет кадр со всеми видами: камеры поверх друг друга

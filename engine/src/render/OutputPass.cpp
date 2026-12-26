@@ -2,6 +2,7 @@
 
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/EngineShaderPack.hpp"
@@ -13,9 +14,6 @@
 namespace yqlora {
 
 namespace {
-
-// Один треугольник на весь экран: вершины строит сам шейдер по номеру вершины.
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 
 constexpr rhi::BindingSlot kHdrTexture{kMaterialSet, 0};
 constexpr rhi::BindingSlot kBloomTexture{kMaterialSet, 1};

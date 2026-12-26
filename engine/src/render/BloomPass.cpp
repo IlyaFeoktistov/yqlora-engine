@@ -16,7 +16,6 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 constexpr rhi::BindingSlot kFirstTexture{kMaterialSet, 0};
 constexpr rhi::BindingSlot kSecondTexture{kMaterialSet, 1};
 
@@ -68,26 +67,12 @@ rhi::TextureDesc levelDesc(int width, int height)
 BloomPass::BloomPass(const RenderContext& context, const DownsamplePass& downsample)
     : m_context(context)
     , m_downsample(downsample)
+    , m_prefilter(context, programs::kBloomPrefilter, kHdrColorFormat, kThresholdLayouts)
+    , m_upsample(context, programs::kUpsample, kHdrColorFormat, kUpsampleLayouts)
     , m_sampler(
           context.device.createSampler({.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
 {
-    const auto program = [&](std::string_view name, std::span<const UniformLayout* const> layouts) {
-        Program result;
-        result.shader = context.device.createShader(engineProgram(name, layouts));
-        result.pipeline = context.device.createPipeline({
-            .shader = result.shader.get(),
-            .depthTest = false,
-            .depthWrite = false,
-            .cull = rhi::CullMode::None,
-            .colorFormat = kHdrColorFormat,
-            .depthFormat = rhi::Format::None,
-        });
-
-        return result;
-    };
-    m_prefilter = program(programs::kBloomPrefilter, kThresholdLayouts);
-    m_upsample = program(programs::kUpsample, kUpsampleLayouts);
 }
 
 BloomPass::~BloomPass() = default;

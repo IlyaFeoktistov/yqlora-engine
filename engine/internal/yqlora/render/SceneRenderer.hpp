@@ -12,6 +12,8 @@ namespace yqlora {
 class AtmospherePass;
 class BloomPass;
 class DebugLinePass;
+class DofPass;
+class MotionBlurPass;
 class DownsamplePass;
 class EnvironmentLighting;
 class HistoryTextures;
@@ -76,6 +78,8 @@ private:
     std::unique_ptr<VelocityPass> m_velocity;
     std::unique_ptr<TaaPass> m_taa;
     std::unique_ptr<FxaaPass> m_fxaa;
+    std::unique_ptr<DofPass> m_dof;
+    std::unique_ptr<MotionBlurPass> m_motionBlur;
     std::unique_ptr<MeshPass> m_meshPass;
     std::unique_ptr<ParticlePass> m_particlePass;
     std::unique_ptr<OutputPass> m_outputPass;

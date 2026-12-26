@@ -3,6 +3,7 @@
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/MaterialBlock.hpp"
 #include "yqlora/render/ViewPass.hpp"
@@ -14,7 +15,6 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kFullscreenTriangleVertices = 3;
 constexpr rhi::BindingSlot kSourceSlot{kMaterialSet, 0};
 constexpr rhi::BindingSlot kUpscaleBlockSlot{kMaterialSet, 1};
 

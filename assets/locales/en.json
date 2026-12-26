@@ -1840,7 +1840,21 @@
         "overrides": "Overridden fields",
         "postProcess": "Post-processing",
         "settings": "Settings",
-        "antialiasing": "Anti-aliasing"
+        "antialiasing": "Anti-aliasing",
+        "depthOfField": "Depth of field",
+        "focusDistance": "Focus distance",
+        "focusNode": "Focus on node",
+        "aperture": "Aperture",
+        "sensorHeight": "Sensor height",
+        "blades": "Aperture blades",
+        "nearBlur": "Blur near",
+        "farBlur": "Blur far",
+        "maxBlur": "Max blur",
+        "motionBlur": "Motion blur",
+        "shutterAngle": "Shutter angle",
+        "samples": "Samples",
+        "cameraShare": "Camera share",
+        "objectShare": "Objects share"
     },
     "enum": {
         "Jump": "Jump",
@@ -3252,7 +3266,9 @@
         "PostProcessEffects": {
             "autoExposure": "The frame picks its exposure by the brightness of what is seen and gets used to it smoothly, like an eye.",
             "bloom": "Glow around bright places: a share of the light of each pixel spreads around it.",
-            "antialiasing": "Smoothing of jagged edges: over frames (TAA, smooth and steady), in one frame (FXAA, cheap) or none."
+            "antialiasing": "Smoothing of jagged edges: over frames (TAA, smooth and steady), in one frame (FXAA, cheap) or none.",
+            "depthOfField": "Only what is at the focus distance is sharp, nearer and farther is blurred as by a real lens.",
+            "motionBlur": "Moving things and a turning camera leave a smear, as with a camera shutter."
         },
         "AutoExposure": {
             "enabled": "Pick the exposure by the frame instead of the manual exposure of the camera.",
@@ -3274,6 +3290,25 @@
         "Antialiasing": {
             "mode": "TAA smooths edges over several frames, without shimmer of small details, a little softer; FXAA smooths each frame alone, cheaply, small details shimmer in motion; None leaves the edges as drawn.",
             "sharpness": "How sharp TAA keeps the picture: 0 soft, 1 noticeably sharper."
+        },
+        "DepthOfField": {
+            "enabled": "Blur what is out of focus.",
+            "focusDistance": "Distance from the camera that is sharp, metres.",
+            "focusNode": "Keep the focus on this node: the distance to it replaces the focus distance.",
+            "aperture": "The f-number of the lens: smaller is a stronger blur (1.4 a portrait, 16 everything sharp).",
+            "sensorHeight": "Height of the camera sensor, millimetres: with the field of view it gives the focal length of the lens (24 is full frame).",
+            "blades": "Blades of the aperture: the shape of the blurred highlights; less than 3 - round.",
+            "nearBlur": "Blur what is nearer than the focus.",
+            "farBlur": "Blur what is farther than the focus.",
+            "maxBlur": "Largest blur radius in pixels of a 1080 high picture: a stronger blur costs more."
+        },
+        "MotionBlur": {
+            "enabled": "Smear what moves during the shutter time.",
+            "shutterAngle": "How long the shutter is open, as a share of the frame in degrees: 180 is half a frame, 360 a whole one, 0 no smear.",
+            "samples": "Samples along a smear: more is smoother and costs more.",
+            "cameraShare": "How much the turn and motion of the camera smears, 0..1.",
+            "objectShare": "How much the motion of objects smears, 0..1.",
+            "maxBlur": "Longest smear as a share of the picture height."
         }
     },
     "category": {

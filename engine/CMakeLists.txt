@@ -63,6 +63,14 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/upsample.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/taa.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/fxaa.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/dof.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/dof_coc.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/dof_blur.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/dof_composite.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_blur.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_tile.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_neighbors.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_blur.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -376,10 +384,13 @@ add_library(yqlora SHARED
     src/render/PostProcessSystem.cpp
     src/render/ExposurePass.cpp
     src/render/DownsamplePass.cpp
+    src/render/FullscreenProgram.cpp
     src/render/BloomPass.cpp
     src/render/MotionHistory.cpp
     src/render/VelocityPass.cpp
     src/render/TaaPass.cpp
+    src/render/DofPass.cpp
+    src/render/MotionBlurPass.cpp
     src/render/HistoryTextures.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp

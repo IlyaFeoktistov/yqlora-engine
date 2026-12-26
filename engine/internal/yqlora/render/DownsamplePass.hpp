@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/rhi/Device.hpp"
 
@@ -33,8 +34,7 @@ public:
     ) const;
 
 private:
-    std::unique_ptr<rhi::Shader> m_shader;
-    std::unique_ptr<rhi::Pipeline> m_pipeline;
+    FullscreenProgram m_program;
     std::unique_ptr<rhi::Sampler> m_sampler;
 };
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/PostProcess.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/rhi/Device.hpp"
@@ -30,15 +31,10 @@ public:
     RenderGraph::TextureId addTo(RenderGraph& graph, RenderGraph::TextureId hdr, const Bloom& settings) const;
 
 private:
-    struct Program {
-        std::unique_ptr<rhi::Shader> shader;
-        std::unique_ptr<rhi::Pipeline> pipeline;
-    };
-
     const RenderContext& m_context;
     const DownsamplePass& m_downsample;
-    Program m_prefilter;
-    Program m_upsample;
+    FullscreenProgram m_prefilter;
+    FullscreenProgram m_upsample;
     std::unique_ptr<rhi::Sampler> m_sampler;
 };
 
