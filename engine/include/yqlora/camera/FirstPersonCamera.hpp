@@ -10,7 +10,9 @@ namespace yqlora {
 // отстаёт от головы: positionSmoothing рига здесь не действует.
 // yawNode (тело персонажа) поворачивается по горизонтали вместе с камерой,
 // поэтому персонаж смотрит туда же, куда игрок; без него поворачивается
-// только риг.
+// только риг. Тело поворачивает камера с включённым вводом или повёрнутая
+// кодом; иначе камера сама следует за телом, которое поворачивает другой
+// (PlayerController по движению, пока активна другая камера).
 class YQLORA_API FirstPersonCamera final : public LookCamera {
 public:
     YQLORA_TYPE(FirstPersonCamera, LookCamera)
@@ -37,6 +39,8 @@ protected:
 
 private:
     NodeRef m_yawNode;
+    // Поворот прошлого кадра: изменился - его повернули ввод или код.
+    std::optional<float> m_lastYaw;
 };
 
 } // namespace yqlora

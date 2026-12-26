@@ -98,6 +98,7 @@
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/resource/ResourceDatabase.hpp>
+#include <yqlora/scene/LayerSettings.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Prefab.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -147,6 +148,20 @@ constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kYardScene = "scenes/Yard.yscene";
 constexpr const char* kDummyModel = "models/Dummy.glb";
+constexpr const char* kArmsModel = "models/Arms.glb";
+// Лестница двора: ступени (подъём и глубина), площадка наверху.
+constexpr int kYardStairSteps = 10;
+constexpr float kYardStairRise = 0.15f;
+constexpr float kYardStairTread = 0.4f;
+constexpr float kYardStairStart = 10.0f;
+constexpr float kYardStairLanding = 1.2f;
+constexpr float kYardStairTop = kYardStairRise * kYardStairSteps;
+// Слои витрины: тело игрока (не видно от первого лица) и руки от первого
+// лица (их рисует только своя камера, поверх мира).
+constexpr int kPlayerBodyLayer = 1;
+constexpr int kArmsLayer = 2;
+constexpr LayerMask kPlayerBodyMask = LayerMask{1} << kPlayerBodyLayer;
+constexpr LayerMask kArmsMask = LayerMask{1} << kArmsLayer;
 constexpr const char* kPlayerGroup = "player";
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr int kFramesPerSecond = 60;
@@ -213,6 +228,11 @@ constexpr Text kTexts[] = {
     {"showcase.hint.tower",
      "Glued crates: fixed joints that break under a hit - throw a crate",
      "Склеенные ящики: скрепления ломаются от удара - бросьте ящик"},
+    {"showcase.hint.boxing",
+     "Boxing ring: first person, your arms are drawn by a second camera over the world. Left mouse button - jab, "
+     "right - cross",
+     "Боксёрский ринг: вид от первого лица, руки рисует вторая камера поверх мира. Левая кнопка мыши - прямой "
+     "левой, правая - правой"},
     {"showcase.hint.snake",
      "A snake: a body chain bent by muscles crawls by grip",
      "Змея: цепь тел, которую гнут мышцы, ползёт за счёт сцепления"},
@@ -345,6 +365,9 @@ struct Assets {
     // Манекен для краш-тестов (tools/make_dummy.py) и его анимации по имени.
     ResourceId dummy = 0;
     std::map<std::string, ResourceId, std::less<>> dummyAnimations;
+    // Руки от первого лица (tools/make_arms.py) и их анимации по имени.
+    ResourceId arms = 0;
+    std::map<std::string, ResourceId, std::less<>> armsAnimations;
     // Анимации реквизита двора (.yanim).
     ResourceId doorSwing = 0;
     ResourceId liftRide = 0;
@@ -354,8 +377,11 @@ struct Assets {
     ResourceId embers = 0;
     ResourceId rain = 0;
     ResourceId portalSparks = 0;
-    ResourceId playerMaterial = 0;
     ResourceId coinMaterial = 0;
+    ResourceId leatherMaterial = 0;
+    // Плафон лампы: погасший и светящийся.
+    ResourceId lampOffMaterial = 0;
+    ResourceId lampGlowMaterial = 0;
     ResourceId crateMaterial = 0;
     ResourceId waterMaterial = 0;
     ResourceId flameMaterial = 0;
@@ -463,24 +489,30 @@ AnimationData liftRide()
 }
 
 // Лампа: яркость ступеньками, как у старой лампы с плохим контактом.
+// Лампа мигает: яркость света ступеньками, а светящаяся колба гаснет, пока
+// свет просел, - днём свет точечного источника не виден, колба видна.
 AnimationData lampFlicker()
 {
     AnimationData lamp;
     lamp.length = 3.0f;
     lamp.loop = AnimationLoop::Loop;
     AnimationTrack intensity{.node = "", .component = "", .property = "intensity", .type = PropertyType::Float};
+    AnimationTrack bulb{.node = "Bulb", .component = "", .property = "active", .type = PropertyType::Bool};
+    constexpr float kBright = 800.0f;
     for (const auto& [time, value] : std::vector<std::pair<float, float>>{
-             {0.0f, 800.0f},
+             {0.0f, kBright},
              {1.2f, 150.0f},
-             {1.3f, 800.0f},
+             {1.3f, kBright},
              {1.45f, 100.0f},
              {1.55f, 700.0f},
              {2.4f, 300.0f},
-             {2.5f, 800.0f}
+             {2.5f, kBright}
          }) {
         intensity.keys.push_back(animationKey(time, value, CurveTangent::Constant));
+        bulb.keys.push_back(animationKey(time, value >= kBright * 0.5f, CurveTangent::Constant));
     }
     lamp.tracks.push_back(std::move(intensity));
+    lamp.tracks.push_back(std::move(bulb));
 
     return lamp;
 }
@@ -859,13 +891,34 @@ constexpr float kDummyCrouchSpeed = 0.9f;
 // Риги камеры игрока: от третьего лица (с начала), от первого и сверху (в
 // своих зонах).
 struct PlayerRigs {
+    Camera3D* camera = nullptr;
     Node3D* third = nullptr;
     Node3D* first = nullptr;
     Node3D* top = nullptr;
 };
 
+// Слой узла и всей его ветки.
+void setLayerOfBranch(Node& node, int layer)
+{
+    node.setLayer(layer);
+    for (const auto& child : node.children()) {
+        setLayerOfBranch(*child, layer);
+    }
+}
+
+// Меши ветки не отбрасывают теней.
+void withoutShadows(Node& node)
+{
+    if (auto* renderer = node.getComponent<MeshRenderer>()) {
+        renderer->castShadows = false;
+    }
+    for (const auto& child : node.children()) {
+        withoutShadows(*child);
+    }
+}
+
 // Игрок с ригами, взаимодействием, здоровьем, возрождением, HUD и меню паузы.
-PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& position, bool dummy = false)
+PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& position)
 {
     Node& root = *scene.root();
     Node3D& spawn = at(root, "Spawn", position);
@@ -890,40 +943,39 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
         {.material = {generator.assets.stone},
          .clips = {generator.sound("FootstepStone1"), generator.sound("FootstepStone2")}},
     });
-    if (dummy) {
-        // Манекен с костями вместо капсулы: аниматор выбирает его анимации по
-        // движению; скорости контроллера - те, с какими сняты шаги.
-        auto* body = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{generator.assets.dummy}, player));
-        REQUIRE(body);
-        auto& walker = *player.getComponent<PlayerController>();
-        walker.setWalkSpeed(kDummyWalkSpeed);
-        walker.setSprintSpeed(kDummyRunSpeed);
-        walker.setCrouchSpeed(kDummyCrouchSpeed);
-        auto& animator = player.addComponent<CharacterAnimator>();
-        const auto& clips = generator.assets.dummyAnimations;
-        animator.idle = {clips.at("Idle")};
-        animator.walk = {clips.at("Walk")};
-        animator.run = {clips.at("Run")};
-        animator.crouch = {clips.at("Crouch")};
-        animator.crouchWalk = {clips.at("CrouchWalk")};
-        animator.jump = {clips.at("Jump")};
-        animator.walkSpeed = kDummyWalkSpeed;
-        animator.runSpeed = kDummyRunSpeed;
-        animator.crouchSpeed = kDummyCrouchSpeed;
-        // Ноги по земле: на ступеньках каждая стопа - на своей ступени.
-        auto& feet = player.addComponent<FootIK>();
-        const auto bone = [&](const char* path) {
-            Node* found = body->find(path);
-            REQUIRE(found);
+    // Манекен с костями: аниматор выбирает его анимации по движению;
+    // скорости контроллера - те, с какими сняты шаги.
+    auto* body = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{generator.assets.dummy}, player));
+    REQUIRE(body);
+    setLayerOfBranch(*body, kPlayerBodyLayer);
+    auto& walker = *player.getComponent<PlayerController>();
+    walker.setWalkSpeed(kDummyWalkSpeed);
+    walker.setSprintSpeed(kDummyRunSpeed);
+    walker.setCrouchSpeed(kDummyCrouchSpeed);
+    auto& animator = player.addComponent<CharacterAnimator>();
+    const auto& clips = generator.assets.dummyAnimations;
+    animator.idle = {clips.at("Idle")};
+    animator.walk = {clips.at("Walk")};
+    animator.run = {clips.at("Run")};
+    animator.crouch = {clips.at("Crouch")};
+    animator.crouchWalk = {clips.at("CrouchWalk")};
+    animator.jump = {clips.at("Jump")};
+    animator.walkSpeed = kDummyWalkSpeed;
+    animator.runSpeed = kDummyRunSpeed;
+    animator.crouchSpeed = kDummyCrouchSpeed;
+    // Ноги по земле: на ступеньках каждая стопа - на своей ступени.
+    auto& feet = player.addComponent<FootIK>();
+    const auto bone = [&](const char* path) {
+        Node* found = body->find(path);
+        REQUIRE(found);
 
-            return NodeRef{found->id()};
-        };
-        feet.leftFoot = bone("Dummy/Hips/Thigh.L/Shin.L/Foot.L");
-        feet.rightFoot = bone("Dummy/Hips/Thigh.R/Shin.R/Foot.R");
-        feet.hips = bone("Dummy/Hips");
-    } else {
-        meshNode(player, "Body", builtin::kCapsuleMesh, generator.assets.playerMaterial, {0.0f, 1.0f, 0.0f});
-    }
+        return NodeRef{found->id()};
+    };
+    feet.leftFoot = bone("Dummy/Hips/Thigh.L/Shin.L/Foot.L");
+    feet.rightFoot = bone("Dummy/Hips/Thigh.R/Shin.R/Foot.R");
+    feet.hips = bone("Dummy/Hips");
+    // Шаги звучат, когда стопа опускается, - в такт анимации.
+    steps.setFeet({feet.leftFoot, feet.rightFoot});
     // Слышно с головы игрока, а не с камеры за его спиной: камера у стены
     // снаружи дома иначе слышала бы улицу.
     Node3D& head = at(player, "Head", {0.0f, 1.65f, 0.0f});
@@ -931,7 +983,10 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
         ears->hearFrom = NodeRef{head.id()};
     }
 
+    // Руки от первого лица рисует только их камера.
+    camera.setCullingMask(kAllLayers & ~kArmsMask);
     PlayerRigs rigs;
+    rigs.camera = &camera;
     rigs.third = &at(root, "Third Person Rig", position + Vec3(0.0f, 2.0f, 5.0f));
     auto& third = rigs.third->addComponent<ThirdPersonCamera>();
     third.setTarget({player.id()});
@@ -1061,7 +1116,7 @@ void addCoins(const Generator& generator, Node& parent, const Vec3& from, const 
     }
 }
 
-void cameraZone(
+Node3D& cameraZone(
     const Generator& generator,
     Node& parent,
     const std::string& name,
@@ -1072,7 +1127,39 @@ void cameraZone(
 {
     Node3D& zone = at(parent, name, Vec3(0.0f));
     trigger(zone, size);
-    generator.script(zone, "CameraZone", {{"rig", NodeRef{rig.id()}}, {"fallback", NodeRef{rigs.third->id()}}});
+    generator.script(
+        zone,
+        "CameraZone",
+        {{"rig", NodeRef{rig.id()}},
+         {"fallback", NodeRef{rigs.third->id()}},
+         {"camera", NodeRef{rigs.camera->id()}},
+         {"bodyLayers", static_cast<int>(kPlayerBodyMask)}}
+    );
+
+    return zone;
+}
+
+// Руки от первого лица: вторая камера у главной рисует только их слой поверх
+// мира и стирает лишь глубину, поэтому руки не уходят в стены. Камера
+// выключена, пока её не включит ринг.
+Camera3D& addArms(const Generator& generator, Scene& scene, const PlayerRigs& rigs)
+{
+    auto& arms = rigs.camera->addChild<Camera3D>("Arms Camera");
+    arms.setOrder(rigs.camera->order() + 1);
+    arms.setClear(CameraClear::DepthOnly);
+    arms.setCullingMask(kArmsMask);
+    arms.setClipPlanes(0.01f, 10.0f);
+    arms.setActive(false);
+    auto* model = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{generator.assets.arms}, arms));
+    REQUIRE(model);
+    setLayerOfBranch(*model, kArmsLayer);
+    // Тень рук упала бы на мир, которого они не касаются.
+    withoutShadows(*model);
+    auto* player = model->getComponent<AnimationPlayer>();
+    REQUIRE(player);
+    player->autoplay = {generator.assets.armsAnimations.at("Guard")};
+
+    return arms;
 }
 
 void buildVillage(const Generator& generator, Scene& scene)
@@ -1188,6 +1275,110 @@ void buildVillage(const Generator& generator, Scene& scene)
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
 // ледяной скат и прыгучие мячи.
+// Боксёрский ринг: помост, столбы, канаты с трёх сторон (с востока вход),
+// тяжёлая груша на шарнире под стрелой. На ринге - вид от первого лица и
+// руки второй камерой, удары двигают грушу.
+void addBoxingRing(const Generator& generator, Scene& scene, const PlayerRigs& rigs, const Vec3& position)
+{
+    const Assets& assets = generator.assets;
+    constexpr float kHalf = 2.4f;
+    constexpr float kFloor = 0.2f;
+    Node3D& ring = at(*scene.root(), "Boxing Ring", position);
+    block(ring, "Platform", BlockoutKind::Box, {5.0f, kFloor, 5.0f}, Vec3(0.0f), builtin::kBlockoutGreyMaterial);
+    int post = 0;
+    for (const float x : {-kHalf, kHalf}) {
+        for (const float z : {-kHalf, kHalf}) {
+            block(
+                ring,
+                "Post " + std::to_string(++post),
+                BlockoutKind::Box,
+                {0.15f, 1.5f, 0.15f},
+                {x, kFloor, z},
+                builtin::kBlockoutDarkMaterial
+            );
+        }
+    }
+    int rope = 0;
+    for (const float height : {0.55f, 0.9f, 1.25f}) {
+        const float y = kFloor + height;
+        const auto line = [&](const Vec3& size, const Vec3& at) {
+            block(
+                ring,
+                "Rope " + std::to_string(++rope),
+                BlockoutKind::Box,
+                size,
+                at,
+                builtin::kBlockoutOrangeMaterial
+            );
+        };
+        line({2.0f * kHalf, 0.04f, 0.04f}, {0.0f, y, -kHalf});
+        line({2.0f * kHalf, 0.04f, 0.04f}, {0.0f, y, kHalf});
+        line({0.04f, 0.04f, 2.0f * kHalf}, {-kHalf, y, 0.0f});
+    }
+
+    // Стрела за задними канатами, груша висит на крюке под её концом: на
+    // высоте груди и головы стоящего на помосте.
+    constexpr float kBagHeight = 1.0f;
+    constexpr float kBagRadius = 0.22f;
+    constexpr float kHook = 2.65f;
+    constexpr float kBagCenter = 1.6f;
+    constexpr float kArmThickness = 0.15f;
+    block(
+        ring,
+        "Bag Stand",
+        BlockoutKind::Box,
+        {0.2f, kHook + kArmThickness + 0.05f, 0.2f},
+        {0.0f, 0.0f, -2.9f},
+        builtin::kBlockoutDarkMaterial
+    );
+    block(
+        ring,
+        "Bag Arm",
+        BlockoutKind::Box,
+        {kArmThickness, kArmThickness, 2.0f},
+        {0.0f, kHook, -1.95f},
+        builtin::kBlockoutDarkMaterial
+    );
+    Node3D& bag = at(ring, "Heavy Bag", {0.0f, kBagCenter, -1.0f});
+    auto& body = bag.addComponent<RigidBody>();
+    body.setMass(30.0f);
+    body.setLinearDamping(0.3f);
+    body.setAngularDamping(0.8f);
+    auto& shape = bag.addComponent<CylinderCollider>();
+    shape.setRadius(kBagRadius);
+    shape.setHeight(kBagHeight);
+    // Одна точка на крюке, поворот свободный: груша качается и крутится.
+    bag.addComponent<PointJoint>().setAnchor({0.0f, kHook - kBagCenter, 0.0f});
+    Node3D& leather = meshNode(bag, "Model", builtin::kCylinderMesh, assets.leatherMaterial, Vec3(0.0f));
+    leather.transform().setScale({2.0f * kBagRadius, kBagHeight, 2.0f * kBagRadius});
+    const float strap = kHook - kBagCenter - kBagHeight * 0.5f;
+    Node3D& chain = meshNode(
+        bag,
+        "Strap",
+        builtin::kCubeMesh,
+        assets.crateMaterial,
+        {0.0f, kBagHeight * 0.5f + strap * 0.5f, 0.0f}
+    );
+    chain.transform().setScale({0.03f, strap, 0.03f});
+    auto& thud = bag.addComponent<AudioSource>();
+    thud.setClip(generator.sound("BoxImpact2"));
+    thud.setPlayOnStart(false);
+    thud.setLoop(false);
+
+    Camera3D& arms = addArms(generator, scene, rigs);
+    Node3D& zone = cameraZone(generator, ring, "Ring Zone", {2.0f * kHalf, 3.0f, 2.0f * kHalf}, rigs, *rigs.first);
+    const auto& clips = assets.armsAnimations;
+    generator.script(
+        zone,
+        "Boxer",
+        {{"armsCamera", NodeRef{arms.id()}},
+         {"guard", ResourceRef{clips.at("Guard")}},
+         {"jab", ResourceRef{clips.at("Jab")}},
+         {"cross", ResourceRef{clips.at("Cross")}}}
+    );
+    hint(generator, ring, "Boxing Hint", Vec3(0.0f), {6.0f, 3.0f, 6.0f}, "showcase.hint.boxing");
+}
+
 void buildWorkshop(const Generator& generator, Scene& scene)
 {
     const Assets& assets = generator.assets;
@@ -1510,6 +1701,7 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     spot.setIntensity(4000.0f);
     spot.setRange(15.0f);
     spot.setOuterAngleDegrees(35.0f);
+    addBoxingRing(generator, scene, rigs, {-12.0f, 0.0f, 9.0f});
     addPortal(generator, root, {0.0f, 0.0f, 14.0f}, assets.village, "showcase.hint.back");
 }
 
@@ -1910,7 +2102,7 @@ void buildYard(const Generator& generator, Scene& scene)
         {0.0f, -1.0f, 0.0f},
         builtin::kBlockoutFloorMaterial
     );
-    addPlayer(generator, scene, {0.0f, 0.1f, 12.0f}, true);
+    addPlayer(generator, scene, {0.0f, 0.1f, 12.0f});
     addPortal(generator, root, {0.0f, 0.0f, 16.0f}, assets.village, "showcase.hint.back");
     hint(generator, root, "Yard Hint", {0.0f, 0.0f, 12.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.yard");
 
@@ -1970,6 +2162,13 @@ void buildYard(const Generator& generator, Scene& scene)
     lamp.setIntensity(800.0f);
     lamp.setRange(8.0f);
     lamp.setColor({1.0f, 0.8f, 0.55f});
+    // Плафон: тёмное стекло, внутри колба, которая светится, пока лампа горит.
+    Node3D& shade = meshNode(lamp, "Shade", builtin::kSphereMesh, assets.lampOffMaterial, Vec3(0.0f));
+    shade.transform().setScale(Vec3(0.32f));
+    Node3D& bulb = meshNode(lamp, "Bulb", builtin::kSphereMesh, assets.lampGlowMaterial, Vec3(0.0f));
+    bulb.transform().setScale(Vec3(0.34f));
+    withoutShadows(shade);
+    withoutShadows(bulb);
     auto& flicker = lamp.addComponent<AnimationPlayer>();
     flicker.animations = {{assets.lampFlicker}};
     flicker.autoplay = {assets.lampFlicker};
@@ -2041,16 +2240,27 @@ void buildYard(const Generator& generator, Scene& scene)
     reach.pole = NodeRef{elbowPole.id()};
     hint(generator, root, "Reacher Hint", {4.0f, 0.0f, 9.0f}, {4.0f, 3.0f, 4.0f}, "showcase.hint.yardReacher");
 
-    // Лестница: ступени по 0.15 м, на них ноги ставит FootIK.
-    for (int i = 0; i < 6; ++i) {
-        const float height = 0.15f * static_cast<float>(i + 1);
-        block(
-            root,
+    // Лестница: ступени по 0.15 м до площадки и спуск с другой стороны, на
+    // них ноги ставит FootIK. Поднимается к -Z.
+    const auto step = [&](const std::string& name, float height, float z, float depth) {
+        block(root, name, BlockoutKind::Box, {2.0f, height, depth}, {-12.0f, 0.0f, z}, builtin::kBlockoutGreyMaterial);
+    };
+    for (int i = 0; i < kYardStairSteps; ++i) {
+        step(
             "Stair " + std::to_string(i + 1),
-            BlockoutKind::Box,
-            {2.0f, height, 0.4f},
-            {-12.0f, 0.0f, 10.0f - 0.4f * static_cast<float>(i)},
-            builtin::kBlockoutGreyMaterial
+            kYardStairRise * static_cast<float>(i + 1),
+            kYardStairStart - kYardStairTread * static_cast<float>(i),
+            kYardStairTread
+        );
+    }
+    const float landing = kYardStairStart - kYardStairTread * (static_cast<float>(kYardStairSteps) - 0.5f);
+    step("Stair Landing", kYardStairTop, landing - kYardStairLanding * 0.5f, kYardStairLanding);
+    for (int i = 1; i < kYardStairSteps; ++i) {
+        step(
+            "Stair Down " + std::to_string(i),
+            kYardStairTop - kYardStairRise * static_cast<float>(i),
+            landing - kYardStairLanding - kYardStairTread * (static_cast<float>(i) - 0.5f),
+            kYardStairTread
         );
     }
     hint(generator, root, "Stairs Hint", {-12.0f, 0.0f, 10.5f}, {3.0f, 3.0f, 3.0f}, "showcase.hint.yardStairs");
@@ -2336,10 +2546,20 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
 
         return generator.add(file);
     };
-    MaterialData player;
-    player.values["baseColor"] = {0.2f, 0.4f, 0.85f, 1.0f};
-    player.values["roughness"] = {0.45f};
-    assets.playerMaterial = material("Player", player);
+    MaterialData lampOff;
+    lampOff.values["baseColor"] = {0.35f, 0.3f, 0.22f, 1.0f};
+    lampOff.values["roughness"] = {0.2f};
+    assets.lampOffMaterial = material("LampOff", lampOff);
+    // Светится ярче дневного неба: видно и на солнце.
+    MaterialData lampGlow;
+    lampGlow.values["baseColor"] = {1.0f, 0.85f, 0.6f, 1.0f};
+    lampGlow.values["emission"] = {1.0f, 0.8f, 0.55f};
+    lampGlow.values["emissionIntensity"] = {40000.0f};
+    assets.lampGlowMaterial = material("LampGlow", lampGlow);
+    MaterialData leather;
+    leather.values["baseColor"] = {0.45f, 0.08f, 0.06f, 1.0f};
+    leather.values["roughness"] = {0.6f};
+    assets.leatherMaterial = material("Leather", leather);
     MaterialData coin;
     coin.values["baseColor"] = {1.0f, 0.78f, 0.3f, 1.0f};
     coin.values["metallic"] = {1.0f};
@@ -2434,6 +2654,20 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         }
     }
     REQUIRE(assets.dummyAnimations.size() == 7);
+    // Руки: удары не повторяются, стойка - по кругу.
+    assets.arms = generator.add(kArmsModel);
+    REQUIRE(project->resources().setImportSettings(assets.arms, R"({"animationLoops":{"Jab":"None","Cross":"None"}})"));
+    {
+        Scene probe{services};
+        probe.createRoot<Node3D>("Probe");
+        REQUIRE(probe.instantiate(Ref<Prefab>{assets.arms}, *probe.root()));
+    }
+    for (const auto& [key, id] : project->resources().subresources(assets.arms)) {
+        if (key.starts_with("animation:")) {
+            assets.armsAnimations[std::string(subresourceName(key))] = id;
+        }
+    }
+    REQUIRE(assets.armsAnimations.size() == 3);
     const auto animation = [&](const char* name, const AnimationData& data) {
         const fs::path file = fs::path("animations") / (std::string(name) + std::string(kAnimationFileExtension));
         fs::create_directories(kShowcase / file.parent_path());
@@ -2516,6 +2750,12 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     REQUIRE(project->settings().save(general));
     REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
     REQUIRE(project->settings().save(buildSettings));
+    auto& layers = project->settings().get<LayerSettings>();
+    std::vector<std::string> names = layers.names();
+    names[kPlayerBodyLayer] = "PlayerBody";
+    names[kArmsLayer] = "FirstPersonArms";
+    layers.setNames(names);
+    REQUIRE(project->settings().save(layers));
     REQUIRE(project->save());
     services.setProject(nullptr);
 }
@@ -2653,6 +2893,64 @@ TEST_CASE("Showcase: the workshop's rope hangs, the spring holds, the balls boun
     auto* weight = findInLevel<Node3D>(showcase, "Spring Crate");
     REQUIRE(weight);
     CHECK(weight->worldPosition().y > 2.5f);
+}
+
+TEST_CASE("Showcase: in the boxing ring the arms show in first person, punches swing the bag")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorkshopScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* camera = findInLevel<Camera3D>(showcase, "Camera");
+    auto* arms = findInLevel<Camera3D>(showcase, "Camera/Arms Camera");
+    auto* first = findInLevel<FirstPersonCamera>(showcase, "Player/First Person Rig");
+    auto* bag = findInLevel<RigidBody>(showcase, "Boxing Ring/Heavy Bag");
+    auto* zone = findInLevel<Node>(showcase, "Boxing Ring/Ring Zone");
+    REQUIRE(player);
+    REQUIRE(camera);
+    REQUIRE(arms);
+    REQUIRE(first);
+    REQUIRE(bag);
+    REQUIRE(zone);
+    Component* boxer = nullptr;
+    for (const auto& component : zone->components()) {
+        if (component->typeName() == "Boxer") {
+            boxer = component.get();
+        }
+    }
+    REQUIRE(boxer);
+    // Вне ринга рук нет, тело видно, а руки главная камера не рисует никогда.
+    CHECK_FALSE(arms->active());
+    CHECK(inMask(camera->cullingMask(), kPlayerBodyLayer));
+    CHECK_FALSE(inMask(camera->cullingMask(), kArmsLayer));
+
+    // На ринге, лицом к груше (она к -Z от середины).
+    auto* ring = findInLevel<Node3D>(showcase, "Boxing Ring");
+    REQUIRE(ring);
+    player->setWorldPosition(ring->worldPosition() + Vec3(0.0f, 0.3f, -0.1f));
+    // Камера переходит с вида сзади на вид от первого лица плавно.
+    showcase.run(2.0f);
+    CHECK(first->inputEnabled());
+    CHECK(arms->active());
+    CHECK_FALSE(inMask(camera->cullingMask(), kPlayerBodyLayer));
+
+    // Прямой левой, потом правой: груша качается от каждого.
+    auto* bagNode = findInLevel<Node3D>(showcase, "Boxing Ring/Heavy Bag");
+    REQUIRE(bagNode);
+    const Vec3 rest = bagNode->worldPosition();
+    CHECK(callMethod(*boxer, "punchLeft", {}, showcase.registry).called);
+    showcase.run(0.3f);
+    CHECK(glm::length(bag->velocity()) > 0.2f);
+    showcase.run(0.4f);
+    CHECK(callMethod(*boxer, "punchRight", {}, showcase.registry).called);
+    showcase.run(0.3f);
+    CHECK(glm::length(bagNode->worldPosition() - rest) > 0.05f);
+
+    // Ушёл с ринга - снова вид сзади, тело видно, рук нет.
+    player->setWorldPosition(ring->worldPosition() + Vec3(5.0f, 0.1f, 0.0f));
+    showcase.run(0.5f);
+    CHECK_FALSE(arms->active());
+    CHECK(inMask(camera->cullingMask(), kPlayerBodyLayer));
 }
 
 TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, the bridge hangs, the snake crawls")
@@ -2818,6 +3116,62 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     auto* arm = findInLevel<Node3D>(showcase, "Dummy 8/Dummy/Hips/Spine/Chest/UpperArm.R");
     REQUIRE(arm);
     CHECK(glm::angle(arm->transform().rotation()) > glm::radians(60.0f));
+    // Присевший ниже стоящего, и таз опустился, а не ушёл вбок; бегущий
+    // наклонён вперёд, туда, куда смотрит.
+    auto* standing = findInLevel<Node3D>(showcase, "Dummy 1/Dummy/Hips");
+    auto* crouched = findInLevel<Node3D>(showcase, "Dummy 4/Dummy/Hips");
+    auto* crouchedRoot = findInLevel<Node3D>(showcase, "Dummy 4");
+    REQUIRE(standing);
+    REQUIRE(crouched);
+    REQUIRE(crouchedRoot);
+    CHECK(crouched->worldPosition().y < standing->worldPosition().y - 0.2f);
+    const Vec3 drift = crouched->worldPosition() - crouchedRoot->worldPosition();
+    CHECK(glm::length(Vec2(drift.x, drift.z)) < 0.1f);
+    auto* runnerRoot = findInLevel<Node3D>(showcase, "Dummy 3");
+    auto* runnerHips = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips");
+    auto* runnerHead = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips/Spine/Chest/Neck/Head");
+    REQUIRE(runnerRoot);
+    REQUIRE(runnerHips);
+    REQUIRE(runnerHead);
+    CHECK(glm::dot(runnerHead->worldPosition() - runnerHips->worldPosition(), runnerRoot->worldForward()) > 0.05f);
+
+    // Ходьба вперёд, а не назад: нога, которая проносится вперёд, поднята
+    // (колено согнуто), а опорная, уходящая назад, идёт низко.
+    {
+        auto* walkerRoot = findInLevel<Node3D>(showcase, "Dummy 2");
+        auto* leftFoot = findInLevel<Node3D>(showcase, "Dummy 2/Dummy/Hips/Thigh.L/Shin.L/Foot.L");
+        auto* rightFoot = findInLevel<Node3D>(showcase, "Dummy 2/Dummy/Hips/Thigh.R/Shin.R/Foot.R");
+        REQUIRE(walkerRoot);
+        REQUIRE(leftFoot);
+        REQUIRE(rightFoot);
+        float swingHeight = 0.0f;
+        float stanceHeight = 0.0f;
+        int swings = 0;
+        int stances = 0;
+        Vec3 before[2] = {
+            walkerRoot->toLocal(leftFoot->worldPosition()),
+            walkerRoot->toLocal(rightFoot->worldPosition())
+        };
+        for (int frame = 0; frame < kFramesPerSecond; ++frame) {
+            showcase.run(kFrame);
+            const Node3D* feet[2] = {leftFoot, rightFoot};
+            for (int i = 0; i < 2; ++i) {
+                const Vec3 now = walkerRoot->toLocal(feet[i]->worldPosition());
+                // Вперёд у модели - к -Z.
+                if (now.z < before[i].z) {
+                    swingHeight += now.y;
+                    ++swings;
+                } else {
+                    stanceHeight += now.y;
+                    ++stances;
+                }
+                before[i] = now;
+            }
+        }
+        REQUIRE(swings > 0);
+        REQUIRE(stances > 0);
+        CHECK(swingHeight / static_cast<float>(swings) > stanceHeight / static_cast<float>(stances) + 0.02f);
+    }
 
     // Кабель тянется к шару: конец цепочки у шара.
     auto* tip = findInLevel<Node3D>(showcase, "Cable/Link 1/Link 2/Link 3/Link 4/Link 5/Link 6/Tip");
@@ -2844,6 +3198,14 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     REQUIRE(puppetHead);
     CHECK(sleeperHips->worldPosition().y < 0.6f);
     CHECK(puppetHead->worldPosition().y > 1.4f);
+
+    // Игрок поворачивается туда, куда идёт: камера от первого лица на нём
+    // не держит его поворот, пока не она ведёт.
+    walker->setMoveInput(1.0f, 0.0f);
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    REQUIRE(player);
+    CHECK(player->worldForward().x > 0.9f);
 }
 
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")
@@ -2939,3 +3301,40 @@ TEST_CASE("Showcase: snapshots" * doctest::skip())
 }
 
 #endif
+
+TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hopping")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* walker = findInLevel<PlayerController>(showcase, "Player");
+    auto* animator = findInLevel<CharacterAnimator>(showcase, "Player");
+    auto* left = findInLevel<Node3D>(showcase, "Player/Dummy/Dummy/Hips/Thigh.L/Shin.L/Foot.L");
+    auto* right = findInLevel<Node3D>(showcase, "Player/Dummy/Dummy/Hips/Thigh.R/Shin.R/Foot.R");
+    REQUIRE(player);
+    REQUIRE(walker);
+    REQUIRE(animator);
+    REQUIRE(left);
+    REQUIRE(right);
+    // У подножия лестницы, лицом к ней: ступени поднимаются к -Z.
+    player->setWorldPosition({-12.0f, 0.1f, 11.2f});
+    showcase.run(0.3f);
+    walker->setInputEnabled(false);
+    walker->setMoveInput(0.0f, 1.0f);
+    float highestLeft = 0.0f;
+    float highestRight = 0.0f;
+    // До площадки наверху: 5.6 м по лестнице на скорости ходьбы.
+    for (int frame = 0; frame < 200; ++frame) {
+        showcase.run(kFrame);
+        // Кромка ступеньки не подбрасывает: всю дорогу ходьба, не прыжок.
+        CHECK_FALSE(walker->isAirborne());
+        CHECK(animator->current() == animator->walk);
+        highestLeft = std::max(highestLeft, left->worldPosition().y);
+        highestRight = std::max(highestRight, right->worldPosition().y);
+    }
+    // Наверху, и обе ноги поднялись по ступеням, а не одна.
+    CHECK(player->worldPosition().y == doctest::Approx(kYardStairTop).epsilon(0.02));
+    CHECK(highestLeft > kYardStairTop);
+    CHECK(highestRight > kYardStairTop);
+}

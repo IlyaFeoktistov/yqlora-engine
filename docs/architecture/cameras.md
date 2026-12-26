@@ -75,7 +75,10 @@ looks is decided by the rigs of this document.
   a child of the character's head and stays where it was put relative to
   the parent; `yawNode` is the node that turns horizontally with the
   camera (the character's body, its tilt is lost), otherwise only the rig
-  turns.
+  turns. The body is turned by the camera while its input is on or when
+  code turns it; otherwise the camera follows the body turned by others
+  (a `PlayerController` facing its movement while another camera is
+  live), so switching to it starts where the character looks.
 - **`ThirdPersonCamera`** [done] - an orbit around a target, looking as
   in `LookCamera` (tilt from -70 to 30 by default): a pivot above the
   target (`pivotOffset`, world axes), `distance` within `minDistance` and

@@ -25,6 +25,8 @@
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <optional>
 
 namespace yqlora {
 
@@ -104,6 +106,31 @@ Vec3 alongGround(const Vec3& horizontal, const Vec3& normal, SlopeSpeed mode)
     }
 
     return onSlope;
+}
+
+// Нормаль земли, по которой персонаж идёт: среднее касаний не круче
+// slopeLimit. Нормаль Jolt усредняет и кромку ступеньки: пол с кромкой
+// дают ложный склон, персонаж въезжает по нему на ступеньку, не
+// упирается - и шаг по ступеням (WalkStairs) не срабатывает. nullopt -
+// пологих касаний нет.
+std::optional<Vec3> walkableNormal(const JPH::CharacterVirtual& character, float slopeLimitDegrees)
+{
+    const float minUpward = std::cos(glm::radians(slopeLimitDegrees));
+    Vec3 sum(0.0f);
+    for (const JPH::CharacterContact& contact : character.GetActiveContacts()) {
+        if (!contact.mHadCollision || contact.mWasDiscarded) {
+            continue;
+        }
+        const Vec3 normal = fromJolt(contact.mSurfaceNormal);
+        if (glm::dot(normal, math::kWorldUp) >= minUpward) {
+            sum += normal;
+        }
+    }
+    if (glm::length(sum) < math::kEpsilon) {
+        return std::nullopt;
+    }
+
+    return glm::normalize(sum);
 }
 
 } // namespace
@@ -257,7 +284,8 @@ void PhysicsCharacters::move(CharacterController& controller, const Vec3& veloci
         const float vertical = glm::dot(velocity, math::kWorldUp);
         const Vec3 horizontal = velocity - math::kWorldUp * vertical;
         // Вниз на земле не идут: на спуске ноги держит stickToGround.
-        wanted = alongGround(horizontal, fromJolt(virtualCharacter.GetGroundNormal()), controller.slopeSpeed())
+        const std::optional<Vec3> ground = walkableNormal(virtualCharacter, controller.slopeLimit());
+        wanted = (ground ? alongGround(horizontal, *ground, controller.slopeSpeed()) : horizontal)
                  + math::kWorldUp * std::max(vertical, 0.0f) + fromJolt(virtualCharacter.GetGroundVelocity());
     }
     virtualCharacter.SetLinearVelocity(toJolt(wanted));

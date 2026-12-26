@@ -14,12 +14,18 @@ void FirstPersonCamera::step(float deltaSeconds)
     if (!body || body == own) {
         return;
     }
-    const Pose pose = poseOf(body->worldMatrix());
-    const Quat yaw = yawRotation();
-    // Тот же поворот - не трогать: узел не отмечается изменённым каждый кадр.
-    if (pose.rotation != yaw) {
-        body->setWorldMatrix(worldWithPose(body->worldMatrix(), {pose.position, yaw}));
+    const bool turned = !m_lastYaw || *m_lastYaw != yaw();
+    if (inputEnabled() || turned) {
+        const Pose pose = poseOf(body->worldMatrix());
+        const Quat rotation = yawRotation();
+        // Тот же поворот - не трогать: узел не отмечается изменённым каждый кадр.
+        if (pose.rotation != rotation) {
+            body->setWorldMatrix(worldWithPose(body->worldMatrix(), {pose.position, rotation}));
+        }
+    } else {
+        setYawPitch(yawDegreesOf(body->worldForward()), pitch());
     }
+    m_lastYaw = yaw();
 }
 
 std::optional<Pose> FirstPersonCamera::wantedPose() const

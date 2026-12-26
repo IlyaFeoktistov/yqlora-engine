@@ -4,6 +4,7 @@ add_subdirectory(scripts)
 # открывает проект; здесь они собираются вместе с движком, чтобы тесты
 # витрины грузили их и проверяли, что они собираются.
 yqlora_add_game_module(yqlora_showcase_scripts
+    showcase/scripts/Boxer.cpp
     showcase/scripts/CameraZone.cpp
     showcase/scripts/Carrier.cpp
     showcase/scripts/Flicker.cpp

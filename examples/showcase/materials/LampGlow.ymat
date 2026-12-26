@@ -1,0 +1,21 @@
+{
+    "blend": "opaque",
+    "cull": "back",
+    "parameters": {
+        "baseColor": [
+            1.0,
+            0.8500000238418579,
+            0.6000000238418579,
+            1.0
+        ],
+        "emission": [
+            1.0,
+            0.800000011920929,
+            0.550000011920929
+        ],
+        "emissionIntensity": 40000.0
+    },
+    "shader": "0000000000000101",
+    "textures": {},
+    "version": 1
+}

@@ -7,6 +7,7 @@
 #include "yqlora/math/Math.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Layers.hpp"
+#include "yqlora/scene/Node.hpp"
 
 #include <optional>
 #include <string>
@@ -26,10 +27,13 @@ inline constexpr float kDefaultStepPitchVariation = 0.06f;
 // Падение короче этого - не приземление, а ступенька, с.
 inline constexpr float kMinFallSeconds = 0.3f;
 
-// Шаги: звук на каждые stride метров, пройденные по земле. Земля и её
-// материал - по лучу вниз от узла; с CharacterController на узле стоит ли
-// он, говорит контроллер. Приземление после падения - шаг громкостью
-// landingVolume.
+// Шаги: звук на каждые stride метров, пройденные по земле, а с заданными
+// стопами feet (кости модели) - когда стопа опускается на землю после
+// подъёма, в такт анимации. Высота стопы - над землёй под ней (на лестнице
+// тоже), отсчёт - от самой низкой, на которой она стояла. Земля и её
+// материал - по лучу вниз от узла или стопы; с CharacterController на узле
+// стоит ли он, говорит контроллер. Приземление после падения - шаг
+// громкостью landingVolume.
 class YQLORA_API FootstepSounds final : public Component {
 public:
     YQLORA_TYPE(FootstepSounds, Component)
@@ -118,6 +122,14 @@ public:
 
     void setSpatialSound(const SpatialSound& spatial);
 
+    // Стопы, по которым звучат шаги; пусто - шаги по stride.
+    const std::vector<NodeRef>& feet() const
+    {
+        return m_feet;
+    }
+
+    void setFeet(std::vector<NodeRef> feet);
+
     // Шаг сейчас, по земле под узлом (шаг по событию анимации). false - нет
     // клипа или сцена не звучит.
     bool step();
@@ -149,7 +161,18 @@ private:
         ResourceId material = 0;
     };
     std::optional<Ground> findGround() const;
+    std::optional<Ground> findGround(const Vec3& from) const;
     bool play(float volume);
+    bool play(float volume, const std::optional<Ground>& ground);
+    // Шаги по стопам: звук, когда стопа опустилась.
+    void stepByFeet(bool grounded);
+
+    // Стопа: самая низкая высота над землёй, на которой она стояла, и поднята
+    // ли она сейчас.
+    struct Foot {
+        std::optional<float> lowest;
+        bool lifted = false;
+    };
 
     std::vector<Ref<AudioClipAsset>> m_clips;
     std::vector<SurfaceSound> m_surfaces;
@@ -161,6 +184,8 @@ private:
     LayerMask m_groundLayers = kAllLayers;
     float m_groundDistance = kDefaultGroundDistance;
     SpatialSound m_spatial;
+    std::vector<NodeRef> m_feet;
+    std::vector<Foot> m_footStates;
     ClipChooser m_chooser;
     std::optional<Vec3> m_lastPosition;
     float m_walked = 0.0f;

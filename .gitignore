@@ -78,3 +78,6 @@ Testing/
 # Large dependencies downloaded once for every build folder (Steam Audio):
 # cmake/SteamAudio.cmake.
 .deps/
+
+# Откомпилированный Python скриптов tools/
+__pycache__/

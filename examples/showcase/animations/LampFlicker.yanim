@@ -45,6 +45,42 @@
             "node": "",
             "property": "intensity",
             "type": "Float"
+        },
+        {
+            "component": "",
+            "keys": [
+                {
+                    "time": 0.0,
+                    "value": true
+                },
+                {
+                    "time": 1.2000000476837158,
+                    "value": false
+                },
+                {
+                    "time": 1.2999999523162842,
+                    "value": true
+                },
+                {
+                    "time": 1.4500000476837158,
+                    "value": false
+                },
+                {
+                    "time": 1.5499999523162842,
+                    "value": true
+                },
+                {
+                    "time": 2.4000000953674316,
+                    "value": false
+                },
+                {
+                    "time": 2.5,
+                    "value": true
+                }
+            ],
+            "node": "Bulb",
+            "property": "active",
+            "type": "Bool"
         }
     ],
     "version": 1

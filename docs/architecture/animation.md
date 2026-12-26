@@ -168,7 +168,9 @@ only the call.
 - **`CharacterAnimator`** on the node of a character with a
   `CharacterController`: picks `idle`, `walk`, `run`, `crouch`,
   `crouchWalk` or `jump` by the speed, the ground and the crouch and
-  sprint of a `PlayerController`, blends with `fade`, and plays walking at
+  sprint of a `PlayerController` (in the air is its `isAirborne`: jumped,
+  or off an edge for its `coyoteTime`; without it, longer than
+  `kGroundGrace` without the ground), blends with `fade`, and plays walking at
   the speed it was made at (`walkSpeed`, `runSpeed`, `crouchSpeed`), so the
   feet do not slide. It plays on `player` or on the first
   `AnimationPlayer` of its branch (the model under the player node); a
@@ -316,10 +318,13 @@ writes their transforms in turn within a frame.
   offset (the lower of the two rises, never up) are smoothed by
   `1 - exp(-smoothing * dt)`, so the result does not depend on the frame
   rate. The hips node goes down by its offset (a position, restored like
-  rotations), each leg reaches its foot's point as a two-bone limb, and
+  rotations), each leg reaches its foot's point as a two-bone limb with the knee
+  toward the character's forward (a standing leg is almost straight, and
+  bending "as it is" would turn the knee aside), and
   the foot turns by the arc from up to the ground's normal. While the
-  `CharacterController` is in the air, the rises go back to zero and the
-  legs return to the animation.
+  `CharacterController` is in the air longer than `kGroundGrace` (0.1 s:
+  on the edge of a step it loses the ground for a frame or two), the rises
+  go back to zero and the legs return to the animation.
 - **Foot placement**: `FootIK` casts rays down from each foot through the
   physics world, moves the feet onto the ground and turns them to its
   slope, lowers the hips so the lower foot reaches, and smooths it all so

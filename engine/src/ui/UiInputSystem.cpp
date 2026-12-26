@@ -1,5 +1,8 @@
 #include "yqlora/ui/UiInputSystem.hpp"
 
+#include "yqlora/core/EngineServices.hpp"
+#include "yqlora/input/Cursor.hpp"
+
 #include "yqlora/input/Input.hpp"
 #include "yqlora/input/InputControl.hpp"
 #include "yqlora/input/InputSettings.hpp"
@@ -324,6 +327,11 @@ void UiInputSystem::handleInput(InputFeeder& input, const InputSettings& setting
     // Элемент, ушедший из сцены или выключенный, теряет фокус и захват.
     if (m_focused != 0 && !focused()) {
         m_focused = 0;
+    }
+    // Курсор захвачен (мышь крутит камеру): невидимый, он стоит где-то над
+    // интерфейсом, и элементы под ним забирали бы у игры щелчки и колесо.
+    if (scene().services().cursor().mode() == CursorMode::Locked) {
+        pointer.reset();
     }
     releaseCapture(input, pointer);
     // Фокус ушёл от владельца окна (Tab, скрипт): окно закрывается.

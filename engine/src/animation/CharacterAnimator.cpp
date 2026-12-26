@@ -45,7 +45,7 @@ AnimationPlayer* CharacterAnimator::findPlayer() const
     return owner()->findComponentInChildren<AnimationPlayer>();
 }
 
-void CharacterAnimator::onUpdate(float /*deltaSeconds*/)
+void CharacterAnimator::onUpdate(float deltaSeconds)
 {
     const auto* controller = owner() ? owner()->getComponent<CharacterController>() : nullptr;
     AnimationPlayer* target = findPlayer();
@@ -59,9 +59,12 @@ void CharacterAnimator::onUpdate(float /*deltaSeconds*/)
     const bool crouching = walker && walker->isCrouching();
     const bool sprinting = walker && walker->isSprinting();
 
+    m_airTime = controller->isGrounded() ? 0.0f : m_airTime + deltaSeconds;
+    const bool airborne = walker ? walker->isAirborne() : m_airTime > kGroundGrace;
+
     Ref<AnimationData> chosen;
     float recorded = 0.0f;
-    if (!controller->isGrounded()) {
+    if (airborne) {
         chosen = first({jump, idle});
     } else if (crouching) {
         chosen = moving ? first({crouchWalk, crouch, walk}) : first({crouch, idle});

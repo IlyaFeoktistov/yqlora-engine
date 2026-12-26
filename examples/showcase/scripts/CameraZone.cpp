@@ -2,6 +2,8 @@
 // первого лица в хижине, сверху во дворе); вышел - снова fallback. Мышью
 // крутит только риг в эфире. Interactor игрока берёт предметы по виду:
 // от первого лица - под точкой прицела (Look), иначе - перед собой (Ahead).
+// От первого лица камера camera не рисует слои bodyLayers: своё тело
+// заслоняло бы вид изнутри.
 
 #include <yqlora/camera/CameraRig.hpp>
 #include <yqlora/camera/CameraSystem.hpp>
@@ -9,6 +11,8 @@
 #include <yqlora/camera/LookCamera.hpp>
 #include <yqlora/gameplay/Interactor.hpp>
 #include <yqlora/gameplay/TriggerWatch.hpp>
+#include <yqlora/render/Camera3D.hpp>
+#include <yqlora/scene/Layers.hpp>
 #include <yqlora/scene/Node.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -28,10 +32,15 @@ public:
 
     yqlora::NodeRef rig;
     yqlora::NodeRef fallback;
+    yqlora::NodeRef camera;
+    int bodyLayers = 0;
 
     YQLORA_FIELDS(
         field("rig", &CameraZone::rig).tooltip("The camera rig while the player is inside"),
-        field("fallback", &CameraZone::fallback).tooltip("The camera rig after the player leaves")
+        field("fallback", &CameraZone::fallback).tooltip("The camera rig after the player leaves"),
+        field("camera", &CameraZone::camera).tooltip("The camera that hides the player's body in first person"),
+        field("bodyLayers", &CameraZone::bodyLayers, yqlora::PropertyHint::Layers)
+            .tooltip("Layers of the player's body, not drawn in first person")
     )
 
 protected:
@@ -103,6 +112,10 @@ private:
         const yqlora::Node* player = scene().find(m_inside);
         if (auto* interactor = player ? player->getComponent<yqlora::Interactor>() : nullptr) {
             interactor->setMode(firstPerson ? yqlora::InteractMode::Look : yqlora::InteractMode::Ahead);
+        }
+        if (auto* view = dynamic_cast<yqlora::Camera3D*>(scene().find(camera))) {
+            const auto body = static_cast<yqlora::LayerMask>(bodyLayers);
+            view->setCullingMask(firstPerson ? view->cullingMask() & ~body : view->cullingMask() | body);
         }
     }
 

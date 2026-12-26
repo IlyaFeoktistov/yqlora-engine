@@ -28,6 +28,7 @@
         "showcase.coins": "Coins:",
         "showcase.hint.back": "The portal back to the village",
         "showcase.hint.balls": "Bouncy balls of a bouncy physics material",
+        "showcase.hint.boxing": "Boxing ring: first person, your arms are drawn by a second camera over the world. Left mouse button - jab, right - cross",
         "showcase.hint.carry": "Crates and barrels: E - pick up and put down, left mouse button - throw",
         "showcase.hint.cave": "Rain splashes on the rocks and rustles all around. A storm far away: the flash first, the thunder a second later and dull - sound is slower than light, air eats the highs",
         "showcase.hint.chain": "A chain bridge: links on swing and twist joints, fixed at both ends",

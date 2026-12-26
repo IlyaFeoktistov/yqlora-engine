@@ -47,8 +47,20 @@ void UiLayer::setMouseDelta(const Vec2& position, const Vec2& delta)
     ImGui::GetIO().MousePosPrev = ImVec2(previous.x, previous.y);
 }
 
+bool forwardsToInterface(const SDL_Event& event, bool mouseDisabled)
+{
+    if (!mouseDisabled) {
+        return true;
+    }
+
+    return event.type != SDL_EVENT_MOUSE_BUTTON_DOWN && event.type != SDL_EVENT_MOUSE_WHEEL;
+}
+
 void UiLayer::processEvent(const SDL_Event& event)
 {
+    if (!forwardsToInterface(event, (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NoMouse) != 0)) {
+        return;
+    }
     ImGui_ImplSDL3_ProcessEvent(&event);
 }
 

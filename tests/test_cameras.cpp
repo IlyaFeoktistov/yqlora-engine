@@ -333,6 +333,28 @@ TEST_CASE_FIXTURE(Fixture, "Cameras: the first person camera keeps a head offset
     CHECK(math::nearlyEqual(head.worldPosition(), Vec3(3.0f, 1.0f, 0.0f)));
 }
 
+TEST_CASE_FIXTURE(Fixture, "Cameras: a first person camera without input follows the body turned by others")
+{
+    Node3D& body = node("Body", Vec3(0.0f));
+    auto& head = body.addChild<Node3D>("Head");
+    auto& rig = head.addComponent<FirstPersonCamera>();
+    rig.setYawNode(refTo(body));
+    rig.setInputEnabled(false);
+    frame();
+
+    // Тело поворачивает другой (контроллер по движению): камера не
+    // возвращает его, а принимает его поворот.
+    body.transform().setRotation(lookRotationOf(90.0f, 0.0f));
+    run(0.5f);
+    CHECK(math::nearlyEqual(body.worldForward(), Vec3(1.0f, 0.0f, 0.0f)));
+    CHECK(rig.yaw() == doctest::Approx(90.0f));
+
+    // Код повернул камеру - тело за ней.
+    rig.setYawPitch(180.0f, 0.0f);
+    frame();
+    CHECK(math::nearlyEqual(body.worldForward(), Vec3(0.0f, 0.0f, 1.0f)));
+}
+
 TEST_CASE_FIXTURE(Fixture, "Cameras: invertY tilts down when the mouse goes up")
 {
     auto& rig = camera->addComponent<FirstPersonCamera>();

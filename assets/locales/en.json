@@ -1557,6 +1557,7 @@
         "pitchVariation": "Pitch variation",
         "cooldown": "Cooldown",
         "stride": "Stride",
+        "feet": "Feet",
         "landingVolume": "Landing volume",
         "groundLayers": "Ground layers",
         "groundDistance": "Ground distance",
@@ -2730,7 +2731,8 @@
             "stride": "Metres walked between two steps.",
             "pitchVariation": "Each step is a little higher or lower by up to this share, so steps do not sound the same.",
             "groundLayers": "Layers that count as ground for steps and their material.",
-            "groundDistance": "How far below the node the ground may be, metres. The node of a character usually stands at its feet."
+            "groundDistance": "How far below the node the ground may be, metres. The node of a character usually stands at its feet.",
+            "feet": "Foot bones of the model: a step sounds when a foot comes down on the ground, in time with the animation. Empty - a step every Stride metres."
         },
         "AnimationPlayer": {
             "animations": "Animations of this player: they are chosen in the Animation panel and started by a script with play().",

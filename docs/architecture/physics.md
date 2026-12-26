@@ -245,7 +245,9 @@ is wired as its documentation and samples recommend; nothing here is new.
   may have moved it), then moves, and the node is put where it got to.
   On walkable ground the downward part of the velocity is dropped (the
   feet follow the ground by `stickToGround`), the speed over the ground is
-  laid onto the slope by `slopeSpeed`, and the velocity of the ground
+  laid onto the slope by `slopeSpeed` (the slope is the mean of the
+  contacts not steeper than `slopeLimit`: the edge of a step does not make
+  a false slope), and the velocity of the ground
   under the feet is added, so a platform carries it. `resize` keeps the
   feet in place. Changing the capsule or `skinWidth` rebuilds the
   character before its next move; the other properties are taken by every

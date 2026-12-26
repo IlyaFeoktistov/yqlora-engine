@@ -189,6 +189,36 @@ TEST_CASE_FIXTURE(SurfaceFixture, "Footsteps: ten strides play ten steps, standi
     CHECK(oneShots() == kStrides);
 }
 
+TEST_CASE_FIXTURE(SurfaceFixture, "Footsteps: with feet a step sounds when a foot comes down, not by the distance")
+{
+    floor();
+    FootstepSounds& steps = walker({-8.0f, 0.0f, 0.0f}, clip(kLongClip));
+    auto& node = static_cast<Node3D&>(*steps.owner());
+    // Стопы как у анимации шага: по очереди поднимаются на 10 см и опускаются.
+    auto& left = node.addChild<Node3D>("Left");
+    auto& right = node.addChild<Node3D>("Right");
+    left.transform().setPosition({-0.1f, 0.1f, 0.0f});
+    right.transform().setPosition({0.1f, 0.1f, 0.0f});
+    steps.setFeet({NodeRef{left.id()}, NodeRef{right.id()}});
+    run(0.5f);
+
+    // Без движения стоп шагов нет, сколько бы узел ни прошёл.
+    walk(steps, 2.0f, 2.0f);
+    CHECK(oneShots() == 0);
+
+    constexpr int kSteps = 4;
+    for (int i = 0; i < kSteps; ++i) {
+        Node3D& foot = i % 2 == 0 ? left : right;
+        const float x = foot.transform().position().x;
+        foot.transform().setPosition({x, 0.2f, 0.0f});
+        walk(steps, 1.0f, 0.2f);
+        CHECK(oneShots() == static_cast<std::size_t>(i));
+        foot.transform().setPosition({x, 0.1f, 0.0f});
+        tick();
+        CHECK(oneShots() == static_cast<std::size_t>(i + 1));
+    }
+}
+
 TEST_CASE_FIXTURE(SurfaceFixture, "Footsteps: a step on stone plays the stone clip, a landing plays one loud step")
 {
     const ResourceId stone = material(AcousticPreset::Stone);

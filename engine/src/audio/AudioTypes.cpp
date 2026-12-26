@@ -272,7 +272,8 @@ void registerAudioTypes(TypeRegistry& registry)
         .range(0.0f, 1.0f)
         .property("groundLayers", &FootstepSounds::groundLayers, &FootstepSounds::setGroundLayers, PropertyHint::Layers)
         .property("groundDistance", &FootstepSounds::groundDistance, &FootstepSounds::setGroundDistance)
-        .min(0.0f);
+        .min(0.0f)
+        .property("feet", &FootstepSounds::feet, &FootstepSounds::setFeet);
     addSpatialProperties(steps);
     steps.method("step", &FootstepSounds::step)
         .method("grounded", &FootstepSounds::grounded)

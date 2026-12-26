@@ -1,0 +1,19 @@
+{
+    "id": "1c1ce73c31508566",
+    "import": {
+        "animationLoops": {
+            "Cross": "None",
+            "Jab": "None"
+        }
+    },
+    "subresources": {
+        "animation:Cross": "2647088cfe910632",
+        "animation:Guard": "6e441427281c292b",
+        "animation:Jab": "3c4cb695ffce4a16",
+        "material:DummyYellow": "e51307df3dcd9a6d",
+        "material:Glove": "41bb70a2147c41d1",
+        "mesh:ArmsBody": "53094bca259e0f1e",
+        "skin:Arms": "ec31f060e3e3c7ab"
+    },
+    "version": 1
+}

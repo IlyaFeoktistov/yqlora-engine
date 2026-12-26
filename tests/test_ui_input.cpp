@@ -4,6 +4,8 @@
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/input/InputContext.hpp>
+#include <yqlora/input/InputContexts.hpp>
 #include <yqlora/input/InputSettings.hpp>
 #include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -193,6 +195,26 @@ TEST_CASE_FIXTURE(Fixture, "UI input: a panel stops the click even if nobody tak
     frame(Vec2(250.0f, 50.0f));
     CHECK(through.downs == 0);
     CHECK(input.wasActionPressed("Fire"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "UI input: with the cursor locked the interface under it takes no clicks and no wheel")
+{
+    add<Panel>(*canvas, {Vec2(0.0f), Vec2(100.0f)});
+    // Игра держит курсор (обзор мышью): невидимый, он стоит над панелью.
+    scene.setPlaying(true);
+    auto& context = scene.root()->addChild<Node>("Look").addComponent<InputContext>();
+    context.setCursor(CursorMode::Locked);
+    // Компоненты включаются в начале кадра сцены.
+    scene.advance(1.0f / 60.0f);
+    services.inputContexts().apply(input, services.cursor(), settings);
+    REQUIRE(services.cursor().mode() == CursorMode::Locked);
+
+    feeder.beginFrame();
+    feeder.mouseButtonDown(MouseButton::Left);
+    feeder.wheelScrolled(1.0f);
+    frame(Vec2(50.0f));
+    CHECK(input.wasActionPressed("Fire"));
+    CHECK(input.wheelDelta() == doctest::Approx(1.0f));
 }
 
 TEST_CASE_FIXTURE(Fixture, "UI input: the canvas with the higher order gets the click first")

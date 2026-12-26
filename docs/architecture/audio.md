@@ -164,7 +164,11 @@ may replace them with its own.
   `groundDistance`); with a `CharacterController` on the node whether it
   stands comes from the controller. `clips`, `surfaces`, `bus`, `volume`,
   `pitchVariation`, `spatial`; a landing after a fall plays a step at
-  `landingVolume`.
+  `landingVolume`. With `feet` (the foot bones of a model) a step sounds
+  when a foot comes down instead, in time with the animation: the height
+  of each foot over the ground under it (on stairs too) is counted from
+  the lowest it stood at; a foot rises 4 cm above it and comes back within
+  2 cm, the gap keeps a trembling foot from sounding.
 - **From code**: every property has a setter; `ImpactSound::play(impulse,
   point, material)` and `FootstepSounds::step()` play one now (a door, a
   step on an animation event); `lastClip()` tells what played last.

@@ -55,6 +55,8 @@ private:
     AnimationPlayer* findPlayer() const;
 
     Ref<AnimationData> m_current;
+    // Сколько секунд контроллер без земли (для персонажа без PlayerController).
+    float m_airTime = 0.0f;
 };
 
 } // namespace yqlora

@@ -39,6 +39,7 @@ add_executable(yqlora_tests
     test_model_export.cpp
     test_movers.cpp
     test_type_catalog.cpp
+    test_ui_layer.cpp
     test_serializer.cpp
     test_materials.cpp
     test_mesh.cpp
@@ -135,6 +136,8 @@ add_executable(yqlora_tests
     RecordingDevice.cpp
 )
 target_link_libraries(yqlora_tests PRIVATE yqlora::internal yqlora::import yqlora::editor yqlora::editor_ui doctest::doctest stb_headers)
+# Только заголовки SDL: тесты собирают события окна, сама SDL - в движке.
+target_include_directories(yqlora_tests PRIVATE $<TARGET_PROPERTY:SDL3::SDL3-static,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_definitions(yqlora_tests PRIVATE
     YQLORA_LOCALES_DIR="${PROJECT_SOURCE_DIR}/assets/locales"
     YQLORA_SCRIPT_TEMPLATE_DIR="${PROJECT_SOURCE_DIR}/assets/templates/cpp-script"

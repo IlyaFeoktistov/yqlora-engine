@@ -324,7 +324,9 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
     // Подъём земли под стопой от уровня персонажа и её нормаль.
     // В прыжке ноги - как в анимации: земли под ними для IK нет.
     const auto* controller = body->getComponent<CharacterController>();
-    const bool airborne = controller && !controller->isGrounded();
+    FootIK::Feet& state = feet.feet;
+    state.airTime = controller && !controller->isGrounded() ? state.airTime + deltaSeconds : 0.0f;
+    const bool airborne = state.airTime > kGroundGrace;
     const auto probe = [&](const Node3D& foot) -> std::pair<float, Vec3> {
         if (airborne) {
             return {0.0f, up};
@@ -341,7 +343,6 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
     const auto [rightRise, rightNormal] = probe(*right);
     // Сглаживание, не зависящее от частоты кадров.
     const float blend = 1.0f - std::exp(-std::max(feet.smoothing, 0.0f) * deltaSeconds);
-    FootIK::Feet& state = feet.feet;
     state.left += (leftRise - state.left) * blend;
     state.right += (rightRise - state.right) * blend;
     // Таз опускается, чтобы дотянулась нижняя нога; вверх не поднимается.
@@ -357,7 +358,12 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
     const auto place = [&](Node3D& foot, float rise, const Vec3& normal, Quat& tilt) {
         const Quat animated = worldRotation(foot);
         const Vec3 target = foot.worldPosition() + up * ((rise - state.hips) * weight);
-        reach(foot, target, std::nullopt, std::nullopt, 1.0f);
+        // Колено - вперёд, куда смотрит персонаж: в покое нога почти прямая,
+        // и сгиб "как сейчас" уходил бы вбок - ноги перекрещивались.
+        const auto* knee = dynamic_cast<const Node3D*>(foot.parent());
+        const std::optional<Vec3> pole = knee ? std::optional<Vec3>(knee->worldPosition() + body->worldForward())
+                                              : std::nullopt;
+        reach(foot, target, pole, std::nullopt, 1.0f);
         if (!feet.alignToSlope) {
             return;
         }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
 
 #include <filesystem>
@@ -16,6 +17,14 @@ class UiRenderer;
 // Интерфейс на Dear ImGui поверх окна: контекст ImGui, файл раскладки окон
 // и отрисовка под графический API рендерера. Нужен редактору и инструментам,
 // игре без интерфейса он не создаётся.
+// Передавать ли событие ImGui, когда у интерфейса отключена мышь
+// (ImGuiConfigFlags_NoMouse: мышь у игры). Нажатия кнопок и колесо - нет:
+// NoMouse снимает только наведение, и нажатие ImGui считал бы щелчком мимо
+// всех окон, а такой щелчок снимает фокус с окна игры - курсор возвращался бы
+// на каждый клик. Отпускания - да: кнопка, нажатая до захвата (щелчок по
+// картинке игры), иначе залипла бы в интерфейсе.
+YQLORA_API bool forwardsToInterface(const SDL_Event& event, bool mouseDisabled);
+
 class UiLayer {
 public:
     // layoutFile - где ImGui хранит раскладку окон.
@@ -37,7 +46,8 @@ public:
     // чтобы смещение совпало с уже очищенным от переносов.
     void setMouseDelta(const Vec2& position, const Vec2& delta);
 
-    // Событие окна: мышь, клавиши и ввод текста для ImGui.
+    // Событие окна: мышь, клавиши и ввод текста для ImGui (кроме тех, что
+    // не пропускает forwardsToInterface).
     void processEvent(const SDL_Event& event);
 
     // Между ними приложение строит интерфейс кадра вызовами ImGui.
