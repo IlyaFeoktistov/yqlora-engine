@@ -94,6 +94,9 @@ public:
     Ref<AnimationData> current() const;
     // Длина основной анимации; 0, если её нет.
     float length() const;
+    // Длина анимации animation, секунды; 0, если она не загружена. Скрипт
+    // снимает слой с разовым движением (удар) через столько секунд.
+    float length(const Ref<AnimationData>& animation) const;
 
     void onStart() override;
 

@@ -1,9 +1,9 @@
 // Боец витрины (манекен на ринге, стражник двора): персонаж, которого ведёт
 // дерево поведения. Скрипт даёт дереву правила этой игры, которых нет в
 // движке: удар (метод punchTarget для CallMethod), падение рэгдоллом от
-// последнего удара и возвращение, отдача от каждого удара (пятится назад,
-// верх тела качается на мышцах рэгдолла), а на ринге - ключ доски inRingKey,
-// пока игрок на нём. Здоровье и возрождение - готовые Health и Respawner на том
+// последнего удара и возвращение, отдача от каждого удара (полшага назад и
+// анимация hit: торс и голова откидываются), а на ринге - ключ доски
+// inRingKey, пока игрок на нём. Здоровье и возрождение - готовые Health и Respawner на том
 // же узле.
 
 #include <yqlora/ai/BehaviorAgent.hpp>
@@ -57,8 +57,7 @@ public:
     yqlora::NodeRef impactSparks;
     float staggerSpeed = 2.5f;
     float staggerSeconds = 0.25f;
-    float flinchSeconds = 0.5f;
-    float flinch = 15.0f;
+    yqlora::Ref<yqlora::AnimationData> hit;
     float playerKnockback = 3.5f;
 
     YQLORA_FIELDS(
@@ -82,10 +81,7 @@ public:
         field("staggerSeconds", &MeleeFighter::staggerSeconds)
             .min(0.0f)
             .tooltip("How long the fighter staggers back after a hit"),
-        field("flinchSeconds", &MeleeFighter::flinchSeconds)
-            .min(0.0f)
-            .tooltip("How long the upper body swings on muscles after a hit"),
-        field("flinch", &MeleeFighter::flinch).min(0.0f).tooltip("Impulse of a hit on the chest while flinching, N*s"),
+        field("hit", &MeleeFighter::hit).tooltip("The reaction to a missed punch, played on the upper body"),
         field("playerKnockback", &MeleeFighter::playerKnockback)
             .min(0.0f)
             .tooltip("Speed a punch gives the player away from the fighter, m/s")
@@ -107,6 +103,7 @@ public:
         if (auto* animation = node().findComponentInChildren<yqlora::AnimationPlayer>()) {
             animation->playLayer(punchLayer, punch, kPunchFade);
         }
+        m_layerLeft = lengthOf(punch);
         m_untilHit = hitDelay;
 
         return true;
@@ -238,8 +235,8 @@ private:
         }
     }
 
-    // Удар, после которого боец ещё стоит: пятится от ударившего, а верх
-    // тела на время становится мягким (мышцы рэгдолла) и качается от толчка.
+    // Удар, после которого боец ещё стоит: полшага назад от ударившего и
+    // анимация попадания на верхней половине тела.
     void reel()
     {
         if (dead()) {
@@ -251,14 +248,11 @@ private:
         if (auto* walker = node().getComponent<yqlora::NavigationAgent>()) {
             walker->stop();
         }
-        auto* ragdoll = node().findComponentInChildren<yqlora::Ragdoll>();
-        if (!ragdoll || flinchSeconds <= 0.0f) {
-            return;
-        }
-        ragdoll->setMode(yqlora::RagdollMode::Powered);
-        m_flinchLeft = flinchSeconds;
-        if (const int part = ragdoll->partOf(chest); part >= 0) {
-            ragdoll->addImpulse(part, away * flinch, ragdoll->partPosition(part));
+        // Попадание сбивает и собственный замах.
+        m_untilHit = -1.0f;
+        if (auto* animation = node().findComponentInChildren<yqlora::AnimationPlayer>()) {
+            animation->playLayer(punchLayer, hit, kPunchFade);
+            m_layerLeft = lengthOf(hit);
         }
     }
 
@@ -272,13 +266,21 @@ private:
                 controller->move(m_staggerDirection * staggerSpeed * share, deltaSeconds);
             }
         }
-        if (m_flinchLeft > 0.0f) {
-            m_flinchLeft -= deltaSeconds;
-            auto* ragdoll = node().findComponentInChildren<yqlora::Ragdoll>();
-            if (m_flinchLeft <= 0.0f && ragdoll && !dead()) {
-                ragdoll->setMode(yqlora::RagdollMode::Animated);
+        // Удар и попадание проигрываются на слое один раз: клип зациклен, слой снимается.
+        if (m_layerLeft > 0.0f) {
+            m_layerLeft -= deltaSeconds;
+            auto* animation = node().findComponentInChildren<yqlora::AnimationPlayer>();
+            if (m_layerLeft <= 0.0f && animation) {
+                animation->stopLayer(punchLayer, kPunchFade);
             }
         }
+    }
+
+    float lengthOf(const yqlora::Ref<yqlora::AnimationData>& animation) const
+    {
+        const auto* player = node().findComponentInChildren<yqlora::AnimationPlayer>();
+
+        return player ? player->length(animation) : 0.0f;
     }
 
     yqlora::Vec3 awayFromHit() const
@@ -294,7 +296,7 @@ private:
     {
         m_untilHit = -1.0f;
         m_staggerLeft = 0.0f;
-        m_flinchLeft = 0.0f;
+        m_layerLeft = 0.0f;
         if (auto* agent = node().getComponent<yqlora::BehaviorAgent>()) {
             agent->setPaused(true);
         }
@@ -330,7 +332,8 @@ private:
     yqlora::Vec3 m_lastHitFrom{0.0f};
     float m_staggerLeft = 0.0f;
     yqlora::Vec3 m_staggerDirection{0.0f};
-    float m_flinchLeft = 0.0f;
+    // Сколько секунд ещё играет слой удара или попадания.
+    float m_layerLeft = 0.0f;
 };
 
 } // namespace

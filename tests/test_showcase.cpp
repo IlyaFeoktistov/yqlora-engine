@@ -1725,6 +1725,7 @@ void addFighterRing(
         {{"ring", NodeRef{centre.id()}},
          {"ringHalfSize", kHalf - 0.1f},
          {"punch", ResourceRef{assets.dummyAnimations.at("Punch")}},
+         {"hit", ResourceRef{assets.dummyAnimations.at("Hit")}},
          {"chest", bone("Dummy/Hips/Spine/Chest")},
          {"impactSparks", sparks}}
     );
@@ -2045,6 +2046,7 @@ void buildAiYard(const Generator& generator, Scene& scene)
             guard,
             "MeleeFighter",
             {{"punch", ResourceRef{assets.dummyAnimations.at("Punch")}},
+             {"hit", ResourceRef{assets.dummyAnimations.at("Hit")}},
              {"chest", NodeRef{guard.find("Dummy/Hips/Spine/Chest")->id()}},
              {"impactSparks", sparksNode},
              {"damage", 20.0f}}
@@ -3745,7 +3747,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
             assets.dummyAnimations[std::string(subresourceName(key))] = id;
         }
     }
-    REQUIRE(assets.dummyAnimations.size() == 9);
+    REQUIRE(assets.dummyAnimations.size() == 10);
     // Руки: удары не повторяются, стойка - по кругу.
     assets.arms = generator.add(kArmsModel);
     REQUIRE(project->resources().setImportSettings(assets.arms, R"({"animationLoops":{"Jab":"None","Cross":"None"}})"));
@@ -4170,8 +4172,8 @@ TEST_CASE(
         showcase.run(0.5f);
     }
     CHECK(fighterHealth->health() < before);
-    // Не из железа: удар его сдвигает, а верх тела качается на мышцах.
-    CHECK(fighter->getComponent<Ragdoll>()->mode() != RagdollMode::Limp);
+    // Попадание - анимация верха тела и полшага назад, тело не разваливается.
+    CHECK(fighter->getComponent<Ragdoll>()->mode() == RagdollMode::Animated);
     // В точке удара вспыхнули частицы: эмиттер вспышки перенесён к бойцу.
     auto* sparks = findInLevel<Node3D>(showcase, "Punch Sparks");
     REQUIRE(sparks);

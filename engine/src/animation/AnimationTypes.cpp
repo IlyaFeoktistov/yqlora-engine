@@ -35,7 +35,12 @@ void registerAnimationTypes(TypeRegistry& registry)
         .method("resume", &AnimationPlayer::resume)
         .method("seek", &AnimationPlayer::seek, {{"seconds"}})
         .method("time", &AnimationPlayer::time)
-        .method("length", &AnimationPlayer::length)
+        .method("length", static_cast<float (AnimationPlayer::*)() const>(&AnimationPlayer::length))
+        .method(
+            "lengthOf",
+            static_cast<float (AnimationPlayer::*)(const Ref<AnimationData>&) const>(&AnimationPlayer::length),
+            {{"animation"}}
+        )
         .method("isPlaying", &AnimationPlayer::isPlaying)
         .method("isPaused", &AnimationPlayer::isPaused)
         .method("current", &AnimationPlayer::current);

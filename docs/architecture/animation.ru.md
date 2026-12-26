@@ -152,7 +152,7 @@ player.playLayer("Wave", wave, 0.2f);  // на слое "Wave", поверх о�
 
 Всё, что делают инспектор и панель, есть в API: методы `AnimationPlayer`
 `play`, `crossFade`, `stop`, `pause`, `resume`, `seek`, `playLayer`,
-`stopLayer`, `setLayerWeight`, `time`, `length`, `isPlaying`, `isPaused`,
+`stopLayer`, `setLayerWeight`, `time`, `length`, `lengthOf` (длина любой анимации: скрипт снимает слой с разовым движением, вроде удара, после неё), `isPlaying`, `isPaused`,
 `current`, его поля и событие `onFinished`; анимация,
 собранная в коде (`AnimationData` с дорожками и ключами,
 `addRuntimeAnimation`, меняется через `updateRuntimeAnimation`), играет

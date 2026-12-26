@@ -69,6 +69,8 @@ public:
         }
         m_untilHit = hitDelay;
         m_untilReady = cooldown;
+        const auto* body = node().findComponentInChildren<yqlora::AnimationPlayer>();
+        m_layerLeft = body ? body->length(punch) : 0.0f;
 
         return true;
     }
@@ -84,6 +86,14 @@ protected:
             m_untilHit -= deltaSeconds;
             if (m_untilHit < 0.0f) {
                 strike();
+            }
+        }
+        // Клип удара зациклен: после одного раза слой снимается.
+        if (m_layerLeft > 0.0f) {
+            m_layerLeft -= deltaSeconds;
+            auto* animation = node().findComponentInChildren<yqlora::AnimationPlayer>();
+            if (m_layerLeft <= 0.0f && animation) {
+                animation->stopLayer(punchLayer, kPunchFade);
             }
         }
     }
@@ -117,6 +127,7 @@ private:
 
     float m_untilHit = -1.0f;
     float m_untilReady = 0.0f;
+    float m_layerLeft = 0.0f;
 };
 
 } // namespace

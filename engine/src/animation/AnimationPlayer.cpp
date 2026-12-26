@@ -210,6 +210,14 @@ float AnimationPlayer::length() const
     return animation ? animation->length : 0.0f;
 }
 
+float AnimationPlayer::length(const Ref<AnimationData>& animation) const
+{
+    std::uint64_t revision = 0;
+    const AnimationData* found = data(animation, revision);
+
+    return found ? found->length : 0.0f;
+}
+
 void AnimationPlayer::onStart()
 {
     if (autoplay.id != 0) {

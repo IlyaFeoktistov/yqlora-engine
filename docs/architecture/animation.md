@@ -154,7 +154,7 @@ player.playLayer("Wave", wave, 0.2f);  // on the layer "Wave", over the base
 
 Everything the inspector and the panel do is in the API: `AnimationPlayer`
 methods `play`, `crossFade`, `stop`, `pause`, `resume`, `seek`, `playLayer`,
-`stopLayer`, `setLayerWeight`, `time`, `length`, `isPlaying`, `isPaused`,
+`stopLayer`, `setLayerWeight`, `time`, `length`, `lengthOf` (the length of any animation: a script takes a layer with a one-off move such as a punch off after it), `isPlaying`, `isPaused`,
 `current`, its fields, and the `onFinished`
 event; an animation made in code (`AnimationData` with tracks and keys,
 `addRuntimeAnimation`, changed with `updateRuntimeAnimation`) plays like
