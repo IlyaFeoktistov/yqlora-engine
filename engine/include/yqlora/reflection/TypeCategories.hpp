@@ -37,6 +37,7 @@ inline constexpr std::string_view kFireAndSmoke = "fire-and-smoke";
 inline constexpr std::string_view kFirstScript = "first-script";
 inline constexpr std::string_view kGameplay = "gameplay";
 inline constexpr std::string_view kImportModel = "import-model";
+inline constexpr std::string_view kNavigation = "navigation";
 inline constexpr std::string_view kPhysics = "physics";
 inline constexpr std::string_view kPrefabs = "prefabs";
 inline constexpr std::string_view kShaderMaterialSky = "shader-material-sky";

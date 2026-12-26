@@ -33,6 +33,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Player interface: canvases, layout, text, buttons and fields, menus and pause, themes, a 2D view in the editor, settings of the player (display, graphics with AMD FSR 1, key rebinding, language), translations of a game, ready main, pause and settings menus ([player interface and menus](docs/guide/ui.md))
 - [x] Running a game without the editor: a built folder with the player and a package, scene changes and loading in the background, saves, the game window, a splash screen, export and import of projects and scenes ([building a game](docs/guide/build.md))
 - [x] Animation: any property of nodes and components on a time line, keys with curves, recording, a preview in the scene, events, playing from code and with the time scale; skeletons and skinned meshes from glTF with their animations, cross fades, layers with bone masks, additive poses, a ready character animator; IK of limbs, look, aim, chains and feet on the ground, ragdolls with muscles ([animating a door](docs/guide/animation.md), [a character that walks on stairs](docs/guide/character-ik.md))
+- [x] Navigation: maps baked from the level in the background, paths, characters that walk around each other, costly areas, ladders and jumps, moving obstacles, walking by a click, gizmos of maps and paths ([characters that walk around obstacles](docs/guide/navigation.md))
 - [ ] Documentation: public API, engine internals, editor user guide
 
 After the MVP: a photorealistic picture by default

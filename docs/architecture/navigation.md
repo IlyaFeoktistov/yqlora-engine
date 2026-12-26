@@ -8,7 +8,7 @@ physics (step 6) and input actions.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned]
+## Decisions [done]
 
 - **A ready library**: building the map and finding paths is
   [Recast & Detour](https://github.com/recastnavigation/recastnavigation)
@@ -23,7 +23,7 @@ Status marks: see [README](README.md).
 - **Scripts get all of it**: a path from point to point, the nearest point
   of the map, a ray along the map, the target of an agent.
 
-## Navigation map [planned]
+## Navigation map [done]
 
 - **A navigation region** is a `NavigationRegion3D` node: the static
   colliders of its branch on its `layers` are baked, what a character can
@@ -92,7 +92,7 @@ Status marks: see [README](README.md).
   `update` lets the cache rebuild the touched tiles. The map gizmo draws
   the holes as boxes.
 - **The editor** draws the map over the scene as a debug view of the
-  viewport (walkable surface, areas by colour, links as arcs).
+  viewport (walkable surface, areas by colour, links as arcs). **[done]**
 
 ## Agent [done]
 
@@ -257,15 +257,9 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
   nothing clears the selection; a world point goes to the screen and back
   along the ray.
 
-### NAV.5 The showcase and documents
+### NAV.5c Documents [done]
 
-- A room of the showcase: characters that walk around each other, climb
-  by links, keep off costly areas and come to a carrot the player picks
-  up and carries; a crate that blocks the way; a zone for walking by a
-  click. A room seen from above, as in a strategy game: many units are
-  selected with a frame and sent somewhere, they go through a maze, climb
-  ladders and jump onto low ledges by links without pushing each other. Together with the AI phases: a second boxing ring with a dummy
-  that fights back (health on both sides, the loser falls, see
-  [AI](ai.md)).
-  Documents: this file (marks [done]), scene, project, the guide
-  "Characters that walk around obstacles", README.
+- This file (marks [done]), scene, project settings, the guide
+  "Characters that walk around obstacles", README. The carrot the
+  characters follow (perception) and the second boxing ring come with the
+  [AI](ai.md) phases.
