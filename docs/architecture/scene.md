@@ -231,6 +231,8 @@ the scene it is components:
   paths on the maps (see [navigation](navigation.md)).
 - **`NavigationLink3D`** (a node) joins two places of the map that
   Recast does not join: agents jump or climb it.
+- **`NavigationObstacle`** cuts a moving hole in the navigation maps (a
+  crate, a door) while the game runs.
 - **`NavigationSurface`** gives a navigation area (a road, a swamp) to
   the colliders of its node for baking.
 - **`NavigationAgent`** walks the map to a destination around other

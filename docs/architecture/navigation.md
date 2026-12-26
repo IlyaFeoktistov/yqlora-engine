@@ -78,7 +78,19 @@ Status marks: see [README](README.md).
   joins the crowd again at the end and walks on. The map gizmo draws a
   link as its arc and the search circles at the ends.
 - **Moving obstacles** (doors, crates) cut holes in the map at run time
-  through tiles (DetourTileCache), without rebaking it whole.
+  through tiles (DetourTileCache), without rebaking it whole. **[done]**
+- **How it is done** (NAV.4a): the map is stored as the layers of
+  DetourTileCache instead of ready tiles: baking stops after erosion,
+  splits each tile into its floors (`rcBuildHeightfieldLayers`) and writes
+  their cells (heights, areas, connections) uncompressed; the file also
+  keeps the cell and tile size and the agent sizes. Loading puts the layers
+  into a tile cache and builds the Detour tiles from them; a mesh process
+  sets the area and flag of every polygon and adds the links to each tile.
+  A `NavigationObstacle` (a box around its node, turned with it about the
+  vertical, wider by the agent radius of the map) is a box obstacle of the
+  cache; when it moves more than 5 cm or 2 degrees its hole moves, and
+  `update` lets the cache rebuild the touched tiles. The map gizmo draws
+  the holes as boxes.
 - **The editor** draws the map over the scene as a debug view of the
   viewport (walkable surface, areas by colour, links as arcs).
 
@@ -194,13 +206,20 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 - Tests: a link joins two separate platforms; an agent crosses it and
   arrives.
 
-### NAV.4 Moving obstacles and walking by a click
+### NAV.4a Moving obstacles [done]
 
-- `NavigationObstacle` cutting the tiles at run time (DetourTileCache);
-  `clickToMove` of the `PlayerController` with an optional target marker.
+- The map as layers of DetourTileCache; `NavigationObstacle` cutting the
+  tiles at run time; holes on the map gizmo.
 - Tests: a placed obstacle turns the path aside, a removed one gives the
-  way back; a click off the map leads to the nearest point of the map; a
-  movement key interrupts the click path.
+  way back.
+
+### NAV.4b Walking by a click
+
+- `clickToMove` of the `PlayerController` with an optional target marker:
+  a ray from the main camera through the pointer.
+- Tests: a click leads the player to the point; a click off the map leads
+  to the nearest point of the map; a movement key interrupts the click
+  path.
 
 ### NAV.5 The showcase and documents
 

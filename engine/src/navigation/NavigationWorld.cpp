@@ -7,8 +7,10 @@
 #include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationDebug.hpp"
 #include "yqlora/navigation/NavigationMeshData.hpp"
+#include "yqlora/navigation/NavigationObstacle.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/navigation/NavigationSettings.hpp"
+#include "yqlora/navigation/NavigationTileCache.hpp"
 #include "yqlora/physics/CharacterController.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
@@ -19,6 +21,7 @@
 #include <DetourCommon.h>
 #include <DetourCrowd.h>
 #include <DetourNavMesh.h>
+#include <DetourNavMeshBuilder.h>
 #include <DetourNavMeshQuery.h>
 
 #include <algorithm>
@@ -87,6 +90,63 @@ void fillFilter(dtQueryFilter& filter, const NavigationSettings& settings, std::
     filter.setExcludeFlags(0);
 }
 
+// Препятствий на карте одновременно.
+constexpr int kMaxObstacles = 256;
+// Препятствие, сдвинутое меньше этого (м и градусы), дыру не переносит.
+constexpr float kObstacleMoveTolerance = 0.05f;
+constexpr float kObstacleTurnTolerance = 2.0f;
+
+// Доводит тайл, который DetourTileCache собрал из слоя: области Detour - номер
+// области раздела Navigation (в слое он записан плюс один), флаг - бит
+// области; связи карты добавляются в тайл (Detour берёт начинающиеся в нём).
+class LinkMeshProcess final : public dtTileCacheMeshProcess {
+public:
+    void setLinks(const std::vector<NavigationLinkData>& links)
+    {
+        m_vertices.clear();
+        m_radii.clear();
+        m_flags.clear();
+        m_areas.clear();
+        m_directions.clear();
+        m_ids.clear();
+        for (std::size_t i = 0; i < links.size(); ++i) {
+            const NavigationLinkData& link = links[i];
+            m_vertices.insert(
+                m_vertices.end(),
+                {link.start.x, link.start.y, link.start.z, link.end.x, link.end.y, link.end.z}
+            );
+            m_radii.push_back(link.radius);
+            m_flags.push_back(static_cast<unsigned short>(1u << link.area));
+            m_areas.push_back(link.area);
+            m_directions.push_back(link.bidirectional ? DT_OFFMESH_CON_BIDIR : 0);
+            m_ids.push_back(static_cast<unsigned int>(i));
+        }
+    }
+
+    void process(dtNavMeshCreateParams* params, unsigned char* polyAreas, unsigned short* polyFlags) override
+    {
+        for (int i = 0; i < params->polyCount; ++i) {
+            polyAreas[i] = polyAreas[i] > 0 ? static_cast<unsigned char>(polyAreas[i] - 1) : 0;
+            polyFlags[i] = static_cast<unsigned short>(1u << polyAreas[i]);
+        }
+        params->offMeshConVerts = m_vertices.data();
+        params->offMeshConRad = m_radii.data();
+        params->offMeshConFlags = m_flags.data();
+        params->offMeshConAreas = m_areas.data();
+        params->offMeshConDir = m_directions.data();
+        params->offMeshConUserID = m_ids.data();
+        params->offMeshConCount = static_cast<int>(m_ids.size());
+    }
+
+private:
+    std::vector<float> m_vertices;
+    std::vector<float> m_radii;
+    std::vector<unsigned short> m_flags;
+    std::vector<unsigned char> m_areas;
+    std::vector<unsigned char> m_directions;
+    std::vector<unsigned int> m_ids;
+};
+
 } // namespace
 
 struct NavigationWorld::Map {
@@ -98,12 +158,18 @@ struct NavigationWorld::Map {
     {
         dtFreeCrowd(crowd);
         dtFreeNavMeshQuery(query);
+        dtFreeTileCache(cache);
         dtFreeNavMesh(mesh);
     }
 
     std::uint64_t revision = 0;
     dtNavMesh* mesh = nullptr;
     dtNavMeshQuery* query = nullptr;
+    // Слои карты: из них строятся тайлы, препятствия их перестраивают.
+    dtTileCache* cache = nullptr;
+    dtTileCacheAlloc allocator;
+    NavigationTileCompressor compressor;
+    LinkMeshProcess process;
     // Толпа агентов этой карты; создаётся с первым агентом.
     dtCrowd* crowd = nullptr;
     // Цены областей фильтров толпы по номеру: 0 - по настройкам проекта,
@@ -111,6 +177,16 @@ struct NavigationWorld::Map {
     std::vector<std::vector<NavigationAreaCost>> crowdFilters{{}};
     // Связи карты по userId Detour.
     std::vector<NavigationLinkData> links;
+    // Радиус агента карты: дыра препятствия шире на него.
+    float agentRadius = 0.0f;
+    // Дыры препятствий в кэше и каким ящиком каждая вырезана.
+    struct Hole {
+        dtObstacleRef ref = 0;
+        Vec3 center{0.0f};
+        Vec3 halfExtents{0.0f};
+        float yaw = 0.0f;
+    };
+    std::map<const NavigationObstacle*, Hole> holes;
     dtQueryFilter filter;
 
     // Многоугольник карты у point и точка на нём; 0 - рядом карты нет.
@@ -169,28 +245,54 @@ NavigationWorld::Map* NavigationWorld::mapOf(const NavigationRegion3D& region)
     built->revision = loaded.revision;
     built->mesh = dtAllocNavMesh();
     built->query = dtAllocNavMeshQuery();
-    dtNavMeshParams params{};
+    built->cache = dtAllocTileCache();
+    built->links = data.links;
+    built->agentRadius = data.agentRadius;
+    built->process.setLinks(built->links);
     const auto origin = toDetour(data.origin);
+    const float tileWorld = static_cast<float>(data.tileCells) * data.cellSize;
+    dtTileCacheParams cacheParams{};
+    std::memcpy(cacheParams.orig, origin.data(), sizeof(cacheParams.orig));
+    cacheParams.cs = data.cellSize;
+    cacheParams.ch = data.cellHeight;
+    cacheParams.width = data.tileCells;
+    cacheParams.height = data.tileCells;
+    cacheParams.walkableHeight = data.agentHeight;
+    cacheParams.walkableRadius = data.agentRadius;
+    cacheParams.walkableClimb = data.stepHeight;
+    cacheParams.maxSimplificationError = kNavigationMaxContourError;
+    cacheParams.maxTiles = std::max(data.maxTiles, 1);
+    cacheParams.maxObstacles = kMaxObstacles;
+    dtNavMeshParams params{};
     std::memcpy(params.orig, origin.data(), sizeof(params.orig));
-    params.tileWidth = data.tileSize;
-    params.tileHeight = data.tileSize;
+    params.tileWidth = tileWorld;
+    params.tileHeight = tileWorld;
     params.maxTiles = std::max(data.maxTiles, 1);
     params.maxPolys = std::max(data.maxPolygons, 1);
-    if (!built->mesh || !built->query || dtStatusFailed(built->mesh->init(&params))) {
+    if (!built->mesh || !built->query || !built->cache || dtStatusFailed(built->mesh->init(&params))
+        || dtStatusFailed(built->cache->init(&cacheParams, &built->allocator, &built->compressor, &built->process))) {
         log::error("Navigation: the map of '{}' cannot be built", region.name());
         map.reset();
 
         return nullptr;
     }
-    for (const std::vector<std::uint8_t>& tile : data.tiles) {
-        // Detour владеет копией тайла и освобождает её сам.
-        auto* bytes = static_cast<unsigned char*>(dtAlloc(static_cast<int>(tile.size()), DT_ALLOC_PERM));
+    for (const NavigationLayerData& layer : data.layers) {
+        // Кэш владеет копией слоя и освобождает её сам.
+        auto* bytes = static_cast<unsigned char*>(dtAlloc(static_cast<int>(layer.bytes.size()), DT_ALLOC_PERM));
         if (!bytes) {
             continue;
         }
-        std::memcpy(bytes, tile.data(), tile.size());
-        if (dtStatusFailed(built->mesh->addTile(bytes, static_cast<int>(tile.size()), DT_TILE_FREE_DATA, 0, nullptr))) {
+        std::memcpy(bytes, layer.bytes.data(), layer.bytes.size());
+        if (dtStatusFailed(
+                built->cache->addTile(bytes, static_cast<int>(layer.bytes.size()), DT_COMPRESSEDTILE_FREE_DATA, nullptr)
+            )) {
             dtFree(bytes);
+        }
+    }
+    for (const NavigationLayerData& layer : data.layers) {
+        // Тайл строится из всех своих слоёв сразу: второй раз - тот же тайл.
+        if (layer.layer == 0) {
+            built->cache->buildNavMeshTilesAt(layer.x, layer.y, built->mesh);
         }
     }
     if (dtStatusFailed(built->query->init(built->mesh, kSearchNodes))) {
@@ -199,7 +301,6 @@ NavigationWorld::Map* NavigationWorld::mapOf(const NavigationRegion3D& region)
         return nullptr;
     }
     fillFilter(built->filter, navigationSettingsOf(scene().services()), {});
-    built->links = data.links;
     map = std::move(built);
 
     return map.get();
@@ -433,7 +534,7 @@ NavigationWorld::Slot& NavigationWorld::placed(NavigationAgent& agent)
     if (index < 0) {
         return slot;
     }
-    slot = {map, index};
+    slot = {.map = map, .index = index, .crossing = {}};
     if (agent.m_moving) {
         requestTarget(agent, slot);
     }
@@ -500,7 +601,11 @@ void NavigationWorld::stop(NavigationAgent& agent)
 
 void NavigationWorld::update(float deltaSeconds)
 {
-    if (deltaSeconds <= 0.0f || m_agents.empty()) {
+    if (deltaSeconds <= 0.0f) {
+        return;
+    }
+    updateObstacles(deltaSeconds);
+    if (m_agents.empty()) {
         return;
     }
     // Толпа знает, где узлы на самом деле: их двигала физика или код.
@@ -686,6 +791,7 @@ constexpr float kMapEdgeAlpha = 0.35f;
 constexpr DebugPen kAgentPen{.color = {0.3f, 1.0f, 0.4f, 1.0f}};
 constexpr DebugPen kPathPen{.color = {1.0f, 0.85f, 0.2f, 1.0f}};
 constexpr DebugPen kVelocityPen{.color = {1.0f, 0.4f, 0.2f, 1.0f}};
+constexpr DebugPen kObstaclePen{.color = {1.0f, 0.3f, 0.3f, 1.0f}};
 constexpr float kDestinationSize = 0.2f;
 // Стрела скорости - путь за столько секунд.
 constexpr float kVelocityArrowSeconds = 0.5f;
@@ -756,6 +862,11 @@ void NavigationWorld::drawDebug(DebugLines& lines, const DebugChannels& channels
                 const NavigationSettings& settings = navigationSettingsOf(scene().services());
                 drawMap(*map->mesh, settings, lines);
                 drawLinks(map->links, settings, lines);
+                // Дыры препятствий - ящиками, как их вырезали.
+                for (const auto& [obstacle, hole] : map->holes) {
+                    const Quat turn = glm::angleAxis(glm::radians(-hole.yaw), Vec3(0.0f, 1.0f, 0.0f));
+                    lines.box(hole.center, hole.halfExtents, turn, kObstaclePen);
+                }
             }
         }
     }
@@ -789,6 +900,70 @@ void NavigationWorld::addDebugChannels(DebugChannels& channels) const
 {
     for (const std::string_view channel : kNavigationDebugChannels) {
         channels.emplace(channel);
+    }
+}
+
+void NavigationWorld::add(NavigationObstacle& obstacle)
+{
+    if (std::ranges::find(m_obstacles, &obstacle) == m_obstacles.end()) {
+        m_obstacles.push_back(&obstacle);
+    }
+}
+
+void NavigationWorld::remove(NavigationObstacle& obstacle)
+{
+    std::erase(m_obstacles, &obstacle);
+    for (auto& [id, map] : m_maps) {
+        if (!map || !map->cache) {
+            continue;
+        }
+        if (const auto hole = map->holes.find(&obstacle); hole != map->holes.end()) {
+            map->cache->removeObstacle(hole->second.ref);
+            map->holes.erase(hole);
+            bool upToDate = false;
+            map->cache->update(0.0f, map->mesh, &upToDate);
+        }
+    }
+}
+
+void NavigationWorld::updateObstacles(float deltaSeconds)
+{
+    for (const NodeId id : m_regions) {
+        const auto* region = scene().find<NavigationRegion3D>(NodeRef{id});
+        Map* map = region && region->activeInHierarchy() ? mapOf(*region) : nullptr;
+        if (!map || !map->cache) {
+            continue;
+        }
+        for (const NavigationObstacle* obstacle : m_obstacles) {
+            const auto* node = dynamic_cast<const Node3D*>(obstacle->owner());
+            if (!node || !obstacle->activeAndEnabled()) {
+                continue;
+            }
+            const Vec3 center = node->worldPosition();
+            const Mat4& world = node->worldMatrix();
+            const Vec3 scale(glm::length(Vec3(world[0])), glm::length(Vec3(world[1])), glm::length(Vec3(world[2])));
+            const Vec3 half = obstacle->size * scale * 0.5f + Vec3(map->agentRadius, 0.0f, map->agentRadius);
+            const float yaw = yawDegreesOf(node->worldForward());
+            auto& hole = map->holes[obstacle];
+            const bool moved = hole.ref == 0 || glm::length(center - hole.center) > kObstacleMoveTolerance
+                               || glm::length(half - hole.halfExtents) > kObstacleMoveTolerance
+                               || std::abs(math::wrapDegrees(yaw - hole.yaw)) > kObstacleTurnTolerance;
+            if (!moved) {
+                continue;
+            }
+            if (hole.ref != 0) {
+                map->cache->removeObstacle(hole.ref);
+            }
+            // Угол Detour - поворот вокруг +Y (против часовой, если смотреть
+            // сверху), а yaw узла растёт вправо: знак обратный.
+            dtObstacleRef ref = 0;
+            const auto detourCenter = toDetour(center);
+            const auto detourHalf = toDetour(half);
+            map->cache->addBoxObstacle(detourCenter.data(), detourHalf.data(), glm::radians(-yaw), &ref);
+            hole = {.ref = ref, .center = center, .halfExtents = half, .yaw = yaw};
+        }
+        bool upToDate = false;
+        map->cache->update(deltaSeconds, map->mesh, &upToDate);
     }
 }
 

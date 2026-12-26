@@ -33,25 +33,42 @@ struct NavigationLinkData {
     bool operator==(const NavigationLinkData&) const = default;
 };
 
-// Запечённая карта навигации области (NavigationRegion3D): сетка тайлов
-// Detour - угол сетки в мире, сторона тайла, сколько тайлов и многоугольников
-// в тайле может быть, и байты каждого тайла, как их собрал
-// dtCreateNavMeshData. Только данные: ни сцены, ни запросов.
+// Слой тайла карты: клетки одного яруса тайла (x, y) - высоты, области и
+// связи клеток, как их собрал dtBuildTileCacheLayer (без сжатия). Из слоёв
+// при загрузке строятся многоугольники; препятствия перестраивают их тайлы.
+struct NavigationLayerData {
+    int x = 0;
+    int y = 0;
+    int layer = 0;
+    std::vector<std::uint8_t> bytes;
+
+    bool operator==(const NavigationLayerData&) const = default;
+};
+
+// Запечённая карта навигации области (NavigationRegion3D): угол сетки тайлов
+// в мире, клетки и тайлы, размеры агента, под которого карта (по ним строятся
+// многоугольники и вырезаются препятствия), предел тайлов и многоугольников в
+// тайле, слои тайлов. Только данные: ни сцены, ни запросов.
 struct NavigationMeshData {
     static constexpr std::string_view kResourceKind = kinds::kNavigationMesh;
 
     Vec3 origin{0.0f};
-    float tileSize = 0.0f;
+    float cellSize = 0.0f;
+    float cellHeight = 0.0f;
+    int tileCells = 0;
+    float agentRadius = 0.0f;
+    float agentHeight = 0.0f;
+    float stepHeight = 0.0f;
     int maxTiles = 0;
     int maxPolygons = 0;
-    std::vector<std::vector<std::uint8_t>> tiles;
+    std::vector<NavigationLayerData> layers;
     // Связи карты; их номер - userId связи в Detour.
     std::vector<NavigationLinkData> links;
 
     bool operator==(const NavigationMeshData&) const = default;
 };
 
-// Файл .ynavmesh: метка, версия формата, сетка тайлов, байты тайлов и связи.
+// Файл .ynavmesh: метка, версия формата, сетка, размеры агента, слои и связи.
 YQLORA_API std::vector<std::uint8_t> navigationMeshFileBytes(const NavigationMeshData& data);
 // nullopt - не файл карты, обрезан или версия новее движка (причина в error).
 YQLORA_API std::optional<NavigationMeshData> navigationMeshFromBytes(std::string_view bytes, std::string& error);

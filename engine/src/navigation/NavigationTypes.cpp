@@ -2,6 +2,7 @@
 
 #include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationLink3D.hpp"
+#include "yqlora/navigation/NavigationObstacle.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/navigation/NavigationSettings.hpp"
 #include "yqlora/navigation/NavigationSurface.hpp"
@@ -57,6 +58,10 @@ void registerNavigationTypes(TypeRegistry& registry)
         .property("jumpHeight", &NavigationLink3D::jumpHeight)
         .min(0.0f)
         .property("area", &NavigationLink3D::area, PropertyHint::NavigationAreaName);
+    registry.registerComponent<NavigationObstacle>()
+        .category(std::string(categories::kNavigation))
+        .requiresNode<Node3D>()
+        .property("size", &NavigationObstacle::size);
     registry.registerComponent<NavigationAgent>()
         .category(std::string(categories::kNavigation))
         .requiresNode<Node3D>()

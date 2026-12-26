@@ -24,12 +24,20 @@ std::vector<std::uint8_t> navigationMeshFileBytes(const NavigationMeshData& data
     }
     writer.write(kFormatVersion);
     writer.write(data.origin);
-    writer.write(data.tileSize);
+    writer.write(data.cellSize);
+    writer.write(data.cellHeight);
+    writer.write(static_cast<std::int32_t>(data.tileCells));
+    writer.write(data.agentRadius);
+    writer.write(data.agentHeight);
+    writer.write(data.stepHeight);
     writer.write(static_cast<std::int32_t>(data.maxTiles));
     writer.write(static_cast<std::int32_t>(data.maxPolygons));
-    writer.writeSize(data.tiles.size());
-    for (const std::vector<std::uint8_t>& tile : data.tiles) {
-        writer.writeArray(std::span<const std::uint8_t>(tile));
+    writer.writeSize(data.layers.size());
+    for (const NavigationLayerData& layer : data.layers) {
+        writer.write(static_cast<std::int32_t>(layer.x));
+        writer.write(static_cast<std::int32_t>(layer.y));
+        writer.write(static_cast<std::int32_t>(layer.layer));
+        writer.writeArray(std::span<const std::uint8_t>(layer.bytes));
     }
     writer.writeSize(data.links.size());
     for (const NavigationLinkData& link : data.links) {
@@ -66,14 +74,24 @@ std::optional<NavigationMeshData> navigationMeshFromBytes(std::string_view bytes
     }
     NavigationMeshData data;
     data.origin = reader.read<Vec3>();
-    data.tileSize = reader.read<float>();
+    data.cellSize = reader.read<float>();
+    data.cellHeight = reader.read<float>();
+    data.tileCells = reader.read<std::int32_t>();
+    data.agentRadius = reader.read<float>();
+    data.agentHeight = reader.read<float>();
+    data.stepHeight = reader.read<float>();
     data.maxTiles = reader.read<std::int32_t>();
     data.maxPolygons = reader.read<std::int32_t>();
-    // Тайл не короче своего размера длины: так счёт не уйдёт за буфер.
-    const std::size_t count = reader.readSize(sizeof(std::uint64_t));
-    data.tiles.reserve(count);
+    // Слой не короче своих номеров и длины: так счёт не уйдёт за буфер.
+    const std::size_t count = reader.readSize(3 * sizeof(std::int32_t) + sizeof(std::uint64_t));
+    data.layers.reserve(count);
     for (std::size_t i = 0; i < count && !reader.failed(); ++i) {
-        data.tiles.push_back(reader.readArray<std::uint8_t>());
+        NavigationLayerData layer;
+        layer.x = reader.read<std::int32_t>();
+        layer.y = reader.read<std::int32_t>();
+        layer.layer = reader.read<std::int32_t>();
+        layer.bytes = reader.readArray<std::uint8_t>();
+        data.layers.push_back(std::move(layer));
     }
     // Связь не короче концов: так счёт не уйдёт за буфер.
     const std::size_t links = reader.readSize(sizeof(Vec3) * 2);

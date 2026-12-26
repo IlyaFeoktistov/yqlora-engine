@@ -97,7 +97,7 @@ TEST_CASE_FIXTURE(
     CHECK(fs::exists(directory / *file));
     const auto* data = session.resources().find<NavigationMeshData>(baked);
     REQUIRE(data);
-    CHECK_FALSE(data->tiles.empty());
+    CHECK_FALSE(data->layers.empty());
     // Редактируемая сцена сразу ищет пути по новой карте.
     CHECK_FALSE(session.scene().system<NavigationWorld>()->findPath({-3.0f, 0.0f, 0.0f}, {3.0f, 0.0f, 0.0f}).empty());
 

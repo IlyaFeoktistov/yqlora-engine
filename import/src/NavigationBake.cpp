@@ -10,41 +10,28 @@
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Scene.hpp"
 
+#include "yqlora/navigation/NavigationTileCache.hpp"
 #include <DetourAlloc.h>
-#include <DetourNavMesh.h>
-#include <DetourNavMeshBuilder.h>
+
+#include <DetourTileCacheBuilder.h>
 #include <Recast.h>
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <iterator>
 #include <memory>
 
 namespace yqlora {
 
 namespace {
 
-// Многоугольники карты - не больше шести углов (столько держит Detour).
-constexpr int kVerticesPerPolygon = 6;
-// Отрезок края карты - не длиннее этого, м: длинные края хуже обходят углы.
-constexpr float kMaxEdgeLength = 12.0f;
-// Насколько контур может отойти от краёв клеток, в клетках.
-constexpr float kMaxContourError = 1.3f;
-// Островки меньше этого (в клетках) выбрасываются, а области меньше второго
-// числа сливаются с соседями.
-constexpr int kMinRegionSide = 8;
-constexpr int kMergeRegionSide = 20;
-// Подробный меш высоты: шаг выборки в клетках и допуск по высоте в слоях.
-constexpr float kDetailSampleCells = 6.0f;
-constexpr float kDetailSampleError = 1.0f;
 // Поля тайла за его краем в клетках сверх радиуса агента: края соседних
 // тайлов сходятся.
 constexpr int kTileBorderExtra = 3;
 // Номер многоугольника Detour - 22 бита на тайл и многоугольник вместе.
 constexpr int kPolygonRefBits = 22;
 constexpr int kMaxTileBits = 14;
-// Предел вершин тайла: Detour хранит номер вершины в 16 битах.
-constexpr int kMaxTileVertices = 0xFFFF;
 
 template <typename T, void (*Free)(T*)>
 struct RecastFree {
@@ -57,9 +44,7 @@ struct RecastFree {
 using Heightfield = std::unique_ptr<rcHeightfield, RecastFree<rcHeightfield, rcFreeHeightField>>;
 using CompactHeightfield = std::
     unique_ptr<rcCompactHeightfield, RecastFree<rcCompactHeightfield, rcFreeCompactHeightfield>>;
-using ContourSet = std::unique_ptr<rcContourSet, RecastFree<rcContourSet, rcFreeContourSet>>;
-using PolyMesh = std::unique_ptr<rcPolyMesh, RecastFree<rcPolyMesh, rcFreePolyMesh>>;
-using PolyMeshDetail = std::unique_ptr<rcPolyMeshDetail, RecastFree<rcPolyMeshDetail, rcFreePolyMeshDetail>>;
+using LayerSet = std::unique_ptr<rcHeightfieldLayerSet, RecastFree<rcHeightfieldLayerSet, rcFreeHeightfieldLayerSet>>;
 
 int vertexCount(const NavigationBakeInput& input)
 {
@@ -137,23 +122,16 @@ rcConfig configFor(const NavigationBakeInput& input)
     config.walkableHeight = static_cast<int>(std::ceil(input.agentHeight / config.ch));
     config.walkableClimb = static_cast<int>(std::floor(input.stepHeight / config.ch));
     config.walkableRadius = static_cast<int>(std::ceil(input.agentRadius / config.cs));
-    config.maxEdgeLen = static_cast<int>(kMaxEdgeLength / config.cs);
-    config.maxSimplificationError = kMaxContourError;
-    config.minRegionArea = kMinRegionSide * kMinRegionSide;
-    config.mergeRegionArea = kMergeRegionSide * kMergeRegionSide;
-    config.maxVertsPerPoly = kVerticesPerPolygon;
     config.tileSize = input.tileCells;
     config.borderSize = config.walkableRadius + kTileBorderExtra;
     config.width = config.tileSize + config.borderSize * 2;
     config.height = config.width;
-    config.detailSampleDist = config.cs * kDetailSampleCells;
-    config.detailSampleMaxError = config.ch * kDetailSampleError;
 
     return config;
 }
 
-// Тайл (x, y) сетки с углом bounds: байты Detour; пусто - в тайле ходить негде.
-std::vector<std::uint8_t> bakeTile(
+// Слои тайла (x, y) сетки с углом bounds; пусто - в тайле ходить негде.
+std::vector<NavigationLayerData> bakeTile(
     rcContext& context,
     rcConfig config,
     const NavigationBakeInput& input,
@@ -221,97 +199,45 @@ std::vector<std::uint8_t> bakeTile(
     rcFilterWalkableLowHeightSpans(&context, config.walkableHeight, *heightfield);
 
     CompactHeightfield compact(rcAllocCompactHeightfield());
-    if (!compact
+    LayerSet layerSet(rcAllocHeightfieldLayerSet());
+    if (!compact || !layerSet
         || !rcBuildCompactHeightfield(&context, config.walkableHeight, config.walkableClimb, *heightfield, *compact)
-        || !rcErodeWalkableArea(&context, config.walkableRadius, *compact) || !rcBuildDistanceField(&context, *compact)
-        || !rcBuildRegions(&context, *compact, config.borderSize, config.minRegionArea, config.mergeRegionArea)) {
+        || !rcErodeWalkableArea(&context, config.walkableRadius, *compact)
+        || !rcBuildHeightfieldLayers(&context, *compact, config.borderSize, config.walkableHeight, *layerSet)) {
         return {};
     }
-    ContourSet contours(rcAllocContourSet());
-    if (!contours || !rcBuildContours(&context, *compact, config.maxSimplificationError, config.maxEdgeLen, *contours)
-        || contours->nconts == 0) {
-        return {};
-    }
-    PolyMesh polygons(rcAllocPolyMesh());
-    PolyMeshDetail detail(rcAllocPolyMeshDetail());
-    if (!polygons || !detail || !rcBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polygons)
-        || !rcBuildPolyMeshDetail(
-            &context,
-            *polygons,
-            *compact,
-            config.detailSampleDist,
-            config.detailSampleMaxError,
-            *detail
-        )
-        || polygons->npolys == 0 || polygons->nverts >= kMaxTileVertices) {
-        return {};
-    }
-    // Области Detour - номера раздела Navigation (Walkable - 0); флаг
-    // многоугольника - бит его области, по нему агент исключает области.
-    for (int i = 0; i < polygons->npolys; ++i) {
-        polygons->areas[i] = static_cast<unsigned char>(polygons->areas[i] - 1);
-        polygons->flags[i] = static_cast<unsigned short>(1u << polygons->areas[i]);
+    NavigationTileCompressor compressor;
+    std::vector<NavigationLayerData> layers;
+    for (int i = 0; i < layerSet->nlayers; ++i) {
+        const rcHeightfieldLayer& layer = layerSet->layers[i];
+        dtTileCacheLayerHeader header{};
+        header.magic = DT_TILECACHE_MAGIC;
+        header.version = DT_TILECACHE_VERSION;
+        header.tx = x;
+        header.ty = y;
+        header.tlayer = i;
+        dtVcopy(header.bmin, layer.bmin);
+        dtVcopy(header.bmax, layer.bmax);
+        header.width = static_cast<unsigned char>(layer.width);
+        header.height = static_cast<unsigned char>(layer.height);
+        header.minx = static_cast<unsigned char>(layer.minx);
+        header.maxx = static_cast<unsigned char>(layer.maxx);
+        header.miny = static_cast<unsigned char>(layer.miny);
+        header.maxy = static_cast<unsigned char>(layer.maxy);
+        header.hmin = static_cast<unsigned short>(layer.hmin);
+        header.hmax = static_cast<unsigned short>(layer.hmax);
+        unsigned char* bytes = nullptr;
+        int size = 0;
+        if (dtStatusFailed(
+                dtBuildTileCacheLayer(&compressor, &header, layer.heights, layer.areas, layer.cons, &bytes, &size)
+            )) {
+            continue;
+        }
+        layers.push_back({.x = x, .y = y, .layer = i, .bytes = std::vector<std::uint8_t>(bytes, bytes + size)});
+        dtFree(bytes);
     }
 
-    dtNavMeshCreateParams params{};
-    params.verts = polygons->verts;
-    params.vertCount = polygons->nverts;
-    params.polys = polygons->polys;
-    params.polyAreas = polygons->areas;
-    params.polyFlags = polygons->flags;
-    params.polyCount = polygons->npolys;
-    params.nvp = polygons->nvp;
-    params.detailMeshes = detail->meshes;
-    params.detailVerts = detail->verts;
-    params.detailVertsCount = detail->nverts;
-    params.detailTris = detail->tris;
-    params.detailTriCount = detail->ntris;
-    // Связи: каждый тайл берёт те, что начинаются в нём (Detour отбирает сам).
-    std::vector<float> linkVertices;
-    std::vector<float> linkRadii;
-    std::vector<unsigned short> linkFlags;
-    std::vector<unsigned char> linkAreas;
-    std::vector<unsigned char> linkDirections;
-    std::vector<unsigned int> linkIds;
-    for (std::size_t i = 0; i < input.links.size(); ++i) {
-        const NavigationLinkData& link = input.links[i];
-        linkVertices.insert(
-            linkVertices.end(),
-            {link.start.x, link.start.y, link.start.z, link.end.x, link.end.y, link.end.z}
-        );
-        linkRadii.push_back(link.radius);
-        linkFlags.push_back(static_cast<unsigned short>(1u << link.area));
-        linkAreas.push_back(link.area);
-        linkDirections.push_back(link.bidirectional ? DT_OFFMESH_CON_BIDIR : 0);
-        linkIds.push_back(static_cast<unsigned int>(i));
-    }
-    params.offMeshConVerts = linkVertices.data();
-    params.offMeshConRad = linkRadii.data();
-    params.offMeshConFlags = linkFlags.data();
-    params.offMeshConAreas = linkAreas.data();
-    params.offMeshConDir = linkDirections.data();
-    params.offMeshConUserID = linkIds.data();
-    params.offMeshConCount = static_cast<int>(input.links.size());
-    params.walkableHeight = input.agentHeight;
-    params.walkableRadius = input.agentRadius;
-    params.walkableClimb = input.stepHeight;
-    params.tileX = x;
-    params.tileY = y;
-    params.tileLayer = 0;
-    std::copy_n(polygons->bmin, 3, params.bmin);
-    std::copy_n(polygons->bmax, 3, params.bmax);
-    params.cs = config.cs;
-    params.ch = config.ch;
-    params.buildBvTree = true;
-    unsigned char* bytes = nullptr;
-    int size = 0;
-    if (!dtCreateNavMeshData(&params, &bytes, &size)) {
-        return {};
-    }
-    std::vector<std::uint8_t> tile(bytes, bytes + size);
-    dtFree(bytes);
-
-    return tile;
+    return layers;
 }
 
 } // namespace
@@ -321,6 +247,8 @@ NavigationBakeInput navigationBakeInput(Scene& scene, const NavigationRegion3D& 
     NavigationBakeInput input{
         .vertices = {},
         .triangles = {},
+        .areas = {},
+        .links = {},
         .agentRadius = region.agentRadius,
         .agentHeight = region.agentHeight,
         .maxSlope = region.maxSlope,
@@ -371,11 +299,19 @@ std::optional<NavigationMeshData> bakeNavigation(
     const int tilesX = (gridWidth + config.tileSize - 1) / config.tileSize;
     const int tilesY = (gridHeight + config.tileSize - 1) / config.tileSize;
     const auto tileCount = static_cast<unsigned>(std::max(tilesX * tilesY, 1));
-    const int tileBits = std::min(std::bit_width(std::bit_ceil(tileCount)) - 1, kMaxTileBits);
+    const int tileBits = std::min(
+        std::bit_width(std::bit_ceil(tileCount * static_cast<unsigned>(kExpectedLayersPerTile))) - 1,
+        kMaxTileBits
+    );
 
     NavigationMeshData data;
     data.origin = {bounds[0], bounds[1], bounds[2]};
-    data.tileSize = static_cast<float>(config.tileSize) * config.cs;
+    data.cellSize = config.cs;
+    data.cellHeight = config.ch;
+    data.tileCells = config.tileSize;
+    data.agentRadius = input.agentRadius;
+    data.agentHeight = input.agentHeight;
+    data.stepHeight = input.stepHeight;
     data.maxTiles = 1 << tileBits;
     data.maxPolygons = 1 << (kPolygonRefBits - tileBits);
     data.links = input.links;
@@ -385,16 +321,14 @@ std::optional<NavigationMeshData> bakeNavigation(
             if (cancel && *cancel) {
                 return std::nullopt;
             }
-            std::vector<std::uint8_t> tile = bakeTile(context, config, input, bounds, x, y);
-            if (!tile.empty()) {
-                data.tiles.push_back(std::move(tile));
-            }
+            std::vector<NavigationLayerData> layers = bakeTile(context, config, input, bounds, x, y);
+            std::ranges::move(layers, std::back_inserter(data.layers));
             if (progress) {
                 progress(static_cast<float>(++done) / static_cast<float>(tileCount));
             }
         }
     }
-    if (data.tiles.empty()) {
+    if (data.layers.empty()) {
         error = "nothing in the region is walkable for an agent of this size";
 
         return std::nullopt;

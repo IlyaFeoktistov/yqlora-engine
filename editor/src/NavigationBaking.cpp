@@ -140,7 +140,7 @@ void NavigationBaking::finish(const NavigationMeshData& data)
     }
     const ResourceId id = database.add(*relative);
     m_session.resources().reload(id);
-    log::info("Navigation baked into {} tiles: '{}'", data.tiles.size(), toUtf8(*relative));
+    log::info("Navigation baked into {} layers: '{}'", data.layers.size(), toUtf8(*relative));
     if (region->map.id == id) {
         return;
     }

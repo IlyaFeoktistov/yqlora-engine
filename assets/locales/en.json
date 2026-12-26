@@ -471,6 +471,10 @@
             "name": "Chain IK",
             "description": "Pulls the end of a chain of bones of any length to a target: a tail, a tentacle, a cable, the neck of a snake. Links keep their lengths, each joint bends no more than the limit."
         },
+        "NavigationObstacle": {
+            "name": "Navigation obstacle",
+            "description": "A moving obstacle (a crate, a door, a cart): cuts a hole in the navigation maps while the game runs, without baking; the hole moves with it."
+        },
         "NavigationLink3D": {
             "name": "Navigation link",
             "description": "Joins two places of the navigation map that Recast does not join itself: a jump off a ledge, a ladder, a rope. Agents jump or climb it."
@@ -2856,6 +2860,9 @@
             "smoothing": "How fast the feet and the hips follow the ground (per second): more is sharper, less is softer.",
             "alignToSlope": "Turn the feet to the slope of the ground.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
+        },
+        "NavigationObstacle": {
+            "size": "Size of the box around the node, m; it turns with the node around the vertical. The hole is wider by the agent radius of the map."
         },
         "NavigationLink3D": {
             "end": "The other end of the link in the axes of the node; the node is its start.",

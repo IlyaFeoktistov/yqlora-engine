@@ -232,6 +232,7 @@ add_library(yqlora SHARED
     src/navigation/NavigationAgent.cpp
     src/navigation/NavigationLink3D.cpp
     src/navigation/NavigationMeshData.cpp
+    src/navigation/NavigationObstacle.cpp
     src/navigation/NavigationRegion3D.cpp
     src/navigation/NavigationSettings.cpp
     src/navigation/NavigationTypes.cpp

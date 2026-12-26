@@ -14,6 +14,7 @@
 namespace yqlora {
 
 class NavigationAgent;
+class NavigationObstacle;
 class NavigationRegion3D;
 struct NavigationAreaCost;
 
@@ -47,6 +48,8 @@ public:
 
     void add(NavigationAgent& agent);
     void remove(NavigationAgent& agent);
+    void add(NavigationObstacle& obstacle);
+    void remove(NavigationObstacle& obstacle);
     bool setDestination(NavigationAgent& agent, const Vec3& destination);
     void stop(NavigationAgent& agent);
 
@@ -87,6 +90,9 @@ private:
     // пойти по ней. false - связи нет или далеко.
     bool startCrossing(NavigationAgent& agent, Slot& slot);
     void cross(NavigationAgent& agent, Slot& slot, float deltaSeconds);
+    // Дыры препятствий в каждой карте: новые и сдвинутые - заново, и кэш
+    // тайлов перестраивает затронутые тайлы.
+    void updateObstacles(float deltaSeconds);
 
     // Карта области, собранная из её данных; nullptr - карты нет.
     Map* mapOf(const NavigationRegion3D& region);
@@ -97,6 +103,7 @@ private:
     std::vector<NodeId> m_regions;
     std::map<NodeId, std::unique_ptr<Map>> m_maps;
     std::map<NavigationAgent*, Slot> m_agents;
+    std::vector<NavigationObstacle*> m_obstacles;
     bool m_warned = false;
 };
 

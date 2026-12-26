@@ -10,6 +10,7 @@
 #include <yqlora/navigation/NavigationDebug.hpp>
 #include <yqlora/navigation/NavigationLink3D.hpp>
 #include <yqlora/navigation/NavigationMeshData.hpp>
+#include <yqlora/navigation/NavigationObstacle.hpp>
 #include <yqlora/navigation/NavigationRegion3D.hpp>
 #include <yqlora/navigation/NavigationWorld.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
@@ -189,7 +190,7 @@ TEST_CASE_FIXTURE(Fixture, "Navigation: the map file goes through writing and lo
 {
     floor();
     const NavigationMeshData data = bake();
-    REQUIRE_FALSE(data.tiles.empty());
+    REQUIRE_FALSE(data.layers.empty());
 
     const std::vector<std::uint8_t> bytes = navigationMeshFileBytes(data);
     std::string error;
@@ -405,4 +406,36 @@ TEST_CASE_FIXTURE(Fixture, "Navigation links: without the link the ledge is unre
     run(6.0f);
     CHECK_FALSE(climber.isMoving());
     CHECK(static_cast<Node3D&>(*climber.owner()).worldPosition().y == doctest::Approx(1.0f).epsilon(0.1));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Navigation obstacles: a placed obstacle turns the path aside, a removed one gives the way back"
+)
+{
+    floor();
+    // Стена с проходом в 2 м посередине.
+    box("North Wall", {1.0f, 1.0f, 6.0f}, {0.0f, 0.0f, -4.0f});
+    box("South Wall", {1.0f, 1.0f, 6.0f}, {0.0f, 0.0f, 4.0f});
+    bake();
+    const Vec3 from(-4.0f, 0.0f, 0.0f);
+    const Vec3 to(4.0f, 0.0f, 0.0f);
+    const float straight = lengthOf(navigation().findPath(from, to));
+    REQUIRE(straight > 0.0f);
+    CHECK(straight < 8.5f);
+
+    // Ящик в проходе: путь идёт в обход стены, не через проход.
+    auto& crate = scene.root()->addChild<Node3D>("Crate");
+    crate.transform().setPosition({0.0f, 0.5f, 0.0f});
+    auto& obstacle = crate.addComponent<NavigationObstacle>();
+    obstacle.size = {1.0f, 1.0f, 2.0f};
+    run(0.2f);
+    const std::vector<Vec3> blocked = navigation().findPath(from, to);
+    REQUIRE_FALSE(blocked.empty());
+    CHECK(lengthOf(blocked) > straight + 4.0f);
+
+    // Ящик убран: снова через проход.
+    crate.removeComponent(obstacle);
+    run(0.2f);
+    CHECK(lengthOf(navigation().findPath(from, to)) == doctest::Approx(straight).epsilon(0.05));
 }
