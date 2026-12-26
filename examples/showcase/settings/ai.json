@@ -1,0 +1,16 @@
+{
+    "values": {
+        "attitudes": [
+            {
+                "attitude": "Hostile",
+                "first": "Player",
+                "second": "Fighters"
+            }
+        ],
+        "factions": [
+            "Player",
+            "Fighters"
+        ]
+    },
+    "version": 1
+}

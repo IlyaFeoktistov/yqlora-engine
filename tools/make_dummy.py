@@ -3,7 +3,7 @@
 Части-капсулы (таз, живот, грудь, шея, голова, руки, ноги, стопы) одним
 мешем со скином: каждая часть целиком на своей кости. Чёрно-жёлтые метки
 краш-манекена на голове и бёдрах. Анимации ключами: Idle, Walk, Run,
-Crouch, CrouchWalk, Jump, Wave. Всё строится с нуля, без чужих файлов,
+Crouch, CrouchWalk, Jump, Wave, Guard, Punch. Всё строится с нуля, без чужих файлов,
 поэтому манекен пересобирается и меняется как код.
 
 Скрипт для Blender (проверен на 5.3):
@@ -235,6 +235,15 @@ def stride(thigh, shin, foot, arm, forearm):
     }
 
 
+def idle_legs_bent():
+    """Колени чуть согнуты: стойка бойца."""
+    return {
+        "Thigh.R": (15, 0, 0), "Thigh.L": (15, 0, 0),
+        "Shin.R": (-25, 0, 0), "Shin.L": (-25, 0, 0),
+        "Foot.R": (10, 0, 0), "Foot.L": (10, 0, 0),
+    }
+
+
 def cycle(rig, name, length, keys):
     """Анимация name длиной length кадров по ключам (кадр, повороты, таз)."""
     action = bpy.data.actions.new(name)
@@ -310,6 +319,20 @@ def animations(rig):
         keys.append((frame, merged(raised, {"LowerArm.R": (0, 0, side)}), (0, 0, 0)))
     keys += [(44, raised, (0, 0, 0)), (51, {}, (0, 0, 0))]
     cycle(rig, "Wave", 51, keys)
+    # Бокс: стойка (кулаки у лица) и прямой правой из неё.
+    guard_right = {"UpperArm.R": (40, 0, 25), "LowerArm.R": (115, 0, 0), "Hand.R": (-10, 0, 0)}
+    guard = merged(guard_right, mirrored(guard_right), {"Spine": (-6, 0, 0)}, idle_legs_bent())
+    cycle(rig, "Guard", 41, [
+        (1, guard, (0, 0, -0.04)),
+        (21, merged(guard, {"Chest": (2, 0, 0)}), (0, 0, -0.03)),
+        (41, guard, (0, 0, -0.04)),
+    ])
+    jab = merged(guard, {"UpperArm.R": (48, 0, -17), "LowerArm.R": (-110, 0, 0), "Spine": (-6, 0, 0)})
+    cycle(rig, "Punch", 13, [
+        (1, guard, (0, 0, -0.04)),
+        (5, jab, (0, 0.04, -0.04)),
+        (13, guard, (0, 0, -0.04)),
+    ])
 
 
 def main():

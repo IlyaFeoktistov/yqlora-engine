@@ -1,0 +1,255 @@
+// Боец второго ринга: манекен, которого ведёт дерево поведения. Скрипт
+// даёт дереву то, чего в движке нет, потому что это правила этой игры: на
+// ринге ли игрок (ключ inRingKey доски), удар (метод punchTarget для
+// CallMethod), падение рэгдоллом от последнего удара и возвращение.
+// Здоровье и возрождение - готовые Health и Respawner на том же узле.
+
+#include <yqlora/ai/BehaviorAgent.hpp>
+#include <yqlora/animation/AnimationPlayer.hpp>
+#include <yqlora/animation/Ragdoll.hpp>
+#include <yqlora/audio/AudioSource.hpp>
+#include <yqlora/gameplay/Health.hpp>
+#include <yqlora/navigation/NavigationAgent.hpp>
+#include <yqlora/particles/ParticleEmitter.hpp>
+#include <yqlora/scene/Node3D.hpp>
+#include <yqlora/scene/Scene.hpp>
+#include <yqlora/scripting/ModuleScripts.hpp>
+#include <yqlora/scripting/Script.hpp>
+
+#include <glm/geometric.hpp>
+
+#include <cmath>
+#include <string>
+
+namespace {
+
+constexpr const char* kPlayerGroup = "player";
+// Удар - если игрок не дальше reach и не сбоку: косинус угла от взгляда.
+constexpr float kFacingCosine = 0.5f;
+// Удар долетает, если игрок не успел отойти дальше этого сверх reach.
+constexpr float kReachSlack = 0.3f;
+// Толчок падающего немного вверх: отлетает, а не скользит по полу.
+constexpr float kKnockbackLift = 0.35f;
+constexpr float kPunchFade = 0.06f;
+constexpr int kImpactParticles = 24;
+// Где у игрока грудь и насколько она перед осью его тела, м.
+constexpr float kChestHeight = 1.35f;
+constexpr float kBodyRadius = 0.25f;
+
+class RingFighter : public yqlora::Script {
+public:
+    YQLORA_SCRIPT(RingFighter)
+
+    yqlora::NodeRef ring;
+    float ringHalfSize = 2.3f;
+    std::string inRingKey = "inRing";
+    yqlora::Ref<yqlora::AnimationData> punch;
+    std::string punchLayer = "Punch";
+    yqlora::NodeRef chest;
+    float damage = 12.0f;
+    float reach = 1.3f;
+    float hitDelay = 0.15f;
+    float knockback = 40.0f;
+    yqlora::NodeRef impactSparks;
+
+    YQLORA_FIELDS(
+        field("ring", &RingFighter::ring).tooltip("The centre of the ring the fighter keeps to"),
+        field("ringHalfSize", &RingFighter::ringHalfSize).min(0.1f).tooltip("Half the side of the ring, m"),
+        field("inRingKey", &RingFighter::inRingKey)
+            .tooltip("Blackboard key that is true while the player is in the ring"),
+        field("punch", &RingFighter::punch).tooltip("The punch, played on the upper body"),
+        field("punchLayer", &RingFighter::punchLayer).tooltip("Animation layer of the upper body"),
+        field("chest", &RingFighter::chest).tooltip("The bone the last punch pushes back when the fighter falls"),
+        field("damage", &RingFighter::damage).min(0.0f).tooltip("Health a punch takes from the player"),
+        field("reach", &RingFighter::reach).min(0.1f).tooltip("How far a punch reaches, m"),
+        field("hitDelay", &RingFighter::hitDelay).min(0.0f).tooltip("Seconds from the start of a punch to the hit"),
+        field("knockback", &RingFighter::knockback)
+            .min(0.0f)
+            .tooltip("Impulse of the last punch on the falling body, N*s"),
+        field("impactSparks", &RingFighter::impactSparks).tooltip("Particle emitter fired where a punch lands")
+    )
+
+    // Ударить игрока, если он рядом и впереди: true - удар начат.
+    bool punchTarget()
+    {
+        const yqlora::Node3D* target = player();
+        if (!target || m_untilHit >= 0.0f || dead()) {
+            return false;
+        }
+        const yqlora::Vec3 offset = flat(target->worldPosition() - node3D().worldPosition());
+        const float distance = glm::length(offset);
+        if (distance > reach
+            || (distance > 0.0f && glm::dot(offset / distance, node3D().worldForward()) < kFacingCosine)) {
+            return false;
+        }
+        if (auto* animation = node().findComponentInChildren<yqlora::AnimationPlayer>()) {
+            animation->playLayer(punchLayer, punch, kPunchFade);
+        }
+        m_untilHit = hitDelay;
+
+        return true;
+    }
+
+protected:
+    void onStart() override
+    {
+        auto* health = node().getComponent<yqlora::Health>();
+        if (!health) {
+            return;
+        }
+        health->onDamaged
+            .connect(
+                *this,
+                [this](float, yqlora::NodeRef source) {
+                    if (const auto* attacker = dynamic_cast<const yqlora::Node3D*>(scene().find(source))) {
+                        m_lastHitFrom = attacker->worldPosition();
+                    }
+                }
+            )
+            .release();
+        health->onDied
+            .connect(
+                *this,
+                [this] {
+                    fall();
+                }
+            )
+            .release();
+        health->onRevived
+            .connect(
+                *this,
+                [this] {
+                    standUp();
+                }
+            )
+            .release();
+    }
+
+    void onUpdate(float deltaSeconds) override
+    {
+        const yqlora::Node3D* target = player();
+        auto* agent = node().getComponent<yqlora::BehaviorAgent>();
+        if (agent) {
+            agent->blackboard().set(inRingKey, target != nullptr && inRing(target->worldPosition()));
+        }
+        if (m_untilHit >= 0.0f) {
+            m_untilHit -= deltaSeconds;
+            if (m_untilHit < 0.0f) {
+                strike();
+            }
+        }
+        // Проигравший игрок возрождается в начале: бой начинается заново.
+        auto* playerHealth = target ? target->getComponent<yqlora::Health>() : nullptr;
+        auto* health = node().getComponent<yqlora::Health>();
+        if (playerHealth && health && playerHealth->isDead() && !health->isDead()) {
+            health->heal(health->maxHealth());
+        }
+    }
+
+private:
+    static yqlora::Vec3 flat(const yqlora::Vec3& vector)
+    {
+        return {vector.x, 0.0f, vector.z};
+    }
+
+    const yqlora::Node3D* player() const
+    {
+        for (yqlora::Node* candidate : scene().group(kPlayerGroup)) {
+            if (auto* body = dynamic_cast<const yqlora::Node3D*>(candidate)) {
+                return body;
+            }
+        }
+
+        return nullptr;
+    }
+
+    bool inRing(const yqlora::Vec3& position) const
+    {
+        const auto* centre = dynamic_cast<const yqlora::Node3D*>(scene().find(ring));
+        if (!centre) {
+            return false;
+        }
+        const yqlora::Vec3 offset = position - centre->worldPosition();
+
+        return std::abs(offset.x) <= ringHalfSize && std::abs(offset.z) <= ringHalfSize;
+    }
+
+    bool dead() const
+    {
+        const auto* health = node().getComponent<yqlora::Health>();
+
+        return health && health->isDead();
+    }
+
+    void strike()
+    {
+        const yqlora::Node3D* target = player();
+        if (!target || dead()) {
+            return;
+        }
+        const float distance = glm::length(flat(target->worldPosition() - node3D().worldPosition()));
+        if (distance > reach + kReachSlack) {
+            return;
+        }
+        if (auto* health = target->getComponent<yqlora::Health>()) {
+            health->damage(damage, {node().id()});
+        }
+        if (auto* sound = node().getComponent<yqlora::AudioSource>()) {
+            sound->play();
+        }
+        // Вспышка у груди игрока, со стороны бойца.
+        auto* sparks = dynamic_cast<yqlora::Node3D*>(scene().find(impactSparks));
+        auto* emitter = sparks ? sparks->getComponent<yqlora::ParticleEmitter>() : nullptr;
+        if (emitter) {
+            const yqlora::Vec3 towards = glm::normalize(flat(node3D().worldPosition() - target->worldPosition()));
+            sparks->setWorldPosition(
+                target->worldPosition() + yqlora::Vec3(0.0f, kChestHeight, 0.0f) + towards * kBodyRadius
+            );
+            emitter->emit(kImpactParticles);
+        }
+    }
+
+    // Последний удар: тело обмякает, грудь отлетает от ударившего.
+    void fall()
+    {
+        m_untilHit = -1.0f;
+        if (auto* agent = node().getComponent<yqlora::BehaviorAgent>()) {
+            agent->setPaused(true);
+        }
+        if (auto* walker = node().getComponent<yqlora::NavigationAgent>()) {
+            walker->stop();
+        }
+        auto* ragdoll = node().findComponentInChildren<yqlora::Ragdoll>();
+        if (!ragdoll) {
+            return;
+        }
+        ragdoll->setMode(yqlora::RagdollMode::Limp);
+        const int part = ragdoll->partOf(chest);
+        yqlora::Vec3 away = flat(node3D().worldPosition() - m_lastHitFrom);
+        const float length = glm::length(away);
+        away = length > 0.0f ? away / length : -node3D().worldForward();
+        if (part >= 0) {
+            const yqlora::Vec3 push = glm::normalize(away + yqlora::Vec3(0.0f, kKnockbackLift, 0.0f)) * knockback;
+            ragdoll->addImpulse(part, push, ragdoll->partPosition(part));
+        }
+    }
+
+    void standUp()
+    {
+        if (auto* ragdoll = node().findComponentInChildren<yqlora::Ragdoll>()) {
+            ragdoll->setMode(yqlora::RagdollMode::Animated);
+        }
+        if (auto* agent = node().getComponent<yqlora::BehaviorAgent>()) {
+            agent->restart();
+            agent->setPaused(false);
+        }
+    }
+
+    // Секунды до удара начатого замаха; меньше нуля - удара не ждём.
+    float m_untilHit = -1.0f;
+    yqlora::Vec3 m_lastHitFrom{0.0f};
+};
+
+} // namespace
+
+YQLORA_REGISTER_SCRIPT(RingFighter).method("punchTarget", &RingFighter::punchTarget);

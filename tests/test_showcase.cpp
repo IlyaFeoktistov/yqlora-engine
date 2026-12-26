@@ -14,6 +14,13 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/ai/AiSettings.hpp>
+#include <yqlora/ai/BehaviorAgent.hpp>
+#include <yqlora/ai/BehaviorLeaves.hpp>
+#include <yqlora/ai/BehaviorNodes.hpp>
+#include <yqlora/ai/BehaviorTreeFile.hpp>
+#include <yqlora/ai/Perceivable.hpp>
+#include <yqlora/ai/Perception.hpp>
 #include <yqlora/animation/AnimationFile.hpp>
 #include <yqlora/animation/AnimationPlayer.hpp>
 #include <yqlora/animation/CharacterAnimator.hpp>
@@ -165,6 +172,11 @@ constexpr const char* kStrategyMap = "scenes/Strategy Navigation.ynavmesh";
 constexpr int kStrategyUnits = 12;
 // Область навигации витрины: болото, его обходят.
 constexpr const char* kSwampArea = "Swamp";
+constexpr const char* kFighterRingMap = "scenes/Fighter Ring Navigation.ynavmesh";
+constexpr const char* kFighterTree = "ai/Ring Fighter.ybehavior";
+// Фракции витрины: у игрока, бойца ринга, стражников, кроликов и морковки.
+constexpr const char* kPlayerFaction = "Player";
+constexpr const char* kFighterFaction = "Fighters";
 constexpr float kSwampCost = 5.0f;
 constexpr const char* kDummyModel = "models/Dummy.glb";
 constexpr const char* kArmsModel = "models/Arms.glb";
@@ -247,6 +259,11 @@ constexpr Text kTexts[] = {
     {"showcase.hint.tower",
      "Glued crates: fixed joints that break under a hit - throw a crate",
      "Склеенные ящики: скрепления ломаются от удара - бросьте ящик"},
+    {"showcase.hint.fighter",
+     "Ring with a fighter: a dummy driven by a behaviour tree keeps to the ring, comes at you and punches back; both "
+     "have health. Lose - you start over, win - it falls from the last punch and comes back",
+     "Ринг с бойцом: манекен, которого ведёт дерево поведения, не уходит с ринга, идёт на вас и бьёт в ответ; у обоих "
+     "здоровье. Проиграли - начинаете заново, победили - он падает от последнего удара и возвращается"},
     {"showcase.hint.boxing",
      "Boxing ring: first person, your arms are drawn by a second camera over the world. Left mouse button - jab, "
      "right - cross",
@@ -420,6 +437,7 @@ struct Assets {
     ResourceId embers = 0;
     ResourceId rain = 0;
     ResourceId portalSparks = 0;
+    ResourceId punchImpact = 0;
     ResourceId coinMaterial = 0;
     ResourceId leatherMaterial = 0;
     ResourceId swampMaterial = 0;
@@ -739,6 +757,41 @@ ParticleEffectData portalSparks()
     return effect;
 }
 
+// Удар: вспышка мелких светлых частиц из точки попадания, разлетаются и
+// гаснут за треть секунды. Только залпом (emit), без постоянного рождения.
+ParticleEffectData punchImpact()
+{
+    ParticleEffectData effect;
+    effect.loop = false;
+    effect.material = {builtin::kAdditiveParticleMaterial};
+    EmissionModule emission;
+    emission.rate = constantValue(0.0f);
+    ShapeModule shape;
+    shape.shape = ParticleShape::Sphere;
+    shape.radius = 0.05f;
+    StartModule start;
+    start.lifetime = rangeValue(0.15f, 0.35f);
+    start.speed = rangeValue(1.5f, 3.5f);
+    start.size = rangeValue(0.02f, 0.06f);
+    start.color.mode = ParticleColorMode::Range;
+    start.color.color = {1.0f, 0.95f, 0.8f, 1.0f};
+    start.color.colorMax = {1.0f, 0.7f, 0.35f, 1.0f};
+    ColorOverLifetimeModule fade;
+    fade.gradient.alphas = {
+        {.time = 0.0f, .alpha = 1.0f},
+        {.time = 1.0f, .alpha = 0.0f},
+    };
+    effect.modules = {
+        makeParticleModule(emission),
+        makeParticleModule(shape),
+        makeParticleModule(start),
+        makeParticleModule(GravityModule{}),
+        makeParticleModule(fade),
+    };
+
+    return effect;
+}
+
 ParticleEffectData splash()
 {
     ParticleEffectData effect;
@@ -1010,6 +1063,8 @@ PlayerRigs addPlayer(const Generator& generator, Scene& scene, const Vec3& posit
     interactor.setCamera({camera.id()});
     player.addComponent<Health>();
     player.addComponent<Respawner>().setSpawnPoint({spawn.id()});
+    // Игрока замечают персонажи с восприятием: боец ринга, стражники.
+    player.addComponent<Perceivable>().faction = kPlayerFaction;
     player.addComponent<InputContext>();
     generator.script(player, "Carrier", {{"camera", NodeRef{camera.id()}}});
     auto& steps = player.addComponent<FootstepSounds>();
@@ -1389,13 +1444,30 @@ void buildVillage(const Generator& generator, Scene& scene)
 // Боксёрский ринг: помост, столбы, канаты с трёх сторон (с востока вход),
 // тяжёлая груша на шарнире под стрелой. На ринге - вид от первого лица и
 // руки второй камерой, удары двигают грушу.
-void addBoxingRing(const Generator& generator, Scene& scene, const PlayerRigs& rigs, const Vec3& position)
+// Карта навигации области - как её запекла бы кнопка редактора, в файл file
+// рядом со сценой, и в map области.
+void bakeInto(const Generator& generator, Scene& scene, NavigationRegion3D& region, const char* file)
 {
-    const Assets& assets = generator.assets;
-    constexpr float kHalf = 2.4f;
-    constexpr float kFloor = 0.2f;
-    Node3D& ring = at(*scene.root(), "Boxing Ring", position);
-    block(ring, "Platform", BlockoutKind::Box, {5.0f, kFloor, 5.0f}, Vec3(0.0f), builtin::kBlockoutGreyMaterial);
+    std::string error;
+    const auto map = bakeNavigation(scene, region, error);
+    INFO(error);
+    REQUIRE(map);
+    REQUIRE(writeNavigationMeshFile(kShowcase / file, *map));
+    region.map = {generator.add(file)};
+}
+
+// Высота помоста ринга и половина его стороны, м.
+constexpr float kRingFloor = 0.2f;
+constexpr float kRingHalf = 2.4f;
+
+// Помост с угловыми стойками и канатами с трёх сторон; сторона +X открыта -
+// вход. Помост встаёт под floorParent (у ринга с бойцом - под областью
+// навигации, чтобы карта была только на помосте).
+void ringPlatform(Node3D& ring, Node& floorParent)
+{
+    constexpr float kHalf = kRingHalf;
+    constexpr float kFloor = kRingFloor;
+    block(floorParent, "Platform", BlockoutKind::Box, {5.0f, kFloor, 5.0f}, Vec3(0.0f), builtin::kBlockoutGreyMaterial);
     int post = 0;
     for (const float x : {-kHalf, kHalf}) {
         for (const float z : {-kHalf, kHalf}) {
@@ -1426,6 +1498,21 @@ void addBoxingRing(const Generator& generator, Scene& scene, const PlayerRigs& r
         line({2.0f * kHalf, 0.04f, 0.04f}, {0.0f, y, kHalf});
         line({0.04f, 0.04f, 2.0f * kHalf}, {-kHalf, y, 0.0f});
     }
+}
+
+void addBoxingRing(
+    const Generator& generator,
+    const PlayerRigs& rigs,
+    Camera3D& arms,
+    NodeRef sparks,
+    Scene& scene,
+    const Vec3& position
+)
+{
+    const Assets& assets = generator.assets;
+    constexpr float kHalf = kRingHalf;
+    Node3D& ring = at(*scene.root(), "Boxing Ring", position);
+    ringPlatform(ring, ring);
 
     // Стрела за задними канатами, груша висит на крюке под её концом: на
     // высоте груди и головы стоящего на помосте.
@@ -1476,7 +1563,6 @@ void addBoxingRing(const Generator& generator, Scene& scene, const PlayerRigs& r
     thud.setPlayOnStart(false);
     thud.setLoop(false);
 
-    Camera3D& arms = addArms(generator, scene, rigs);
     Node3D& zone = cameraZone(generator, ring, "Ring Zone", {2.0f * kHalf, 3.0f, 2.0f * kHalf}, rigs, *rigs.first);
     const auto& clips = assets.armsAnimations;
     generator.script(
@@ -1485,9 +1571,144 @@ void addBoxingRing(const Generator& generator, Scene& scene, const PlayerRigs& r
         {{"armsCamera", NodeRef{arms.id()}},
          {"guard", ResourceRef{clips.at("Guard")}},
          {"jab", ResourceRef{clips.at("Jab")}},
-         {"cross", ResourceRef{clips.at("Cross")}}}
+         {"cross", ResourceRef{clips.at("Cross")}},
+         {"impactSparks", sparks}}
     );
     hint(generator, ring, "Boxing Hint", Vec3(0.0f), {6.0f, 3.0f, 6.0f}, "showcase.hint.boxing");
+}
+
+// Дерево бойца: пока игрок на ринге - подойти, повернуться и ударить (не
+// чаще раза в секунду), иначе вернуться в середину ринга и ждать.
+ResourceId writeFighterTree(const Generator& generator, const Vec3& centre)
+{
+    const TypeRegistry& registry = generator.registry;
+    behavior::Condition inRing;
+    inRing.key = "inRing";
+    behavior::MoveTo approach;
+    approach.target = "target";
+    approach.repathDistance = 0.3f;
+    behavior::LookAt face;
+    face.target = "target";
+    face.turnSpeed = 540.0f;
+    behavior::Cooldown rest;
+    rest.seconds = 0.9f;
+    behavior::CallMethod punch;
+    punch.component = "RingFighter";
+    punch.method = "punchTarget";
+    behavior::MoveTo home;
+    home.target = "centre";
+    behavior::Wait wait;
+    wait.seconds = 0.5f;
+    BehaviorTreeData tree;
+    tree.keys = {{"target", NodeRef{}}, {"inRing", false}, {"centre", centre}};
+    tree.root = behaviorNodeData(
+        registry,
+        behavior::Selector{},
+        {behaviorNodeData(
+             registry,
+             inRing,
+             {behaviorNodeData(
+                 registry,
+                 behavior::Sequence{},
+                 {behaviorNodeData(registry, approach),
+                  behaviorNodeData(registry, face),
+                  behaviorNodeData(registry, rest, {behaviorNodeData(registry, punch)})}
+             )}
+         ),
+         behaviorNodeData(
+             registry,
+             behavior::Sequence{},
+             {behaviorNodeData(registry, home), behaviorNodeData(registry, wait)}
+         )}
+    );
+    std::string error;
+    REQUIRE_MESSAGE(buildBehaviorTree(registry, tree, error), error);
+    fs::create_directories((kShowcase / kFighterTree).parent_path());
+    REQUIRE(writeBehaviorTreeFile(kShowcase / kFighterTree, tree));
+
+    return generator.add(kFighterTree);
+}
+
+// Второй ринг: манекен с деревом поведения держится помоста (карта навигации
+// только на нём), подходит к игроку и бьёт в ответ; у обоих здоровье. Бой от
+// первого лица в тех же руках, что на первом ринге.
+void addFighterRing(
+    const Generator& generator,
+    const PlayerRigs& rigs,
+    Camera3D& arms,
+    NodeRef sparks,
+    Scene& scene,
+    const Vec3& position
+)
+{
+    const Assets& assets = generator.assets;
+    constexpr float kHalf = kRingHalf;
+    Node3D& ring = at(*scene.root(), "Fighter Ring", position);
+    auto& region = at<NavigationRegion3D>(ring, "Ring Navigation", Vec3(0.0f));
+    ringPlatform(ring, region);
+    Node3D& centre = at(ring, "Ring Centre", {0.0f, kRingFloor, 0.0f});
+
+    Node3D& fighter = placePrefab(scene, ring, assets.dummy, {0.0f, kRingFloor, -1.0f});
+    fighter.setName("Fighter");
+    fighter.addComponent<CharacterController>();
+    auto& walker = fighter.addComponent<NavigationAgent>();
+    walker.speed = kDummyWalkSpeed;
+    walker.stoppingDistance = 1.0f;
+    auto& animator = addDummyAnimator(generator, fighter);
+    animator.idle = {assets.dummyAnimations.at("Guard")};
+    const auto bone = [&](const char* path) {
+        Node* found = fighter.find(path);
+        REQUIRE(found);
+
+        return NodeRef{found->id()};
+    };
+    auto* player = fighter.getComponent<AnimationPlayer>();
+    REQUIRE(player);
+    player->layers = {{.name = "Punch", .mask = {bone("Dummy/Hips/Spine")}}};
+    auto& ragdoll = fighter.addComponent<Ragdoll>();
+    ragdoll.setParts(ragdollParts(fighter, scene.services().resources(), kDefaultRagdollMass));
+    REQUIRE_FALSE(ragdoll.parts().empty());
+    ragdoll.setMode(RagdollMode::Animated);
+    auto& health = fighter.addComponent<Health>();
+    health.setInvulnerableTime(0.2f);
+    auto& respawn = fighter.addComponent<Respawner>();
+    respawn.setSpawnPoint({centre.id()});
+    respawn.setDelay(4.0f);
+    auto& eyes = fighter.addComponent<Perception>();
+    eyes.faction = kFighterFaction;
+    eyes.sightRange = 8.0f;
+    eyes.sightAngle = 220.0f;
+    eyes.noticeSeconds = 0.1f;
+    eyes.targetKey = "target";
+    auto& thud = fighter.addComponent<AudioSource>();
+    thud.setClip(generator.sound("BoxImpact1"));
+    thud.setPlayOnStart(false);
+    thud.setLoop(false);
+    auto& agent = fighter.addComponent<BehaviorAgent>();
+    agent.tree = {writeFighterTree(generator, position + Vec3(0.0f, kRingFloor, 0.0f))};
+    generator.script(
+        fighter,
+        "RingFighter",
+        {{"ring", NodeRef{centre.id()}},
+         {"ringHalfSize", kHalf - 0.1f},
+         {"punch", ResourceRef{assets.dummyAnimations.at("Punch")}},
+         {"chest", bone("Dummy/Hips/Spine/Chest")},
+         {"impactSparks", sparks}}
+    );
+
+    Node3D& zone = cameraZone(generator, ring, "Ring Zone", {2.0f * kHalf, 3.0f, 2.0f * kHalf}, rigs, *rigs.first);
+    const auto& clips = assets.armsAnimations;
+    generator.script(
+        zone,
+        "Boxer",
+        {{"armsCamera", NodeRef{arms.id()}},
+         {"guard", ResourceRef{clips.at("Guard")}},
+         {"jab", ResourceRef{clips.at("Jab")}},
+         {"cross", ResourceRef{clips.at("Cross")}},
+         {"impactSparks", sparks}}
+    );
+    hint(generator, ring, "Fighter Hint", Vec3(0.0f), {6.0f, 3.0f, 6.0f}, "showcase.hint.fighter");
+    bakeInto(generator, scene, region, kFighterRingMap);
 }
 
 void buildWorkshop(const Generator& generator, Scene& scene)
@@ -1809,7 +2030,13 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     spot.setIntensity(4000.0f);
     spot.setRange(15.0f);
     spot.setOuterAngleDegrees(35.0f);
-    addBoxingRing(generator, scene, rigs, {-12.0f, 0.0f, 9.0f});
+    // Руки от первого лица и вспышка ударов - одни на оба ринга.
+    Camera3D& arms = addArms(generator, scene, rigs);
+    auto& sparks = addEmitter(root, "Punch Sparks", assets.punchImpact, Vec3(0.0f, -5.0f, 0.0f));
+    sparks.setPlayOnStart(false);
+    const NodeRef sparksNode{sparks.owner()->id()};
+    addBoxingRing(generator, rigs, arms, sparksNode, scene, {-12.0f, 0.0f, 9.0f});
+    addFighterRing(generator, rigs, arms, sparksNode, scene, {-12.0f, 0.0f, 2.5f});
     addPortal(generator, root, {0.0f, 0.0f, 14.0f}, assets.village, "showcase.hint.back");
 }
 
@@ -2460,18 +2687,6 @@ Node3D& addWalker(
     return walker;
 }
 
-// Карта навигации области - как её запекла бы кнопка редактора, в файл file
-// рядом со сценой, и в map области.
-void bakeInto(const Generator& generator, Scene& scene, NavigationRegion3D& region, const char* file)
-{
-    std::string error;
-    const auto map = bakeNavigation(scene, region, error);
-    INFO(error);
-    REQUIRE(map);
-    REQUIRE(writeNavigationMeshFile(kShowcase / file, *map));
-    region.map = {generator.add(file)};
-}
-
 // Комната навигации: персонажи ходят по запечённой карте - расходятся в
 // коридоре, лезут по лестнице на уступ и спрыгивают, обходят болото; ящик
 // (подвижное препятствие) можно перенести им на дорогу; в углу - ходьба по
@@ -3051,6 +3266,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.smoke = effect("Smoke", smoke());
     assets.embers = effect("Embers", embers());
     assets.portalSparks = effect("PortalSparks", portalSparks());
+    assets.punchImpact = effect("PunchImpact", punchImpact());
     assets.splash = effect("Splash", splash());
     assets.rain = effect("Rain", rain(assets.splash));
 
@@ -3081,7 +3297,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
             assets.dummyAnimations[std::string(subresourceName(key))] = id;
         }
     }
-    REQUIRE(assets.dummyAnimations.size() == 7);
+    REQUIRE(assets.dummyAnimations.size() == 9);
     // Руки: удары не повторяются, стойка - по кругу.
     assets.arms = generator.add(kArmsModel);
     REQUIRE(project->resources().setImportSettings(assets.arms, R"({"animationLoops":{"Jab":"None","Cross":"None"}})"));
@@ -3198,6 +3414,9 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.strategy = generator.add(kStrategyScene);
     writePauseMenu(generator);
 
+    auto& ai = project->settings().get<AiSettings>();
+    ai.factions = {kPlayerFaction, kFighterFaction};
+    ai.setAttitude(kPlayerFaction, kFighterFaction, Attitude::Hostile);
     // Области навигации - до сцен: их карты печёт генератор.
     project->settings().get<NavigationSettings>().setAreas(
         {{.name = kSwampArea, .cost = kSwampCost, .color = {0.55f, 0.75f, 0.2f, 1.0f}}}
@@ -3240,6 +3459,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     layers.setNames(names);
     REQUIRE(project->settings().save(layers));
     REQUIRE(project->settings().save(project->settings().get<NavigationSettings>()));
+    REQUIRE(project->settings().save(ai));
     REQUIRE(project->save());
     services.setProject(nullptr);
 }
@@ -3435,6 +3655,81 @@ TEST_CASE("Showcase: in the boxing ring the arms show in first person, punches s
     showcase.run(0.5f);
     CHECK_FALSE(arms->active());
     CHECK(inMask(camera->cullingMask(), kPlayerBodyLayer));
+}
+
+TEST_CASE(
+    "Showcase: the fighter of the second ring comes at the player and punches, falls from the last punch and comes back"
+)
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorkshopScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* ring = findInLevel<Node3D>(showcase, "Fighter Ring");
+    auto* fighter = findInLevel<Node3D>(showcase, "Fighter Ring/Fighter");
+    auto* zone = findInLevel<Node>(showcase, "Fighter Ring/Ring Zone");
+    REQUIRE(player);
+    REQUIRE(ring);
+    REQUIRE(fighter);
+    REQUIRE(zone);
+    auto* playerHealth = player->getComponent<Health>();
+    auto* fighterHealth = fighter->getComponent<Health>();
+    auto* ragdoll = fighter->getComponent<Ragdoll>();
+    REQUIRE(playerHealth);
+    REQUIRE(fighterHealth);
+    REQUIRE(ragdoll);
+
+    // Игрок вне ринга: боец стоит в середине.
+    const Vec3 start = fighter->worldPosition();
+    showcase.run(1.5f);
+    CHECK(glm::length(fighter->worldPosition() - start) < 1.2f);
+
+    // Игрок на ринге: боец подходит и бьёт.
+    player->setWorldPosition(ring->worldPosition() + Vec3(1.6f, 0.3f, 1.2f));
+    showcase.run(5.0f);
+    CHECK(glm::length(fighter->worldPosition() - player->worldPosition()) < 1.8f);
+    CHECK(playerHealth->health() < playerHealth->maxHealth());
+    // С помоста боец не сходит.
+    const Vec3 offset = fighter->worldPosition() - ring->worldPosition();
+    CHECK(std::abs(offset.x) < kRingHalf);
+    CHECK(std::abs(offset.z) < kRingHalf);
+
+    // Удар игрока в перчатках по бойцу отнимает здоровье.
+    Component* boxer = nullptr;
+    for (const auto& component : zone->components()) {
+        if (component->typeName() == "Boxer") {
+            boxer = component.get();
+        }
+    }
+    REQUIRE(boxer);
+    auto* first = findInLevel<FirstPersonCamera>(showcase, "Player/First Person Rig");
+    REQUIRE(first);
+    const float before = fighterHealth->health();
+    for (int attempt = 0; attempt < 6 && fighterHealth->health() == before; ++attempt) {
+        const Vec3 towards = fighter->worldPosition() - player->worldPosition();
+        // Игрок смотрит на бойца: поворот камеры от первого лица.
+        first->setYawPitch(yawDegreesOf(towards), 0.0f);
+        showcase.run(0.2f);
+        callMethod(*boxer, attempt % 2 == 0 ? "punchLeft" : "punchRight", {}, showcase.registry);
+        showcase.run(0.5f);
+    }
+    CHECK(fighterHealth->health() < before);
+    // В точке удара вспыхнули частицы.
+    auto* sparks = findInLevel<ParticleEmitter>(showcase, "Punch Sparks");
+    REQUIRE(sparks);
+    CHECK(sparks->isAlive());
+
+    // Последний удар: обмяк рэгдоллом и отлетел; через несколько секунд снова в строю.
+    fighterHealth->damage(fighterHealth->health() - 1.0f, {player->id()});
+    showcase.run(0.4f);
+    fighterHealth->damage(10.0f, {player->id()});
+    showcase.run(0.1f);
+    CHECK(fighterHealth->isDead());
+    CHECK(ragdoll->mode() == RagdollMode::Limp);
+    showcase.run(5.0f);
+    CHECK_FALSE(fighterHealth->isDead());
+    CHECK(ragdoll->mode() == RagdollMode::Animated);
+    CHECK(fighterHealth->health() == fighterHealth->maxHealth());
 }
 
 TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, the bridge hangs, the snake crawls")

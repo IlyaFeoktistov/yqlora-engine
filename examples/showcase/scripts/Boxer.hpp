@@ -4,8 +4,8 @@
 // рук armsCamera (вторая камера, рисует только слой рук поверх мира, руки не
 // уходят в стены), левая кнопка мыши (Fire) бьёт прямой левой, правая (Aim)
 // - правой. В момент удара от камеры вперёд проходит шар радиуса radius на
-// reach метров: тело, в которое он попал, получает импульс, а его
-// AudioSource звучит.
+// reach метров: тело, в которое он попал, получает импульс, его
+// AudioSource звучит, а у его Health удар отнимает damage.
 
 #include <yqlora/animation/Animation.hpp>
 #include <yqlora/gameplay/TriggerWatch.hpp>
@@ -25,6 +25,8 @@ public:
     float radius = 0.15f;
     float impulse = 60.0f;
     float hitDelay = 0.1f;
+    float damage = 20.0f;
+    yqlora::NodeRef impactSparks;
 
     YQLORA_FIELDS(
         field("armsCamera", &Boxer::armsCamera)
@@ -35,7 +37,10 @@ public:
         field("reach", &Boxer::reach).min(0.1f).tooltip("How far a punch reaches from the camera, m"),
         field("radius", &Boxer::radius).min(0.01f).tooltip("Radius of the fist for hitting, m"),
         field("impulse", &Boxer::impulse).min(0.0f).tooltip("Impulse of a punch, N*s"),
-        field("hitDelay", &Boxer::hitDelay).min(0.0f).tooltip("Seconds from the start of a punch to the hit")
+        field("hitDelay", &Boxer::hitDelay).min(0.0f).tooltip("Seconds from the start of a punch to the hit"),
+        field("damage", &Boxer::damage).min(0.0f).tooltip("Health a punch takes from the one it hits"),
+        field("impactSparks", &Boxer::impactSparks)
+            .tooltip("Particle emitter moved to where a punch lands and fired once")
     )
 
     // Удар левой (jab) и правой (cross), если игрок на ринге.

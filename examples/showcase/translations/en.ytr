@@ -38,6 +38,7 @@
         "showcase.hint.crates": "Crates with an impact sound: push or throw them - a harder hit is louder",
         "showcase.hint.crowd": "40 tones, but at most 32 voices: the quietest wait silently and come back without starting over",
         "showcase.hint.doppler": "Doppler: the humming ball sounds higher coming closer and lower going away",
+        "showcase.hint.fighter": "Ring with a fighter: a dummy driven by a behaviour tree keeps to the ring, comes at you and punches back; both have health. Lose - you start over, win - it falls from the last punch and comes back",
         "showcase.hint.fire": "A campfire: flames, lit smoke and embers, warm light",
         "showcase.hint.firstPerson": "Inside the hut the view is first person",
         "showcase.hint.gate": "The gate swings on a hinge: walk into it",

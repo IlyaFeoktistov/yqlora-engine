@@ -1,8 +1,11 @@
 #include "Boxer.hpp"
 
 #include <yqlora/animation/AnimationPlayer.hpp>
+#include <yqlora/animation/Ragdoll.hpp>
 #include <yqlora/audio/AudioSource.hpp>
+#include <yqlora/gameplay/Health.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/particles/ParticleEmitter.hpp>
 #include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/RigidBody.hpp>
 #include <yqlora/render/Camera3D.hpp>
@@ -20,6 +23,19 @@ constexpr const char* kPlayerGroup = "player";
 // Переход в удар быстрый, обратно в стойку - мягче.
 constexpr float kPunchFade = 0.05f;
 constexpr float kGuardFade = 0.12f;
+constexpr int kImpactParticles = 24;
+
+// Вспышка частиц эмиттера sparks в точке point: эмиттер переносится туда и
+// рождает залп. Частицы в мире остаются там, где родились.
+void burstAt(yqlora::Scene& scene, yqlora::NodeRef sparks, const yqlora::Vec3& point)
+{
+    auto* node = dynamic_cast<yqlora::Node3D*>(scene.find(sparks));
+    auto* emitter = node ? node->getComponent<yqlora::ParticleEmitter>() : nullptr;
+    if (emitter) {
+        node->setWorldPosition(point);
+        emitter->emit(kImpactParticles);
+    }
+}
 
 } // namespace
 
@@ -128,9 +144,21 @@ void Boxer::strike()
     if (auto* body = struck->getComponent<yqlora::RigidBody>()) {
         body->addForceAtPoint(forward * impulse, hit->point, yqlora::ForceMode::Impulse);
     }
+    // Часть рэгдолла: номер звена - номер части.
+    if (auto* ragdoll = struck->getComponent<yqlora::Ragdoll>(); ragdoll && hit->link >= 0) {
+        ragdoll->addImpulse(hit->link, forward * impulse, hit->point);
+    }
+    // Здоровье - у узла персонажа над моделью с рэгдоллом.
+    for (yqlora::Node* owner = struck; owner; owner = owner->parent()) {
+        if (auto* health = owner->getComponent<yqlora::Health>()) {
+            health->damage(damage, m_inside);
+            break;
+        }
+    }
     if (auto* sound = struck->getComponent<yqlora::AudioSource>()) {
         sound->play();
     }
+    burstAt(scene(), impactSparks, hit->point);
 }
 
 YQLORA_REGISTER_SCRIPT(Boxer).method("punchLeft", &Boxer::punchLeft).method("punchRight", &Boxer::punchRight);

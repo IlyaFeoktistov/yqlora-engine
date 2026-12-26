@@ -17,6 +17,7 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/NavigationGizmos.cpp
     showcase/scripts/Patrol.cpp
     showcase/scripts/Portal.cpp
+    showcase/scripts/RingFighter.cpp
     showcase/scripts/ShowcaseHud.cpp
     showcase/scripts/Snake.cpp
 )
