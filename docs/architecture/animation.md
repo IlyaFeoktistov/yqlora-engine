@@ -43,10 +43,10 @@ Status marks: see [README](README.md).
   saved with Ctrl+S together with the scene; an unsaved animation is marked
   like an unsaved scene. Keys are edited often and many at once, so undo
   is needed from the start.
-- **Not in the first version**: blending and cross fading between
-  animations, a state machine, skeletal animation and skinning, animations
-  from glTF, animating values inside a material. Each of them comes as an
-  addition, without changing the format of `.yanim` (see "Later").
+- **The format grows by additions**: skeletons, skinning, animations from
+  glTF and blending of poses came without changing the format of `.yanim`;
+  a state machine and values inside a material come the same way (see
+  "Later").
 
 ## Animation resource [done]
 
@@ -242,12 +242,11 @@ Hero [walk v] [|<] [>] [>|] [x]  0.50 s / 2.00 s  [Loop v] [snap 0.10 s] [Rec] [
   lives in `editor/src` without ImGui; the panel in `editor/ui` only draws
   it.
 
-## Skeletons and IK [planned]
+## Skeletons and IK [done]
 
-Skeletons and blending of poses (SK.1, SK.2) are in the MVP right after the
-first version of animation: characters need bones before anything else of
-this file's "Later". IK and ragdolls (IK.1 to IK.3, RD.1) follow right after them, in
-the same step of the MVP: they use the same skeleton.
+Bones, blending of poses, IK and ragdolls work on one skeleton: the bones
+are ordinary nodes of the model, and every layer (animation, IK, bodies)
+writes their transforms in turn within a frame.
 
 - **Skins from glTF**: a model's skin becomes a skeleton (bones as nodes of
   the model's prefab, so a sword is attached by putting it under a hand
@@ -379,13 +378,11 @@ the same step of the MVP: they use the same skeleton.
 
 ## Later
 
-- Animations from glTF as nested resources of a model (`animation:Name`)
-  with tracks of node transforms, then skinning (bones, weights in
-  `Vertex`, skinned meshes) and morph targets.
+- Morph targets of glTF as one more component beside `MeshSkin`, with
+  tracks of their weights.
 - A body chain of [physics](physics.md#body-chains-done) drives the bones
   of one bending mesh, as a ragdoll does.
-- Blending and cross fading (`player.crossFade(run, 0.3f)`), layers, a state
-  machine resource with transitions by parameters.
+- A state machine resource with transitions by parameters.
 - Tracks of material values through `MaterialOverrides`, tracks of whole
   resources (switching a mesh, a texture), audio events.
 
@@ -516,7 +513,7 @@ village, with a sign by every place:
   comes to rest on a floor; with full motors it keeps the animated pose
   within a tolerance; a hit with motors on moves it and it returns.
 
-### IK.3 Documents
+### IK.3 Documents [done]
 
 This file (marks [done]), the guide "A character that walks on stairs",
 README.

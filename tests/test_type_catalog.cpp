@@ -327,3 +327,20 @@ TEST_CASE("Guide link: the page in the language of the interface, English withou
     CHECK(guideUrl("physics", "en").ends_with("docs/guide/physics.md"));
     CHECK(guideUrl("physics", "de").ends_with("docs/guide/physics.md"));
 }
+
+TEST_CASE("Guide link: every page named by an engine type exists in English and Russian")
+{
+    TypeRegistry registry;
+    registerEngineTypes(registry);
+    const std::filesystem::path guides = std::filesystem::path(YQLORA_ASSETS_DIR).parent_path() / "docs" / "guide";
+
+    for (const auto& type : registry.types()) {
+        const std::string& page = type->guidePage();
+        if (page.empty()) {
+            continue;
+        }
+        CAPTURE(type->name());
+        CHECK(std::filesystem::exists(guides / (page + ".md")));
+        CHECK(std::filesystem::exists(guides / (page + ".ru.md")));
+    }
+}

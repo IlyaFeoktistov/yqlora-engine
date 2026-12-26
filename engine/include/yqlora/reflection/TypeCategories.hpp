@@ -28,8 +28,10 @@ inline constexpr std::string_view kScripts = "Scripts";
 
 namespace yqlora::guides {
 
+inline constexpr std::string_view kAnimation = "animation";
 inline constexpr std::string_view kBlockout = "blockout";
 inline constexpr std::string_view kCameras = "cameras";
+inline constexpr std::string_view kCharacterIk = "character-ik";
 inline constexpr std::string_view kFireAndSmoke = "fire-and-smoke";
 inline constexpr std::string_view kFirstScript = "first-script";
 inline constexpr std::string_view kGameplay = "gameplay";

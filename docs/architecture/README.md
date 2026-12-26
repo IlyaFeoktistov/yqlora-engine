@@ -22,7 +22,7 @@ documents keep only how the engine works.
 | [Shader graph](shader-graph.md) | shaders from blocks compiled to `.yshader`, the graph editor shared with visual scripts (after the MVP) |
 | [Shaders, materials and lights](materials.md) | shaders, materials and their slots, lights, sky and atmosphere, ambient light, shadows, glTF materials |
 | [Noise](noise.md) | noise in code, scripts, textures and shaders from one set of algorithms |
-| [Animation](animation.md) | the animation resource, `AnimationPlayer`, the Animation panel with keys |
+| [Animation](animation.md) | the animation resource, `AnimationPlayer`, the Animation panel with keys, skeletons, blending of poses, IK, ragdolls |
 | [Particles](particles.md) | particle effects: the effect resource, `ParticleEmitter`, instanced drawing |
 | [Performance and debugging](performance.md) | frame statistics, the profiler, the console, levels of detail, instancing, occlusion culling, texture streaming, crash reports |
 | [Decals](decals.md) | pictures projected onto surfaces in the surface shader, a pool of short-lived decals |
@@ -94,11 +94,10 @@ The rest of the MVP, in this order; each stage has its plan with phases
 9. **Particles** **[done]**: [particles](particles.md), the guide [fire and smoke](../guide/fire-and-smoke.md); the module `Noise`
    comes with noise after the MVP.
 10. **Audio** (step 7) **[done]**: [audio](audio.md), the guide [sound and music](../guide/audio.md).
-11. **Animation, skeletons, IK and ragdolls** **[next]**: [animation](animation.md) (A.1 to A.4,
-   SK.1 to SK.3, IK.1 to IK.3, RD.1): without it a prototype has no characters; ragdolls and IK
-   use the same skeleton, so they come with it. A.1 to A.4 are done, the guide
-   [animating a door](../guide/animation.md).
-12. **Navigation and characters' AI**: [navigation](navigation.md),
+11. **Animation, skeletons, IK and ragdolls** **[done]**: [animation](animation.md), the guides
+   [animating a door](../guide/animation.md) and
+   [a character that walks on stairs](../guide/character-ik.md).
+12. **Navigation and characters' AI** **[next]**: [navigation](navigation.md),
    [AI](ai.md); AI walks the navigation map, so they come together.
 13. **Post-processing**: [post-processing](post-processing.md), realistic
    by default, stylised (cartoon, pixels) by its parameters.
