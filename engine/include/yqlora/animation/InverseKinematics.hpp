@@ -135,6 +135,12 @@ public:
         Vec3 leftLast{0.0f};
         Vec3 rightLast{0.0f};
         bool hasLast = false;
+        // Опорная стопа заперта на высоте земли, куда встала (в мире): тело
+        // на лестнице едет вверх, а стоящая нога за ним не тянется.
+        bool leftPlanted = false;
+        bool rightPlanted = false;
+        float leftPlantedAt = 0.0f;
+        float rightPlantedAt = 0.0f;
         // Секунды без земли: дольше kGroundGrace - ноги отпускаются к анимации.
         float airTime = 0.0f;
     };

@@ -4781,6 +4781,35 @@ bool snapshot(Scene& game, const fs::path& file)
 } // namespace
 
 // Снимки сцен примера для глаз (по умолчанию пропущен): /tmp/showcase-*.png.
+// Кадры подъёма манекена по лестнице двора сбоку, в temp/stairs-1NN.png:
+// походку на ступеньках видно глазами, а не только по высотам стоп.
+TEST_CASE("Showcase: stairs frames" * doctest::skip())
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* walker = findInLevel<PlayerController>(showcase, "Player");
+    REQUIRE(player);
+    REQUIRE(walker);
+    player->setWorldPosition({-12.0f, 0.1f, 11.2f});
+    Node3D& side = at(*player->scene()->root(), "Side Rig", Vec3(0.0f));
+    auto& follow = side.addComponent<FollowCamera>();
+    follow.setTarget({player->id()});
+    follow.setOffset({2.5f, 0.6f, 0.0f});
+    follow.setOffsetSpace(FollowSpace::World);
+    follow.setLookAtTarget(true);
+    follow.setPriority(1000);
+    showcase.run(0.5f);
+    walker->setInputEnabled(false);
+    // Камера сбоку смотрит к -X: её право - это -Z, вверх по лестнице.
+    walker->setMoveInput(1.0f, 0.0f);
+    for (int frame = 0; frame < 60; ++frame) {
+        showcase.run(0.05f);
+        snapshot(showcase.game, fs::temp_directory_path() / ("stairs-" + std::to_string(100 + frame) + ".png"));
+    }
+}
+
 TEST_CASE("Showcase: snapshots" * doctest::skip())
 {
     for (const char* scene : {kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene}) {
