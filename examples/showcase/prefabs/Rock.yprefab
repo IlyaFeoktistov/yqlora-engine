@@ -3,7 +3,7 @@
         "children": [],
         "components": [
             {
-                "id": "f284562d3510ff70",
+                "id": "98abc24af770ae92",
                 "properties": {
                     "position": [
                         0.0,
@@ -24,7 +24,7 @@
                 "type": "Transform3D"
             },
             {
-                "id": "bf639452dbab6105",
+                "id": "83732512339fe36c",
                 "properties": {
                     "castShadows": true,
                     "enabled": true,
@@ -37,7 +37,7 @@
                 "type": "MeshRenderer"
             },
             {
-                "id": "576e5f0f05c0bea6",
+                "id": "6a04feda278b9da7",
                 "properties": {
                     "closed": false,
                     "closedSides": true,
@@ -76,7 +76,7 @@
                 "type": "BlockoutShape"
             },
             {
-                "id": "4130c6e0ae60d7bc",
+                "id": "9398253fd3cbeeff",
                 "properties": {
                     "center": [
                         0.0,
@@ -100,7 +100,7 @@
                 "type": "MeshCollider"
             }
         ],
-        "id": "e602fcbe602c3247",
+        "id": "1774aa3ed4627b08",
         "properties": {
             "active": true,
             "groups": [],

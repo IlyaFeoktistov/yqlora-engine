@@ -59,7 +59,7 @@ private:
 
     yqlora::TriggerWatch m_watch;
     yqlora::NodeRef m_inside;
-    // Секунды до удара текущего замаха; меньше нуля - удара не ждём.
+    // Сколько секунд осталось до попадания начатого удара; меньше нуля - удар не идёт.
     float m_untilHit = -1.0f;
     // Секунды до возврата в стойку.
     float m_untilGuard = -1.0f;

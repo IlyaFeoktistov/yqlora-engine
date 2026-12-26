@@ -4170,6 +4170,8 @@ TEST_CASE(
         showcase.run(0.5f);
     }
     CHECK(fighterHealth->health() < before);
+    // Не из железа: удар его сдвигает, а верх тела качается на мышцах.
+    CHECK(fighter->getComponent<Ragdoll>()->mode() != RagdollMode::Limp);
     // В точке удара вспыхнули частицы: эмиттер вспышки перенесён к бойцу.
     auto* sparks = findInLevel<Node3D>(showcase, "Punch Sparks");
     REQUIRE(sparks);
