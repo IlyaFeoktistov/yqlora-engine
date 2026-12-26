@@ -49,6 +49,10 @@ PostProcessEffects noPostProcess()
     effects.antialiasing.mode = AntialiasingMode::None;
     effects.depthOfField.enabled = false;
     effects.motionBlur.enabled = false;
+    effects.vignette.enabled = false;
+    effects.filmGrain.enabled = false;
+    effects.chromaticAberration.enabled = false;
+    effects.lensDistortion.enabled = false;
 
     return effects;
 }

@@ -1854,7 +1854,14 @@
         "shutterAngle": "Shutter angle",
         "samples": "Samples",
         "cameraShare": "Camera share",
-        "objectShare": "Objects share"
+        "objectShare": "Objects share",
+        "vignette": "Vignette",
+        "smoothness": "Smoothness",
+        "roundness": "Roundness",
+        "filmGrain": "Film grain",
+        "response": "Response",
+        "chromaticAberration": "Chromatic aberration",
+        "lensDistortion": "Lens distortion"
     },
     "enum": {
         "Jump": "Jump",
@@ -3268,7 +3275,11 @@
             "bloom": "Glow around bright places: a share of the light of each pixel spreads around it.",
             "antialiasing": "Smoothing of jagged edges: over frames (TAA, smooth and steady), in one frame (FXAA, cheap) or none.",
             "depthOfField": "Only what is at the focus distance is sharp, nearer and farther is blurred as by a real lens.",
-            "motionBlur": "Moving things and a turning camera leave a smear, as with a camera shutter."
+            "motionBlur": "Moving things and a turning camera leave a smear, as with a camera shutter.",
+            "vignette": "The frame darkens towards its edges, as through a lens.",
+            "filmGrain": "Noise of film grain, new each frame.",
+            "chromaticAberration": "Red and blue fringes towards the edges of the frame, as a lens splits colours.",
+            "lensDistortion": "Straight lines bend as through a wide or a long lens."
         },
         "AutoExposure": {
             "enabled": "Pick the exposure by the frame instead of the manual exposure of the camera.",
@@ -3309,6 +3320,28 @@
             "cameraShare": "How much the turn and motion of the camera smears, 0..1.",
             "objectShare": "How much the motion of objects smears, 0..1.",
             "maxBlur": "Longest smear as a share of the picture height."
+        },
+        "Vignette": {
+            "enabled": "Darken the edges of the frame.",
+            "intensity": "How strongly the edges darken, 0..1; 0 changes nothing.",
+            "smoothness": "How gently the darkening grows from the middle.",
+            "roundness": "1 - a circle, 0 - follows the shape of the frame.",
+            "color": "Colour the edges go to."
+        },
+        "FilmGrain": {
+            "enabled": "Add the grain of film.",
+            "intensity": "How strong the grain is, 0..1; 0 changes nothing.",
+            "size": "Size of a grain in pixels.",
+            "response": "How much less grain there is in bright parts: 0 - the same everywhere, 1 - none in white."
+        },
+        "ChromaticAberration": {
+            "enabled": "Fringe edges with red and blue towards the frame edges.",
+            "intensity": "How wide the fringes are, 0..1; 0 changes nothing."
+        },
+        "LensDistortion": {
+            "enabled": "Bend straight lines like a lens.",
+            "intensity": "Above 0 - a barrel (lines bow outwards), below 0 - a pincushion; 0 changes nothing.",
+            "scale": "Zoom of the picture, so the bent edges do not leave the frame."
         }
     },
     "category": {

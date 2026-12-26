@@ -161,8 +161,13 @@ code of a game.
   still background stays sharp and a moving object's smear goes over it.
   Uses the motion vectors, which then exist without TAA too.
 - **`ColorGrading`**: above.
-- **`Vignette`**, **`FilmGrain`**, **`ChromaticAberration`**, **`LensDistortion`**:
-  intensity and their few shape fields.
+- **`Vignette`** (intensity, smoothness, roundness, colour),
+  **`FilmGrain`** (intensity, grain size, less grain in bright parts by
+  `response`, new each frame), **`ChromaticAberration`** (intensity: red
+  and blue sampled at slightly different distances from the centre),
+  **`LensDistortion`** (barrel above 0, pincushion below, a zoom): one
+  pass over the tone mapped picture (`LookPass`), added only when one of
+  them is on; at intensity 0 each leaves the picture as it was.
 - **Stylised effects**, off by default: **`Outline`** (edges by depth and
   by normals reconstructed from depth: colour, width in pixels, depth and
   normal thresholds, fading with distance), **`Posterize`** (colour bands:
@@ -305,7 +310,7 @@ and the game's own effects are the game.
 ### PP.4 Depth of field, motion blur and the look
 
 Three commits: PP.4a depth of field and motion blur [done], PP.4b
-vignette, grain, chromatic aberration and lens distortion, PP.4c lens
+vignette, grain, chromatic aberration and lens distortion [done], PP.4c lens
 flare, lens dirt and light shafts.
 
 - Depth of field, motion blur, vignette, grain, chromatic aberration,

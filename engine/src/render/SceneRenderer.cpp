@@ -9,6 +9,7 @@
 #include "yqlora/render/EnvironmentLighting.hpp"
 #include "yqlora/render/ExposurePass.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/LookPass.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/MotionBlurPass.hpp"
 #include "yqlora/render/MotionHistory.hpp"
@@ -79,6 +80,7 @@ SceneRenderer::SceneRenderer(
     , m_fxaa(std::make_unique<FxaaPass>(context))
     , m_dof(std::make_unique<DofPass>(context))
     , m_motionBlur(std::make_unique<MotionBlurPass>(context))
+    , m_look(std::make_unique<LookPass>(context))
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
@@ -315,12 +317,19 @@ void SceneRenderer::draw(
     };
     // Вывод в цель размера сцены: при масштабе - промежуточная перед FSR 1.
     const RenderGraph::TextureId sceneOutput = scaled ? ldrTarget() : colorId;
-    if (effects.antialiasing.mode == AntialiasingMode::Fxaa) {
-        const RenderGraph::TextureId toneMapped = ldrTarget();
-        m_outputPass->addTo(graph, frameColor, toneMapped, toneMapping, bloom);
-        m_fxaa->addTo(graph, toneMapped, sceneOutput);
-    } else {
-        m_outputPass->addTo(graph, frameColor, sceneOutput, toneMapping, bloom);
+    // Проходы по картинке после тональной компрессии цепочкой: каждый
+    // пишет в промежуточную цель, последний - в sceneOutput.
+    const bool fxaa = effects.antialiasing.mode == AntialiasingMode::Fxaa;
+    const bool look = LookPass::needed(effects);
+    RenderGraph::TextureId ldr = fxaa || look ? ldrTarget() : sceneOutput;
+    m_outputPass->addTo(graph, frameColor, ldr, toneMapping, bloom);
+    if (fxaa) {
+        const RenderGraph::TextureId smoothed = look ? ldrTarget() : sceneOutput;
+        m_fxaa->addTo(graph, ldr, smoothed);
+        ldr = smoothed;
+    }
+    if (look) {
+        m_look->addTo(graph, ldr, sceneOutput, effects, frame.time);
     }
     if (scaled) {
         m_upscalePass->addTo(graph, sceneOutput, colorId, frame.sharpness);

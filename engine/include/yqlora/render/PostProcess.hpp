@@ -146,6 +146,54 @@ struct MotionBlur {
     bool operator==(const MotionBlur&) const = default;
 };
 
+// Эффекты вида картинки ниже работают по готовой картинке после тональной
+// компрессии, одним проходом; при силе 0 картинка та же, что без них.
+
+// Затемнение к краям кадра, как у объектива.
+struct Vignette {
+    bool enabled = false;
+    float intensity = 0.3f;
+    // Насколько плавно затемнение нарастает от середины.
+    float smoothness = 0.5f;
+    // 1 - круг, 0 - по форме кадра.
+    float roundness = 1.0f;
+    // Цвет краёв (sRGB).
+    Vec3 color{0.0f};
+
+    bool operator==(const Vignette&) const = default;
+};
+
+// Зерно плёнки: шум, свой в каждом кадре.
+struct FilmGrain {
+    bool enabled = false;
+    float intensity = 0.2f;
+    // Размер зерна в пикселях.
+    float size = 1.5f;
+    // Насколько зерна меньше в светлом: 0 - везде поровну, 1 - в белом нет.
+    float response = 0.8f;
+
+    bool operator==(const FilmGrain&) const = default;
+};
+
+// Цветная кайма к краям кадра: объектив по-разному преломляет красный и
+// синий.
+struct ChromaticAberration {
+    bool enabled = false;
+    float intensity = 0.5f;
+
+    bool operator==(const ChromaticAberration&) const = default;
+};
+
+// Изгиб прямых объективом: больше 0 - бочка, меньше - подушка.
+struct LensDistortion {
+    bool enabled = false;
+    float intensity = 0.0f;
+    // Увеличение картинки, чтобы края после изгиба не уходили за кадр.
+    float scale = 1.0f;
+
+    bool operator==(const LensDistortion&) const = default;
+};
+
 // Все эффекты постобработки, по записи на эффект. Новый эффект - новая
 // запись здесь, её строка в описании ниже и свой проход.
 struct PostProcessEffects {
@@ -154,6 +202,10 @@ struct PostProcessEffects {
     Antialiasing antialiasing;
     DepthOfField depthOfField;
     MotionBlur motionBlur;
+    Vignette vignette;
+    FilmGrain filmGrain;
+    ChromaticAberration chromaticAberration;
+    LensDistortion lensDistortion;
 
     bool operator==(const PostProcessEffects&) const = default;
 };
@@ -261,12 +313,46 @@ YQLORA_RECORD(
 )
 
 YQLORA_RECORD(
+    yqlora::Vignette,
+    field("enabled", &yqlora::Vignette::enabled),
+    field("intensity", &yqlora::Vignette::intensity).range(0.0f, 1.0f),
+    field("smoothness", &yqlora::Vignette::smoothness).range(0.01f, 1.0f),
+    field("roundness", &yqlora::Vignette::roundness).range(0.0f, 1.0f),
+    field("color", &yqlora::Vignette::color, PropertyHint::Color)
+)
+
+YQLORA_RECORD(
+    yqlora::FilmGrain,
+    field("enabled", &yqlora::FilmGrain::enabled),
+    field("intensity", &yqlora::FilmGrain::intensity).range(0.0f, 1.0f),
+    field("size", &yqlora::FilmGrain::size).range(0.3f, 3.0f),
+    field("response", &yqlora::FilmGrain::response).range(0.0f, 1.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::ChromaticAberration,
+    field("enabled", &yqlora::ChromaticAberration::enabled),
+    field("intensity", &yqlora::ChromaticAberration::intensity).range(0.0f, 1.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::LensDistortion,
+    field("enabled", &yqlora::LensDistortion::enabled),
+    field("intensity", &yqlora::LensDistortion::intensity).range(-1.0f, 1.0f),
+    field("scale", &yqlora::LensDistortion::scale).range(0.5f, 2.0f)
+)
+
+YQLORA_RECORD(
     yqlora::PostProcessEffects,
     field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
     field("bloom", &yqlora::PostProcessEffects::bloom),
     field("antialiasing", &yqlora::PostProcessEffects::antialiasing),
     field("depthOfField", &yqlora::PostProcessEffects::depthOfField),
-    field("motionBlur", &yqlora::PostProcessEffects::motionBlur)
+    field("motionBlur", &yqlora::PostProcessEffects::motionBlur),
+    field("vignette", &yqlora::PostProcessEffects::vignette),
+    field("filmGrain", &yqlora::PostProcessEffects::filmGrain),
+    field("chromaticAberration", &yqlora::PostProcessEffects::chromaticAberration),
+    field("lensDistortion", &yqlora::PostProcessEffects::lensDistortion)
 )
 
 YQLORA_RECORD(

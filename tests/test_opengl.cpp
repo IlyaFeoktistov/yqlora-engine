@@ -2696,3 +2696,81 @@ TEST_CASE("OpenGL: motion blur with a closed shutter changes nothing, an open on
     // смазывает край на столько же.
     CHECK(edgeWidth(smeared, kSize) > edgeWidth(still, kSize) + 2);
 }
+
+TEST_CASE("OpenGL: each look effect at intensity 0 changes nothing, and does its work above 0")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto frameWith = [&](const PostProcessEffects& effects) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    const std::vector<std::byte> plain = frameWith(noPostProcess());
+
+    PostProcessEffects zero = noPostProcess();
+    zero.vignette = {.enabled = true, .intensity = 0.0f};
+    zero.filmGrain = {.enabled = true, .intensity = 0.0f};
+    zero.chromaticAberration = {.enabled = true, .intensity = 0.0f};
+    zero.lensDistortion = {.enabled = true, .intensity = 0.0f};
+    CHECK(frameWith(zero) == plain);
+
+    // Виньетка: угол грани темнее её середины; без виньетки они равны.
+    PostProcessEffects vignette = noPostProcess();
+    vignette.vignette = {.enabled = true, .intensity = 1.0f};
+    const std::vector<std::byte> dark = frameWith(vignette);
+    const int quarter = kSize / 2 - kSize / 8;
+    CHECK(pixelAt(dark, quarter, quarter, kSize)[0] < pixelAt(plain, quarter, quarter, kSize)[0]);
+    CHECK(pixelAt(dark, kSize / 2, kSize / 2, kSize)[0] == pixelAt(plain, kSize / 2, kSize / 2, kSize)[0]);
+
+    // Зерно: ровная грань становится неровной.
+    PostProcessEffects grain = noPostProcess();
+    grain.filmGrain = {.enabled = true, .intensity = 1.0f, .response = 0.0f};
+    const std::vector<std::byte> grainy = frameWith(grain);
+    int changed = 0;
+    for (int x = kSize / 2 - 4; x < kSize / 2 + 4; ++x) {
+        changed += pixelAt(grainy, x, kSize / 2, kSize)[0] != pixelAt(plain, x, kSize / 2, kSize)[0] ? 1 : 0;
+    }
+    CHECK(changed > 4);
+
+    // Кайма: у правого края грани красный и синий расходятся.
+    PostProcessEffects fringe = noPostProcess();
+    fringe.chromaticAberration = {.enabled = true, .intensity = 1.0f};
+    const std::vector<std::byte> fringed = frameWith(fringe);
+    int split = 0;
+    for (int x = kSize / 2; x < kSize; ++x) {
+        const Pixel pixel = pixelAt(fringed, x, kSize / 2, kSize);
+        split = std::max(split, std::abs(int(pixel[0]) - int(pixel[2])));
+    }
+    CHECK(split > 20);
+
+    // Бочка: края грани ближе к середине, середина на месте. Грань крупнее,
+    // её край ближе к краю кадра, где изгиб сильнее.
+    const auto nearFrame = [&](const PostProcessEffects& effects) {
+        drawCubeFrame(renderer, *target, cameraAtZ(1.6f), Mat4(1.0f), effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    PostProcessEffects barrel = noPostProcess();
+    barrel.lensDistortion = {.enabled = true, .intensity = 1.0f};
+    const std::vector<std::byte> bent = nearFrame(barrel);
+    const std::vector<std::byte> straight = nearFrame(noPostProcess());
+    const auto rightEdge = [&](const std::vector<std::byte>& pixels) {
+        int x = kSize / 2;
+        while (x < kSize - 1 && pixelAt(pixels, x + 1, kSize / 2, kSize)[0] > 20) {
+            ++x;
+        }
+
+        return x;
+    };
+    CHECK(rightEdge(bent) < rightEdge(straight));
+    CHECK(pixelAt(bent, kSize / 2, kSize / 2, kSize) == pixelAt(straight, kSize / 2, kSize / 2, kSize));
+}

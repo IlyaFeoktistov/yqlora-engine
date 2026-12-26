@@ -16,6 +16,7 @@ class DofPass;
 class MotionBlurPass;
 class DownsamplePass;
 class EnvironmentLighting;
+class LookPass;
 class HistoryTextures;
 class MotionHistory;
 class FxaaPass;
@@ -80,6 +81,7 @@ private:
     std::unique_ptr<FxaaPass> m_fxaa;
     std::unique_ptr<DofPass> m_dof;
     std::unique_ptr<MotionBlurPass> m_motionBlur;
+    std::unique_ptr<LookPass> m_look;
     std::unique_ptr<MeshPass> m_meshPass;
     std::unique_ptr<ParticlePass> m_particlePass;
     std::unique_ptr<OutputPass> m_outputPass;
