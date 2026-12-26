@@ -120,18 +120,27 @@ code of a game.
 - **`LensFlare`**: ghosts and a halo of bright sources along the line
   through the centre of the frame, as a camera lens makes them: a look,
   not what an eye sees, so it is off by default; intensity, count and
-  spacing of the ghosts, halo width, chromatic shift, a starburst texture.
-  Flares of the sun are the same effect: the sun in the frame is the
-  brightest source.
+  spacing of the ghosts, halo width, chromatic shift, a brightness
+  threshold, a starburst texture (a built-in one by default, turning with
+  the camera). Chapman's pseudo lens flare: the frame at half size is
+  mirrored through the centre and what is above the threshold is gathered
+  at the ghosts and on the halo ring, then softened by one more
+  downsample. Flares of the sun are the same effect: the sun in the frame
+  is the brightest source.
 - **`LensDirt`**: dirt on the lens - a texture of smudges and streaks seen
   only where bright light comes through the lens: bloom and flares light
-  it up (the sun from behind, headlights). Intensity and texture; without
-  a texture or at intensity 0 there is none. Off by default.
+  it up (the sun from behind, headlights). Intensity and texture (a
+  built-in procedural one by default, so it works at once); without a
+  texture or at intensity 0 there is none. Off by default. The output pass
+  multiplies all the light of the lens (bloom, flares, shafts) by it;
+  Extract finds the textures (`FrameData::postProcessTextures`), the
+  renderer does not read the resource cache.
 - **`LightShafts`**: screen-space light shafts - rays from the sun (or from
   the bright sky behind the edges of objects), cut by objects through the
   depth of the frame: a radial blur from the sun's point on the screen over
-  a mask of the sky. Intensity, ray length, density, decay, colour (the
-  sun's by default), a switch; a sun behind the camera gives no shafts. Off
+  a mask of the sky (Mitchell, GPU Gems 3). Intensity, ray length, decay,
+  a tint over the sky's colour, sample count, a switch; a sun behind the
+  camera gives no shafts, and they fade as the sun leaves the frame. Off
   by default: it is a look. Shafts in `VolumetricFog` below are real light
   in the air, from every light; these are cheaper and need no fog.
 - **`Antialiasing`**: `None`, `FXAA` (cheap, after tone mapping), `TAA`
@@ -307,11 +316,11 @@ and the game's own effects are the game.
   a teleported node gives no vector (no smear after a cut); TAA of a still
   scene converges to the average of the jittered frames.
 
-### PP.4 Depth of field, motion blur and the look
+### PP.4 Depth of field, motion blur and the look [done]
 
 Three commits: PP.4a depth of field and motion blur [done], PP.4b
 vignette, grain, chromatic aberration and lens distortion [done], PP.4c lens
-flare, lens dirt and light shafts.
+flare, lens dirt and light shafts [done].
 
 - Depth of field, motion blur, vignette, grain, chromatic aberration,
   lens distortion, lens flare, lens dirt, light shafts.

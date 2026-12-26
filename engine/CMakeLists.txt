@@ -72,6 +72,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_neighbors.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_blur.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/look.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/flare.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/shafts.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -393,6 +395,7 @@ add_library(yqlora SHARED
     src/render/DofPass.cpp
     src/render/MotionBlurPass.cpp
     src/render/LookPass.cpp
+    src/render/LensPass.cpp
     src/render/HistoryTextures.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp
@@ -438,6 +441,7 @@ add_library(yqlora SHARED
     src/material/MaterialOverrides.cpp
     src/material/SharedMaterial.cpp
     src/render/BuiltinTextures.cpp
+    src/render/LensTextures.cpp
     src/render/MeshRenderer.cpp
     src/render/RuntimeMeshes.cpp
     src/render/MeshData.cpp

@@ -27,6 +27,7 @@
 #include <yqlora/render/FrameMaterials.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
+#include <yqlora/render/LensPass.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MotionHistory.hpp>
 #include <yqlora/render/OutputPass.hpp>
@@ -2438,13 +2439,17 @@ void drawCubeFrame(
     const Mat4& world,
     const PostProcessEffects& effects,
     std::uint64_t teleports = 0,
-    ViewPass* velocity = nullptr
+    ViewPass* velocity = nullptr,
+    float lux = 1.0f
 )
 {
     static const MeshData cube = makeCube();
     test::TestMaterials materials;
     FrameData frame;
     frame.views.push_back({.camera = camera, .postProcess = effects});
+    // Кадр собран без Extract: текстуру грязи ставим сами, встроенную.
+    static const TextureData dirt = makeLensDirtTexture();
+    frame.postProcessTextures.lensDirt = {.id = builtin::kLensDirtTexture, .revision = 1, .data = &dirt};
     if (velocity) {
         frame.views.front().passes.push_back(velocity);
     }
@@ -2458,7 +2463,7 @@ void drawCubeFrame(
         .node = 7,
         .teleports = teleports,
     });
-    frame.lights = {{.kind = LightKind::Directional, .direction = Vec3(0.0f, 0.0f, -1.0f), .color = Vec3(1.0f)}};
+    frame.lights = {{.kind = LightKind::Directional, .direction = Vec3(0.0f, 0.0f, -1.0f), .color = Vec3(lux)}};
     renderer.render(frame, target);
 }
 
@@ -2773,4 +2778,186 @@ TEST_CASE("OpenGL: each look effect at intensity 0 changes nothing, and does its
     };
     CHECK(rightEdge(bent) < rightEdge(straight));
     CHECK(pixelAt(bent, kSize / 2, kSize / 2, kSize) == pixelAt(straight, kSize / 2, kSize / 2, kSize));
+}
+
+namespace {
+
+// Блики картинки pixels (kBloomSize x kBloomSize, линейный RGB).
+std::vector<Vec4> flareOf(Renderer& renderer, const std::vector<Vec4>& pixels, const LensFlare& settings)
+{
+    std::vector<std::uint16_t> halves;
+    for (const Vec4& pixel : pixels) {
+        for (int channel = 0; channel < 4; ++channel) {
+            halves.push_back(math::toHalf(pixel[channel]));
+        }
+    }
+    std::unique_ptr<rhi::Texture> source = renderer.device().createTexture(
+        {.width = kBloomSize, .height = kBloomSize, .format = kHdrColorFormat},
+        std::as_bytes(std::span(halves))
+    );
+    TransientTextures transients(renderer.device());
+    const DownsamplePass downsample(renderer.context());
+    const LensPass lens(renderer.context(), downsample);
+    RenderGraph graph(transients);
+    const RenderGraph::TextureId result = lens.addFlare(graph, graph.import(*source), settings);
+    graph.execute(renderer.device().commands());
+
+    return hdrPixels(renderer.device(), graph.texture(result));
+}
+
+// Средняя точка света картинки size x size (строки сверху вниз), в долях
+// стороны с y вверх, как uv.
+Vec2 lightCenter(const std::vector<Vec4>& pixels, int size)
+{
+    Vec2 sum(0.0f);
+    float total = 0.0f;
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+            const float value = pixels[static_cast<std::size_t>(y * size + x)].g;
+            sum += Vec2((float(x) + 0.5f) / float(size), 1.0f - (float(y) + 0.5f) / float(size)) * value;
+            total += value;
+        }
+    }
+
+    return total > 0.0f ? sum / total : Vec2(-1.0f);
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: a lens flare of a bright point lies on the line through the centre and moves with the point")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Точка (в долях кадра, y вверх) и её блики: по другую сторону середины,
+    // на линии через неё.
+    const auto flareCenter = [&](Vec2 point) {
+        std::vector<Vec4> pixels(kBloomSize * kBloomSize, Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+        const int x = int(point.x * kBloomSize);
+        // Строка 0 загруженной картинки - при v = 0, внизу.
+        const int y = int(point.y * kBloomSize);
+        for (int dy = 0; dy < 2; ++dy) {
+            for (int dx = 0; dx < 2; ++dx) {
+                pixels[static_cast<std::size_t>((y + dy) * kBloomSize + x + dx)] = Vec4(Vec3(100.0f), 1.0f);
+            }
+        }
+        const LensFlare settings{.enabled = true, .haloWidth = 0.0f, .chromaticShift = 0.0f};
+        const std::vector<Vec4> flare = flareOf(*gl->renderer, pixels, settings);
+
+        return lightCenter(flare, kBloomSize / 4);
+    };
+    const Vec2 right = flareCenter(Vec2(0.8f, 0.5f));
+    CHECK(right.x < 0.5f);
+    CHECK(right.y == doctest::Approx(0.5f).epsilon(0.1));
+    const Vec2 below = flareCenter(Vec2(0.5f, 0.2f));
+    CHECK(below.y > 0.5f);
+    CHECK(below.x == doctest::Approx(0.5f).epsilon(0.1));
+}
+
+TEST_CASE("OpenGL: lens dirt shows where bright light comes through and not on a dark frame")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto frameWith = [&](bool dirt, float lux) {
+        PostProcessEffects effects = noPostProcess();
+        effects.bloom = {.enabled = true, .intensity = 0.2f};
+        effects.lensDirt = {.enabled = dirt, .intensity = 10.0f};
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects, 0, nullptr, lux);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    CHECK(frameWith(true, 0.0f) == frameWith(false, 0.0f));
+    // Грань во много раз ярче белого: её свечение подсвечивает грязь.
+    constexpr float kBright = 100.0f;
+    const std::vector<std::byte> dirty = frameWith(true, kBright);
+    const std::vector<std::byte> clean = frameWith(false, kBright);
+    int lit = 0;
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize / 4; ++x) {
+            lit += pixelAt(dirty, x, y, kSize)[0] > pixelAt(clean, x, y, kSize)[0] ? 1 : 0;
+        }
+    }
+    CHECK(lit > 10);
+}
+
+namespace {
+
+// Чёрный куб перед светлым фоном, солнце в направлении toSun от камеры
+// cameraAtZ(3); шахты settings. Яркость пикселя в долях стороны (y вверх).
+std::vector<std::byte> shaftsFrame(
+    Renderer& renderer,
+    RenderTarget& target,
+    const Vec3& toSun,
+    const LightShafts& settings
+)
+{
+    static const MeshData cube = makeCube();
+    test::TestMaterials materials;
+    FrameData frame;
+    PostProcessEffects effects = noPostProcess();
+    effects.lightShafts = settings;
+    frame.views.push_back(
+        {.camera = cameraAtZ(3.0f), .background = Vec4(0.2f, 0.2f, 0.2f, 1.0f), .postProcess = effects}
+    );
+    frame.drawItems.push_back({
+        .mesh = &cube,
+        .meshId = 1,
+        .indexCount = static_cast<std::uint32_t>(cube.indices.size()),
+        .bounds = cube.bounds,
+        .material = materials.add(frame, Vec4(0.0f, 0.0f, 0.0f, 1.0f)),
+    });
+    frame.lights = {
+        {.kind = LightKind::Directional, .direction = -glm::normalize(toSun), .color = Vec3(1.0f), .sun = true}
+    };
+    renderer.render(frame, target);
+    std::vector<std::byte> pixels = renderer.device().readPixels(target.color());
+    renderer.present();
+
+    return pixels;
+}
+
+float brightnessAt(const std::vector<std::byte>& pixels, Vec2 uv)
+{
+    return linearOf(pixelAt(pixels, int(uv.x * kSize), int((1.0f - uv.y) * kSize), kSize)[0]);
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: light shafts go from the sun, an object leaves a dark streak behind it, a sun behind gives none")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const LightShafts shafts{.enabled = true, .intensity = 4.0f, .length = 1.0f, .decay = 1.0f};
+    // Солнце слева от середины кадра, на её высоте.
+    const Vec3 toSun(-0.3f, 0.0f, -1.0f);
+    const std::vector<std::byte> lit = shaftsFrame(renderer, *target, toSun, shafts);
+    FrameData sunFrame;
+    sunFrame.lights = {{.kind = LightKind::Directional, .direction = -glm::normalize(toSun), .sun = true}};
+    const std::optional<SunOnScreen> sun = sunOnScreen(sunFrame, ViewData{.camera = cameraAtZ(3.0f)});
+    REQUIRE(sun);
+    CHECK(sun->uv.x < 0.5f);
+    // Справа от куба путь к солнцу идёт сквозь куб; на том же расстоянии
+    // от солнца вверх-вправо - мимо.
+    const float reach = 0.85f - sun->uv.x;
+    const Vec2 behind(0.85f, 0.5f);
+    const Vec2 clear = sun->uv + reach * Vec2(0.70710678f, 0.70710678f);
+    CHECK(brightnessAt(lit, behind) < brightnessAt(lit, clear));
+    // Шахты добавляют свет к фону.
+    const std::vector<std::byte> plain = shaftsFrame(renderer, *target, toSun, {});
+    CHECK(brightnessAt(lit, clear) > brightnessAt(plain, clear));
+
+    // Солнце позади камеры: кадр как без шахт.
+    const Vec3 behindCamera(0.0f, 0.0f, 1.0f);
+    CHECK(shaftsFrame(renderer, *target, behindCamera, shafts) == shaftsFrame(renderer, *target, behindCamera, {}));
 }

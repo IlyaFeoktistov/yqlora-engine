@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/PostProcess.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/ToneMapping.hpp"
@@ -20,24 +21,31 @@ struct OutputBloom {
     Bloom settings{};
 };
 
-// Проход вывода: линейная HDR-цель кадра (уже с экспозицией) со свечением
-// через тональную компрессию в sRGB итоговой цели (окно или RenderTarget,
-// kOutputColorFormat), которую интерфейс показывает как есть. На каждую
-// компрессию - свой вариант шейдера: выбор не стоит ветвления в каждом
-// пикселе. Свечение складывается здесь же, отдельного прохода по кадру
-// ему не нужно.
+// Что проход вывода складывает с кадром до тональной компрессии: свечение,
+// блики и шахты (LensPass) и грязь на объективе поверх всего этого света.
+struct OutputEffects {
+    std::optional<OutputBloom> bloom{};
+    std::optional<RenderGraph::TextureId> flare{};
+    std::optional<RenderGraph::TextureId> shafts{};
+    // Текстуры кадра (FrameData::postProcessTextures); nullptr - их нет.
+    const FrameTexture* dirt = nullptr;
+    float dirtIntensity = 0.0f;
+    const FrameTexture* starburst = nullptr;
+    // Поворот лучей бликов в радианах.
+    float starburstAngle = 0.0f;
+};
+
 class YQLORA_API OutputPass {
 public:
     explicit OutputPass(const RenderContext& context);
     ~OutputPass();
 
-    // bloom - nullopt: кадр без свечения.
     void addTo(
         RenderGraph& graph,
         RenderGraph::TextureId hdr,
         RenderGraph::TextureId target,
         ToneMapping toneMapping,
-        const std::optional<OutputBloom>& bloom = std::nullopt
+        const OutputEffects& effects = {}
     ) const;
 
 private:

@@ -232,6 +232,13 @@ struct ShadowTile {
     std::size_t light = 0;
 };
 
+// Текстуры постобработки главного вида, как их нашёл Extract: грязь на
+// объективе и лучи бликов. Без ресурса - чёрная текстура (эффекта нет).
+struct PostProcessTextures {
+    FrameTexture lensDirt{.fallback = DefaultTexture::Black};
+    FrameTexture starburst{.fallback = DefaultTexture::Black};
+};
+
 // Окружение кадра (узел Environment): небо, свет неба и атмосфера. Без
 // окружения - ни неба, ни света неба, ни атмосферы.
 struct EnvironmentData {
@@ -316,6 +323,7 @@ struct FrameData {
     // точечных и прожекторов вместе.
     std::vector<LightData> lights;
     EnvironmentData environment;
+    PostProcessTextures postProcessTextures;
     ShadowSettings shadows{};
     // Доля размера цели, в которой рисуется сцена (GraphicsChoice), и
     // резкость после растягивания FSR 1. Кадр с проходами владельца вида

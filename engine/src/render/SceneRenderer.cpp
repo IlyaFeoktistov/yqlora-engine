@@ -9,6 +9,7 @@
 #include "yqlora/render/EnvironmentLighting.hpp"
 #include "yqlora/render/ExposurePass.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/LensPass.hpp"
 #include "yqlora/render/LookPass.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/MotionBlurPass.hpp"
@@ -52,6 +53,14 @@ rhi::LoadOp depthLoad(CameraClear clear)
     return clear == CameraClear::Nothing ? rhi::LoadOp::Load : rhi::LoadOp::Clear;
 }
 
+// Поворот лучей бликов: вместе с камерой, по её курсу и наклону.
+float starburstAngle(const ViewData& view)
+{
+    const Vec3 forward = -Vec3(glm::inverse(view.camera.view)[2]);
+
+    return std::atan2(forward.x, -forward.z) + forward.y;
+}
+
 // Сторона цели сцены при масштабе рендера scale.
 int scaledSide(int side, float scale)
 {
@@ -81,6 +90,7 @@ SceneRenderer::SceneRenderer(
     , m_dof(std::make_unique<DofPass>(context))
     , m_motionBlur(std::make_unique<MotionBlurPass>(context))
     , m_look(std::make_unique<LookPass>(context))
+    , m_lens(std::make_unique<LensPass>(context, *m_downsample))
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
@@ -302,9 +312,24 @@ void SceneRenderer::draw(
         m_exposure->addAdaptation(graph, frame.views[i], exposures[i], frameColor, frame.deltaTime);
     }
     // Постобработка всего кадра - главной камеры, как и тональная компрессия.
-    std::optional<OutputBloom> bloom;
+    OutputEffects lens{
+        .dirt = effects.lensDirt.enabled ? &frame.postProcessTextures.lensDirt : nullptr,
+        .dirtIntensity = effects.lensDirt.intensity,
+        .starburst = &frame.postProcessTextures.starburst,
+        .starburstAngle = starburstAngle(frame.views.front()),
+    };
     if (effects.bloom.enabled && effects.bloom.intensity > 0.0f) {
-        bloom = OutputBloom{.texture = m_bloom->addTo(graph, frameColor, effects.bloom), .settings = effects.bloom};
+        lens.bloom = OutputBloom{
+            .texture = m_bloom->addTo(graph, frameColor, effects.bloom),
+            .settings = effects.bloom
+        };
+    }
+    if (effects.lensFlare.enabled && effects.lensFlare.intensity > 0.0f) {
+        lens.flare = m_lens->addFlare(graph, frameColor, effects.lensFlare);
+    }
+    if (effects.lightShafts.enabled && effects.lightShafts.intensity > 0.0f) {
+        lens.shafts = m_lens
+                          ->addShafts(graph, frameColor, sceneDepthId, frame, frame.views.front(), effects.lightShafts);
     }
     const ToneMapping toneMapping = frame.views.front().exposure.toneMapping;
     const auto ldrTarget = [&] {
@@ -322,7 +347,7 @@ void SceneRenderer::draw(
     const bool fxaa = effects.antialiasing.mode == AntialiasingMode::Fxaa;
     const bool look = LookPass::needed(effects);
     RenderGraph::TextureId ldr = fxaa || look ? ldrTarget() : sceneOutput;
-    m_outputPass->addTo(graph, frameColor, ldr, toneMapping, bloom);
+    m_outputPass->addTo(graph, frameColor, ldr, toneMapping, lens);
     if (fxaa) {
         const RenderGraph::TextureId smoothed = look ? ldrTarget() : sceneOutput;
         m_fxaa->addTo(graph, ldr, smoothed);

@@ -50,6 +50,13 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         const bool own = render->environment() != nullptr;
         frame.environment = extractEnvironment(own || !fallback ? *render : *fallback, materials);
     }
+    if (!frame.views.empty()) {
+        const PostProcessEffects& effects = frame.views.front().postProcess;
+        frame.postProcessTextures = {
+            .lensDirt = materials.texture(effects.lensDirt.texture.id, DefaultTexture::Black),
+            .starburst = materials.texture(effects.lensFlare.starburst.id, DefaultTexture::Black),
+        };
+    }
     extractDrawItems(scene, materials, frame);
     extractParticles(scene, materials, frame);
 

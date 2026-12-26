@@ -3,11 +3,14 @@
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/FullscreenProgram.hpp"
+#include "yqlora/render/GpuTexture.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/EngineShaderPack.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 #include <string_view>
 
@@ -17,12 +20,21 @@ namespace {
 
 constexpr rhi::BindingSlot kHdrTexture{kMaterialSet, 0};
 constexpr rhi::BindingSlot kBloomTexture{kMaterialSet, 1};
+constexpr rhi::BindingSlot kFlareTexture{kMaterialSet, 3};
+constexpr rhi::BindingSlot kShaftsTexture{kMaterialSet, 4};
+constexpr rhi::BindingSlot kDirtTexture{kMaterialSet, 5};
+constexpr rhi::BindingSlot kStarburstTexture{kMaterialSet, 6};
+// Без текстуры эффекта на её место встаёт чёрная: шейдер один.
+const FrameTexture kBlack{.fallback = DefaultTexture::Black};
 
 // Повторяет блок Output в engine/shaders/output.frag.
 struct alignas(16) OutputUniforms {
     Vec3 bloomTint{1.0f};
     float bloomIntensity = 0.0f;
     int bloomAdditive = 0;
+    float dirtIntensity = 0.0f;
+    Vec2 starburstRotation{1.0f, 0.0f};
+    float aspect = 1.0f;
 };
 
 const UniformLayout kOutputBlock{
@@ -33,6 +45,9 @@ const UniformLayout kOutputBlock{
         YQLORA_UNIFORM_MEMBER(OutputUniforms, bloomTint),
         YQLORA_UNIFORM_MEMBER(OutputUniforms, bloomIntensity),
         YQLORA_UNIFORM_MEMBER(OutputUniforms, bloomAdditive),
+        YQLORA_UNIFORM_MEMBER(OutputUniforms, dirtIntensity),
+        YQLORA_UNIFORM_MEMBER(OutputUniforms, starburstRotation),
+        YQLORA_UNIFORM_MEMBER(OutputUniforms, aspect),
     },
 };
 
@@ -74,42 +89,63 @@ void OutputPass::addTo(
     RenderGraph::TextureId hdr,
     RenderGraph::TextureId target,
     ToneMapping toneMapping,
-    const std::optional<OutputBloom>& bloom
+    const OutputEffects& effects
 ) const
 {
     const rhi::Pipeline& pipeline = *m_variants.at(static_cast<std::size_t>(toneMapping)).pipeline;
-    OutputUniforms values;
-    // Без свечения на его место встаёт сам кадр с силой 0: шейдер один.
+    const rhi::TextureDesc& frame = graph.desc(hdr);
+    OutputUniforms values{
+        .dirtIntensity = effects.dirt ? effects.dirtIntensity : 0.0f,
+        .starburstRotation = Vec2(std::cos(effects.starburstAngle), std::sin(effects.starburstAngle)),
+        .aspect = static_cast<float>(frame.width) / static_cast<float>(std::max(frame.height, 1)),
+    };
+    // Без свечения на его место встаёт сам кадр с силой 0.
     RenderGraph::TextureId bloomTexture = hdr;
     std::vector<RenderGraph::TextureId> reads{hdr};
-    if (bloom) {
-        bloomTexture = bloom->texture;
-        reads.push_back(bloom->texture);
-        values = {
-            .bloomTint = math::srgbToLinear(bloom->settings.tint),
-            .bloomIntensity = bloom->settings.intensity,
-            .bloomAdditive = bloom->settings.threshold > 0.0f ? 1 : 0,
-        };
+    if (effects.bloom) {
+        bloomTexture = effects.bloom->texture;
+        values.bloomTint = math::srgbToLinear(effects.bloom->settings.tint);
+        values.bloomIntensity = effects.bloom->settings.intensity;
+        values.bloomAdditive = effects.bloom->settings.threshold > 0.0f ? 1 : 0;
+    }
+    for (const auto& id : {std::optional(bloomTexture), effects.flare, effects.shafts}) {
+        if (id && *id != hdr) {
+            reads.push_back(*id);
+        }
     }
     const UniformSlice uniforms = m_context.uniforms.push(values);
+    const FrameTexture& dirt = effects.dirt ? *effects.dirt : kBlack;
+    const FrameTexture& starburst = effects.starburst ? *effects.starburst : kBlack;
     graph.addPass({
         .name = "output",
         // Весь кадр перезаписывается, стирать незачем.
         .color = {target, rhi::LoadOp::Load},
         .reads = std::move(reads),
-        .record =
-            [this, hdr, bloomTexture, uniforms, &pipeline](rhi::CommandList& commands, const RenderGraph& passes) {
-                commands.bindPipeline(pipeline);
-                commands.setTexture(kHdrTexture.set, kHdrTexture.binding, passes.texture(hdr), *m_sampler);
-                commands.setTexture(
-                    kBloomTexture.set,
-                    kBloomTexture.binding,
-                    passes.texture(bloomTexture),
-                    *m_bloomSampler
-                );
-                setUniforms(commands, kOutputBlock, uniforms);
-                commands.draw(kFullscreenTriangleVertices);
-            },
+        .record = [this,
+                   hdr,
+                   bloomTexture,
+                   flare = effects.flare,
+                   shafts = effects.shafts,
+                   dirt,
+                   starburst,
+                   uniforms,
+                   &pipeline](rhi::CommandList& commands, const RenderGraph& passes) {
+            commands.bindPipeline(pipeline);
+            const auto bind = [&](rhi::BindingSlot slot, const rhi::Texture& texture, const rhi::Sampler& sampler) {
+                commands.setTexture(slot.set, slot.binding, texture, sampler);
+            };
+            const auto effect = [&](const std::optional<RenderGraph::TextureId>& id) -> const rhi::Texture& {
+                return id ? passes.texture(*id) : m_context.textures.texture(kBlack);
+            };
+            bind(kHdrTexture, passes.texture(hdr), *m_sampler);
+            bind(kBloomTexture, passes.texture(bloomTexture), *m_bloomSampler);
+            bind(kFlareTexture, effect(flare), *m_bloomSampler);
+            bind(kShaftsTexture, effect(shafts), *m_bloomSampler);
+            bind(kDirtTexture, m_context.textures.texture(dirt), *m_bloomSampler);
+            bind(kStarburstTexture, m_context.textures.texture(starburst), *m_bloomSampler);
+            setUniforms(commands, kOutputBlock, uniforms);
+            commands.draw(kFullscreenTriangleVertices);
+        },
     });
 }
 

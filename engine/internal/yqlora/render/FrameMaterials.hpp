@@ -36,6 +36,9 @@ public:
     // в FrameData::overrides.
     std::size_t addOverrides(std::size_t index, const MaterialOverrides& overrides);
 
+    // Текстура ресурса id для эффектов кадра; без данных - fallback.
+    FrameTexture texture(ResourceId id, DefaultTexture fallback) const;
+
 private:
     // Материал со своим шейдером и текстурами; nullopt - нет данных или шейдера.
     std::optional<FrameMaterial> resolve(ResourceId id);

@@ -53,6 +53,9 @@ PostProcessEffects noPostProcess()
     effects.filmGrain.enabled = false;
     effects.chromaticAberration.enabled = false;
     effects.lensDistortion.enabled = false;
+    effects.lensFlare.enabled = false;
+    effects.lensDirt.enabled = false;
+    effects.lightShafts.enabled = false;
 
     return effects;
 }

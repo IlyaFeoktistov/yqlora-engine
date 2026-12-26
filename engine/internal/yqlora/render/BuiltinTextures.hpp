@@ -24,4 +24,9 @@ YQLORA_API TextureData makeGridTexture(std::uint8_t base, std::uint8_t lines, st
 
 inline constexpr int kGridTextureSize = 256;
 
+// Пятна и разводы грязи на объективе на чёрном (LensDirt) и звезда лучей
+// бликов (LensFlare): множители света, линейные. Одни и те же в каждой сборке.
+YQLORA_API TextureData makeLensDirtTexture();
+YQLORA_API TextureData makeLensStarburstTexture();
+
 } // namespace yqlora

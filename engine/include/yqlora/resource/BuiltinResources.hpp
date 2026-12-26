@@ -79,6 +79,10 @@ inline constexpr ResourceId kUiSoftCircleTexture = 0x388;
 inline constexpr ResourceId kEngineLogoTexture = 0x389;
 // Картинка частицы по умолчанию: белый круг с мягкими краями.
 inline constexpr ResourceId kDefaultParticleTexture = 0x38A;
+// Грязь на объективе по умолчанию (LensDirt): пятна и разводы на чёрном.
+inline constexpr ResourceId kLensDirtTexture = 0x38B;
+// Лучи бликов по умолчанию (LensFlare): звезда из середины на чёрном.
+inline constexpr ResourceId kLensStarburstTexture = 0x38C;
 
 // Шрифт по умолчанию текста интерфейса игрока (Noto Sans: латиница,
 // кириллица, греческий) и последний запасной у любого шрифта.

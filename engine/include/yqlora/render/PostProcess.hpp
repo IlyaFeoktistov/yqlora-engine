@@ -4,6 +4,8 @@
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Record.hpp"
+#include "yqlora/resource/BuiltinResources.hpp"
+#include "yqlora/resource/ResourceKinds.hpp"
 
 #include <cstdint>
 #include <span>
@@ -194,6 +196,58 @@ struct LensDistortion {
     bool operator==(const LensDistortion&) const = default;
 };
 
+inline constexpr int kDefaultFlareGhosts = 4;
+inline constexpr int kMaxFlareGhosts = 8;
+
+// Блики объектива: отражения ярких источников (солнца, ламп) на линии
+// через середину кадра и ореол вокруг неё, как их даёт объектив камеры.
+struct LensFlare {
+    bool enabled = false;
+    float intensity = 1.0f;
+    // Яркость после экспозиции, выше которой источник даёт блики.
+    float threshold = 1.0f;
+    int ghosts = kDefaultFlareGhosts;
+    // Шаг бликов вдоль линии через середину кадра.
+    float spacing = 0.3f;
+    // Радиус ореола в долях кадра.
+    float haloWidth = 0.45f;
+    // Расхождение цветов в бликах.
+    float chromaticShift = 0.01f;
+    // Лучи поверх бликов (картинка по середине кадра), вертятся с камерой.
+    Ref<TextureAsset> starburst{builtin::kLensStarburstTexture};
+
+    bool operator==(const LensFlare&) const = default;
+};
+
+// Грязь на объективе: пятна и разводы, которые видно только там, где через
+// объектив идёт яркий свет (свечение, блики, шахты).
+struct LensDirt {
+    bool enabled = false;
+    float intensity = 1.0f;
+    Ref<TextureAsset> texture{builtin::kLensDirtTexture};
+
+    bool operator==(const LensDirt&) const = default;
+};
+
+inline constexpr int kDefaultShaftSamples = 64;
+inline constexpr int kMaxShaftSamples = 128;
+
+// Световые шахты: лучи от солнца на экране, которые перекрывают предметы
+// по глубине кадра. Солнце позади камеры их не даёт.
+struct LightShafts {
+    bool enabled = false;
+    float intensity = 1.0f;
+    // Доля пути до солнца, по которой собирается свет: длина лучей.
+    float length = 0.6f;
+    // Насколько свет гаснет с каждой выборкой дальше от пикселя.
+    float decay = 0.97f;
+    // Цвет поверх цвета неба (sRGB).
+    Vec3 tint{1.0f};
+    int samples = kDefaultShaftSamples;
+
+    bool operator==(const LightShafts&) const = default;
+};
+
 // Все эффекты постобработки, по записи на эффект. Новый эффект - новая
 // запись здесь, её строка в описании ниже и свой проход.
 struct PostProcessEffects {
@@ -206,6 +260,9 @@ struct PostProcessEffects {
     FilmGrain filmGrain;
     ChromaticAberration chromaticAberration;
     LensDistortion lensDistortion;
+    LensFlare lensFlare;
+    LensDirt lensDirt;
+    LightShafts lightShafts;
 
     bool operator==(const PostProcessEffects&) const = default;
 };
@@ -343,6 +400,35 @@ YQLORA_RECORD(
 )
 
 YQLORA_RECORD(
+    yqlora::LensFlare,
+    field("enabled", &yqlora::LensFlare::enabled),
+    field("intensity", &yqlora::LensFlare::intensity).range(0.0f, 10.0f),
+    field("threshold", &yqlora::LensFlare::threshold).min(0.0f),
+    field("ghosts", &yqlora::LensFlare::ghosts).range(0.0f, static_cast<float>(yqlora::kMaxFlareGhosts)),
+    field("spacing", &yqlora::LensFlare::spacing).range(0.0f, 1.0f),
+    field("haloWidth", &yqlora::LensFlare::haloWidth).range(0.0f, 1.0f),
+    field("chromaticShift", &yqlora::LensFlare::chromaticShift).range(0.0f, 0.1f),
+    field("starburst", &yqlora::LensFlare::starburst)
+)
+
+YQLORA_RECORD(
+    yqlora::LensDirt,
+    field("enabled", &yqlora::LensDirt::enabled),
+    field("intensity", &yqlora::LensDirt::intensity).range(0.0f, 10.0f),
+    field("texture", &yqlora::LensDirt::texture)
+)
+
+YQLORA_RECORD(
+    yqlora::LightShafts,
+    field("enabled", &yqlora::LightShafts::enabled),
+    field("intensity", &yqlora::LightShafts::intensity).range(0.0f, 10.0f),
+    field("length", &yqlora::LightShafts::length).range(0.0f, 1.0f),
+    field("decay", &yqlora::LightShafts::decay).range(0.5f, 1.0f),
+    field("tint", &yqlora::LightShafts::tint, PropertyHint::Color),
+    field("samples", &yqlora::LightShafts::samples).range(8.0f, static_cast<float>(yqlora::kMaxShaftSamples))
+)
+
+YQLORA_RECORD(
     yqlora::PostProcessEffects,
     field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
     field("bloom", &yqlora::PostProcessEffects::bloom),
@@ -352,7 +438,10 @@ YQLORA_RECORD(
     field("vignette", &yqlora::PostProcessEffects::vignette),
     field("filmGrain", &yqlora::PostProcessEffects::filmGrain),
     field("chromaticAberration", &yqlora::PostProcessEffects::chromaticAberration),
-    field("lensDistortion", &yqlora::PostProcessEffects::lensDistortion)
+    field("lensDistortion", &yqlora::PostProcessEffects::lensDistortion),
+    field("lensFlare", &yqlora::PostProcessEffects::lensFlare),
+    field("lensDirt", &yqlora::PostProcessEffects::lensDirt),
+    field("lightShafts", &yqlora::PostProcessEffects::lightShafts)
 )
 
 YQLORA_RECORD(

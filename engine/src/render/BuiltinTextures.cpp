@@ -92,6 +92,8 @@ std::span<const BuiltinTexture> builtinTextures()
         {builtin::kUiSoftCircleTexture, "UI Soft Circle", &makeSoftCircleSprite},
         {builtin::kEngineLogoTexture, "Engine Logo", &makeEngineLogoSprite},
         {builtin::kDefaultParticleTexture, "Default Particle", &makeParticleSprite},
+        {builtin::kLensDirtTexture, "Lens Dirt", &makeLensDirtTexture},
+        {builtin::kLensStarburstTexture, "Lens Starburst", &makeLensStarburstTexture},
     };
 
     return textures;

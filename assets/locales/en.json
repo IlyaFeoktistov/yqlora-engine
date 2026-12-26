@@ -1861,7 +1861,14 @@
         "filmGrain": "Film grain",
         "response": "Response",
         "chromaticAberration": "Chromatic aberration",
-        "lensDistortion": "Lens distortion"
+        "lensDistortion": "Lens distortion",
+        "lensFlare": "Lens flare",
+        "ghosts": "Ghosts",
+        "haloWidth": "Halo width",
+        "chromaticShift": "Colour shift",
+        "starburst": "Starburst",
+        "lensDirt": "Lens dirt",
+        "lightShafts": "Light shafts"
     },
     "enum": {
         "Jump": "Jump",
@@ -3279,7 +3286,10 @@
             "vignette": "The frame darkens towards its edges, as through a lens.",
             "filmGrain": "Noise of film grain, new each frame.",
             "chromaticAberration": "Red and blue fringes towards the edges of the frame, as a lens splits colours.",
-            "lensDistortion": "Straight lines bend as through a wide or a long lens."
+            "lensDistortion": "Straight lines bend as through a wide or a long lens.",
+            "lensFlare": "Reflections of bright sources inside the lens: ghosts along the line through the middle of the frame and a halo.",
+            "lensDirt": "Smudges on the lens, seen only where bright light comes through it.",
+            "lightShafts": "Rays from the sun on the screen, cut by the objects in front of the sky."
         },
         "AutoExposure": {
             "enabled": "Pick the exposure by the frame instead of the manual exposure of the camera.",
@@ -3342,6 +3352,29 @@
             "enabled": "Bend straight lines like a lens.",
             "intensity": "Above 0 - a barrel (lines bow outwards), below 0 - a pincushion; 0 changes nothing.",
             "scale": "Zoom of the picture, so the bent edges do not leave the frame."
+        },
+        "LensFlare": {
+            "enabled": "Show reflections of bright sources (the sun, lamps).",
+            "intensity": "How bright the flares are; 0 - none.",
+            "threshold": "Brightness after exposure above which a source gives flares: 1 is white.",
+            "ghosts": "How many reflections lie along the line through the middle of the frame.",
+            "spacing": "Distance between the reflections along the line.",
+            "haloWidth": "Radius of the ring of light around the middle of the frame, as a share of the frame.",
+            "chromaticShift": "How far apart the colours of a flare drift.",
+            "starburst": "Picture of rays laid over the flares; it turns with the camera."
+        },
+        "LensDirt": {
+            "enabled": "Show dirt on the lens where bright light comes through.",
+            "intensity": "How strongly the dirt lights up; 0 - none.",
+            "texture": "Picture of the dirt: bright parts glow in strong light, black is clean glass."
+        },
+        "LightShafts": {
+            "enabled": "Show rays from the sun between the objects.",
+            "intensity": "How bright the rays are; 0 - none.",
+            "length": "How far towards the sun the light is gathered: the length of the rays.",
+            "decay": "How fast the light fades along a ray: closer to 1 - longer rays.",
+            "tint": "Colour over the colour of the sky.",
+            "samples": "Samples along a ray: more is smoother and costs more."
         }
     },
     "category": {

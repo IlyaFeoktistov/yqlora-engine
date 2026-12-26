@@ -21,6 +21,11 @@ FrameTexture frameTexture(ResourceCache& cache, const MaterialTexture& texture, 
 
 } // namespace
 
+FrameTexture FrameMaterials::texture(ResourceId id, DefaultTexture fallback) const
+{
+    return frameTexture(m_cache, MaterialTexture{.defaultTexture = fallback}, id);
+}
+
 FrameMaterials::FrameMaterials(ResourceCache& cache, FrameData& frame)
     : m_cache(cache)
     , m_frame(frame)
