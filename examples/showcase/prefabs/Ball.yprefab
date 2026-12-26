@@ -1,0 +1,136 @@
+{
+    "root": {
+        "children": [
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "38abb23c0bff3781",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                0.6000000238418579,
+                                0.6000000238418579,
+                                0.6000000238418579
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "23e3c189dc748ec0",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "000000000000020c"
+                            ],
+                            "mesh": "0000000000000002",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    }
+                ],
+                "id": "4598c53f786486c7",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Model"
+                },
+                "type": "Node3D"
+            }
+        ],
+        "components": [
+            {
+                "id": "3ee4014848ed72d7",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "0bdf54554938bfd6",
+                "properties": {
+                    "angularDamping": 0.05000000074505806,
+                    "continuousCollision": false,
+                    "enabled": true,
+                    "gravityScale": 1.0,
+                    "interpolation": true,
+                    "linearDamping": 0.05000000074505806,
+                    "lockPosition": {
+                        "x": false,
+                        "y": false,
+                        "z": false
+                    },
+                    "lockRotation": {
+                        "x": false,
+                        "y": false,
+                        "z": false
+                    },
+                    "mass": 0.5,
+                    "motion": "Dynamic",
+                    "onCollisionEnter": [],
+                    "onCollisionExit": [],
+                    "onCollisionStay": [],
+                    "startAsleep": false
+                },
+                "type": "RigidBody"
+            },
+            {
+                "id": "1c54f27c1d755322",
+                "properties": {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "detectStatic": false,
+                    "enabled": true,
+                    "isTrigger": false,
+                    "material": "4c47c3b33e17669b",
+                    "onTriggerEnter": [],
+                    "onTriggerExit": [],
+                    "radius": 0.30000001192092896,
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                "type": "SphereCollider"
+            }
+        ],
+        "id": "3cd0e4ce71c30d0e",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Ball"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

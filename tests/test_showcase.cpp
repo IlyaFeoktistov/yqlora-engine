@@ -388,6 +388,11 @@ struct Assets {
     ResourceId ice = 0;
     ResourceId bouncy = 0;
     ResourceId crate = 0;
+    // Повторяющееся в сценах - префабы: портал, монетка, прыгучий мяч, камень.
+    ResourceId portal = 0;
+    ResourceId coin = 0;
+    ResourceId ball = 0;
+    ResourceId rock = 0;
     ResourceId pauseMenu = 0;
     ResourceId pondMesh = 0;
     ResourceId splash = 0;
@@ -1018,20 +1023,54 @@ ParticleEmitter& addEmitter(Node& parent, const std::string& name, ResourceId ef
     return emitter;
 }
 
-// Портал в сцену target: арка, вихрь искр, свечение и затемнение при входе.
+// Компонент скрипта type на узле.
+Component& scriptOf(Node& node, std::string_view type)
+{
+    for (const auto& component : node.components()) {
+        if (component->typeName() == type) {
+            return *component;
+        }
+    }
+    FAIL("the node has the script");
+    throw std::logic_error("unreachable");
+}
+
+// Экземпляр префаба prefab под parent в position.
+Node3D& placePrefab(Scene& scene, Node& parent, ResourceId prefab, const Vec3& position)
+{
+    auto* node = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{prefab}, parent));
+    REQUIRE(node);
+    node->transform().setPosition(position);
+
+    return *node;
+}
+
+// Портал в сцену target (экземпляр префаба портала): затемнение при входе и
+// подсказка text у арки.
 void addPortal(const Generator& generator, Node& parent, const Vec3& position, ResourceId target, const char* text)
 {
-    Node3D& portal = block(
-        parent,
-        "Portal",
-        BlockoutKind::Arch,
-        {3.0f, 3.5f, 0.5f},
-        position,
-        builtin::kBlockoutOrangeMaterial
-    );
+    Scene& scene = *parent.scene();
+    Node3D& portal = placePrefab(scene, parent, generator.assets.portal, position);
+    Node* gate = portal.find("Gate");
+    Node* hintZone = portal.find("Portal Hint");
+    REQUIRE(gate);
+    REQUIRE(hintZone);
+    REQUIRE(setProperty(scriptOf(*gate, "Portal"), "target", ResourceRef{target}, generator.registry));
+    REQUIRE(setProperty(scriptOf(*hintZone, "HintZone"), "text", std::string(text), generator.registry));
+}
+
+// Портал: арка, триггер, вихрь искр и свечение; куда ведёт и подсказку
+// задаёт экземпляр.
+void buildPortal(const Generator& generator, Node3D& portal)
+{
+    portal.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutOrangeMaterial}});
+    auto& shape = portal.addComponent<BlockoutShape>();
+    shape.setKind(BlockoutKind::Arch);
+    shape.setSize({3.0f, 3.5f, 0.5f});
+    portal.addComponent<MeshCollider>().setSource(MeshSource::Renderer);
     Node3D& gate = at(portal, "Gate", Vec3(0.0f));
     trigger(gate, {1.6f, 2.6f, 0.8f});
-    generator.script(gate, "Portal", {{"target", ResourceRef{target}}});
+    generator.script(gate, "Portal");
     auto* swirl = static_cast<Node3D*>(
         addEmitter(portal, "Swirl", generator.assets.portalSparks, {0.0f, 1.4f, 0.0f}).owner()
     );
@@ -1040,7 +1079,7 @@ void addPortal(const Generator& generator, Node& parent, const Vec3& position, R
     glow.setColor({0.5f, 0.4f, 1.0f});
     glow.setIntensity(300.0f);
     glow.setRange(6.0f);
-    hint(generator, portal, "Portal Hint", {0.0f, 0.0f, 3.0f}, {6.0f, 3.0f, 3.0f}, text);
+    hint(generator, portal, "Portal Hint", {0.0f, 0.0f, 3.0f}, {6.0f, 3.0f, 3.0f}, "");
 }
 
 // Звучащий узел: источник клипа sound на узле name в position. Спад - до
@@ -1094,25 +1133,32 @@ void addCampfire(const Generator& generator, Node& parent, const Vec3& position)
     soundAt(generator, campfire, "Crackle", {0.0f, 0.3f, 0.0f}, "Fire", 9.0f).setVolume(0.6f);
 }
 
+// Монетка: крутится, качается, подбирается.
+void buildCoin(const Generator& generator, Node3D& coin)
+{
+    coin.addComponent<Rotator>().setSpeed(120.0f);
+    coin.addComponent<Oscillator>().setPositionAmplitude({0.0f, 0.15f, 0.0f});
+    coin.addComponent<SphereCollider>().setTrigger(true);
+    coin.addComponent<Pickup>().setItem("coin");
+    // Ребром к игроку: поворот - у модели, качание и вращение - у монетки,
+    // поэтому монетка качается вверх-вниз, а не вдоль своей наклонённой оси.
+    Node3D& model = meshNode(coin, "Model", builtin::kCylinderMesh, generator.assets.coinMaterial, Vec3(0.0f));
+    model.transform().setScale({0.5f, 0.06f, 0.5f});
+    model.transform().setRotation(Quat(glm::radians(Vec3(90.0f, 0.0f, 0.0f))));
+}
+
+// Ряд монеток: экземпляры префаба, качаются вразнобой.
 void addCoins(const Generator& generator, Node& parent, const Vec3& from, const Vec3& step, int count)
 {
     for (int i = 0; i < count; ++i) {
-        Node3D& coin = at(
+        Node3D& coin = placePrefab(
+            *parent.scene(),
             parent,
-            "Coin " + std::to_string(i + 1),
+            generator.assets.coin,
             from + step * static_cast<float>(i) + Vec3(0.0f, 1.0f, 0.0f)
         );
-        coin.addComponent<Rotator>().setSpeed(120.0f);
-        auto& sway = coin.addComponent<Oscillator>();
-        sway.setPositionAmplitude({0.0f, 0.15f, 0.0f});
-        sway.setPhase(static_cast<float>(i) / static_cast<float>(count));
-        coin.addComponent<SphereCollider>().setTrigger(true);
-        coin.addComponent<Pickup>().setItem("coin");
-        // Ребром к игроку: поворот - у модели, качание и вращение - у монетки,
-        // поэтому монетка качается вверх-вниз, а не вдоль своей наклонённой оси.
-        Node3D& model = meshNode(coin, "Model", builtin::kCylinderMesh, generator.assets.coinMaterial, Vec3(0.0f));
-        model.transform().setScale({0.5f, 0.06f, 0.5f});
-        model.transform().setRotation(Quat(glm::radians(Vec3(90.0f, 0.0f, 0.0f))));
+        coin.setName("Coin " + std::to_string(i + 1));
+        coin.getComponent<Oscillator>()->setPhase(static_cast<float>(i) / static_cast<float>(count));
     }
 }
 
@@ -1480,16 +1526,13 @@ void buildWorkshop(const Generator& generator, Scene& scene)
 
     // Прыгучие мячи падают с разной высоты.
     for (int i = 0; i < 3; ++i) {
-        Node3D& ball = meshNode(
+        placePrefab(
+            scene,
             root,
-            "Ball " + std::to_string(i + 1),
-            builtin::kSphereMesh,
-            builtin::kBlockoutRedMaterial,
+            assets.ball,
             {7.0f + static_cast<float>(i) * 1.5f, 3.0f + static_cast<float>(i) * 1.5f, -8.0f}
-        );
-        ball.transform().setScale(Vec3(0.6f));
-        ball.addComponent<RigidBody>().setMass(0.5f);
-        ball.addComponent<SphereCollider>().setMaterial({assets.bouncy});
+        )
+            .setName("Ball " + std::to_string(i + 1));
     }
     hint(generator, root, "Balls Hint", {8.5f, 0.0f, -8.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.balls");
 
@@ -1720,14 +1763,8 @@ void buildCave(const Generator& generator, Scene& scene)
     constexpr int kRocks = 8;
     for (int i = 0; i < kRocks; ++i) {
         const float angle = glm::two_pi<float>() * static_cast<float>(i) / static_cast<float>(kRocks);
-        Node3D& rock = block(
-            root,
-            "Rock " + std::to_string(i + 1),
-            BlockoutKind::Cylinder,
-            Vec3(1.0f),
-            {std::cos(angle) * 11.0f, 0.0f, std::sin(angle) * 11.0f},
-            builtin::kBlockoutGreyMaterial
-        );
+        Node3D& rock = placePrefab(scene, root, assets.rock, {std::cos(angle) * 11.0f, 0.0f, std::sin(angle) * 11.0f});
+        rock.setName("Rock " + std::to_string(i + 1));
         rock.getComponent<BlockoutShape>()->setRadius(1.0f + static_cast<float>(i % 3) * 0.4f);
         rock.getComponent<BlockoutShape>()->setHeight(3.0f + static_cast<float>(i % 4));
     }
@@ -2714,6 +2751,37 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         REQUIRE(serializer.save(prefab, kShowcase / file));
         assets.crate = generator.add(file);
     }
+    const auto savePrefab = [&](const char* name, const std::function<void(Node3D&)>& fill) {
+        Scene prefab{services};
+        fill(prefab.createRoot<Node3D>(name));
+        const fs::path file = fs::path("prefabs") / (std::string(name) + std::string(kPrefabFileExtension));
+        REQUIRE(serializer.save(prefab, kShowcase / file));
+
+        return generator.add(file);
+    };
+    assets.portal = savePrefab("Portal", [&](Node3D& root) {
+        buildPortal(generator, root);
+    });
+    assets.coin = savePrefab("Coin", [&](Node3D& root) {
+        buildCoin(generator, root);
+    });
+    // Мяч: размер у модели, коллайдер того же радиуса, отскок - от материала.
+    assets.ball = savePrefab("Ball", [&](Node3D& root) {
+        constexpr float kBallRadius = 0.3f;
+        root.addComponent<RigidBody>().setMass(0.5f);
+        auto& collider = root.addComponent<SphereCollider>();
+        collider.setRadius(kBallRadius);
+        collider.setMaterial({assets.bouncy});
+        meshNode(root, "Model", builtin::kSphereMesh, builtin::kBlockoutRedMaterial, Vec3(0.0f))
+            .transform()
+            .setScale(Vec3(2.0f * kBallRadius));
+    });
+    // Камень пещеры: цилиндр блокаута, размер - у экземпляра.
+    assets.rock = savePrefab("Rock", [&](Node3D& root) {
+        root.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutGreyMaterial}});
+        root.addComponent<BlockoutShape>().setKind(BlockoutKind::Cylinder);
+        root.addComponent<MeshCollider>().setSource(MeshSource::Renderer);
+    });
 
     // Сцены ссылаются друг на друга: сначала пустые файлы ради ID.
     for (const char* file : {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene}) {

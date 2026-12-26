@@ -1,0 +1,113 @@
+{
+    "root": {
+        "children": [],
+        "components": [
+            {
+                "id": "23a043ff693248aa",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "e88e221e79a3460c",
+                "properties": {
+                    "castShadows": true,
+                    "enabled": true,
+                    "materials": [
+                        "0000000000000205"
+                    ],
+                    "mesh": "0000000000000000",
+                    "receiveShadows": true
+                },
+                "type": "MeshRenderer"
+            },
+            {
+                "id": "59efc7ec3a0dfd6a",
+                "properties": {
+                    "closed": false,
+                    "closedSides": true,
+                    "enabled": true,
+                    "height": 3.0,
+                    "kind": "Cylinder",
+                    "openingOffset": [
+                        0.0,
+                        0.0
+                    ],
+                    "openingSize": [
+                        1.0,
+                        2.0
+                    ],
+                    "pivot": "Bottom",
+                    "points": [
+                        [
+                            -2.0,
+                            0.0
+                        ],
+                        [
+                            2.0,
+                            0.0
+                        ]
+                    ],
+                    "radius": 0.5,
+                    "segments": 24,
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "steps": 8,
+                    "thickness": 0.20000000298023224
+                },
+                "type": "BlockoutShape"
+            },
+            {
+                "id": "db96c3bbc1ad70f1",
+                "properties": {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "detectStatic": false,
+                    "enabled": true,
+                    "isTrigger": false,
+                    "material": "0000000000000000",
+                    "mesh": "0000000000000000",
+                    "onTriggerEnter": [],
+                    "onTriggerExit": [],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "source": "Renderer"
+                },
+                "type": "MeshCollider"
+            }
+        ],
+        "id": "c54728c9443f7286",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Rock"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

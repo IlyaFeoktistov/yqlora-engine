@@ -1,0 +1,153 @@
+{
+    "root": {
+        "children": [
+            {
+                "children": [],
+                "components": [
+                    {
+                        "id": "8d70554b71f1a3d3",
+                        "properties": {
+                            "position": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                90.0,
+                                -0.0,
+                                0.0
+                            ],
+                            "scale": [
+                                0.5,
+                                0.05999999865889549,
+                                0.5
+                            ]
+                        },
+                        "type": "Transform3D"
+                    },
+                    {
+                        "id": "0458bc1006aa8f49",
+                        "properties": {
+                            "castShadows": true,
+                            "enabled": true,
+                            "materials": [
+                                "439c63f2a4375266"
+                            ],
+                            "mesh": "0000000000000005",
+                            "receiveShadows": true
+                        },
+                        "type": "MeshRenderer"
+                    }
+                ],
+                "id": "0f7eb9ced5066012",
+                "properties": {
+                    "active": true,
+                    "groups": [],
+                    "layer": 0,
+                    "name": "Model"
+                },
+                "type": "Node3D"
+            }
+        ],
+        "components": [
+            {
+                "id": "09366bf7ea210aac",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "5e5b5cdba0edb122",
+                "properties": {
+                    "axis": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "enabled": true,
+                    "space": "Self",
+                    "speed": 120.0
+                },
+                "type": "Rotator"
+            },
+            {
+                "id": "028c3462efc31434",
+                "properties": {
+                    "enabled": true,
+                    "period": 2.0,
+                    "phase": 0.0,
+                    "positionAmplitude": [
+                        0.0,
+                        0.15000000596046448,
+                        0.0
+                    ],
+                    "rotationAmplitude": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                "type": "Oscillator"
+            },
+            {
+                "id": "bda758b1f72b0889",
+                "properties": {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "detectStatic": false,
+                    "enabled": true,
+                    "isTrigger": true,
+                    "material": "0000000000000000",
+                    "onTriggerEnter": [],
+                    "onTriggerExit": [],
+                    "radius": 0.5,
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                "type": "SphereCollider"
+            },
+            {
+                "id": "badbaad55f527d66",
+                "properties": {
+                    "amount": 1,
+                    "destroyOnPick": true,
+                    "enabled": true,
+                    "item": "coin",
+                    "onPicked": [],
+                    "pickerGroup": "player"
+                },
+                "type": "Pickup"
+            }
+        ],
+        "id": "bf93ae91ff4cea29",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Coin"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}
