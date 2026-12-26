@@ -1,9 +1,12 @@
 #include "yqlora/navigation/NavigationTypes.hpp"
 
+#include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/navigation/NavigationWorld.hpp"
 #include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/scene/Node3D.hpp"
 
 namespace yqlora {
 
@@ -35,6 +38,29 @@ void registerNavigationTypes(TypeRegistry& registry)
         .range(kMinTileCells, kMaxTileCells)
         .property("layers", &NavigationRegion3D::layers, PropertyHint::Layers)
         .property("map", &NavigationRegion3D::map);
+    registry.registerComponent<NavigationAgent>()
+        .category(std::string(categories::kNavigation))
+        .requiresNode<Node3D>()
+        .property("speed", &NavigationAgent::speed)
+        .min(0.0f)
+        .property("acceleration", &NavigationAgent::acceleration)
+        .min(0.0f)
+        .property("turnSpeed", &NavigationAgent::turnSpeed)
+        .min(0.0f)
+        .property("faceMovement", &NavigationAgent::faceMovement)
+        .property("radius", &NavigationAgent::radius)
+        .min(kMinNavigationSize)
+        .property("height", &NavigationAgent::height)
+        .min(kMinNavigationSize)
+        .property("stoppingDistance", &NavigationAgent::stoppingDistance)
+        .min(0.0f)
+        .event("onArrived", &NavigationAgent::onArrived)
+        .event("onNoPath", &NavigationAgent::onNoPath)
+        .event("onStuck", &NavigationAgent::onStuck)
+        .method("setDestination", &NavigationAgent::setDestination, {{"destination"}})
+        .method("stop", &NavigationAgent::stop)
+        .method("isMoving", &NavigationAgent::isMoving)
+        .method("remainingDistance", &NavigationAgent::remainingDistance);
 }
 
 } // namespace yqlora

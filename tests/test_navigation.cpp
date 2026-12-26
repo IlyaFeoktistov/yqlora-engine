@@ -3,12 +3,16 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/debug/DebugLines.hpp>
 #include <yqlora/import/NavigationBake.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/navigation/NavigationAgent.hpp>
+#include <yqlora/navigation/NavigationDebug.hpp>
 #include <yqlora/navigation/NavigationMeshData.hpp>
 #include <yqlora/navigation/NavigationRegion3D.hpp>
 #include <yqlora/navigation/NavigationWorld.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
+#include <yqlora/physics/CharacterController.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Scene.hpp>
 
@@ -38,6 +42,7 @@ float lengthOf(const std::vector<Vec3>& path)
 struct Fixture {
     Fixture()
     {
+        scene.setPlaying(true);
         scene.createRoot<Node3D>("Root");
         region = &scene.root()->addChild<NavigationRegion3D>("Region");
     }
@@ -69,6 +74,25 @@ struct Fixture {
         region->map = {services.resources().addRuntime(*data)};
 
         return *data;
+    }
+
+    // Агент на узле в position; с controller - через CharacterController.
+    NavigationAgent& agent(const std::string& name, const Vec3& position, bool controller = false)
+    {
+        auto& node = scene.root()->addChild<Node3D>(name);
+        node.transform().setPosition(position);
+        if (controller) {
+            node.addComponent<CharacterController>();
+        }
+
+        return node.addComponent<NavigationAgent>();
+    }
+
+    void run(float seconds)
+    {
+        for (int i = 0; i < static_cast<int>(seconds / kFrame); ++i) {
+            scene.advance(kFrame);
+        }
     }
 
     NavigationWorld& navigation()
@@ -174,4 +198,143 @@ TEST_CASE_FIXTURE(Fixture, "Navigation: the map file goes through writing and lo
     // Обрезанный файл - ошибка, а не порча памяти.
     CHECK_FALSE(navigationMeshFromBytes({reinterpret_cast<const char*>(bytes.data()), bytes.size() / 2}, error));
     CHECK_FALSE(navigationMeshFromBytes("not a map", error));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation agent: walks around the box to its target and fires onArrived")
+{
+    floor();
+    box("Wall", {1.0f, 1.0f, 6.0f}, Vec3(0.0f));
+    bake();
+    NavigationAgent& walker = agent("Walker", {-4.0f, 0.0f, 0.0f});
+    int arrived = 0;
+    walker.onArrived
+        .connect(
+            walker,
+            [&] {
+                ++arrived;
+            }
+        )
+        .release();
+    run(0.1f);
+    REQUIRE(walker.setDestination({4.0f, 0.0f, 0.0f}));
+    CHECK(walker.isMoving());
+    CHECK(walker.remainingDistance() > 9.0f);
+    run(6.0f);
+
+    auto& node = static_cast<Node3D&>(*walker.owner());
+    CHECK(arrived == 1);
+    CHECK_FALSE(walker.isMoving());
+    CHECK(glm::length(Vec2(node.worldPosition().x - 4.0f, node.worldPosition().z)) <= walker.stoppingDistance + 0.05f);
+    // Повёрнут по движению: последний отрезок пути шёл к +X.
+    CHECK(node.worldForward().x > 0.5f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation agent: an unreachable target fires onNoPath and nothing moves")
+{
+    floor();
+    box("High Ledge", {4.0f, 1.0f, 4.0f}, {5.0f, 0.0f, 0.0f});
+    bake();
+    NavigationAgent& walker = agent("Walker", {-2.0f, 0.0f, 0.0f});
+    int noPath = 0;
+    walker.onNoPath
+        .connect(
+            walker,
+            [&] {
+                ++noPath;
+            }
+        )
+        .release();
+    run(0.1f);
+    CHECK_FALSE(walker.setDestination({5.0f, 1.0f, 0.0f}));
+    CHECK(noPath == 1);
+    CHECK_FALSE(walker.isMoving());
+    run(1.0f);
+    CHECK(static_cast<Node3D&>(*walker.owner()).worldPosition().x == doctest::Approx(-2.0f).epsilon(0.02));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation agent: two agents facing each other in a corridor pass")
+{
+    floor();
+    // Коридор шириной 3 м вдоль X.
+    box("North Wall", {16.0f, 1.0f, 0.5f}, {0.0f, 0.0f, -1.75f});
+    box("South Wall", {16.0f, 1.0f, 0.5f}, {0.0f, 0.0f, 1.75f});
+    bake();
+    NavigationAgent& east = agent("East", {-6.0f, 0.0f, 0.0f});
+    NavigationAgent& west = agent("West", {6.0f, 0.0f, 0.0f});
+    run(0.1f);
+    REQUIRE(east.setDestination({6.0f, 0.0f, 0.0f}));
+    REQUIRE(west.setDestination({-6.0f, 0.0f, 0.0f}));
+    float closest = 100.0f;
+    for (int i = 0; i < static_cast<int>(8.0f / kFrame); ++i) {
+        scene.advance(kFrame);
+        const Vec3 a = static_cast<Node3D&>(*east.owner()).worldPosition();
+        const Vec3 b = static_cast<Node3D&>(*west.owner()).worldPosition();
+        closest = std::min(closest, glm::length(Vec2(a.x - b.x, a.z - b.z)));
+    }
+    CHECK_FALSE(east.isMoving());
+    CHECK_FALSE(west.isMoving());
+    // Не прошли друг сквозь друга: держались не ближе двух радиусов (с допуском).
+    CHECK(closest > east.radius + west.radius - 0.2f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation agent: with a character controller it walks up a step by physics")
+{
+    floor();
+    box("Step", {4.0f, 0.2f, 4.0f}, {4.0f, 0.0f, 0.0f});
+    bake();
+    NavigationAgent& walker = agent("Walker", {-2.0f, 0.1f, 0.0f}, true);
+    run(0.5f);
+    REQUIRE(walker.setDestination({4.0f, 0.2f, 0.0f}));
+    run(4.0f);
+    const Vec3 position = static_cast<Node3D&>(*walker.owner()).worldPosition();
+    CHECK_FALSE(walker.isMoving());
+    CHECK(position.y == doctest::Approx(0.2f).epsilon(0.05));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation agent: blocked by a wall the map does not know, it fires onStuck")
+{
+    floor();
+    bake();
+    // Стена после запекания: на карте её нет, а физика держит.
+    auto& wall = scene.root()->addChild<Node3D>("Wall");
+    wall.transform().setPosition({0.0f, 1.0f, 0.0f});
+    wall.addComponent<BoxCollider>().setSize({1.0f, 2.0f, 20.0f});
+    NavigationAgent& walker = agent("Walker", {-3.0f, 0.1f, 0.0f}, true);
+    int stuck = 0;
+    walker.onStuck
+        .connect(
+            walker,
+            [&] {
+                ++stuck;
+            }
+        )
+        .release();
+    run(0.5f);
+    REQUIRE(walker.setDestination({3.0f, 0.0f, 0.0f}));
+    run(5.0f);
+    CHECK(stuck == 1);
+    CHECK(walker.isMoving());
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation gizmos: the map channel draws the baked map, the agents channel the agents")
+{
+    floor();
+    const auto drawn = [&](std::string_view channel) {
+        DebugLines lines;
+        navigation().drawDebug(lines, DebugChannels{std::string(channel)});
+
+        return !lines.empty();
+    };
+    // Без карты и агентов рисовать нечего.
+    CHECK_FALSE(drawn(kNavigationMapDebugChannel));
+    CHECK_FALSE(drawn(kNavigationAgentsDebugChannel));
+
+    bake();
+    CHECK(drawn(kNavigationMapDebugChannel));
+    NavigationAgent& walker = agent("Walker", {-4.0f, 0.0f, 0.0f});
+    run(0.1f);
+    REQUIRE(walker.setDestination({4.0f, 0.0f, 0.0f}));
+    CHECK(drawn(kNavigationAgentsDebugChannel));
+    // Чужой канал навигация не рисует.
+    CHECK_FALSE(drawn("physics.colliders"));
 }

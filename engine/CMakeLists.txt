@@ -229,6 +229,7 @@ add_library(yqlora SHARED
     src/animation/RagdollControl.cpp
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
+    src/navigation/NavigationAgent.cpp
     src/navigation/NavigationMeshData.cpp
     src/navigation/NavigationRegion3D.cpp
     src/navigation/NavigationTypes.cpp

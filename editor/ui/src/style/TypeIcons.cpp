@@ -33,6 +33,7 @@
 #include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
 #include "yqlora/input/InputContext.hpp"
+#include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/particles/ParticleEmitter.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
@@ -140,6 +141,7 @@ const IconRow kIcons[] = {
     {ChainIK::staticTypeName(), icons::kChainIK},
     {FootIK::staticTypeName(), icons::kFootIK},
     {NavigationRegion3D::staticTypeName(), icons::kNavigationRegion},
+    {NavigationAgent::staticTypeName(), icons::kNavigationAgent},
     {Ragdoll::staticTypeName(), icons::kRagdoll},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},

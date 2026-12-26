@@ -2,12 +2,21 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/debug/DebugLines.hpp"
+#include "yqlora/math/Pose.hpp"
+#include "yqlora/navigation/NavigationAgent.hpp"
+#include "yqlora/navigation/NavigationDebug.hpp"
 #include "yqlora/navigation/NavigationMeshData.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
+#include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 
 #include <DetourAlloc.h>
+#include <DetourCommon.h>
+#include <DetourCrowd.h>
 #include <DetourNavMesh.h>
 #include <DetourNavMeshQuery.h>
 
@@ -25,6 +34,18 @@ constexpr int kSearchNodes = 2048;
 // Многоугольников в пути и углов в его прямой версии.
 constexpr int kMaxPathPolygons = 256;
 constexpr int kMaxPathPoints = 256;
+// Агентов в толпе одной карты.
+constexpr int kMaxCrowdAgents = 256;
+// Толпа видит соседей в стольких радиусах агента и сглаживает путь на
+// стольких.
+constexpr float kCollisionRangeRadii = 12.0f;
+constexpr float kPathOptimizationRadii = 30.0f;
+// Насколько агенты держатся друг от друга при обходе.
+constexpr float kSeparationWeight = 2.0f;
+// Самый большой радиус агента, которого толпа примет, м.
+constexpr float kMaxCrowdAgentRadius = 2.0f;
+// Узел дальше этого от своего места в толпе - толпа переносит агента к узлу.
+constexpr float kResyncDistance = 0.01f;
 
 std::array<float, 3> toDetour(const Vec3& v)
 {
@@ -45,6 +66,7 @@ struct NavigationWorld::Map {
 
     ~Map()
     {
+        dtFreeCrowd(crowd);
         dtFreeNavMeshQuery(query);
         dtFreeNavMesh(mesh);
     }
@@ -52,6 +74,8 @@ struct NavigationWorld::Map {
     std::uint64_t revision = 0;
     dtNavMesh* mesh = nullptr;
     dtNavMeshQuery* query = nullptr;
+    // Толпа агентов этой карты; создаётся с первым агентом.
+    dtCrowd* crowd = nullptr;
     dtQueryFilter filter;
 
     // Многоугольник карты у point и точка на нём; 0 - рядом карты нет.
@@ -278,6 +302,305 @@ std::optional<Vec3> NavigationWorld::raycast(const Vec3& from, const Vec3& to)
     const Vec3 end(to.x, start.y, to.z);
 
     return start + (end - start) * hit;
+}
+
+namespace {
+
+Vec3 nodePosition(const NavigationAgent& agent)
+{
+    const auto* node = dynamic_cast<const Node3D*>(agent.owner());
+
+    return node ? node->worldPosition() : Vec3(0.0f);
+}
+
+dtCrowdAgentParams crowdParams(const NavigationAgent& agent)
+{
+    dtCrowdAgentParams params{};
+    params.radius = std::min(agent.radius, kMaxCrowdAgentRadius);
+    params.height = agent.height;
+    params.maxAcceleration = agent.acceleration;
+    params.maxSpeed = agent.speed;
+    params.collisionQueryRange = params.radius * kCollisionRangeRadii;
+    params.pathOptimizationRange = params.radius * kPathOptimizationRadii;
+    params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO
+                         | DT_CROWD_OBSTACLE_AVOIDANCE | DT_CROWD_SEPARATION;
+    params.separationWeight = kSeparationWeight;
+
+    return params;
+}
+
+float horizontalDistance(const Vec3& a, const Vec3& b)
+{
+    return glm::length(Vec2(a.x - b.x, a.z - b.z));
+}
+
+} // namespace
+
+void NavigationWorld::add(NavigationAgent& agent)
+{
+    m_agents.try_emplace(&agent);
+}
+
+void NavigationWorld::remove(NavigationAgent& agent)
+{
+    const auto found = m_agents.find(&agent);
+    if (found == m_agents.end()) {
+        return;
+    }
+    const Slot& slot = found->second;
+    if (slot.map && slot.index >= 0 && slot.map->crowd) {
+        slot.map->crowd->removeAgent(slot.index);
+    }
+    m_agents.erase(found);
+}
+
+NavigationWorld::Slot& NavigationWorld::placed(NavigationAgent& agent)
+{
+    Slot& slot = m_agents[&agent];
+    const Vec3 position = nodePosition(agent);
+    Map* map = mapFor({position}, kDefaultNavigationSearchDistance);
+    // Карта та же, что была: агент на месте (перестроенная карта - другая).
+    if (map && map == slot.map && slot.index >= 0) {
+        return slot;
+    }
+    if (slot.map && slot.index >= 0 && slot.map->crowd) {
+        slot.map->crowd->removeAgent(slot.index);
+    }
+    slot = Slot{};
+    if (!map) {
+        return slot;
+    }
+    if (!map->crowd) {
+        map->crowd = dtAllocCrowd();
+        if (!map->crowd || !map->crowd->init(kMaxCrowdAgents, kMaxCrowdAgentRadius, map->mesh)) {
+            dtFreeCrowd(map->crowd);
+            map->crowd = nullptr;
+
+            return slot;
+        }
+    }
+    Vec3 onMap(0.0f);
+    map->nearest(position, kDefaultNavigationSearchDistance, onMap);
+    const dtCrowdAgentParams params = crowdParams(agent);
+    const int index = map->crowd->addAgent(toDetour(onMap).data(), &params);
+    if (index < 0) {
+        return slot;
+    }
+    slot = {map, index};
+    if (agent.m_moving) {
+        requestTarget(agent, slot);
+    }
+
+    return slot;
+}
+
+void NavigationWorld::requestTarget(NavigationAgent& agent, Slot& slot)
+{
+    Vec3 target(0.0f);
+    const dtPolyRef polygon = slot.map->nearest(agent.m_destination, kDefaultNavigationSearchDistance, target);
+    if (polygon != 0) {
+        slot.map->crowd->requestMoveTarget(slot.index, polygon, toDetour(target).data());
+    }
+}
+
+bool NavigationWorld::setDestination(NavigationAgent& agent, const Vec3& destination)
+{
+    if (findPath(nodePosition(agent), destination).empty()) {
+        stop(agent);
+        agent.onNoPath.emit();
+
+        return false;
+    }
+    agent.m_destination = destination;
+    agent.m_moving = true;
+    agent.m_stuck = false;
+    agent.m_stillSeconds = 0.0f;
+    agent.m_stillFrom = nodePosition(agent);
+    Slot& slot = placed(agent);
+    if (slot.map && slot.index >= 0) {
+        requestTarget(agent, slot);
+    }
+
+    return true;
+}
+
+void NavigationWorld::stop(NavigationAgent& agent)
+{
+    agent.m_moving = false;
+    const auto found = m_agents.find(&agent);
+    if (found != m_agents.end() && found->second.map && found->second.index >= 0) {
+        found->second.map->crowd->resetMoveTarget(found->second.index);
+    }
+}
+
+void NavigationWorld::update(float deltaSeconds)
+{
+    if (deltaSeconds <= 0.0f || m_agents.empty()) {
+        return;
+    }
+    // Толпа знает, где узлы на самом деле: их двигала физика или код.
+    std::vector<dtCrowd*> crowds;
+    for (auto& [agent, unused] : m_agents) {
+        if (!agent->activeAndEnabled()) {
+            continue;
+        }
+        Slot& slot = placed(*agent);
+        if (!slot.map || slot.index < 0) {
+            continue;
+        }
+        dtCrowd& crowd = *slot.map->crowd;
+        const dtCrowdAgentParams params = crowdParams(*agent);
+        crowd.updateAgentParameters(slot.index, &params);
+        dtCrowdAgent* member = crowd.getEditableAgent(slot.index);
+        const Vec3 position = nodePosition(*agent);
+        if (member && glm::length(fromDetour(member->npos) - position) > kResyncDistance) {
+            const auto wanted = toDetour(position);
+            member->corridor.movePosition(wanted.data(), slot.map->query, &slot.map->filter);
+            dtVcopy(member->npos, member->corridor.getPos());
+        }
+        if (std::ranges::find(crowds, &crowd) == crowds.end()) {
+            crowds.push_back(&crowd);
+        }
+    }
+    for (dtCrowd* crowd : crowds) {
+        crowd->update(deltaSeconds, nullptr);
+    }
+    for (auto& [agent, slot] : m_agents) {
+        if (agent->activeAndEnabled() && slot.map && slot.index >= 0) {
+            move(*agent, slot, deltaSeconds);
+        }
+    }
+}
+
+void NavigationWorld::move(NavigationAgent& agent, const Slot& slot, float deltaSeconds)
+{
+    auto* node = dynamic_cast<Node3D*>(agent.owner());
+    const dtCrowdAgent* member = slot.map->crowd->getAgent(slot.index);
+    if (!node || !member) {
+        return;
+    }
+    const Vec3 velocity = agent.m_moving ? fromDetour(member->nvel) : Vec3(0.0f);
+    if (auto* controller = agent.owner()->getComponent<CharacterController>()) {
+        // Вниз ведёт физика: на земле скорость падения сбрасывается.
+        const PhysicsWorld* physics = scene().system<PhysicsWorld>();
+        const float gravity = physics ? physics->gravity().y : 0.0f;
+        agent.m_fall = controller->isGrounded() ? 0.0f : agent.m_fall + gravity * deltaSeconds;
+        controller->move({velocity.x, agent.m_fall, velocity.z}, deltaSeconds);
+    } else {
+        node->setWorldPosition(fromDetour(member->npos));
+    }
+    const Vec3 horizontal(velocity.x, 0.0f, velocity.z);
+    if (agent.faceMovement && glm::length(horizontal) > math::kEpsilon) {
+        const Pose pose = poseOf(node->worldMatrix());
+        const float yaw = yawDegreesOf(node->worldForward());
+        const float limit = agent.turnSpeed * deltaSeconds;
+        const float turn = std::clamp(math::wrapDegrees(yawDegreesOf(horizontal) - yaw), -limit, limit);
+        node->setWorldMatrix(worldWithPose(node->worldMatrix(), {pose.position, lookRotationOf(yaw + turn, 0.0f)}));
+    }
+    if (!agent.m_moving) {
+        return;
+    }
+    const Vec3 position = node->worldPosition();
+    if (horizontalDistance(position, agent.m_destination) <= agent.stoppingDistance) {
+        stop(agent);
+        agent.onArrived.emit();
+
+        return;
+    }
+    // Застрял: долго не сдвигается, хотя идёт.
+    if (glm::length(position - agent.m_stillFrom) > kDefaultAgentStuckDistance) {
+        agent.m_stillFrom = position;
+        agent.m_stillSeconds = 0.0f;
+        agent.m_stuck = false;
+    } else {
+        agent.m_stillSeconds += deltaSeconds;
+        if (!agent.m_stuck && agent.m_stillSeconds >= kDefaultAgentStuckSeconds) {
+            agent.m_stuck = true;
+            agent.onStuck.emit();
+        }
+    }
+}
+
+namespace {
+
+// Карта приподнята над полом, чтобы не тонуть в нём.
+constexpr float kDebugLift = 0.05f;
+constexpr DebugPen kMapEdgePen{.color = {0.1f, 0.75f, 1.0f, 0.35f}};
+constexpr DebugPen kMapBorderPen{.color = {0.1f, 0.85f, 1.0f, 1.0f}};
+constexpr DebugPen kAgentPen{.color = {0.3f, 1.0f, 0.4f, 1.0f}};
+constexpr DebugPen kPathPen{.color = {1.0f, 0.85f, 0.2f, 1.0f}};
+constexpr DebugPen kVelocityPen{.color = {1.0f, 0.4f, 0.2f, 1.0f}};
+constexpr float kDestinationSize = 0.2f;
+// Стрела скорости - путь за столько секунд.
+constexpr float kVelocityArrowSeconds = 0.5f;
+
+void drawMap(const dtNavMesh& mesh, DebugLines& lines)
+{
+    const Vec3 lift(0.0f, kDebugLift, 0.0f);
+    for (int i = 0; i < mesh.getMaxTiles(); ++i) {
+        const dtMeshTile* tile = mesh.getTile(i);
+        if (!tile || !tile->header) {
+            continue;
+        }
+        for (int p = 0; p < tile->header->polyCount; ++p) {
+            const dtPoly& polygon = tile->polys[p];
+            if (polygon.getType() != DT_POLYTYPE_GROUND) {
+                continue;
+            }
+            for (int v = 0; v < polygon.vertCount; ++v) {
+                const int next = (v + 1) % polygon.vertCount;
+                const Vec3 a = fromDetour(&tile->verts[polygon.verts[v] * 3]) + lift;
+                const Vec3 b = fromDetour(&tile->verts[polygon.verts[next] * 3]) + lift;
+                // Без соседа - край карты.
+                lines.line(a, b, polygon.neis[v] == 0 ? kMapBorderPen : kMapEdgePen);
+            }
+        }
+    }
+}
+
+} // namespace
+
+void NavigationWorld::drawDebug(DebugLines& lines, const DebugChannels& channels)
+{
+    if (channels.contains(kNavigationMapDebugChannel)) {
+        for (const NodeId id : m_regions) {
+            const auto* region = scene().find<NavigationRegion3D>(NodeRef{id});
+            if (const Map* map = region && region->activeInHierarchy() ? mapOf(*region) : nullptr) {
+                drawMap(*map->mesh, lines);
+            }
+        }
+    }
+    if (!channels.contains(kNavigationAgentsDebugChannel)) {
+        return;
+    }
+    const Quat flat = glm::angleAxis(glm::half_pi<float>(), Vec3(1.0f, 0.0f, 0.0f));
+    for (auto& [agent, slot] : m_agents) {
+        const auto* node = dynamic_cast<const Node3D*>(agent->owner());
+        if (!node || !agent->activeAndEnabled()) {
+            continue;
+        }
+        const Vec3 position = node->worldPosition();
+        lines.circle(position + Vec3(0.0f, kDebugLift, 0.0f), flat, agent->radius, kAgentPen);
+        if (agent->isMoving()) {
+            const std::vector<Vec3> corners = agent->path();
+            for (std::size_t i = 1; i < corners.size(); ++i) {
+                lines.line(corners[i - 1], corners[i], kPathPen);
+            }
+            lines.point(agent->destination(), kDestinationSize, kPathPen);
+        }
+        if (slot.map && slot.index >= 0) {
+            if (const dtCrowdAgent* member = slot.map->crowd->getAgent(slot.index)) {
+                lines.arrow(position, position + fromDetour(member->nvel) * kVelocityArrowSeconds, kVelocityPen);
+            }
+        }
+    }
+}
+
+void NavigationWorld::addDebugChannels(DebugChannels& channels) const
+{
+    for (const std::string_view channel : kNavigationDebugChannels) {
+        channels.emplace(channel);
+    }
 }
 
 } // namespace yqlora

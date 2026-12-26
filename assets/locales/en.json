@@ -471,6 +471,10 @@
             "name": "Chain IK",
             "description": "Pulls the end of a chain of bones of any length to a target: a tail, a tentacle, a cable, the neck of a snake. Links keep their lengths, each joint bends no more than the limit."
         },
+        "NavigationAgent": {
+            "name": "Navigation agent",
+            "description": "Walks the navigation map to a destination around other agents: through a character controller if the node has one, otherwise along the height of the map."
+        },
         "NavigationRegion3D": {
             "name": "Navigation region",
             "description": "The static colliders of its branch are baked into a navigation map for an agent of the given size: characters find paths on it."
@@ -646,6 +650,10 @@
                     "queries": "Physics: queries",
                     "velocities": "Physics: velocities",
                     "sleep": "Physics: sleeping bodies"
+                },
+                "navigation": {
+                    "map": "Navigation: baked maps",
+                    "agents": "Navigation: agents, paths and velocities"
                 }
             }
         },
@@ -1317,6 +1325,8 @@
         "easing": "Curve",
         "rotate": "Rotate",
         "onArrived": "On arrived",
+        "onNoPath": "On no path",
+        "onStuck": "On stuck",
         "onStarted": "On started",
         "space": "Axes relative to",
         "positionAmplitude": "Position amplitude",
@@ -1572,6 +1582,8 @@
         "cellHeight": "Cell height",
         "tileCells": "Tile cells",
         "map": "Map",
+        "stoppingDistance": "Stopping distance",
+        "faceMovement": "Face movement",
         "landingVolume": "Landing volume",
         "groundLayers": "Ground layers",
         "groundDistance": "Ground distance",
@@ -2820,6 +2832,18 @@
             "alignToSlope": "Turn the feet to the slope of the ground.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
         },
+        "NavigationAgent": {
+            "speed": "Walking speed, m/s.",
+            "acceleration": "How fast the agent gets to its speed, m/s per second.",
+            "turnSpeed": "How fast the node turns to the movement, degrees per second.",
+            "faceMovement": "Turn the node to the direction of movement.",
+            "radius": "Radius of the agent for walking around others, m.",
+            "height": "Height of the agent, m.",
+            "stoppingDistance": "Closer than this to the destination the agent has arrived, m.",
+            "onArrived": "Methods called when the agent comes to its destination.",
+            "onNoPath": "Methods called when there is no path to the destination.",
+            "onStuck": "Methods called when the agent walks but has not moved for a while: something the map does not know blocks it."
+        },
         "NavigationRegion3D": {
             "agentRadius": "Radius of the agents the map is for, m: walls are kept at this distance.",
             "agentHeight": "Height of the agents, m: places lower than this are not walked under.",
@@ -2866,7 +2890,8 @@
         "Gameplay": "Gameplay",
         "Blockout": "Blockout",
         "Interface": "Interface",
-        "Animation": "Animation"
+        "Animation": "Animation",
+        "Navigation": "Navigation"
     },
     "shaderField": {
         "standard": {

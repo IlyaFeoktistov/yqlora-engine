@@ -12,6 +12,7 @@
 
 namespace yqlora {
 
+class NavigationAgent;
 class NavigationRegion3D;
 
 // Насколько далеко от карты ещё ищется ближайшая точка по умолчанию, м.
@@ -19,7 +20,8 @@ inline constexpr float kDefaultNavigationSearchDistance = 2.0f;
 
 // Карты навигации сцены и запросы к ним: путь, ближайшая точка карты, луч по
 // карте. Карты - запечённые карты активных областей (NavigationRegion3D);
-// запрос идёт по той карте, на которой есть обе его точки.
+// запрос идёт по той карте, на которой есть обе его точки. Агентов
+// (NavigationAgent) ведёт толпа Detour их карты, шаг - в update.
 class YQLORA_API NavigationWorld final : public SceneSystem {
 public:
     YQLORA_TYPE(NavigationWorld, SceneSystem)
@@ -39,8 +41,28 @@ public:
     void add(NavigationRegion3D& region);
     void remove(NavigationRegion3D& region);
 
+    void add(NavigationAgent& agent);
+    void remove(NavigationAgent& agent);
+    bool setDestination(NavigationAgent& agent, const Vec3& destination);
+    void stop(NavigationAgent& agent);
+
+    void update(float deltaSeconds) override;
+    void drawDebug(DebugLines& lines, const DebugChannels& channels) override;
+    void addDebugChannels(DebugChannels& channels) const override;
+
 private:
     struct Map;
+    // Агент в толпе карты: какой карты и под каким номером; -1 - ещё не в толпе.
+    struct Slot {
+        Map* map = nullptr;
+        int index = -1;
+    };
+
+    // Ставит агента в толпу карты под ним (снова, если карта перестроена).
+    Slot& placed(NavigationAgent& agent);
+    void requestTarget(NavigationAgent& agent, Slot& slot);
+    // Шаг агента после шага толпы: движение узла, поворот, события.
+    void move(NavigationAgent& agent, const Slot& slot, float deltaSeconds);
 
     // Карта области, собранная из её данных; nullptr - карты нет.
     Map* mapOf(const NavigationRegion3D& region);
@@ -50,6 +72,7 @@ private:
 
     std::vector<NodeId> m_regions;
     std::map<NodeId, std::unique_ptr<Map>> m_maps;
+    std::map<NavigationAgent*, Slot> m_agents;
     bool m_warned = false;
 };
 

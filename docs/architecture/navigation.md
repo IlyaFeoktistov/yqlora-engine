@@ -57,11 +57,11 @@ Status marks: see [README](README.md).
 - **The editor** draws the map over the scene as a debug view of the
   viewport (walkable surface, areas by colour, links as arcs).
 
-## Agent [planned]
+## Agent [done]
 
 - **The `NavigationAgent` component** on a `Node3D`: `destination`, speed,
   acceleration, turning to the direction of movement, avoidance radius,
-  priority. The path is recomputed when the target or the map changes.
+  stopping distance. The path is recomputed when the target or the map changes.
 - **Avoidance** is DetourCrowd: agents of one map do not walk through each
   other and pass in narrow places.
 - **Movement through physics**: if the node has a character controller
@@ -69,6 +69,21 @@ Status marks: see [README](README.md).
   collisions stay with physics; without physics the agent moves the node
   itself along the height of the map.
 - **Events to scripts**: arrived, no path found, stuck.
+- **How it is done** (NAV.2): `NavigationWorld` keeps a Detour crowd per
+  map, made with its first agent; an agent joins the crowd of the map
+  under it (again when the map is rebuilt). Every `update` (after the
+  `onUpdate` of components) the crowd is told where the nodes really are
+  (physics or code moved them), steps, and each agent moves its node: a
+  `CharacterController` gets the crowd's velocity and the fall speed
+  (gravity while it is in the air), a node without one is put on the
+  crowd's position. `setDestination` first asks for a path: without one
+  it fires `onNoPath` and returns false. Arrived is closer than
+  `stoppingDistance` across; stuck is walking without moving 10 cm for
+  1.5 s, once until it moves again.
+- **Gizmos** (debug channels of the scene view and the game view):
+  `navigation.map` draws the baked maps (borders brighter),
+  `navigation.agents` the avoidance radius, the path to the destination
+  and the velocity of each agent. **[done]**
 
 ## Player control [planned]
 
@@ -120,7 +135,7 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
   a scene without a baked map finds no path and says so once; the file
   goes through writing and loading unchanged.
 
-### NAV.2 The agent
+### NAV.2 The agent [done]
 
 - `NavigationAgent` on DetourCrowd: through a `CharacterController` when
   the node has one, otherwise moving the node along the height of the map;
@@ -133,9 +148,10 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 ### NAV.3 Editor and areas
 
 - The bake button of the region inspector, in the background, the
-  `.ynavmesh` next to the scene; the map as a debug view of the viewport;
-  areas with costs in the project settings, the area of a mesh, the costs
-  of an agent; `NavigationLink3D`.
+  `.ynavmesh` next to the scene; areas with costs in the project settings,
+  the area of a collider, the costs of an agent; `NavigationLink3D` and
+  agents crossing links (a jump arc, a climb at its own speed); gizmos of
+  areas by colour and links as arcs.
 - Tests (logic without the interface): baking writes the resource and the
   region references it, undone in one step; a path prefers a cheaper area;
   a link joins two separate platforms.
@@ -153,7 +169,9 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 - A room of the showcase: characters that walk around each other, climb
   by links, keep off costly areas and come to a carrot the player picks
   up and carries; a crate that blocks the way; a zone for walking by a
-  click. Together with the AI phases: a second boxing ring with a dummy
+  click. A room seen from above, as in a strategy game: many units are
+  selected with a frame and sent somewhere, they go through a maze, climb
+  ladders and jump onto low ledges by links without pushing each other. Together with the AI phases: a second boxing ring with a dummy
   that fights back (health on both sides, the loser falls, see
   [AI](ai.md)).
   Documents: this file (marks [done]), scene, project, the guide

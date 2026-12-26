@@ -229,6 +229,8 @@ the scene it is components:
 - **`NavigationRegion3D`** (a node) bakes the static colliders of its
   branch into a navigation map; the scene system `NavigationWorld` finds
   paths on the maps (see [navigation](navigation.md)).
+- **`NavigationAgent`** walks the map to a destination around other
+  agents, through the `CharacterController` of its node when it has one.
 - The time and the binding of tracks are run-time state and are not
   saved; the properties are.
 
