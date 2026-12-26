@@ -5,9 +5,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace yqlora {
@@ -33,12 +36,25 @@ enum class BehaviorShape : std::uint8_t {
 
 // Что узел видит в тик: узел агента в сцене, его доска, время с прошлого
 // тика дерева и сколько дерево уже работает (по нему считают паузы и сроки).
-struct BehaviorContext {
+//
+// Общее у листьев (агент навигации узла) захватывают и отпускают по имени:
+// прерванный лист отпускает (release) - действие выполняется в конце тика
+// (finishTick), только если в этом же тике его не захватил (claim) другой
+// лист. Ветка, перехватившая управление, ставит агенту новую цель, а
+// прерванная ветка ниже его уже не останавливает.
+struct YQLORA_API BehaviorContext {
     Node& node;
     Scene& scene;
     Blackboard& blackboard;
     float deltaSeconds = 0.0f;
     double time = 0.0;
+    std::vector<std::string> claimed{};
+    std::vector<std::pair<std::string, std::function<void()>>> released{};
+
+    void claim(std::string_view resource);
+    void release(std::string_view resource, std::function<void()> action);
+    // Конец тика дерева: отпускания незахваченного выполняются.
+    void finishTick();
 };
 
 // Узел дерева поведения во время работы. Тип узла регистрируется как

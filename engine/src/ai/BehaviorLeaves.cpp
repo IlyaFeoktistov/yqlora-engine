@@ -170,6 +170,7 @@ BehaviorStatus MoveTo::tick(BehaviorContext& context)
     if (!agent || !goal) {
         return BehaviorStatus::Failure;
     }
+    context.claim(kMovementResource);
     // Цель-узел ушла: путь заново, к тому месту, где она теперь.
     if (!m_started || glm::length(horizontal(*goal - agent->destination())) > repathDistance) {
         m_started = true;
@@ -184,7 +185,9 @@ BehaviorStatus MoveTo::tick(BehaviorContext& context)
 void MoveTo::onAbort(BehaviorContext& context)
 {
     if (NavigationAgent* agent = agentOf(context)) {
-        agent->stop();
+        context.release(kMovementResource, [agent] {
+            agent->stop();
+        });
     }
 }
 
@@ -201,6 +204,7 @@ BehaviorStatus Flee::tick(BehaviorContext& context)
     if (!agent || !self || !threat) {
         return BehaviorStatus::Failure;
     }
+    context.claim(kMovementResource);
     if (m_started) {
         return followAgent(*agent);
     }
@@ -224,7 +228,9 @@ BehaviorStatus Flee::tick(BehaviorContext& context)
 void Flee::onAbort(BehaviorContext& context)
 {
     if (NavigationAgent* agent = agentOf(context)) {
-        agent->stop();
+        context.release(kMovementResource, [agent] {
+            agent->stop();
+        });
     }
 }
 

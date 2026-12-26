@@ -138,6 +138,19 @@ void AiWorld::look(Perception& perception, float elapsed)
     const Vec3 eye = self->toWorld(perception.eyeOffset);
     const Vec3 forward = self->worldForward();
     const float halfAngle = perception.sightAngle * 0.5f;
+    // Цели, которых больше нет среди заметных (выключили, убрали), не видны.
+    for (Perception::Memory& memory : perception.m_memory) {
+        const bool listed = std::ranges::any_of(m_targets, [&](const Perceivable* target) {
+            return target->owner() && target->owner()->id() == memory.node.id;
+        });
+        if (!listed && memory.visible) {
+            memory.visible = false;
+            memory.noticing = 0.0f;
+            if (memory.noticed) {
+                perception.onLost.emit(memory.node);
+            }
+        }
+    }
     for (Perceivable* target : m_targets) {
         const auto* body = dynamic_cast<const Node3D*>(target->owner());
         if (!body || !target->activeAndEnabled() || inBranch(body, *self)) {

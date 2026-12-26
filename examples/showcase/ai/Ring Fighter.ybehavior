@@ -45,7 +45,7 @@
                                     {
                                         "fields": {
                                             "argument": "",
-                                            "component": "RingFighter",
+                                            "component": "MeleeFighter",
                                             "method": "punchTarget",
                                             "result": ""
                                         },

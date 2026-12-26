@@ -5,11 +5,24 @@
                 "attitude": "Hostile",
                 "first": "Player",
                 "second": "Fighters"
+            },
+            {
+                "attitude": "Hostile",
+                "first": "Player",
+                "second": "Guards"
+            },
+            {
+                "attitude": "Friendly",
+                "first": "Followers",
+                "second": "Food"
             }
         ],
         "factions": [
             "Player",
-            "Fighters"
+            "Fighters",
+            "Guards",
+            "Followers",
+            "Food"
         ]
     },
     "version": 1

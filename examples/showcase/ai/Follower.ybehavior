@@ -1,0 +1,166 @@
+{
+    "keys": [
+        {
+            "name": "carrot",
+            "type": "Node",
+            "value": "0000000000000000"
+        },
+        {
+            "name": "lastCarrot",
+            "type": "Vector3",
+            "value": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "name": "spot1",
+            "type": "Vector3",
+            "value": [
+                8.5,
+                0.0,
+                8.5
+            ]
+        },
+        {
+            "name": "spot2",
+            "type": "Vector3",
+            "value": [
+                15.0,
+                0.0,
+                14.0
+            ]
+        },
+        {
+            "name": "spot3",
+            "type": "Vector3",
+            "value": [
+                7.5,
+                0.0,
+                14.5
+            ]
+        }
+    ],
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "fields": {
+                            "repathDistance": 0.5,
+                            "target": "carrot"
+                        },
+                        "type": "MoveTo"
+                    }
+                ],
+                "fields": {
+                    "key": "carrot",
+                    "test": "IsTrue",
+                    "value": 0.0
+                },
+                "type": "Condition"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "repathDistance": 0.5,
+                                    "target": "lastCarrot"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "copyFrom": "",
+                                    "key": "lastCarrot",
+                                    "value": "0 0 0"
+                                },
+                                "type": "SetValue"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    }
+                ],
+                "fields": {
+                    "key": "lastCarrot",
+                    "test": "IsTrue",
+                    "value": 0.0
+                },
+                "type": "Condition"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "repathDistance": 0.5,
+                                    "target": "spot1"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "randomSeconds": 2.5,
+                                    "seconds": 1.0
+                                },
+                                "type": "Wait"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    },
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "repathDistance": 0.5,
+                                    "target": "spot2"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "randomSeconds": 2.5,
+                                    "seconds": 1.0
+                                },
+                                "type": "Wait"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    },
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "repathDistance": 0.5,
+                                    "target": "spot3"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "randomSeconds": 2.5,
+                                    "seconds": 1.0
+                                },
+                                "type": "Wait"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    }
+                ],
+                "fields": {},
+                "type": "RandomSelector"
+            }
+        ],
+        "fields": {},
+        "type": "Selector"
+    },
+    "version": 1
+}

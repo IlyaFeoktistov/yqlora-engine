@@ -1,6 +1,8 @@
 // Показывает в окне игры гизмо навигации: запечённые карты и агентов с их
-// путями. Для комнат витрины, где навигацию видно с первого взгляда.
+// путями, а с perception - и восприятие (конусы зрения, цели, шумы). Для
+// комнат витрины, где навигацию и ИИ видно с первого взгляда.
 
+#include <yqlora/ai/AiDebug.hpp>
 #include <yqlora/debug/DebugDraw.hpp>
 #include <yqlora/navigation/NavigationDebug.hpp>
 #include <yqlora/scripting/ModuleScripts.hpp>
@@ -12,11 +14,22 @@ class NavigationGizmos : public yqlora::Script {
 public:
     YQLORA_SCRIPT(NavigationGizmos)
 
+    bool perception = false;
+
+    YQLORA_FIELDS(
+        field("perception", &NavigationGizmos::perception).tooltip("Show sight cones, targets and noises too")
+    )
+
 protected:
     void onStart() override
     {
         for (const std::string_view channel : yqlora::kNavigationDebugChannels) {
             debugDraw().showChannel(channel);
+        }
+        if (perception) {
+            for (const std::string_view channel : yqlora::kAiDebugChannels) {
+                debugDraw().showChannel(channel);
+            }
         }
     }
 };

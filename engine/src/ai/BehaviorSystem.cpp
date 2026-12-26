@@ -119,6 +119,7 @@ void BehaviorSystem::tickAgent(BehaviorAgent& agent, float deltaSeconds)
     BehaviorContext context{*agent.owner(), scene(), agent.m_blackboard, elapsed, agent.m_time};
     ++m_lastFrameTicks;
     const BehaviorStatus status = agent.m_root->run(context);
+    context.finishTick();
     if (status == BehaviorStatus::Running) {
         return;
     }

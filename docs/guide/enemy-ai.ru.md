@@ -137,7 +137,8 @@ YQLORA_REGISTER_BEHAVIOR_NODE(InReach).description("Удаётся, когда �
 ## Что ещё
 
 - **Витрина**: второй боксёрский ринг мастерской с манекеном, который не
-  выходит за канаты и бьёт в ответ, и двор стелса.
+  выходит за канаты и бьёт в ответ, и двор ИИ за дверью деревни: стелс
+  мимо стражников и манекены, которые идут за морковкой.
 - **Из кода**: `blackboard().get/set`, `restart`, `setPaused`,
   `runningNode()` у `BehaviorAgent`, `onTreeFinished`; `visibleTargets()`,
   `canSee`, `lastKnownPosition`, `attitudeTo` у `Perception` и его события

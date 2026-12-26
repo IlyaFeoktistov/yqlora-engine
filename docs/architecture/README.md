@@ -97,11 +97,11 @@ The rest of the MVP, in this order; each stage has its plan with phases
 11. **Animation, skeletons, IK and ragdolls** **[done]**: [animation](animation.md), the guides
    [animating a door](../guide/animation.md) and
    [a character that walks on stairs](../guide/character-ik.md).
-12. **Navigation and characters' AI** **[next]**: [navigation](navigation.md),
-   [AI](ai.md); AI walks the navigation map, so they come together.
-   Navigation is done, the guide
-   [characters that walk around obstacles](../guide/navigation.md); AI is next.
-13. **Post-processing**: [post-processing](post-processing.md), realistic
+12. **Navigation and characters' AI** **[done]**: [navigation](navigation.md),
+   [AI](ai.md); AI walks the navigation map, so they come together. The
+   guides [characters that walk around obstacles](../guide/navigation.md)
+   and [an enemy that patrols and chases](../guide/enemy-ai.md).
+13. **Post-processing** **[next]**: [post-processing](post-processing.md), realistic
    by default, stylised (cartoon, pixels) by its parameters.
 14. **Decals**: [decals](decals.md).
 15. **Splines**: [splines](splines.md).

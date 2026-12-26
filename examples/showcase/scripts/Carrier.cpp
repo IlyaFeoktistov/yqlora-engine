@@ -111,6 +111,7 @@ void Carrier::onDisable()
 
 YQLORA_REGISTER_SCRIPT(Carrier)
     .requiresNode<yqlora::Node3D>()
+    .method("toggle", &Carrier::toggle, {{"body"}})
     .method("release", &Carrier::release)
     .method("throwHeld", &Carrier::throwHeld);
 

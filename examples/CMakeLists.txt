@@ -4,6 +4,8 @@ add_subdirectory(scripts)
 # открывает проект; здесь они собираются вместе с движком, чтобы тесты
 # витрины грузили их и проверяли, что они собираются.
 yqlora_add_game_module(yqlora_showcase_scripts
+    showcase/scripts/Bait.cpp
+    showcase/scripts/BlackboardPoints.cpp
     showcase/scripts/Boxer.cpp
     showcase/scripts/CameraZone.cpp
     showcase/scripts/ClickZone.cpp
@@ -15,10 +17,13 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/Underwater.cpp
     showcase/scripts/Lever.cpp
     showcase/scripts/NavigationGizmos.cpp
+    showcase/scripts/NoisyImpact.cpp
     showcase/scripts/Patrol.cpp
+    showcase/scripts/PlayerPunch.cpp
     showcase/scripts/Portal.cpp
-    showcase/scripts/RingFighter.cpp
+    showcase/scripts/MeleeFighter.cpp
     showcase/scripts/ShowcaseHud.cpp
+    showcase/scripts/Sneak.cpp
     showcase/scripts/Snake.cpp
 )
 set_target_properties(yqlora_showcase_scripts PROPERTIES

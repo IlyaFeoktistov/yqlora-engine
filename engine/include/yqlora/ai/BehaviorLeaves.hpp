@@ -23,6 +23,8 @@ inline constexpr float kDefaultLookAtTurnSpeed = 360.0f;
 // LookAt удаётся, когда до цели осталось меньше стольких градусов.
 inline constexpr float kLookAtToleranceDegrees = 5.0f;
 inline constexpr float kDefaultAnimationFade = 0.2f;
+// Имя агента навигации узла для BehaviorContext::claim и release.
+inline constexpr std::string_view kMovementResource = "movement";
 
 // Точка цели по ключу доски: значение-точка или положение узла по ссылке.
 // nullopt - ключа нет, он другого типа или узла уже нет.

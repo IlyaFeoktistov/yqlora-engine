@@ -9,7 +9,7 @@ what to do there.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned]
+## Decisions [done]
 
 In the MVP together with navigation (agents walk the navigation map),
 after animation (an action may play an animation).
@@ -104,7 +104,12 @@ after animation (an action may play an animation).
   or 17 a frame at 60 frames. A finished tree reports `onTreeFinished` and
   starts over if `loop`, otherwise it stands until `restart()`. Between
   ticks every frame calls `onFrame` of the running nodes, so an action
-  such as turning is smooth while decisions are rarer. **[done]**
+  such as turning is smooth while decisions are rarer. Leaves share the
+  navigation agent of the node by name (`claim`, `release` of the context,
+  `kMovementResource`): an aborted `MoveTo` releases the agent, and it is
+  stopped at the end of the tick only if no other leaf claimed it in the
+  same tick, so a branch that takes over is not stopped by the branch it
+  aborted. **[done]**
 - **Leaves** (`yqlora::behavior`). A target is a blackboard key: a point
   (`Vector3`) or a node the leaf follows. `MoveTo` walks through the
   `NavigationAgent` of the node: running while it walks, success on
@@ -142,7 +147,9 @@ after animation (an action may play an animation).
 - **Hearing**: a noise is heard when its `loudness` (metres) is at least
   the distance to the ears; a wall between them (a ray on `sightMask` that
   hits something other than the source) multiplies it by `wallDamping`.
-  `onHeard(position, source)`. **[done]**
+  `onHeard(position, source)`. A target that stops being perceivable
+  (its `Perceivable` is switched off or removed) is no longer visible and
+  goes to memory as if lost from sight. **[done]**
 - **The blackboard**: with a `BehaviorAgent` on the node, perception
   writes `targetKey` (the nearest visible target whose attitude is
   `targetAttitude`, empty when none), `lastKnownKey` (where such a target
@@ -249,7 +256,7 @@ engine.
   undone; the running branch reported to the panel matches the agent; a
   node whose type disappears is shown as missing and kept.
 
-### AI.5 Documents
+### AI.5 Documents [done]
 
 This file (marks [done]), scene (components), project settings (factions),
 scripting (nodes from code), the guide "An enemy that patrols and
@@ -260,3 +267,14 @@ dummy that loses falls as a ragdoll pushed back by the last punch and
 comes back after a while. The room of characters of
 [navigation](navigation.md) gets perception: they notice the carrot in
 the player's hands and follow it.
+
+Done so: the second ring of the workshop (first person in the gloves, the
+`MeleeFighter` script of the showcase, the tree `ai/Ring Fighter.ybehavior`,
+sparks at every hit) and the AI yard behind a door of the village (third
+person): three guards on one tree `ai/Guard.ybehavior` with their own posts
+see, chase and punch, search the last seen place and turn to a noise; the
+player crouches behind low crates (the point the eyes look at goes down),
+running is heard further than walking, a thrown stone makes a noise where
+it falls, and the player punches back; in the pen four dummies on
+`ai/Follower.ybehavior` follow the carrot only while it is in the player's
+hands, up a ladder link, around the swamp and the crate.

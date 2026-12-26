@@ -139,7 +139,8 @@ as it is now.
 ## What else
 
 - **The showcase**: the second boxing ring of the workshop, with a dummy
-  that keeps inside the ring and punches back, and the stealth yard.
+  that keeps inside the ring and punches back, and the AI yard behind a
+  door of the village: stealth past guards and dummies following a carrot.
 - **From code**: `blackboard().get/set`, `restart`, `setPaused`,
   `runningNode()` of `BehaviorAgent`, `onTreeFinished`; `visibleTargets()`,
   `canSee`, `lastKnownPosition`, `attitudeTo` of `Perception` and its

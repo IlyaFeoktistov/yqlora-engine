@@ -1,6 +1,31 @@
 #include "yqlora/ai/BehaviorNode.hpp"
 
+#include <algorithm>
+
 namespace yqlora {
+
+void BehaviorContext::claim(std::string_view resource)
+{
+    if (std::ranges::find(claimed, resource) == claimed.end()) {
+        claimed.emplace_back(resource);
+    }
+}
+
+void BehaviorContext::release(std::string_view resource, std::function<void()> action)
+{
+    released.emplace_back(std::string(resource), std::move(action));
+}
+
+void BehaviorContext::finishTick()
+{
+    for (auto& [resource, action] : released) {
+        if (std::ranges::find(claimed, resource) == claimed.end() && action) {
+            action();
+        }
+    }
+    claimed.clear();
+    released.clear();
+}
 
 BehaviorStatus BehaviorNode::run(BehaviorContext& context)
 {

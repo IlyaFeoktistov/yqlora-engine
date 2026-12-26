@@ -1,0 +1,216 @@
+{
+    "keys": [
+        {
+            "name": "target",
+            "type": "Node",
+            "value": "0000000000000000"
+        },
+        {
+            "name": "lastSeen",
+            "type": "Vector3",
+            "value": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "name": "heard",
+            "type": "Vector3",
+            "value": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "name": "postA",
+            "type": "Vector3",
+            "value": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "name": "postB",
+            "type": "Vector3",
+            "value": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        }
+    ],
+    "root": {
+        "children": [
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "repathDistance": 0.30000001192092896,
+                                    "target": "target"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "target": "target",
+                                    "turnSpeed": 540.0
+                                },
+                                "type": "LookAt"
+                            },
+                            {
+                                "children": [
+                                    {
+                                        "fields": {
+                                            "argument": "",
+                                            "component": "MeleeFighter",
+                                            "method": "punchTarget",
+                                            "result": ""
+                                        },
+                                        "type": "CallMethod"
+                                    }
+                                ],
+                                "fields": {
+                                    "seconds": 0.800000011920929
+                                },
+                                "type": "Cooldown"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    }
+                ],
+                "fields": {
+                    "key": "target",
+                    "test": "IsTrue",
+                    "value": 0.0
+                },
+                "type": "Condition"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "repathDistance": 0.30000001192092896,
+                                    "target": "lastSeen"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "randomSeconds": 1.0,
+                                    "seconds": 2.0
+                                },
+                                "type": "Wait"
+                            },
+                            {
+                                "fields": {
+                                    "copyFrom": "",
+                                    "key": "lastSeen",
+                                    "value": "0 0 0"
+                                },
+                                "type": "SetValue"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    }
+                ],
+                "fields": {
+                    "key": "lastSeen",
+                    "test": "IsTrue",
+                    "value": 0.0
+                },
+                "type": "Condition"
+            },
+            {
+                "children": [
+                    {
+                        "children": [
+                            {
+                                "fields": {
+                                    "target": "heard",
+                                    "turnSpeed": 360.0
+                                },
+                                "type": "LookAt"
+                            },
+                            {
+                                "fields": {
+                                    "repathDistance": 0.30000001192092896,
+                                    "target": "heard"
+                                },
+                                "type": "MoveTo"
+                            },
+                            {
+                                "fields": {
+                                    "randomSeconds": 1.0,
+                                    "seconds": 1.0
+                                },
+                                "type": "Wait"
+                            },
+                            {
+                                "fields": {
+                                    "copyFrom": "",
+                                    "key": "heard",
+                                    "value": "0 0 0"
+                                },
+                                "type": "SetValue"
+                            }
+                        ],
+                        "fields": {},
+                        "type": "Sequence"
+                    }
+                ],
+                "fields": {
+                    "key": "heard",
+                    "test": "IsTrue",
+                    "value": 0.0
+                },
+                "type": "Condition"
+            },
+            {
+                "children": [
+                    {
+                        "fields": {
+                            "repathDistance": 0.30000001192092896,
+                            "target": "postA"
+                        },
+                        "type": "MoveTo"
+                    },
+                    {
+                        "fields": {
+                            "randomSeconds": 1.0,
+                            "seconds": 1.5
+                        },
+                        "type": "Wait"
+                    },
+                    {
+                        "fields": {
+                            "repathDistance": 0.30000001192092896,
+                            "target": "postB"
+                        },
+                        "type": "MoveTo"
+                    },
+                    {
+                        "fields": {
+                            "randomSeconds": 1.0,
+                            "seconds": 1.5
+                        },
+                        "type": "Wait"
+                    }
+                ],
+                "fields": {},
+                "type": "Sequence"
+            }
+        ],
+        "fields": {},
+        "type": "Selector"
+    },
+    "version": 1
+}

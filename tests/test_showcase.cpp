@@ -168,6 +168,10 @@ constexpr const char* kYardScene = "scenes/Yard.yscene";
 constexpr const char* kPathsScene = "scenes/Paths.yscene";
 constexpr const char* kPathsMap = "scenes/Paths Navigation.ynavmesh";
 constexpr const char* kStrategyScene = "scenes/Strategy.yscene";
+constexpr const char* kAiYardScene = "scenes/AI Yard.yscene";
+constexpr const char* kAiYardMap = "scenes/AI Yard Navigation.ynavmesh";
+constexpr const char* kGuardTree = "ai/Guard.ybehavior";
+constexpr const char* kFollowerTree = "ai/Follower.ybehavior";
 constexpr const char* kStrategyMap = "scenes/Strategy Navigation.ynavmesh";
 constexpr int kStrategyUnits = 12;
 // Область навигации витрины: болото, его обходят.
@@ -177,6 +181,9 @@ constexpr const char* kFighterTree = "ai/Ring Fighter.ybehavior";
 // Фракции витрины: у игрока, бойца ринга, стражников, кроликов и морковки.
 constexpr const char* kPlayerFaction = "Player";
 constexpr const char* kFighterFaction = "Fighters";
+constexpr const char* kGuardFaction = "Guards";
+constexpr const char* kFollowerFaction = "Followers";
+constexpr const char* kFoodFaction = "Food";
 constexpr float kSwampCost = 5.0f;
 constexpr const char* kDummyModel = "models/Dummy.glb";
 constexpr const char* kArmsModel = "models/Arms.glb";
@@ -259,6 +266,26 @@ constexpr Text kTexts[] = {
     {"showcase.hint.tower",
      "Glued crates: fixed joints that break under a hit - throw a crate",
      "Склеенные ящики: скрепления ломаются от удара - бросьте ящик"},
+    {"showcase.hint.aiYardPortal",
+     "The AI yard: stealth past guards and dummies that follow a carrot",
+     "Двор ИИ: стелс мимо стражников и манекены, которые идут за морковкой"},
+    {"showcase.hint.stealth",
+     "Stealth: reach the treasure past the guards. Crouch (C) behind low crates - they do not see you; running is "
+     "heard "
+     "further than walking; throw a stone (E - pick up, left mouse button - throw) and a guard goes where it fell; "
+     "left "
+     "mouse button - punch. A guard who loses you searches the place where he saw you last",
+     "Стелс: доберитесь до сокровища мимо стражников. Присядьте (C) за низким ящиком - вас не видно; бег слышно дальше "
+     "ходьбы; бросьте камень (E - поднять, левая кнопка мыши - бросить), и стражник пойдёт туда, где он упал; левая "
+     "кнопка "
+     "мыши - удар. Потерявший вас стражник обыскивает место, где видел вас последний раз"},
+    {"showcase.hint.vault", "The treasure: you made it", "Сокровище: вы добрались"},
+    {"showcase.hint.carrot",
+     "Carrot: pick it up (E) - the dummies notice it in your hands and follow you around each other, the crate and the "
+     "swamp, and up the ladder onto the ledge. Put it down - they lose interest",
+     "Морковка: поднимите её (E) - манекены замечают её у вас в руках и идут следом, обходя друг друга, ящик и болото, "
+     "и "
+     "по лестнице на уступ. Положите - им станет неинтересно"},
     {"showcase.hint.fighter",
      "Ring with a fighter: a dummy driven by a behaviour tree keeps to the ring, comes at you and punches back; both "
      "have health. Lose - you start over, win - it falls from the last punch and comes back",
@@ -454,6 +481,9 @@ struct Assets {
     ResourceId crate = 0;
     ResourceId paths = 0;
     ResourceId strategy = 0;
+    ResourceId aiYard = 0;
+    ResourceId carrotMaterial = 0;
+    ResourceId stoneMaterial = 0;
     // Повторяющееся в сценах - префабы: портал, монетка, прыгучий мяч, камень.
     ResourceId portal = 0;
     ResourceId coin = 0;
@@ -1437,6 +1467,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& pathsDoor = at(root, "Paths Door", {20.0f, 0.0f, 2.0f});
     pathsDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
     addPortal(generator, pathsDoor, Vec3(0.0f), assets.paths, "showcase.hint.pathsPortal");
+    Node3D& aiDoor = at(root, "AI Yard Door", {-20.0f, 0.0f, -4.0f});
+    aiDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
+    addPortal(generator, aiDoor, Vec3(0.0f), assets.aiYard, "showcase.hint.aiYardPortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -1593,7 +1626,7 @@ ResourceId writeFighterTree(const Generator& generator, const Vec3& centre)
     behavior::Cooldown rest;
     rest.seconds = 0.9f;
     behavior::CallMethod punch;
-    punch.component = "RingFighter";
+    punch.component = "MeleeFighter";
     punch.method = "punchTarget";
     behavior::MoveTo home;
     home.target = "centre";
@@ -1688,7 +1721,7 @@ void addFighterRing(
     agent.tree = {writeFighterTree(generator, position + Vec3(0.0f, kRingFloor, 0.0f))};
     generator.script(
         fighter,
-        "RingFighter",
+        "MeleeFighter",
         {{"ring", NodeRef{centre.id()}},
          {"ringHalfSize", kHalf - 0.1f},
          {"punch", ResourceRef{assets.dummyAnimations.at("Punch")}},
@@ -1709,6 +1742,413 @@ void addFighterRing(
     );
     hint(generator, ring, "Fighter Hint", Vec3(0.0f), {6.0f, 3.0f, 6.0f}, "showcase.hint.fighter");
     bakeInto(generator, scene, region, kFighterRingMap);
+}
+
+// Дерево стражника: заметил - бежит и бьёт; потерял - обыскивает место, где
+// видел последний раз; услышал - поворачивается и идёт на шум; иначе обходит
+// два поста. Выбор каждый тик начинает с первой ветки: увиденный игрок
+// перебивает поиск, поиск - шум, шум - обход.
+ResourceId writeGuardTree(const Generator& generator)
+{
+    const TypeRegistry& registry = generator.registry;
+    const auto node = [&](const BehaviorNode& prototype, std::vector<BehaviorNodeData> children = {}) {
+        return behaviorNodeData(registry, prototype, std::move(children));
+    };
+    const auto condition = [&](const char* key, BehaviorNodeData branch) {
+        behavior::Condition result;
+        result.key = key;
+
+        return node(result, {std::move(branch)});
+    };
+    const auto moveTo = [&](const char* key) {
+        behavior::MoveTo result;
+        result.target = key;
+        result.repathDistance = 0.3f;
+
+        return node(result);
+    };
+    const auto wait = [&](float seconds) {
+        behavior::Wait result;
+        result.seconds = seconds;
+        result.randomSeconds = 1.0f;
+
+        return node(result);
+    };
+    const auto clear = [&](const char* key) {
+        behavior::SetValue result;
+        result.key = key;
+        result.value = "0 0 0";
+
+        return node(result);
+    };
+    behavior::LookAt face;
+    face.target = "target";
+    face.turnSpeed = 540.0f;
+    behavior::LookAt listen;
+    listen.target = "heard";
+    behavior::Cooldown rest;
+    rest.seconds = 0.8f;
+    behavior::CallMethod punch;
+    punch.component = "MeleeFighter";
+    punch.method = "punchTarget";
+    BehaviorTreeData tree;
+    tree.keys = {
+        {"target", NodeRef{}},
+        {"lastSeen", Vec3(0.0f)},
+        {"heard", Vec3(0.0f)},
+        {"postA", Vec3(0.0f)},
+        {"postB", Vec3(0.0f)},
+    };
+    tree.root = node(
+        behavior::Selector{},
+        {condition("target", node(behavior::Sequence{}, {moveTo("target"), node(face), node(rest, {node(punch)})})),
+         condition("lastSeen", node(behavior::Sequence{}, {moveTo("lastSeen"), wait(2.0f), clear("lastSeen")})),
+         condition("heard", node(behavior::Sequence{}, {node(listen), moveTo("heard"), wait(1.0f), clear("heard")})),
+         node(behavior::Sequence{}, {moveTo("postA"), wait(1.5f), moveTo("postB"), wait(1.5f)})}
+    );
+    std::string error;
+    REQUIRE_MESSAGE(buildBehaviorTree(registry, tree, error), error);
+    fs::create_directories((kShowcase / kGuardTree).parent_path());
+    REQUIRE(writeBehaviorTreeFile(kShowcase / kGuardTree, tree));
+
+    return generator.add(kGuardTree);
+}
+
+// Дерево манекена загона: видит морковку в руках игрока - идёт за ней;
+// потерял из виду (её загородил игрок, стенка) - идёт туда, где видел
+// последний раз; иначе бродит между тремя точками загона в случайном порядке.
+ResourceId writeFollowerTree(const Generator& generator, const std::array<Vec3, 3>& spots)
+{
+    const TypeRegistry& registry = generator.registry;
+    const auto node = [&](const BehaviorNode& prototype, std::vector<BehaviorNodeData> children = {}) {
+        return behaviorNodeData(registry, prototype, std::move(children));
+    };
+    behavior::Condition sees;
+    sees.key = "carrot";
+    behavior::MoveTo follow;
+    follow.target = "carrot";
+    follow.repathDistance = 0.5f;
+    behavior::Condition remembers;
+    remembers.key = "lastCarrot";
+    behavior::MoveTo search;
+    search.target = "lastCarrot";
+    behavior::SetValue forget;
+    forget.key = "lastCarrot";
+    forget.value = "0 0 0";
+    std::vector<BehaviorNodeData> wander;
+    BehaviorTreeData tree;
+    tree.keys = {{"carrot", NodeRef{}}, {"lastCarrot", Vec3(0.0f)}};
+    for (std::size_t i = 0; i < spots.size(); ++i) {
+        const std::string key = "spot" + std::to_string(i + 1);
+        tree.keys.push_back({key, spots[i]});
+        behavior::MoveTo go;
+        go.target = key;
+        behavior::Wait idle;
+        idle.seconds = 1.0f;
+        idle.randomSeconds = 2.5f;
+        wander.push_back(node(behavior::Sequence{}, {node(go), node(idle)}));
+    }
+    tree.root = node(
+        behavior::Selector{},
+        {node(sees, {node(follow)}),
+         node(remembers, {node(behavior::Sequence{}, {node(search), node(forget)})}),
+         node(behavior::RandomSelector{}, std::move(wander))}
+    );
+    std::string error;
+    REQUIRE_MESSAGE(buildBehaviorTree(registry, tree, error), error);
+    REQUIRE(writeBehaviorTreeFile(kShowcase / kFollowerTree, tree));
+
+    return generator.add(kFollowerTree);
+}
+
+// Манекен с телом для драки: рэгдолл (попадания в части), здоровье,
+// возрождение в spawn, слой удара верхней половины тела.
+Node3D& addBrawlerDummy(
+    const Generator& generator,
+    Scene& scene,
+    Node& parent,
+    const std::string& name,
+    const Vec3& position,
+    const Node3D& spawn
+)
+{
+    Node3D& dummy = placePrefab(scene, parent, generator.assets.dummy, position);
+    dummy.setName(name);
+    dummy.addComponent<CharacterController>();
+    addDummyAnimator(generator, dummy);
+    Node* spine = dummy.find("Dummy/Hips/Spine");
+    REQUIRE(spine);
+    auto* player = dummy.getComponent<AnimationPlayer>();
+    REQUIRE(player);
+    player->layers = {{.name = "Punch", .mask = {NodeRef{spine->id()}}}};
+    auto& ragdoll = dummy.addComponent<Ragdoll>();
+    ragdoll.setParts(ragdollParts(dummy, scene.services().resources(), kDefaultRagdollMass));
+    REQUIRE_FALSE(ragdoll.parts().empty());
+    ragdoll.setMode(RagdollMode::Animated);
+    dummy.addComponent<Health>().setInvulnerableTime(0.2f);
+    auto& respawn = dummy.addComponent<Respawner>();
+    respawn.setSpawnPoint({spawn.id()});
+    respawn.setDelay(5.0f);
+    auto& thud = dummy.addComponent<AudioSource>();
+    thud.setClip(generator.sound("BoxImpact1"));
+    thud.setPlayOnStart(false);
+    thud.setLoop(false);
+
+    return dummy;
+}
+
+// Двор ИИ, от третьего лица. Север - стелс: три стражника обходят посты
+// между укрытиями, впереди сокровище; игрок крадётся (присевшего за низким
+// ящиком не видно, бег слышно дальше), бросает камни, чтобы отвлечь, и
+// дерётся. Юго-восток - загон: манекены бродят и идут за морковкой, которую
+// игрок держит в руках, по лестнице на уступ, в обход болота и ящика.
+void buildAiYard(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "AI Yard");
+    Node& root = *scene.root();
+    auto& region = at<NavigationRegion3D>(root, "Yard Navigation", Vec3(0.0f));
+    block(
+        region,
+        "Floor",
+        BlockoutKind::Box,
+        {40.0f, 1.0f, 40.0f},
+        {0.0f, -1.0f, 0.0f},
+        builtin::kBlockoutFloorMaterial
+    );
+    constexpr float kWall = 3.0f;
+    for (const auto& [name, offset, size] : std::vector<std::tuple<const char*, Vec3, Vec3>>{
+             {"Wall North", {0.0f, 0.0f, -20.0f}, {40.0f, kWall, 0.4f}},
+             {"Wall South", {0.0f, 0.0f, 20.0f}, {40.0f, kWall, 0.4f}},
+             {"Wall West", {-20.0f, 0.0f, 0.0f}, {0.4f, kWall, 40.0f}},
+             {"Wall East", {20.0f, 0.0f, 0.0f}, {0.4f, kWall, 40.0f}},
+         }) {
+        block(region, name, BlockoutKind::Box, size, offset, builtin::kBlockoutDarkMaterial);
+    }
+    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 15.0f});
+    (void)rigs;
+    addPortal(generator, root, {0.0f, 0.0f, 18.5f}, assets.village, "showcase.hint.back");
+    at(root, "Gizmos", Vec3(0.0f));
+    generator.script(*root.find("Gizmos"), "NavigationGizmos", {{"perception", true}});
+
+    // Игрок: крадётся, шумит шагами, бьёт от третьего лица.
+    Node3D& player = *static_cast<Node3D*>(root.find("Player"));
+    auto* body = player.findComponentInChildren<AnimationPlayer>();
+    REQUIRE(body);
+    Node* bodySpine = body->owner()->find("Dummy/Hips/Spine");
+    REQUIRE(bodySpine);
+    body->layers = {{.name = "Punch", .mask = {NodeRef{bodySpine->id()}}}};
+    auto& sparks = addEmitter(root, "Punch Sparks", assets.punchImpact, Vec3(0.0f, -5.0f, 0.0f));
+    sparks.setPlayOnStart(false);
+    const NodeRef sparksNode{sparks.owner()->id()};
+    generator.script(player, "Sneak");
+    generator.script(
+        player,
+        "PlayerPunch",
+        {{"punch", ResourceRef{assets.dummyAnimations.at("Punch")}}, {"sparks", sparksNode}}
+    );
+    hint(generator, root, "Stealth Hint", {0.0f, 0.0f, 13.0f}, {8.0f, 3.0f, 5.0f}, "showcase.hint.stealth");
+
+    // Укрытия: низкие ящики (за ними прячет присед) и высокие стенки.
+    int cover = 0;
+    for (const auto& [offset, size] : std::vector<std::pair<Vec3, Vec3>>{
+             {{-6.0f, 0.0f, 6.0f}, {2.0f, 1.0f, 1.0f}},
+             {{3.0f, 0.0f, 5.0f}, {1.0f, 1.0f, 2.0f}},
+             {{-2.0f, 0.0f, 1.0f}, {2.5f, 1.0f, 1.0f}},
+             {{7.0f, 0.0f, -6.0f}, {2.0f, 1.0f, 1.0f}},
+             {{-8.0f, 0.0f, -7.0f}, {1.0f, 1.0f, 2.5f}},
+             {{-1.0f, 0.0f, -9.0f}, {2.0f, 1.0f, 1.0f}},
+             {{4.0f, 0.0f, 1.0f}, {0.4f, 2.5f, 4.0f}},
+             {{-11.0f, 0.0f, 0.0f}, {4.0f, 2.5f, 0.4f}},
+             {{2.0f, 0.0f, -13.0f}, {4.0f, 2.5f, 0.4f}},
+         }) {
+        block(
+            region,
+            "Cover " + std::to_string(++cover),
+            BlockoutKind::Box,
+            size,
+            offset,
+            builtin::kBlockoutGreyMaterial
+        );
+    }
+    // Сокровище у северной стены: монеты и подсказка.
+    block(
+        region,
+        "Treasure Chest",
+        BlockoutKind::Box,
+        {1.6f, 0.8f, 0.9f},
+        {0.0f, 0.0f, -18.5f},
+        builtin::kBlockoutRedMaterial
+    );
+    addCoins(generator, root, {-2.0f, 0.0f, -16.5f}, {1.0f, 0.0f, 0.0f}, 5);
+    hint(generator, root, "Vault Hint", {0.0f, 0.0f, -17.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.vault");
+
+    // Камни: поднять, бросить - стражник идёт на стук.
+    for (int i = 0; i < 4; ++i) {
+        Node3D& stone = meshNode(
+            root,
+            "Stone " + std::to_string(i + 1),
+            builtin::kSphereMesh,
+            assets.stoneMaterial,
+            {-3.0f + static_cast<float>(i) * 0.8f, 0.3f, 11.0f}
+        );
+        stone.transform().setScale(Vec3(0.3f));
+        stone.addComponent<RigidBody>().setMass(1.0f);
+        stone.addComponent<SphereCollider>();
+        stone.addComponent<Interactable>().setPrompt("showcase.prompt.pickUp");
+        generator.script(stone, "Carriable");
+        generator.script(stone, "NoisyImpact");
+    }
+
+    // Стражники: одно дерево, свои посты (BlackboardPoints).
+    const ResourceId guardTree = writeGuardTree(generator);
+    Node& posts = at(root, "Guard Posts", Vec3(0.0f));
+    const auto post = [&](const std::string& name, const Vec3& position) -> Node3D& {
+        return at(posts, name, position);
+    };
+    int guards = 0;
+    for (const auto& [from, to] : std::vector<std::pair<Vec3, Vec3>>{
+             {{-12.0f, 0.0f, -3.0f}, {12.0f, 0.0f, -3.0f}},
+             {{-13.0f, 0.0f, -12.0f}, {-5.0f, 0.0f, -16.0f}},
+             {{7.0f, 0.0f, -11.0f}, {13.0f, 0.0f, -16.0f}},
+         }) {
+        const std::string name = "Guard " + std::to_string(++guards);
+        Node3D& a = post(name + " Post A", from);
+        Node3D& b = post(name + " Post B", to);
+        Node3D& guard = addBrawlerDummy(generator, scene, root, name, from, a);
+        auto& walker = guard.addComponent<NavigationAgent>();
+        walker.speed = 2.4f;
+        walker.stoppingDistance = 1.0f;
+        auto& eyes = guard.addComponent<Perception>();
+        eyes.faction = kGuardFaction;
+        eyes.sightRange = 12.0f;
+        eyes.sightAngle = 110.0f;
+        eyes.noticeSeconds = 0.6f;
+        eyes.targetKey = "target";
+        eyes.lastKnownKey = "lastSeen";
+        eyes.heardKey = "heard";
+        guard.addComponent<BehaviorAgent>().tree = {guardTree};
+        auto& points = generator.script(guard, "BlackboardPoints");
+        REQUIRE(setProperty(
+            points,
+            "keys",
+            PropertyValue{ListValue{.items = {std::string("postA"), std::string("postB")}}},
+            generator.registry
+        ));
+        REQUIRE(setProperty(
+            points,
+            "points",
+            PropertyValue{ListValue{.items = {NodeRef{a.id()}, NodeRef{b.id()}}}},
+            generator.registry
+        ));
+        generator.script(
+            guard,
+            "MeleeFighter",
+            {{"punch", ResourceRef{assets.dummyAnimations.at("Punch")}},
+             {"chest", NodeRef{guard.find("Dummy/Hips/Spine/Chest")->id()}},
+             {"impactSparks", sparksNode},
+             {"damage", 20.0f}}
+        );
+    }
+
+    // Загон с морковкой.
+    const Vec3 pen{12.0f, 0.0f, 11.0f};
+    for (const auto& [name, offset, size] : std::vector<std::tuple<const char*, Vec3, Vec3>>{
+             {"Pen Fence North", {0.0f, 0.0f, -5.0f}, {14.0f, 0.6f, 0.15f}},
+             {"Pen Fence West North", {-7.0f, 0.0f, -3.25f}, {0.15f, 0.6f, 3.5f}},
+             {"Pen Fence West South", {-7.0f, 0.0f, 3.25f}, {0.15f, 0.6f, 3.5f}},
+         }) {
+        block(region, name, BlockoutKind::Box, size, pen + offset, builtin::kBlockoutDarkMaterial);
+    }
+    constexpr float kPenLedge = 1.0f;
+    block(
+        region,
+        "Pen Ledge",
+        BlockoutKind::Box,
+        {4.0f, kPenLedge, 3.0f},
+        pen + Vec3(4.5f, 0.0f, -3.0f),
+        builtin::kBlockoutGreyMaterial
+    );
+    block(
+        region,
+        "Pen Stairs",
+        BlockoutKind::Ramp,
+        {2.0f, kPenLedge, 2.5f},
+        pen + Vec3(1.5f, 0.0f, -3.0f),
+        builtin::kBlockoutGreyMaterial
+    )
+        .transform()
+        .setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    for (const float side : {-0.4f, 0.4f}) {
+        meshNode(
+            root,
+            "Pen Ladder Rail",
+            builtin::kCubeMesh,
+            assets.crateMaterial,
+            pen + Vec3(4.5f + side, kPenLedge * 0.5f, -1.45f)
+        )
+            .transform()
+            .setScale({0.06f, kPenLedge, 0.06f});
+    }
+    auto& ladder = region.addChild<NavigationLink3D>("Pen Ladder");
+    ladder.transform().setPosition(pen + Vec3(4.5f, 0.0f, -0.7f));
+    ladder.end = {0.0f, kPenLedge, -1.6f};
+    ladder.kind = NavigationLinkKind::Climb;
+    ladder.speed = 1.0f;
+    Node3D& swamp = block(
+        region,
+        "Pen Swamp",
+        BlockoutKind::Box,
+        {3.0f, 0.05f, 3.0f},
+        pen + Vec3(-2.0f, 0.0f, 1.5f),
+        assets.swampMaterial
+    );
+    swamp.addComponent<NavigationSurface>().area = kSwampArea;
+    Node3D& crate = placePrefab(scene, root, assets.crate, pen + Vec3(1.5f, 0.5f, 2.5f));
+    crate.addComponent<NavigationObstacle>();
+
+    Node3D&
+        carrot = meshNode(root, "Carrot", builtin::kCylinderMesh, assets.carrotMaterial, pen + Vec3(-5.0f, 0.3f, 3.5f));
+    carrot.transform().setScale({0.12f, 0.45f, 0.12f});
+    carrot.addComponent<RigidBody>().setMass(0.3f);
+    carrot.addComponent<CylinderCollider>();
+    carrot.addComponent<Interactable>().setPrompt("showcase.prompt.pickUp");
+    carrot.addComponent<Perceivable>().faction = kFoodFaction;
+    generator.script(carrot, "Carriable");
+    generator.script(carrot, "Bait");
+    hint(generator, root, "Carrot Hint", pen + Vec3(-5.0f, 0.0f, 3.5f), {4.0f, 3.0f, 3.0f}, "showcase.hint.carrot");
+
+    const std::array<Vec3, 3> spots{
+        pen + Vec3(-3.5f, 0.0f, -2.5f),
+        pen + Vec3(3.0f, 0.0f, 3.0f),
+        pen + Vec3(-4.5f, 0.0f, 3.5f)
+    };
+    const ResourceId followerTree = writeFollowerTree(generator, spots);
+    for (int i = 0; i < 4; ++i) {
+        Node3D& follower = placePrefab(
+            scene,
+            root,
+            assets.dummy,
+            pen + Vec3(-3.0f + static_cast<float>(i) * 1.5f, 0.0f, 0.0f)
+        );
+        follower.setName("Follower " + std::to_string(i + 1));
+        follower.addComponent<CharacterController>();
+        auto& walker = follower.addComponent<NavigationAgent>();
+        walker.speed = kDummyWalkSpeed;
+        walker.stoppingDistance = 1.3f;
+        addDummyAnimator(generator, follower);
+        auto& eyes = follower.addComponent<Perception>();
+        eyes.faction = kFollowerFaction;
+        eyes.sightRange = 12.0f;
+        eyes.sightAngle = 300.0f;
+        eyes.noticeSeconds = 0.2f;
+        eyes.targetAttitude = Attitude::Friendly;
+        eyes.targetKey = "carrot";
+        eyes.lastKnownKey = "lastCarrot";
+        follower.addComponent<BehaviorAgent>().tree = {followerTree};
+    }
+
+    bakeInto(generator, scene, region, kAiYardMap);
 }
 
 void buildWorkshop(const Generator& generator, Scene& scene)
@@ -3208,6 +3648,14 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     coin.values["metallic"] = {1.0f};
     coin.values["roughness"] = {0.3f};
     assets.coinMaterial = material("Coin", coin);
+    MaterialData carrot;
+    carrot.values["baseColor"] = {0.95f, 0.42f, 0.08f, 1.0f};
+    carrot.values["roughness"] = {0.7f};
+    assets.carrotMaterial = material("Carrot", carrot);
+    MaterialData stone;
+    stone.values["baseColor"] = {0.42f, 0.41f, 0.39f, 1.0f};
+    stone.values["roughness"] = {0.9f};
+    assets.stoneMaterial = material("Stone", stone);
     // Сетка блокаута по UV меша: клетки едут вместе с ящиком.
     MaterialData crate{.shader = builtin::kBlockoutShader};
     crate.values["baseColor"] = {0.95f, 0.55f, 0.15f, 1.0f};
@@ -3412,11 +3860,14 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.yard = generator.add(kYardScene);
     assets.paths = generator.add(kPathsScene);
     assets.strategy = generator.add(kStrategyScene);
+    assets.aiYard = generator.add(kAiYardScene);
     writePauseMenu(generator);
 
     auto& ai = project->settings().get<AiSettings>();
-    ai.factions = {kPlayerFaction, kFighterFaction};
+    ai.factions = {kPlayerFaction, kFighterFaction, kGuardFaction, kFollowerFaction, kFoodFaction};
     ai.setAttitude(kPlayerFaction, kFighterFaction, Attitude::Hostile);
+    ai.setAttitude(kPlayerFaction, kGuardFaction, Attitude::Hostile);
+    ai.setAttitude(kFollowerFaction, kFoodFaction, Attitude::Friendly);
     // Области навигации - до сцен: их карты печёт генератор.
     project->settings().get<NavigationSettings>().setAreas(
         {{.name = kSwampArea, .cost = kSwampCost, .color = {0.55f, 0.75f, 0.2f, 1.0f}}}
@@ -3433,6 +3884,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kYardScene, buildYard);
     build(kPathsScene, buildPaths);
     build(kStrategyScene, buildStrategy);
+    build(kAiYardScene, buildAiYard);
     build(kMenuScene, buildMenu);
 
     auto& general = project->settings().get<GeneralSettings>();
@@ -3447,7 +3899,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         {assets.glade},
         {assets.yard},
         {assets.paths},
-        {assets.strategy}
+        {assets.strategy},
+        {assets.aiYard}
     };
     REQUIRE(project->settings().save(general));
     REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
@@ -3706,7 +4159,10 @@ TEST_CASE(
     REQUIRE(first);
     const float before = fighterHealth->health();
     for (int attempt = 0; attempt < 6 && fighterHealth->health() == before; ++attempt) {
-        const Vec3 towards = fighter->worldPosition() - player->worldPosition();
+        // Шаг к бойцу на расстояние удара, лицом к нему.
+        Vec3 towards = fighter->worldPosition() - player->worldPosition();
+        towards.y = 0.0f;
+        player->setWorldPosition(fighter->worldPosition() - glm::normalize(towards) * 0.8f + Vec3(0.0f, 0.1f, 0.0f));
         // Игрок смотрит на бойца: поворот камеры от первого лица.
         first->setYawPitch(yawDegreesOf(towards), 0.0f);
         showcase.run(0.2f);
@@ -3714,10 +4170,10 @@ TEST_CASE(
         showcase.run(0.5f);
     }
     CHECK(fighterHealth->health() < before);
-    // В точке удара вспыхнули частицы.
-    auto* sparks = findInLevel<ParticleEmitter>(showcase, "Punch Sparks");
+    // В точке удара вспыхнули частицы: эмиттер вспышки перенесён к бойцу.
+    auto* sparks = findInLevel<Node3D>(showcase, "Punch Sparks");
     REQUIRE(sparks);
-    CHECK(sparks->isAlive());
+    CHECK(glm::length(sparks->worldPosition() - fighter->worldPosition()) < 2.5f);
 
     // Последний удар: обмяк рэгдоллом и отлетел; через несколько секунд снова в строю.
     fighterHealth->damage(fighterHealth->health() - 1.0f, {player->id()});
@@ -3730,6 +4186,159 @@ TEST_CASE(
     CHECK_FALSE(fighterHealth->isDead());
     CHECK(ragdoll->mode() == RagdollMode::Animated);
     CHECK(fighterHealth->health() == fighterHealth->maxHealth());
+}
+
+namespace {
+
+Component* scriptComponent(Node& node, std::string_view type)
+{
+    for (const auto& component : node.components()) {
+        if (component->typeName() == type) {
+            return component.get();
+        }
+    }
+
+    return nullptr;
+}
+
+} // namespace
+
+TEST_CASE(
+    "Showcase: in the AI yard a guard patrols, sees a standing player but not one crouching behind a crate, hears a "
+    "stone"
+)
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kAiYardScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* guard = findInLevel<Node3D>(showcase, "Guard 1");
+    REQUIRE(player);
+    REQUIRE(guard);
+    auto* agent = guard->getComponent<BehaviorAgent>();
+    auto* eyes = guard->getComponent<Perception>();
+    REQUIRE(agent);
+    REQUIRE(eyes);
+
+    // Обход: стражник уходит от первого поста.
+    const Vec3 start = guard->worldPosition();
+    showcase.run(3.0f);
+    CHECK(glm::length(guard->worldPosition() - start) > 2.0f);
+
+    // Стражник стоит у ящика лицом на север; игрок за ящиком.
+    agent->setPaused(true);
+    guard->getComponent<NavigationAgent>()->stop();
+    guard->setWorldPosition({-1.0f, 0.1f, -5.0f});
+    guard->transform().setRotation(Quat(1.0f, 0.0f, 0.0f, 0.0f));
+    player->setWorldPosition({-1.0f, 0.1f, -10.3f});
+    auto* walker = player->getComponent<PlayerController>();
+    REQUIRE(walker);
+    // Присед из кода: ввод игрока его не сбросит.
+    walker->setInputEnabled(false);
+    walker->setCrouching(true);
+    showcase.run(2.0f);
+    CHECK_FALSE(eyes->canSee({player->id()}));
+    walker->setCrouching(false);
+    showcase.run(2.0f);
+    CHECK(eyes->canSee({player->id()}));
+
+    // Заметил - бежит и бьёт.
+    agent->setPaused(false);
+    auto* health = player->getComponent<Health>();
+    REQUIRE(health);
+    showcase.run(5.0f);
+    CHECK(health->health() < health->maxHealth());
+
+    // Камень, упавший рядом, слышно: ключ heard у стражника.
+    player->setWorldPosition({0.0f, 0.1f, 15.0f});
+    showcase.run(1.0f);
+    auto* stone = findInLevel<Node3D>(showcase, "Stone 1");
+    REQUIRE(stone);
+    stone->setWorldPosition(guard->worldPosition() + Vec3(3.0f, 3.0f, 0.0f));
+    showcase.run(1.5f);
+    CHECK(agent->blackboard().value<Vec3>("heard") != Vec3(0.0f));
+}
+
+TEST_CASE("Showcase: in the AI yard the player punches a guard down in third person, the guard comes back")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kAiYardScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* guard = findInLevel<Node3D>(showcase, "Guard 2");
+    REQUIRE(player);
+    REQUIRE(guard);
+    guard->getComponent<BehaviorAgent>()->setPaused(true);
+    guard->getComponent<NavigationAgent>()->stop();
+    guard->setWorldPosition({-10.0f, 0.1f, 8.0f});
+    player->setWorldPosition({-10.0f, 0.1f, 9.0f});
+    player->transform().setRotation(Quat(1.0f, 0.0f, 0.0f, 0.0f));
+    showcase.run(0.5f);
+    Component* punch = scriptComponent(*player, "PlayerPunch");
+    REQUIRE(punch);
+    auto* health = guard->getComponent<Health>();
+    auto* ragdoll = guard->getComponent<Ragdoll>();
+    REQUIRE(health);
+    REQUIRE(ragdoll);
+    CHECK(callMethod(*punch, "punchNow", {}, showcase.registry).called);
+    showcase.run(0.5f);
+    CHECK(health->health() < health->maxHealth());
+    for (int i = 0; i < 6 && !health->isDead(); ++i) {
+        player->setWorldPosition(guard->worldPosition() + Vec3(0.0f, 0.0f, 1.0f));
+        player->transform().setRotation(Quat(1.0f, 0.0f, 0.0f, 0.0f));
+        callMethod(*punch, "punchNow", {}, showcase.registry);
+        showcase.run(0.6f);
+    }
+    CHECK(health->isDead());
+    CHECK(ragdoll->mode() == RagdollMode::Limp);
+    showcase.run(6.0f);
+    CHECK_FALSE(health->isDead());
+    CHECK(ragdoll->mode() == RagdollMode::Animated);
+}
+
+TEST_CASE("Showcase: in the AI yard the dummies follow the carrot in the player's hands, not the one lying")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kAiYardScene)}));
+    showcase.run(0.5f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* carrot = findInLevel<Node3D>(showcase, "Carrot");
+    REQUIRE(player);
+    REQUIRE(carrot);
+    std::vector<Node3D*> followers;
+    for (int i = 1; i <= 4; ++i) {
+        auto* follower = findInLevel<Node3D>(showcase, "Follower " + std::to_string(i));
+        REQUIRE(follower);
+        followers.push_back(follower);
+    }
+    // Лежащая морковка никому не интересна.
+    showcase.run(2.0f);
+    for (Node3D* follower : followers) {
+        CHECK(follower->getComponent<BehaviorAgent>()->blackboard().value<NodeRef>("carrot") == NodeRef{});
+    }
+
+    // В руках: манекены видят её и подходят.
+    player->setWorldPosition(carrot->worldPosition() + Vec3(0.0f, 0.0f, 1.0f));
+    showcase.run(0.3f);
+    Component* carrier = scriptComponent(*player, "Carrier");
+    REQUIRE(carrier);
+    const std::array<PropertyValue, 1> carrotArgument{PropertyValue{NodeRef{carrot->id()}}};
+    REQUIRE(callMethod(*carrier, "toggle", carrotArgument, showcase.registry).called);
+    showcase.run(12.0f);
+    int near = 0;
+    for (Node3D* follower : followers) {
+        if (glm::length(follower->worldPosition() - player->worldPosition()) < 3.5f) {
+            ++near;
+        }
+    }
+    CHECK(near >= 3);
+
+    // Положил - интерес пропал.
+    REQUIRE(callMethod(*carrier, "toggle", carrotArgument, showcase.registry).called);
+    showcase.run(1.0f);
+    for (Node3D* follower : followers) {
+        CHECK(follower->getComponent<BehaviorAgent>()->blackboard().value<NodeRef>("carrot") == NodeRef{});
+    }
 }
 
 TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, the bridge hangs, the snake crawls")

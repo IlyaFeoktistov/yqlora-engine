@@ -1,8 +1,9 @@
-// Боец второго ринга: манекен, которого ведёт дерево поведения. Скрипт
-// даёт дереву то, чего в движке нет, потому что это правила этой игры: на
-// ринге ли игрок (ключ inRingKey доски), удар (метод punchTarget для
-// CallMethod), падение рэгдоллом от последнего удара и возвращение.
-// Здоровье и возрождение - готовые Health и Respawner на том же узле.
+// Боец витрины (манекен на ринге, стражник двора): персонаж, которого ведёт
+// дерево поведения. Скрипт даёт дереву правила этой игры, которых нет в
+// движке: удар (метод punchTarget для CallMethod), падение рэгдоллом от
+// последнего удара и возвращение, а на ринге - ключ доски inRingKey, пока
+// игрок на нём. Здоровье и возрождение - готовые Health и Respawner на том
+// же узле.
 
 #include <yqlora/ai/BehaviorAgent.hpp>
 #include <yqlora/animation/AnimationPlayer.hpp>
@@ -36,9 +37,9 @@ constexpr int kImpactParticles = 24;
 constexpr float kChestHeight = 1.35f;
 constexpr float kBodyRadius = 0.25f;
 
-class RingFighter : public yqlora::Script {
+class MeleeFighter : public yqlora::Script {
 public:
-    YQLORA_SCRIPT(RingFighter)
+    YQLORA_SCRIPT(MeleeFighter)
 
     yqlora::NodeRef ring;
     float ringHalfSize = 2.3f;
@@ -53,20 +54,20 @@ public:
     yqlora::NodeRef impactSparks;
 
     YQLORA_FIELDS(
-        field("ring", &RingFighter::ring).tooltip("The centre of the ring the fighter keeps to"),
-        field("ringHalfSize", &RingFighter::ringHalfSize).min(0.1f).tooltip("Half the side of the ring, m"),
-        field("inRingKey", &RingFighter::inRingKey)
+        field("ring", &MeleeFighter::ring).tooltip("The centre of the ring the fighter keeps to; empty - no ring"),
+        field("ringHalfSize", &MeleeFighter::ringHalfSize).min(0.1f).tooltip("Half the side of the ring, m"),
+        field("inRingKey", &MeleeFighter::inRingKey)
             .tooltip("Blackboard key that is true while the player is in the ring"),
-        field("punch", &RingFighter::punch).tooltip("The punch, played on the upper body"),
-        field("punchLayer", &RingFighter::punchLayer).tooltip("Animation layer of the upper body"),
-        field("chest", &RingFighter::chest).tooltip("The bone the last punch pushes back when the fighter falls"),
-        field("damage", &RingFighter::damage).min(0.0f).tooltip("Health a punch takes from the player"),
-        field("reach", &RingFighter::reach).min(0.1f).tooltip("How far a punch reaches, m"),
-        field("hitDelay", &RingFighter::hitDelay).min(0.0f).tooltip("Seconds from the start of a punch to the hit"),
-        field("knockback", &RingFighter::knockback)
+        field("punch", &MeleeFighter::punch).tooltip("The punch, played on the upper body"),
+        field("punchLayer", &MeleeFighter::punchLayer).tooltip("Animation layer of the upper body"),
+        field("chest", &MeleeFighter::chest).tooltip("The bone the last punch pushes back when the fighter falls"),
+        field("damage", &MeleeFighter::damage).min(0.0f).tooltip("Health a punch takes from the player"),
+        field("reach", &MeleeFighter::reach).min(0.1f).tooltip("How far a punch reaches, m"),
+        field("hitDelay", &MeleeFighter::hitDelay).min(0.0f).tooltip("Seconds from the start of a punch to the hit"),
+        field("knockback", &MeleeFighter::knockback)
             .min(0.0f)
             .tooltip("Impulse of the last punch on the falling body, N*s"),
-        field("impactSparks", &RingFighter::impactSparks).tooltip("Particle emitter fired where a punch lands")
+        field("impactSparks", &MeleeFighter::impactSparks).tooltip("Particle emitter fired where a punch lands")
     )
 
     // Ударить игрока, если он рядом и впереди: true - удар начат.
@@ -129,7 +130,7 @@ protected:
     {
         const yqlora::Node3D* target = player();
         auto* agent = node().getComponent<yqlora::BehaviorAgent>();
-        if (agent) {
+        if (agent && ring.id != 0) {
             agent->blackboard().set(inRingKey, target != nullptr && inRing(target->worldPosition()));
         }
         if (m_untilHit >= 0.0f) {
@@ -252,4 +253,4 @@ private:
 
 } // namespace
 
-YQLORA_REGISTER_SCRIPT(RingFighter).method("punchTarget", &RingFighter::punchTarget);
+YQLORA_REGISTER_SCRIPT(MeleeFighter).method("punchTarget", &MeleeFighter::punchTarget);
