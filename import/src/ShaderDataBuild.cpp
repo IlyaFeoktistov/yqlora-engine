@@ -121,6 +121,26 @@ ShaderDataResult buildShaderData(
             (depthOnly ? data.skinnedDepthDesc : data.skinnedDesc) = std::move(skinned.desc);
         }
     }
+    if (data.kind == ShaderKind::Surface) {
+        for (const bool skinned : {false, true}) {
+            std::vector<ShaderDefine> defines{{.name = kVelocityDefine}};
+            if (skinned) {
+                defines.push_back({.name = kSkinnedDefine});
+            }
+            ShaderBuildResult velocity = buildShader(
+                compiler,
+                {
+                    .name = built.desc->name,
+                    .vertexPath = path,
+                    .fragmentPath = path,
+                    .defines = std::move(defines),
+                    .layouts = layouts,
+                }
+            );
+            result.errors.insert(result.errors.end(), velocity.errors.begin(), velocity.errors.end());
+            (skinned ? data.skinnedVelocityDesc : data.velocityDesc) = std::move(velocity.desc);
+        }
+    }
     std::vector<std::string> materialErrors;
     collectMaterial(built.desc->reflection, data, materialErrors);
     for (std::string& text : materialErrors) {

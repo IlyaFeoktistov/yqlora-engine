@@ -86,6 +86,7 @@ void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& 
                 .material = materials.surface(renderer->material(slot).id),
                 .layer = node->layer(),
                 .node = node->id(),
+                .teleports = node->teleportsInHierarchy(),
                 .castShadows = renderer->castShadows,
                 .receiveShadows = renderer->receiveShadows,
                 .skinOffset = skinOffset,

@@ -15,6 +15,10 @@ class DebugLinePass;
 class DownsamplePass;
 class EnvironmentLighting;
 class HistoryTextures;
+class MotionHistory;
+class FxaaPass;
+class TaaPass;
+class VelocityPass;
 class ExposurePass;
 class MeshPass;
 class ParticlePass;
@@ -37,7 +41,14 @@ class YQLORA_API SceneRenderer {
 public:
     // history - текстуры истории видов (автоэкспозиция), их кадры
     // заканчивает владелец, как и временные.
-    SceneRenderer(const RenderContext& context, TransientTextures& transients, HistoryTextures& history);
+    // motion - прошлые кадры видов (векторы движения), его кадры тоже
+    // заканчивает владелец.
+    SceneRenderer(
+        const RenderContext& context,
+        TransientTextures& transients,
+        HistoryTextures& history,
+        MotionHistory& motion
+    );
     ~SceneRenderer();
 
     SceneRenderer(const SceneRenderer&) = delete;
@@ -55,12 +66,16 @@ public:
 private:
     const RenderContext& m_context;
     TransientTextures& m_transients;
+    MotionHistory& m_motion;
     std::unique_ptr<AtmospherePass> m_atmosphere;
     std::unique_ptr<DebugLinePass> m_debugLines;
     std::unique_ptr<EnvironmentLighting> m_environment;
     std::unique_ptr<DownsamplePass> m_downsample;
     std::unique_ptr<ExposurePass> m_exposure;
     std::unique_ptr<BloomPass> m_bloom;
+    std::unique_ptr<VelocityPass> m_velocity;
+    std::unique_ptr<TaaPass> m_taa;
+    std::unique_ptr<FxaaPass> m_fxaa;
     std::unique_ptr<MeshPass> m_meshPass;
     std::unique_ptr<ParticlePass> m_particlePass;
     std::unique_ptr<OutputPass> m_outputPass;

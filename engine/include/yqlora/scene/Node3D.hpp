@@ -48,6 +48,10 @@ public:
     // с KeepWorld::Yes. Наклон (skew) теряется.
     void setWorldMatrix(const Mat4& world);
 
+    // Скачки узла и всех его предков (Transform3D::markTeleported): перенесли
+    // родителя - перенесён и узел.
+    std::uint64_t teleportsInHierarchy() const;
+
     // Направления осей узла в мировом пространстве.
     Vec3 worldForward() const;
     Vec3 worldRight() const;

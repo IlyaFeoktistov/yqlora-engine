@@ -1839,7 +1839,8 @@
         "bloom": "Bloom",
         "overrides": "Overridden fields",
         "postProcess": "Post-processing",
-        "settings": "Settings"
+        "settings": "Settings",
+        "antialiasing": "Anti-aliasing"
     },
     "enum": {
         "Jump": "Jump",
@@ -1998,7 +1999,9 @@
         "Hostile": "Hostile",
         "Friendly": "Friendly",
         "CenterWeighted": "Centre weighted",
-        "Spot": "Spot"
+        "Spot": "Spot",
+        "Fxaa": "FXAA",
+        "Taa": "TAA"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -3248,7 +3251,8 @@
         },
         "PostProcessEffects": {
             "autoExposure": "The frame picks its exposure by the brightness of what is seen and gets used to it smoothly, like an eye.",
-            "bloom": "Glow around bright places: a share of the light of each pixel spreads around it."
+            "bloom": "Glow around bright places: a share of the light of each pixel spreads around it.",
+            "antialiasing": "Smoothing of jagged edges: over frames (TAA, smooth and steady), in one frame (FXAA, cheap) or none."
         },
         "AutoExposure": {
             "enabled": "Pick the exposure by the frame instead of the manual exposure of the camera.",
@@ -3266,6 +3270,10 @@
             "threshold": "Brightness below which a pixel does not glow, after exposure: 1 is white. 0 - no threshold, everything glows by its light.",
             "knee": "Softness of the threshold: the share of it over which the glow grows in.",
             "tint": "Colour of the glow."
+        },
+        "Antialiasing": {
+            "mode": "TAA smooths edges over several frames, without shimmer of small details, a little softer; FXAA smooths each frame alone, cheaply, small details shimmer in motion; None leaves the edges as drawn.",
+            "sharpness": "How sharp TAA keeps the picture: 0 soft, 1 noticeably sharper."
         }
     },
     "category": {

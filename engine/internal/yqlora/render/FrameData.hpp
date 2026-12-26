@@ -58,6 +58,8 @@ struct ViewData {
     // Камера, через которую смотрит вид (0 - без камеры): вместе с целью
     // кадра она находит текстуры истории вида от прошлого кадра.
     NodeId cameraNode = 0;
+    // Скачки камеры: изменились - склейка, история сглаживания с нуля.
+    std::uint64_t cameraTeleports = 0;
     // Отладка: освещённое подкрашено цветом каскада тени солнца (красный,
     // зелёный, синий, жёлтый от ближнего к дальнему).
     bool showShadowCascades = false;
@@ -117,6 +119,9 @@ struct DrawItem {
     std::size_t overrides = kNoOverrides;
     int layer = 0;
     NodeId node = 0; // чей это меш: по нему редактор узнаёт выбранный объект
+    // Скачки узла (Node3D::teleportsInHierarchy): изменились с прошлого кадра -
+    // в этом кадре у меша нет движения.
+    std::uint64_t teleports = 0;
     // MeshRenderer::castShadows и receiveShadows.
     bool castShadows = true;
     bool receiveShadows = true;

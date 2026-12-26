@@ -5,6 +5,7 @@
 #include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/rhi/Pipeline.hpp"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -97,11 +98,26 @@ struct ShaderData {
     // YQLORA_SKINNED, для мешей со скином (MeshSkin).
     std::optional<rhi::ShaderDesc> skinnedDesc{};
     std::optional<rhi::ShaderDesc> skinnedDepthDesc{};
+    // У поверхностного шейдера: он же с определением YQLORA_VELOCITY (и со
+    // скином), для векторов движения (VelocityPass).
+    std::optional<rhi::ShaderDesc> velocityDesc{};
+    std::optional<rhi::ShaderDesc> skinnedVelocityDesc{};
     // Размер блока Material; 0 - блока нет.
     std::uint32_t materialSize = 0;
     // В порядке объявления в шейдере.
     std::vector<MaterialField> fields{};
     std::vector<MaterialTexture> textures{};
+
+    // Все варианты по порядку: так их пишет и читает кэш.
+    std::array<std::optional<rhi::ShaderDesc>*, 6> variants()
+    {
+        return {&captureDesc, &depthDesc, &skinnedDesc, &skinnedDepthDesc, &velocityDesc, &skinnedVelocityDesc};
+    }
+
+    std::array<const std::optional<rhi::ShaderDesc>*, 6> variants() const
+    {
+        return {&captureDesc, &depthDesc, &skinnedDesc, &skinnedDepthDesc, &velocityDesc, &skinnedVelocityDesc};
+    }
 
     YQLORA_API const MaterialField* findField(std::string_view name) const;
     YQLORA_API const MaterialTexture* findTexture(std::string_view name) const;

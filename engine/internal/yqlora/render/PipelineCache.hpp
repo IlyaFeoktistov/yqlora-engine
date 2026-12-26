@@ -29,6 +29,10 @@ enum class MaterialPass : std::uint8_t {
     // Меш со скином: вариант YQLORA_SKINNED и второй поток вершин с костями.
     SkinnedSurface,
     SkinnedShadowDepth,
+    // Векторы движения (вариант YQLORA_VELOCITY) поверх уже нарисованной
+    // глубины: пишет только видимая поверхность.
+    Velocity,
+    SkinnedVelocity,
 };
 
 // Конвейеры материалов: по шейдеру и его ревизии, смешиванию, отсечению и
@@ -69,6 +73,8 @@ private:
         std::unique_ptr<rhi::Shader> depth;
         std::unique_ptr<rhi::Shader> skinned;
         std::unique_ptr<rhi::Shader> skinnedDepth;
+        std::unique_ptr<rhi::Shader> velocity;
+        std::unique_ptr<rhi::Shader> skinnedVelocity;
     };
 
     GpuResourceCache<Shaders> m_shaders;

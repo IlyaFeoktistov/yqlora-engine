@@ -66,11 +66,33 @@ struct Bloom {
     bool operator==(const Bloom&) const = default;
 };
 
+// Как сглаживаются лесенки краёв.
+enum class AntialiasingMode : std::uint8_t {
+    None,
+    // По одному кадру после тональной компрессии: дёшево, мелкие детали
+    // мерцают при движении.
+    Fxaa,
+    // По кадрам со сдвигом проекции и векторами движения: гладко и без
+    // мерцания, ценой лёгкой мягкости.
+    Taa,
+};
+
+inline constexpr float kDefaultTaaSharpness = 0.25f;
+
+struct Antialiasing {
+    AntialiasingMode mode = AntialiasingMode::Taa;
+    // Резкость TAA: 0 - мягко, 1 - заметно резче.
+    float sharpness = kDefaultTaaSharpness;
+
+    bool operator==(const Antialiasing&) const = default;
+};
+
 // Все эффекты постобработки, по записи на эффект. Новый эффект - новая
 // запись здесь, её строка в описании ниже и свой проход.
 struct PostProcessEffects {
     AutoExposure autoExposure;
     Bloom bloom;
+    Antialiasing antialiasing;
 
     bool operator==(const PostProcessEffects&) const = default;
 };
@@ -124,6 +146,7 @@ blendPostProcess(const PostProcessEffects& defaults, std::span<const PostProcess
 } // namespace yqlora
 
 YQLORA_ENUM_NAMES(yqlora::ExposureMetering, "Average", "CenterWeighted", "Spot")
+YQLORA_ENUM_NAMES(yqlora::AntialiasingMode, "None", "Fxaa", "Taa")
 
 YQLORA_RECORD(
     yqlora::AutoExposure,
@@ -148,9 +171,16 @@ YQLORA_RECORD(
 )
 
 YQLORA_RECORD(
+    yqlora::Antialiasing,
+    field("mode", &yqlora::Antialiasing::mode),
+    field("sharpness", &yqlora::Antialiasing::sharpness).range(0.0f, 1.0f).shownWhen("mode", {"Taa"})
+)
+
+YQLORA_RECORD(
     yqlora::PostProcessEffects,
     field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
-    field("bloom", &yqlora::PostProcessEffects::bloom)
+    field("bloom", &yqlora::PostProcessEffects::bloom),
+    field("antialiasing", &yqlora::PostProcessEffects::antialiasing)
 )
 
 YQLORA_RECORD(

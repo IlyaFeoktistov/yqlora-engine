@@ -51,6 +51,10 @@ layout(set = 1, binding = 0, std140) uniform View {
     mat4 viewProjection;
     // Из точки экрана в мир: по ней небо находит направление пикселя.
     mat4 inverseViewProjection;
+    // Без дрожания проекции сглаживания (TAA) и её же прошлый кадр: по ним
+    // вариант векторов движения находит сдвиг пикселя.
+    mat4 unjitteredViewProjection;
+    mat4 previousViewProjection;
     vec3 cameraPosition;
 } view;
 
@@ -69,6 +73,8 @@ layout(set = 3, binding = 0, std140) uniform Object {
     mat4 model;
     // mat3 в std140 - три vec4, проще передавать mat4.
     mat4 normalMatrix;
+    // Мировая матрица прошлого кадра (векторы движения).
+    mat4 previousModel;
     // 0 - тени на объект не падают (MeshRenderer::receiveShadows).
     int receiveShadows;
 } object;
@@ -83,6 +89,13 @@ layout(set = 3, binding = 0, std140) uniform Object {
 layout(set = 3, binding = 3, std140) uniform Skin {
     mat4 bones[YQLORA_MAX_BONES];
 } skin;
+
+#ifdef YQLORA_VELOCITY
+// Те же матрицы в прошлом кадре: векторы движения гнущегося меша.
+layout(set = 3, binding = 4, std140) uniform PreviousSkin {
+    mat4 bones[YQLORA_MAX_BONES];
+} previousSkin;
+#endif
 #endif
 
 #endif

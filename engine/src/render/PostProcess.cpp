@@ -46,6 +46,7 @@ PostProcessEffects noPostProcess()
     PostProcessEffects effects;
     effects.autoExposure.enabled = false;
     effects.bloom.enabled = false;
+    effects.antialiasing.mode = AntialiasingMode::None;
 
     return effects;
 }

@@ -4,6 +4,7 @@
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/UniformRing.hpp"
 
+#include <optional>
 #include <span>
 
 namespace yqlora {
@@ -38,6 +39,8 @@ struct ViewPassInput {
     // Цвет и глубина, куда нарисован вид.
     RenderGraph::TextureId color = 0;
     RenderGraph::TextureId depth = 0;
+    // Векторы движения кадра (VelocityPass), если кадр сглаживается TAA.
+    std::optional<RenderGraph::TextureId> velocity{};
 };
 
 // Проход, который владелец вида добавляет к нему (ViewData::passes):

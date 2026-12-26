@@ -26,6 +26,16 @@ const Mat4& Node3D::worldMatrix() const
     return m_world;
 }
 
+std::uint64_t Node3D::teleportsInHierarchy() const
+{
+    std::uint64_t result = 0;
+    for (const Node3D* node = this; node; node = node->parent3D()) {
+        result += node->m_transform->teleports();
+    }
+
+    return result;
+}
+
 void Node3D::markWorldDirty()
 {
     if (m_worldDirty) {

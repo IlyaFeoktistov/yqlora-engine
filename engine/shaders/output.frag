@@ -29,5 +29,7 @@ void main()
     } else {
         color.rgb = mix(color.rgb, bloom, outputSettings.bloomIntensity);
     }
-    fragColor = encodeOutput(color);
+    // Кадр непрозрачен; альфу HDR-цели занимают данные проходов (TAA пишет
+    // туда экспозицию).
+    fragColor = encodeOutput(vec4(color.rgb, 1.0));
 }

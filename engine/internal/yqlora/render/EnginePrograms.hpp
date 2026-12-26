@@ -46,6 +46,8 @@ inline constexpr std::string_view kBloomPrefilter = "bloom prefilter";
 inline constexpr std::string_view kUpsample = "post/upsample.frag";
 inline constexpr std::string_view kLuminance = "post/luminance.frag";
 inline constexpr std::string_view kAdapt = "post/adapt.frag";
+inline constexpr std::string_view kTaa = "post/taa.frag";
+inline constexpr std::string_view kFxaa = "post/fxaa.frag";
 
 // Вывод кадра с компрессией toneMapping: своя программа на каждую.
 YQLORA_API std::string output(ToneMapping toneMapping);

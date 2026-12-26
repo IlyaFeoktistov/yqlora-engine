@@ -20,6 +20,7 @@ namespace yqlora {
 using Vec2 = glm::vec2;
 using Vec3 = glm::vec3;
 using Vec4 = glm::vec4;
+using IVec2 = glm::ivec2;
 using IVec4 = glm::ivec4;
 using Quat = glm::quat;
 using Mat3 = glm::mat3;

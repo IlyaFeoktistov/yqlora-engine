@@ -95,6 +95,10 @@ void CameraDirector::direct(std::span<CameraRig* const> rigs, float deltaSeconds
         pose = blendCameraPoses(m_from, target, progress);
     }
     placeCamera(*camera, pose);
+    // Смена рига без перехода - склейка: кадр не смазывается движением.
+    if (changed && !m_blending) {
+        camera->transform().markTeleported();
+    }
     m_writtenFov = camera->fovDegrees();
 }
 

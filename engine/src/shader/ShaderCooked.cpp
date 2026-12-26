@@ -9,7 +9,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kShaderVersion = 2;
+constexpr std::uint32_t kShaderVersion = 3;
 
 template <typename T, typename Write>
 void writeList(const std::vector<T>& items, ByteWriter& out, Write write)
@@ -110,8 +110,7 @@ void writeShaderData(const ShaderData& shader, ByteWriter& out)
 {
     writeShaderDesc(shader.desc, out);
     out.write(shader.kind);
-    for (const std::optional<rhi::ShaderDesc>* variant :
-         {&shader.captureDesc, &shader.depthDesc, &shader.skinnedDesc, &shader.skinnedDepthDesc}) {
+    for (const std::optional<rhi::ShaderDesc>* variant : shader.variants()) {
         out.write(variant->has_value());
         if (*variant) {
             writeShaderDesc(**variant, out);
@@ -147,8 +146,7 @@ void readShaderData(ByteReader& in, ShaderData& shader)
 {
     shader.desc = readShaderDesc(in);
     shader.kind = in.read<ShaderKind>();
-    for (std::optional<rhi::ShaderDesc>* variant :
-         {&shader.captureDesc, &shader.depthDesc, &shader.skinnedDesc, &shader.skinnedDepthDesc}) {
+    for (std::optional<rhi::ShaderDesc>* variant : shader.variants()) {
         if (in.read<bool>()) {
             *variant = readShaderDesc(in);
         }

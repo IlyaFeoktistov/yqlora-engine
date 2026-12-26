@@ -865,6 +865,12 @@ profiler, and static objects are what its occlusion culling uses.
   with the depth variant of its material and the material bound; the rest
   with the shared depth shader, solid. A leaf with `MASK` casts the shadow
   of the leaf, not of its quad.
+- **Motion vectors**: a surface shader is also built with
+  `YQLORA_VELOCITY` (and with a skin), for `VelocityPass`:
+  `standardVertex()` also writes the place of the vertex on the screen now
+  and last frame, `shade()` and `shadeUnlit()` return the difference
+  instead of a colour. The varyings at locations 12 and 13 belong to this
+  variant (`velocity.glsl`); a shader's own varyings go below them.
 - **Tangents** come from `TANGENT` of the file with their `w`; when a
   material of a submesh has a normal map and the file has none, they are
   computed with MikkTSpace (the library, as glTF requires): per triangle

@@ -7,6 +7,7 @@
 #include <yqlora/atmosphere.glsl>
 #include <yqlora/brdf.glsl>
 #include <yqlora/exposure.glsl>
+#include <yqlora/velocity.glsl>
 #include <yqlora/harmonics.glsl>
 #include <yqlora/shadows.glsl>
 #include <yqlora/uniforms.glsl>
@@ -52,7 +53,11 @@ float emissionScale(float exposureWeight)
 // экспозиция вида, как у свечения в shade().
 vec4 shadeUnlit(vec3 position, vec3 emission, float exposureWeight, float alpha)
 {
+#if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
+    return vec4(screenVelocity(), 0.0, alpha);
+#else
     return vec4(exposed(applyAerialPerspective(emission * emissionScale(exposureWeight), position)), alpha);
+#endif
 }
 
 // Белая неметаллическая поверхность средней шероховатости.
@@ -156,7 +161,10 @@ vec3 environmentContribution(Surface surface, vec3 toView)
 // готовый для HDR-цели. Альфа - из поверхности.
 vec4 shade(Surface surface)
 {
-#ifdef YQLORA_DEPTH
+#if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
+    // Вариант векторов движения: вместо цвета - сдвиг пикселя.
+    return vec4(screenVelocity(), 0.0, surface.alpha);
+#elif defined(YQLORA_DEPTH)
     // Вариант глубины (карты теней): света и цвета нет, поэтому всё, что шло
     // только в цвет, компилятор выбрасывает. Остаётся то, что фрагмент
     // отбросил до shade() (альфа-тест).

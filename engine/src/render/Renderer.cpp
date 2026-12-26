@@ -5,6 +5,7 @@
 #include "yqlora/render/GpuTexture.hpp"
 #include "yqlora/render/GraphicsBackend.hpp"
 #include "yqlora/render/HistoryTextures.hpp"
+#include "yqlora/render/MotionHistory.hpp"
 #include "yqlora/render/PipelineCache.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/SceneRenderer.hpp"
@@ -44,6 +45,7 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
     , m_uiTextures(std::make_unique<GpuResourceCache<rhi::Texture>>())
     , m_transients(std::make_unique<TransientTextures>(*m_device))
     , m_history(std::make_unique<HistoryTextures>(*m_device))
+    , m_motion(std::make_unique<MotionHistory>())
     , m_context(
           std::make_unique<RenderContext>(RenderContext{
               *m_device,
@@ -55,7 +57,7 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
               *m_pipelines,
           })
       )
-    , m_scene(std::make_unique<SceneRenderer>(*m_context, *m_transients, *m_history))
+    , m_scene(std::make_unique<SceneRenderer>(*m_context, *m_transients, *m_history, *m_motion))
 {
 }
 
@@ -130,6 +132,7 @@ void Renderer::present()
     m_uiTextures->endFrame();
     m_transients->endFrame();
     m_history->endFrame();
+    m_motion->endFrame();
 }
 
 UiTexture Renderer::uiTexture(ResourceId id, std::uint64_t revision, const TextureData& data)

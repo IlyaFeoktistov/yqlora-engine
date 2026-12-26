@@ -14,6 +14,13 @@ void Transform3D::setPosition(const Vec3& position)
     touch();
 }
 
+void Transform3D::teleport(const Vec3& position, const Quat& rotation)
+{
+    setPosition(position);
+    setRotation(rotation);
+    markTeleported();
+}
+
 void Transform3D::setRotation(const Quat& rotation)
 {
     m_rotation = glm::normalize(rotation);

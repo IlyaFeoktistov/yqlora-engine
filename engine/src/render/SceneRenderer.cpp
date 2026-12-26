@@ -9,15 +9,18 @@
 #include "yqlora/render/ExposurePass.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/MeshPass.hpp"
+#include "yqlora/render/MotionHistory.hpp"
 #include "yqlora/render/OutputPass.hpp"
 #include "yqlora/render/ParticlePass.hpp"
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/ShadowPass.hpp"
 #include "yqlora/render/SkyPass.hpp"
+#include "yqlora/render/TaaPass.hpp"
 #include "yqlora/render/UiPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/UpscalePass.hpp"
+#include "yqlora/render/VelocityPass.hpp"
 #include "yqlora/render/ViewPass.hpp"
 
 #include <algorithm>
@@ -54,15 +57,24 @@ int scaledSide(int side, float scale)
 
 } // namespace
 
-SceneRenderer::SceneRenderer(const RenderContext& context, TransientTextures& transients, HistoryTextures& history)
+SceneRenderer::SceneRenderer(
+    const RenderContext& context,
+    TransientTextures& transients,
+    HistoryTextures& history,
+    MotionHistory& motion
+)
     : m_context(context)
     , m_transients(transients)
+    , m_motion(motion)
     , m_atmosphere(std::make_unique<AtmospherePass>(context))
     , m_debugLines(std::make_unique<DebugLinePass>(context))
     , m_environment(std::make_unique<EnvironmentLighting>(context))
     , m_downsample(std::make_unique<DownsamplePass>(context))
     , m_exposure(std::make_unique<ExposurePass>(context, history, *m_downsample))
     , m_bloom(std::make_unique<BloomPass>(context, *m_downsample))
+    , m_velocity(std::make_unique<VelocityPass>(context))
+    , m_taa(std::make_unique<TaaPass>(context, history))
+    , m_fxaa(std::make_unique<FxaaPass>(context))
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
@@ -144,18 +156,32 @@ void SceneRenderer::draw(
     std::vector<EngineResources> viewResources(frame.views.size(), frameResources);
     std::vector<EngineTextureIds> viewTextures(frame.views.size());
     std::vector<ExposurePass::ViewExposureIds> exposures(frame.views.size());
+    // Сглаживание всего кадра - главной камеры: виды рисуются в одну HDR-цель.
+    const PostProcessEffects& effects = frame.views.front().postProcess;
+    const bool taa = effects.antialiasing.mode == AntialiasingMode::Taa;
+    std::vector<ViewMotion> motions(frame.views.size());
+    // Проходам владельцев видов - без дрожания: они рисуют поверх готового кадра.
+    std::vector<UniformSlice> ownerUniforms(frame.views.size());
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
         prepared[i] = prepareView(frame.drawItems, frame.materials, view);
         preparedParticles[i] = prepareParticles(frame.particles, frame.materials, view);
+        motions[i] = m_motion.advance(frame, view, &color, IVec2(width, height), taa);
         const Mat4 viewProjection = view.camera.projection * view.camera.view;
-        viewUniforms[i] = m_context.uniforms.push(
-            ViewUniforms{
-                .viewProjection = viewProjection,
-                .inverseViewProjection = glm::inverse(viewProjection),
-                .cameraPosition = view.camera.position,
-            }
-        );
+        // Дрожание - сдвиг в NDC после проекции: x + jitter * w.
+        const Mat4 jittered = glm::translate(Mat4(1.0f), Vec3(motions[i].jitter, 0.0f)) * viewProjection;
+        const ViewUniforms values{
+            .viewProjection = jittered,
+            .inverseViewProjection = glm::inverse(jittered),
+            .unjitteredViewProjection = viewProjection,
+            .previousViewProjection = motions[i].previousViewProjection,
+            .cameraPosition = view.camera.position,
+        };
+        viewUniforms[i] = m_context.uniforms.push(values);
+        ViewUniforms owner = values;
+        owner.viewProjection = viewProjection;
+        owner.inverseViewProjection = glm::inverse(viewProjection);
+        ownerUniforms[i] = m_context.uniforms.push(owner);
         viewResources[i].view = viewUniforms[i];
         const AtmospherePass::ViewLuts luts = m_atmosphere->addView(graph, atmosphere, viewResources[i], frameLuts);
         std::vector<ShadowCascade> cascades;
@@ -176,6 +202,14 @@ void SceneRenderer::draw(
         environment = m_environment->addTo(graph, frame, viewResources.front(), viewTextures.front());
 
     const DebugLinePass::Lines debugLines = m_debugLines->upload(frame);
+    // Векторы движения нужны TAA; где ничего не нарисовано, остаётся kNoVelocity.
+    const std::optional<RenderGraph::TextureId> velocityId = taa ? std::optional(graph.create({
+                                                                       .width = width,
+                                                                       .height = height,
+                                                                       .format = VelocityPass::kVelocityFormat,
+                                                                       .usage = rhi::kColorTarget | rhi::kSampled,
+                                                                   }))
+                                                                 : std::nullopt;
     // Виды по очереди: следующая камера рисует поверх предыдущей.
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
@@ -211,31 +245,66 @@ void SceneRenderer::draw(
                 m_debugLines->draw(commands, debugLines, base.view);
             },
         });
+        if (velocityId) {
+            graph.addPass({
+                .name = "velocity " + std::to_string(i),
+                .color = {*velocityId, i == 0 ? rhi::LoadOp::Clear : rhi::LoadOp::Load},
+                .depth = RenderGraph::Target{sceneDepthId, rhi::LoadOp::Load},
+                .clearColor = Vec4(VelocityPass::kNoVelocity, VelocityPass::kNoVelocity, 0.0f, 0.0f),
+                .reads = textures.reads(),
+                .record = [this, &frame, &items = prepared[i], &motion = motions[i], base = viewResources[i], textures](
+                              rhi::CommandList& commands,
+                              const RenderGraph& passes
+                          ) {
+                    const EngineResources resources = withTextures(base, passes, textures);
+                    const std::span<const DrawItem* const> all(items.items);
+                    m_velocity->draw(commands, frame, all.first(items.opaqueCount), motion, resources);
+                },
+            });
+        }
+    }
+    // Сглаженный кадр - дальше вместо нарисованного.
+    RenderGraph::TextureId frameColor = hdrId;
+    if (velocityId) {
+        frameColor = m_taa->addTo(
+            graph,
+            {.hdr = hdrId, .velocity = *velocityId, .depth = sceneDepthId, .exposure = exposures.front().drawn},
+            frame.views.front(),
+            motions.front(),
+            &color,
+            effects.antialiasing.sharpness
+        );
     }
     // Автоэкспозиция меряет кадр со всеми видами: камеры поверх друг друга
     // (руки поверх мира) видят одно и то же и привыкают вместе.
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
-        m_exposure->addAdaptation(graph, frame.views[i], exposures[i], hdrId, frame.deltaTime);
+        m_exposure->addAdaptation(graph, frame.views[i], exposures[i], frameColor, frame.deltaTime);
     }
-    // Постобработка всего кадра - главной камеры, как и тональная компрессия:
-    // виды рисуются в одну HDR-цель.
-    const PostProcessEffects& effects = frame.views.front().postProcess;
+    // Постобработка всего кадра - главной камеры, как и тональная компрессия.
     std::optional<OutputBloom> bloom;
     if (effects.bloom.enabled && effects.bloom.intensity > 0.0f) {
-        bloom = OutputBloom{.texture = m_bloom->addTo(graph, hdrId, effects.bloom), .settings = effects.bloom};
+        bloom = OutputBloom{.texture = m_bloom->addTo(graph, frameColor, effects.bloom), .settings = effects.bloom};
     }
     const ToneMapping toneMapping = frame.views.front().exposure.toneMapping;
-    if (scaled) {
-        const RenderGraph::TextureId toneMapped = graph.create({
+    const auto ldrTarget = [&] {
+        return graph.create({
             .width = width,
             .height = height,
             .format = kOutputColorFormat,
             .usage = rhi::kColorTarget | rhi::kSampled,
         });
-        m_outputPass->addTo(graph, hdrId, toneMapped, toneMapping, bloom);
-        m_upscalePass->addTo(graph, toneMapped, colorId, frame.sharpness);
+    };
+    // Вывод в цель размера сцены: при масштабе - промежуточная перед FSR 1.
+    const RenderGraph::TextureId sceneOutput = scaled ? ldrTarget() : colorId;
+    if (effects.antialiasing.mode == AntialiasingMode::Fxaa) {
+        const RenderGraph::TextureId toneMapped = ldrTarget();
+        m_outputPass->addTo(graph, frameColor, toneMapped, toneMapping, bloom);
+        m_fxaa->addTo(graph, toneMapped, sceneOutput);
     } else {
-        m_outputPass->addTo(graph, hdrId, colorId, toneMapping, bloom);
+        m_outputPass->addTo(graph, frameColor, sceneOutput, toneMapping, bloom);
+    }
+    if (scaled) {
+        m_upscalePass->addTo(graph, sceneOutput, colorId, frame.sharpness);
     }
     // Проходы владельцев видов рисуют поверх итогового кадра, в sRGB, и
     // проверяют глубину сцены. В кадре из нескольких видов глубина - уже
@@ -247,9 +316,10 @@ void SceneRenderer::draw(
             .frame = frame,
             .view = view,
             .visible = prepared[i].items,
-            .viewUniforms = viewUniforms[i],
+            .viewUniforms = ownerUniforms[i],
             .color = colorId,
             .depth = sceneDepthId,
+            .velocity = velocityId,
         };
         for (ViewPass* pass : view.passes) {
             pass->addTo(graph, input);

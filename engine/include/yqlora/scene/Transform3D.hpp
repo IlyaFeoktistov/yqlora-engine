@@ -82,6 +82,24 @@ public:
     // Матрица T * R * S в пространстве родителя.
     Mat4 matrix() const;
 
+    // Отмечает скачок: узел перенесён, а не сдвинут (телепорт, возрождение,
+    // склейка камеры), и в кадре после него нет смаза движения - векторы
+    // движения и сглаживание считают, что узел стоял. Положение ставится
+    // как обычно, до или после.
+    void markTeleported()
+    {
+        ++m_teleports;
+    }
+
+    // Положение и поворот скачком: setPosition, setRotation и markTeleported.
+    void teleport(const Vec3& position, const Quat& rotation);
+
+    // Сколько раз узел переносили скачком (markTeleported).
+    std::uint64_t teleports() const
+    {
+        return m_teleports;
+    }
+
     // Растёт с каждым изменением значений: по ней подсистемы узнают, что
     // узел сдвинулся относительно своего родителя, не сравнивая матрицы.
     std::uint64_t revision() const
@@ -106,6 +124,7 @@ private:
     Vec3 m_rotationDegrees{0.0f};
     Vec3 m_scale{1.0f};
     std::uint64_t m_revision = 0;
+    std::uint64_t m_teleports = 0;
 };
 
 } // namespace yqlora

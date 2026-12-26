@@ -64,6 +64,9 @@ struct alignas(16) ViewUniforms {
     Mat4 viewProjection{1.0f};
     // Из точки экрана в мир: по ней небо находит направление пикселя.
     Mat4 inverseViewProjection{1.0f};
+    // Без дрожания проекции сглаживания и её же прошлый кадр (векторы движения).
+    Mat4 unjitteredViewProjection{1.0f};
+    Mat4 previousViewProjection{1.0f};
     Vec3 cameraPosition{0.0f};
 };
 
@@ -100,6 +103,8 @@ struct alignas(16) ObjectUniforms {
     Mat4 model{1.0f};
     // mat3 в std140 - три vec4, проще хранить mat4.
     Mat4 normalMatrix{1.0f};
+    // Мировая матрица прошлого кадра (векторы движения).
+    Mat4 previousModel{1.0f};
     // MeshRenderer::receiveShadows: 0 - тени на объект не падают.
     int receiveShadows = 1;
 };
@@ -203,6 +208,8 @@ inline const UniformLayout kViewBlock{
     {
         YQLORA_UNIFORM_MEMBER(ViewUniforms, viewProjection),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, inverseViewProjection),
+        YQLORA_UNIFORM_MEMBER(ViewUniforms, unjitteredViewProjection),
+        YQLORA_UNIFORM_MEMBER(ViewUniforms, previousViewProjection),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, cameraPosition),
     },
 };
@@ -257,6 +264,7 @@ inline const UniformLayout kObjectBlock{
     {
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, model),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, normalMatrix),
+        YQLORA_UNIFORM_MEMBER(ObjectUniforms, previousModel),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, receiveShadows),
     },
 };
@@ -264,6 +272,17 @@ inline const UniformLayout kObjectBlock{
 inline const UniformLayout kSkinBlock{
     "Skin",
     {kObjectSet, 3},
+    sizeof(SkinUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(SkinUniforms, bones),
+    },
+};
+
+// Те же матрицы костей в прошлом кадре: блок PreviousSkin варианта векторов
+// движения (velocity.glsl), раскладка как у Skin.
+inline const UniformLayout kPreviousSkinBlock{
+    "PreviousSkin",
+    {kObjectSet, 4},
     sizeof(SkinUniforms),
     {
         YQLORA_UNIFORM_MEMBER(SkinUniforms, bones),
@@ -337,6 +356,8 @@ shadowUniforms(const FrameData& frame, const ViewData& view, std::span<const Sha
 // Блок занят целиком, поэтому он кладётся в кольцо и привязывается
 // (setSkinUniforms) один раз на скин, а не на каждый подмеш.
 YQLORA_API UniformSlice pushSkinUniforms(UniformRing& uniforms, const FrameData& frame, const DrawItem& item);
+// То же из своих матриц по местам FrameData::skinMatrices (прошлый кадр).
+YQLORA_API UniformSlice pushSkinUniforms(UniformRing& uniforms, std::span<const Mat4> matrices, const DrawItem& item);
 
 // Данные блока Atmosphere из настроек атмосферы окружения.
 YQLORA_API AtmosphereUniforms atmosphereUniforms(const Atmosphere& atmosphere);
@@ -351,6 +372,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kShadowBlock,
     &kParticlesBlock,
     &kSkinBlock,
+    &kPreviousSkinBlock,
 };
 
 } // namespace yqlora

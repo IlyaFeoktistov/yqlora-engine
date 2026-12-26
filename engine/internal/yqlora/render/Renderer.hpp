@@ -19,6 +19,7 @@ class GpuMaterialCache;
 class GpuMeshCache;
 class GpuTextureCache;
 class HistoryTextures;
+class MotionHistory;
 class PipelineCache;
 class SceneRenderer;
 class TransientTextures;
@@ -104,6 +105,7 @@ private:
     std::unique_ptr<GpuResourceCache<rhi::Texture>> m_uiTextures;
     std::unique_ptr<TransientTextures> m_transients;
     std::unique_ptr<HistoryTextures> m_history;
+    std::unique_ptr<MotionHistory> m_motion;
     std::unique_ptr<RenderContext> m_context;
     std::unique_ptr<SceneRenderer> m_scene;
 };

@@ -21,6 +21,8 @@ inline constexpr char kSkyCaptureDefine[] = "YQLORA_SKY_CAPTURE";
 // Вариант поверхностного шейдера только для глубины (карты теней материалов
 // с альфа-тестом): shade() в нём ничего не считает (см. lighting.glsl).
 inline constexpr char kDepthDefine[] = "YQLORA_DEPTH";
+// Вариант векторов движения поверхностного шейдера (velocity.glsl).
+inline constexpr char kVelocityDefine[] = "YQLORA_VELOCITY";
 
 struct ShaderBuildRequest {
     std::string name{};

@@ -69,6 +69,18 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
             .cull = rhi::CullMode::None,
         };
     }
+    if (pass == MaterialPass::Velocity || pass == MaterialPass::SkinnedVelocity) {
+        // Глубина уже нарисована тем же положением вершин: проходит только
+        // видимая поверхность, глубина не пишется.
+        return {
+            .vertexLayout = meshVertexLayout(),
+            .secondVertexLayout = pass == MaterialPass::SkinnedVelocity ? skinVertexLayout() : rhi::VertexLayout{},
+            .depthTest = true,
+            .depthWrite = false,
+            .depthCompare = rhi::CompareOp::LessEqual,
+            .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
+        };
+    }
     if (pass == MaterialPass::Particle || pass == MaterialPass::ParticleMesh) {
         // Квадрат частицы виден с обеих сторон, отсечение - только у меша.
         const bool mesh = pass == MaterialPass::ParticleMesh;
@@ -144,6 +156,12 @@ const rhi::Pipeline* PipelineCache::get(
         if (material.shader->skinnedDepthDesc) {
             created->skinnedDepth = createShader(m_device, *material.shader->skinnedDepthDesc);
         }
+        if (material.shader->velocityDesc) {
+            created->velocity = createShader(m_device, *material.shader->velocityDesc);
+        }
+        if (material.shader->skinnedVelocityDesc) {
+            created->skinnedVelocity = createShader(m_device, *material.shader->skinnedVelocityDesc);
+        }
 
         return created;
     });
@@ -157,6 +175,8 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::ShadowDepth: shader = shaders.depth.get(); break;
     case MaterialPass::SkinnedSurface: shader = shaders.skinned.get(); break;
     case MaterialPass::SkinnedShadowDepth: shader = shaders.skinnedDepth.get(); break;
+    case MaterialPass::Velocity: shader = shaders.velocity.get(); break;
+    case MaterialPass::SkinnedVelocity: shader = shaders.skinnedVelocity.get(); break;
     }
     if (!shader) {
         return nullptr;

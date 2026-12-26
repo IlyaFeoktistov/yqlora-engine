@@ -163,10 +163,14 @@ std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)
     }
     const bool singleChannel = desc.format == rhi::Format::R8 || desc.format == rhi::Format::R32Float;
     GLenum type = GL_UNSIGNED_BYTE;
+    GLenum channels = singleChannel ? GL_RED : GL_RGBA;
     if (desc.format == rhi::Format::R32Float) {
         type = GL_FLOAT;
     } else if (desc.format == rhi::Format::Rgba16Float) {
         type = GL_HALF_FLOAT;
+    } else if (desc.format == rhi::Format::Rg16Float) {
+        type = GL_HALF_FLOAT;
+        channels = GL_RG;
     }
     const std::size_t pixelSize = rhi::formatUnitBytes(desc.format);
     const std::size_t rowSize = static_cast<std::size_t>(desc.width) * pixelSize;
@@ -177,7 +181,7 @@ std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
     glBindFramebuffer(GL_FRAMEBUFFER, glTexture.isBackBuffer() ? 0U : framebuffer(&glTexture, nullptr));
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, desc.width, desc.height, singleChannel ? GL_RED : GL_RGBA, type, pixels.data());
+    glReadPixels(0, 0, desc.width, desc.height, channels, type, pixels.data());
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
 
     // OpenGL рисует с осью y вверх: первая строка в памяти - нижняя.

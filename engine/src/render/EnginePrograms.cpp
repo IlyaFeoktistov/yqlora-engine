@@ -49,6 +49,8 @@ std::vector<EngineProgram> makePrograms()
         fullscreen(programs::kUpsample),
         fullscreen(programs::kLuminance),
         fullscreen(programs::kAdapt),
+        fullscreen(programs::kTaa),
+        fullscreen(programs::kFxaa),
     };
     for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
         const auto toneMapping = static_cast<ToneMapping>(i);

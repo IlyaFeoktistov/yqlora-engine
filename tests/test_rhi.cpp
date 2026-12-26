@@ -265,10 +265,13 @@ TEST_CASE("UniformRing: slices are aligned and survive growth until reset")
     const std::size_t alignment = device.limits().uniformOffsetAlignment;
     UniformRing ring(device, 2 * alignment);
 
-    const UniformSlice first = ring.push(ViewUniforms{.cameraPosition = Vec3(1.0f, 2.0f, 3.0f)});
+    // Блок Object меньше выравнивания: два влезают в кольцо.
+    REQUIRE(sizeof(ObjectUniforms) <= alignment);
+    const Mat4 moved = glm::translate(Mat4(1.0f), Vec3(1.0f, 2.0f, 3.0f));
+    const UniformSlice first = ring.push(ObjectUniforms{.model = moved});
     const UniformSlice second = ring.push(ObjectUniforms{});
     CHECK(first.offset == 0);
-    CHECK(first.size == sizeof(ViewUniforms));
+    CHECK(first.size == sizeof(ObjectUniforms));
     CHECK(second.offset == alignment);
     CHECK(second.buffer == first.buffer);
 
@@ -277,9 +280,9 @@ TEST_CASE("UniformRing: slices are aligned and survive growth until reset")
     CHECK(third.buffer != first.buffer);
     CHECK(third.offset == 0);
     CHECK(ring.capacity() == 4 * alignment);
-    ViewUniforms stored;
+    ObjectUniforms stored;
     std::memcpy(&stored, static_cast<const RecordingBuffer*>(first.buffer)->bytes.data(), sizeof(stored));
-    CHECK(stored.cameraPosition == Vec3(1.0f, 2.0f, 3.0f));
+    CHECK(stored.model == moved);
 
     ring.reset();
     CHECK(ring.push(ObjectUniforms{}).offset == 0);

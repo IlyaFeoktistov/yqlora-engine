@@ -27,6 +27,7 @@
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
 #include <yqlora/render/MeshData.hpp>
+#include <yqlora/render/MotionHistory.hpp>
 #include <yqlora/render/OutputPass.hpp>
 #include <yqlora/render/Prepare.hpp>
 #include <yqlora/render/PrimitiveMeshes.hpp>
@@ -34,6 +35,7 @@
 #include <yqlora/render/Renderer.hpp>
 #include <yqlora/render/TextureData.hpp>
 #include <yqlora/render/ToneMapping.hpp>
+#include <yqlora/render/VelocityPass.hpp>
 #include <yqlora/render/ViewPass.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
@@ -2377,4 +2379,224 @@ TEST_CASE("OpenGL: with a threshold a picture below it does not glow")
     // Выше порога - светится.
     const std::vector<Vec4> bright(kBloomSize * kBloomSize, Vec4(4.0f, 4.0f, 4.0f, 1.0f));
     CHECK(average(bloomOf(*gl->renderer, bright, settings)) > 1.0f);
+}
+
+namespace {
+
+// Проход владельца вида, который запоминает текстуру векторов движения
+// кадра: после кадра её можно прочитать (временная текстура графа живёт до
+// следующего кадра).
+class VelocityCapture final : public ViewPass {
+public:
+    void addTo(RenderGraph& graph, const ViewPassInput& input) override
+    {
+        texture = nullptr;
+        if (!input.velocity) {
+            return;
+        }
+        const RenderGraph::TextureId velocity = *input.velocity;
+        graph.addPass({
+            .name = "velocity capture",
+            .color = {input.color, rhi::LoadOp::Load},
+            .reads = {velocity},
+            .record = [this, velocity](rhi::CommandList&, const RenderGraph& passes) {
+                texture = &passes.texture(velocity);
+            },
+        });
+    }
+
+    rhi::Texture* texture = nullptr;
+};
+
+// Вектор движения пикселя (x, y) кадра (строки сверху вниз).
+Vec2 velocityAt(rhi::Device& device, rhi::Texture& texture, int x, int y)
+{
+    const std::vector<std::byte> bytes = device.readPixels(texture);
+    std::uint16_t halves[2]{};
+    const std::size_t offset = (static_cast<std::size_t>(y) * texture.desc().width + x) * sizeof(halves);
+    std::memcpy(halves, bytes.data() + offset, sizeof(halves));
+
+    return {math::fromHalf(halves[0]), math::fromHalf(halves[1])};
+}
+
+// Белый куб узла 7 с мировой матрицей world, вид camera со сглаживанием
+// mode; кадр в target. velocity - чем снять векторы (или nullptr).
+void drawCubeFrame(
+    Renderer& renderer,
+    RenderTarget& target,
+    const CameraData& camera,
+    const Mat4& world,
+    AntialiasingMode mode,
+    std::uint64_t teleports = 0,
+    ViewPass* velocity = nullptr
+)
+{
+    static const MeshData cube = makeCube();
+    test::TestMaterials materials;
+    FrameData frame;
+    PostProcessEffects effects = noPostProcess();
+    effects.antialiasing.mode = mode;
+    frame.views.push_back({.camera = camera, .postProcess = effects});
+    if (velocity) {
+        frame.views.front().passes.push_back(velocity);
+    }
+    frame.drawItems.push_back({
+        .mesh = &cube,
+        .meshId = 1,
+        .indexCount = static_cast<std::uint32_t>(cube.indices.size()),
+        .world = world,
+        .bounds = transformBounds(cube.bounds, world),
+        .material = materials.add(frame, Vec4(1.0f), MaterialBlend::Opaque, kRough),
+        .node = 7,
+        .teleports = teleports,
+    });
+    frame.lights = {{.kind = LightKind::Directional, .direction = Vec3(0.0f, 0.0f, -1.0f), .color = Vec3(1.0f)}};
+    renderer.render(frame, target);
+}
+
+// Место точки world на экране камеры camera в долях экрана (как uv).
+Vec2 screenOf(const CameraData& camera, const Vec3& world)
+{
+    const Vec4 clip = camera.projection * camera.view * Vec4(world, 1.0f);
+
+    return Vec2(clip) / clip.w * 0.5f + 0.5f;
+}
+
+constexpr float kVelocityTolerance = 2e-3f;
+
+} // namespace
+
+TEST_CASE("OpenGL: motion vectors follow the camera, a moving object and nothing after a teleport")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    VelocityCapture capture;
+    const auto frameOf = [&](const CameraData& camera, const Mat4& world, std::uint64_t teleports = 0) {
+        drawCubeFrame(renderer, *target, camera, world, AntialiasingMode::Taa, teleports, &capture);
+        REQUIRE(capture.texture);
+        const Vec2 center = velocityAt(renderer.device(), *capture.texture, kSize / 2, kSize / 2);
+        const Vec2 corner = velocityAt(renderer.device(), *capture.texture, 0, 0);
+        renderer.present();
+
+        return std::pair{center, corner};
+    };
+
+    // Камера сдвинулась по X: точка грани посередине экрана в прошлом кадре
+    // была левее середины.
+    const CameraData still = cameraAtZ(3.0f);
+    frameOf(still, Mat4(1.0f));
+    CameraData moved = still;
+    constexpr float kStep = 0.2f;
+    moved.view = glm::lookAt(Vec3(kStep, 0.0f, 3.0f), Vec3(kStep, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+    moved.position = Vec3(kStep, 0.0f, 3.0f);
+    const auto [cameraMotion, sky] = frameOf(moved, Mat4(1.0f));
+    const Vec3 hit(kStep, 0.0f, 0.5f);
+    const Vec2 expected = screenOf(moved, hit) - screenOf(still, hit);
+    CHECK(cameraMotion.x == doctest::Approx(expected.x).epsilon(0.02));
+    CHECK(std::abs(cameraMotion.y) < kVelocityTolerance);
+    // Где ничего не нарисовано (фон), вектора нет: его считает TAA по камере.
+    CHECK(sky.x == doctest::Approx(VelocityPass::kNoVelocity));
+
+    // Камера стоит, куб уехал вправо: вектор - его сдвиг на экране.
+    frameOf(still, Mat4(1.0f));
+    const Mat4 shifted = glm::translate(Mat4(1.0f), Vec3(kStep, 0.0f, 0.0f));
+    const Vec2 objectMotion = frameOf(still, shifted).first;
+    const Vec2 expectedObject = screenOf(still, Vec3(kStep, 0.0f, 0.5f)) - screenOf(still, Vec3(0.0f, 0.0f, 0.5f));
+    CHECK(objectMotion.x == doctest::Approx(expectedObject.x).epsilon(0.02));
+
+    // Тот же сдвиг скачком: в этом кадре куб стоит.
+    frameOf(still, Mat4(1.0f));
+    const Vec2 teleported = frameOf(still, shifted, 1).first;
+    CHECK(std::abs(teleported.x) < kVelocityTolerance);
+    CHECK(std::abs(teleported.y) < kVelocityTolerance);
+}
+
+TEST_CASE("OpenGL: TAA of a still scene converges to the coverage of the edge pixels")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    // Куб повёрнут: края идут наискось через пиксели.
+    const Mat4 world = glm::rotate(Mat4(1.0f), glm::radians(30.0f), Vec3(0.0f, 0.0f, 1.0f));
+    const CameraData camera = cameraAtZ(3.0f);
+
+    // Образец: кадр в восемь раз больше, усреднённый по квадратам 8 x 8.
+    constexpr int kScale = 8;
+    auto large = renderer.createRenderTarget(kSize * kScale, kSize * kScale);
+    drawCubeFrame(renderer, *large, camera, world, AntialiasingMode::None);
+    const std::vector<std::byte> fine = renderer.device().readPixels(large->color());
+    renderer.present();
+    const auto reference = [&](int x, int y) {
+        float sum = 0.0f;
+        for (int dy = 0; dy < kScale; ++dy) {
+            for (int dx = 0; dx < kScale; ++dx) {
+                sum += linearOf(pixelAt(fine, x * kScale + dx, y * kScale + dy, kSize * kScale)[0]);
+            }
+        }
+
+        return sum / float(kScale * kScale);
+    };
+
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    std::vector<std::byte> pixels;
+    for (std::uint32_t i = 0; i < 4 * MotionHistory::kJitterPhases; ++i) {
+        drawCubeFrame(renderer, *target, camera, world, AntialiasingMode::Taa);
+        pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+    }
+    // Пиксели края (образец между 0.15 и 0.85 яркости грани) близки к своей
+    // доле покрытия; без сглаживания они были бы 0 или 1.
+    const float face = reference(kSize / 2, kSize / 2);
+    int edges = 0;
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+            const float expected = reference(x, y) / face;
+            if (expected < 0.15f || expected > 0.85f) {
+                continue;
+            }
+            ++edges;
+            CAPTURE(x);
+            CAPTURE(y);
+            CHECK(linearOf(pixelAt(pixels, x, y, kSize)[0]) / face == doctest::Approx(expected).epsilon(0.25));
+        }
+    }
+    CHECK(edges > 10);
+}
+
+TEST_CASE("OpenGL: FXAA leaves a flat colour alone and puts in-between shades on a hard edge")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    const Mat4 world = glm::rotate(Mat4(1.0f), glm::radians(30.0f), Vec3(0.0f, 0.0f, 1.0f));
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto inBetween = [&](AntialiasingMode mode, std::uint8_t& center) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), world, mode);
+        const std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+        center = pixelAt(pixels, kSize / 2, kSize / 2, kSize)[0];
+        int count = 0;
+        for (int y = 0; y < kSize; ++y) {
+            for (int x = 0; x < kSize; ++x) {
+                const int value = pixelAt(pixels, x, y, kSize)[0];
+                count += value > 10 && value < int(center) - 10 ? 1 : 0;
+            }
+        }
+
+        return count;
+    };
+    std::uint8_t plainCenter = 0;
+    std::uint8_t smoothCenter = 0;
+    const int plain = inBetween(AntialiasingMode::None, plainCenter);
+    const int smooth = inBetween(AntialiasingMode::Fxaa, smoothCenter);
+    CHECK(smoothCenter == plainCenter);
+    CHECK(smooth > plain + 20);
 }

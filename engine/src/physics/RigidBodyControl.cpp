@@ -171,6 +171,7 @@ void RigidBody::teleport(const Vec3& position, const Quat& rotation)
         return;
     }
     node->setWorldMatrix(worldWithPose(node->worldMatrix(), {position, rotation}));
+    node->transform().markTeleported();
     if (const JoltWorld world = PhysicsWorldJolt::worldOf(*this)) {
         world.bodies->place(node->id());
     }

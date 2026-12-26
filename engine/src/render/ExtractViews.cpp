@@ -34,6 +34,7 @@ ViewData cameraView(const Camera3D& camera, float aspect)
         .exposure = viewExposure(&camera),
         .postProcess = viewPostProcess(camera.scene(), &camera, camera.worldPosition()),
         .cameraNode = camera.id(),
+        .cameraTeleports = camera.teleportsInHierarchy(),
     };
 }
 

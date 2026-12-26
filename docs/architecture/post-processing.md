@@ -48,16 +48,25 @@ code of a game.
   final picture.
 - **What the frame needs**, added to the renderer once for all effects:
   sampling the depth target in a pass; motion vectors (an `Rg16Float`
-  target written by the opaque pass from the current and the previous
-  world matrix of each item and the previous view projection); a jitter
-  of the projection for TAA; history textures that live between frames of
+  target written right after the opaque part of each view by
+  `VelocityPass`: the opaque items once more with the `YQLORA_VELOCITY`
+  variant of their own material's shader, depth test `LessEqual` against
+  the depth they just drew, so only the visible surface writes and alpha
+  tests and skins work; it takes the current and previous world matrix of
+  each item, the previous bones of skins and the previous view projection,
+  all without jitter; where nothing is drawn (the sky) the target keeps
+  `kNoVelocity` and TAA reprojects by depth and the camera); a jitter of
+  the projection for TAA (Halton 2, 3, eight phases; passes of a view's
+  owner, drawn over the finished frame, get the view without it); history textures that live between frames of
   the same view (a persistent texture imported into each frame's
   `RenderGraph`); a mip chain made by a pass (downsampling for bloom and
   exposure); 3D textures for the grading LUT. Extract stays without
   memory: the previous matrices are kept by the renderer, per view, by
-  node id and submesh. `Transform3D::teleport` (a new call: set the pose
-  and mark the jump; the teleports of physics and rigs use it) makes the
-  node's items get no motion that frame, so a cut leaves no smear.
+  node id and submesh (`MotionHistory`). `Transform3D::markTeleported`
+  and `teleport` (set the pose and mark the jump; `RigidBody::teleport`
+  and a cut of `CameraDirector` use it) make the node's items, and its
+  children's, get no motion that frame, so a jump leaves no smear; a
+  jump of the camera starts the TAA history anew.
 - **Auto exposure without compute shaders.** The log luminance of the HDR
   picture is reduced by a chain of downsampling passes to one texel; the
   adapted value moves toward it at `speedUp` or `speedDown` and is kept in
@@ -126,8 +135,12 @@ code of a game.
   by default: it is a look. Shafts in `VolumetricFog` below are real light
   in the air, from every light; these are cheaper and need no fog.
 - **`Antialiasing`**: `None`, `FXAA` (cheap, after tone mapping), `TAA`
-  (jitter, reprojection by motion vectors, neighbourhood clamping, a
-  sharpening amount). TAA is the default; an MSAA target is not used with
+  (jitter, reprojection by motion vectors at the nearest depth of the
+  neighbourhood, the history clipped to the variance of the neighbours in
+  YCoCg, read with Catmull-Rom, blended weighted by luminance so bright
+  points do not flicker, a sharpening amount; the history keeps the log
+  of the frame's exposure in its alpha and is rescaled when the exposure
+  changes). TAA is the default; an MSAA target is not used with
   post-processing.
 - **`DepthOfField`**: focus distance (or a focus node), aperture (f-stop)
   and focal length (from the camera's field of view and its `sensorSize`,
@@ -268,7 +281,7 @@ and the game's own effects are the game.
   pixel below it does not spread; turning an effect off removes its pass
   from the graph.
 
-### PP.3 Motion vectors and anti-aliasing
+### PP.3 Motion vectors and anti-aliasing [done]
 
 - The velocity target, previous matrices in the renderer, the teleport
   mark, projection jitter, TAA, FXAA.

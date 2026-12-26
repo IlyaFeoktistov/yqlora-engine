@@ -29,6 +29,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/standard.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/uniforms.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/vertex.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/velocity.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -60,6 +61,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/luminance.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/adapt.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/upsample.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/taa.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/fxaa.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -374,6 +377,9 @@ add_library(yqlora SHARED
     src/render/ExposurePass.cpp
     src/render/DownsamplePass.cpp
     src/render/BloomPass.cpp
+    src/render/MotionHistory.cpp
+    src/render/VelocityPass.cpp
+    src/render/TaaPass.cpp
     src/render/HistoryTextures.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp

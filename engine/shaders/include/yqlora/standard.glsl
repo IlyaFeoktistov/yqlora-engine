@@ -6,9 +6,14 @@
 
 #include <yqlora/lighting.glsl>
 #include <yqlora/uniforms.glsl>
+#include <yqlora/velocity.glsl>
 #include <yqlora/vertex.glsl>
 
 #ifdef YQLORA_VERTEX
+
+// Одна и та же вершина в разных вариантах шейдера (цвет, векторы движения)
+// ложится в ту же глубину: проход векторов сравнивает её на равенство.
+invariant gl_Position;
 
 layout(location = YQLORA_POSITION_LOCATION) in vec3 aPosition;
 layout(location = YQLORA_NORMAL_LOCATION) in vec3 aNormal;
@@ -32,6 +37,14 @@ mat4 skinMatrix()
     return skin.bones[int(aJoints.x)] * aWeights.x + skin.bones[int(aJoints.y)] * aWeights.y
            + skin.bones[int(aJoints.z)] * aWeights.z + skin.bones[int(aJoints.w)] * aWeights.w;
 }
+
+#ifdef YQLORA_VELOCITY
+mat4 previousSkinMatrix()
+{
+    return previousSkin.bones[int(aJoints.x)] * aWeights.x + previousSkin.bones[int(aJoints.y)] * aWeights.y
+           + previousSkin.bones[int(aJoints.z)] * aWeights.z + previousSkin.bones[int(aJoints.w)] * aWeights.w;
+}
+#endif
 #endif
 
 // Вершина меша в мир и на экран; у меша со скином - сначала по костям.
@@ -56,6 +69,15 @@ void standardVertex()
     vUv0 = aUv0;
     vTangent = vec4(mat3(object.model) * tangent, aTangent.w);
     gl_Position = view.viewProjection * world;
+#ifdef YQLORA_VELOCITY
+#ifdef YQLORA_SKINNED
+    vec4 previousLocal = previousSkinMatrix() * vec4(aPosition, 1.0);
+#else
+    vec4 previousLocal = vec4(aPosition, 1.0);
+#endif
+    vCurrentClip = view.unjitteredViewProjection * world;
+    vPreviousClip = view.previousViewProjection * object.previousModel * previousLocal;
+#endif
 }
 
 #endif
