@@ -5,7 +5,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "15771070bdde1cc6",
+                        "id": "a59eef7e8ef7ec2f",
                         "properties": {
                             "position": [
                                 0.0,
@@ -26,12 +26,12 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "76270a6b3d1b74e9",
+                        "id": "05b23975c4c0469e",
                         "properties": {
                             "castShadows": true,
                             "enabled": true,
                             "materials": [
-                                "958d89c83617f5a3"
+                                "e1695da8b650dde2"
                             ],
                             "mesh": "0000000000000005",
                             "receiveShadows": true
@@ -39,7 +39,7 @@
                         "type": "MeshRenderer"
                     }
                 ],
-                "id": "d850212e688efa85",
+                "id": "1ea2155564c51ffb",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -51,7 +51,7 @@
         ],
         "components": [
             {
-                "id": "efe20cb347cd7e3e",
+                "id": "5526a1f23b135141",
                 "properties": {
                     "position": [
                         0.0,
@@ -72,7 +72,7 @@
                 "type": "Transform3D"
             },
             {
-                "id": "5b09e43366f6f146",
+                "id": "8026574de4b49508",
                 "properties": {
                     "axis": [
                         0.0,
@@ -86,7 +86,7 @@
                 "type": "Rotator"
             },
             {
-                "id": "74523a274e2b1525",
+                "id": "596519d8e757bfa4",
                 "properties": {
                     "enabled": true,
                     "period": 2.0,
@@ -105,7 +105,7 @@
                 "type": "Oscillator"
             },
             {
-                "id": "c0d0c3a7bee11abd",
+                "id": "952598c73d1b66f2",
                 "properties": {
                     "center": [
                         0.0,
@@ -128,7 +128,7 @@
                 "type": "SphereCollider"
             },
             {
-                "id": "c4cd7f135bac636f",
+                "id": "0e7de4e3378e40ff",
                 "properties": {
                     "amount": 1,
                     "destroyOnPick": true,
@@ -140,7 +140,7 @@
                 "type": "Pickup"
             }
         ],
-        "id": "8cb76cbd8d84ff29",
+        "id": "5461ae5c94057ed1",
         "properties": {
             "active": true,
             "groups": [],

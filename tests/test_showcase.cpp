@@ -124,6 +124,7 @@
 #include <yqlora/ui/Panel.hpp>
 #include <yqlora/ui/ProgressBar.hpp>
 #include <yqlora/ui/UiCanvas.hpp>
+#include <yqlora/ui/UiInputSystem.hpp>
 #include <yqlora/ui/UiSystem.hpp>
 
 #include <glm/gtc/constants.hpp>
@@ -930,6 +931,11 @@ void addHud(const Generator& generator, Node& root, Interactor& interactor)
     auto& fade = canvas.addChild<Panel>("Fade");
     place(fade, Vec2(0.0f), Vec2(1.0f), Vec2(0.0f), Vec2(0.0f));
     fade.setColor({0.0f, 0.0f, 0.0f, 1.0f});
+    // Покрывала на весь экран и точка прицела только видны: щелчки идут
+    // сквозь них в игру (ходьба по щелчку, выделение юнитов).
+    for (Panel* overlay : {&flash, &tint, &crosshair, &fade}) {
+        overlay->setPointerFilter(PointerFilter::Ignore);
+    }
     generator.script(canvas, "ShowcaseHud", {{"coinSound", ResourceRef{generator.sound("Coin").id}}});
 }
 
@@ -2700,7 +2706,26 @@ void buildStrategy(const Generator& generator, Scene& scene)
     controls.addComponent<InputContext>().setCursor(CursorMode::Visible);
     auto& canvas = root.addChild<UiCanvas>("Canvas");
     canvas.setScaleMode(CanvasScale::ConstantPixelSize);
+    // Рамка выделения: зелёная обводка в два пикселя, внутри - едва заметная
+    // заливка; щелчки идут сквозь неё.
+    constexpr Vec4 kFrameColor{0.3f, 1.0f, 0.4f, 1.0f};
+    constexpr float kFrameLine = 2.0f;
     auto& frame = canvas.addChild<Panel>("Selection Frame");
+    frame.setTexture({});
+    frame.setColor({kFrameColor.r, kFrameColor.g, kFrameColor.b, 0.12f});
+    frame.setPointerFilter(PointerFilter::Ignore);
+    for (const auto& [name, low, high, from, to] : std::vector<std::tuple<const char*, Vec2, Vec2, Vec2, Vec2>>{
+             {"Top", {0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, kFrameLine}},
+             {"Bottom", {0.0f, 1.0f}, {1.0f, 1.0f}, {0.0f, -kFrameLine}, {0.0f, 0.0f}},
+             {"Left", {0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 0.0f}, {kFrameLine, 0.0f}},
+             {"Right", {1.0f, 0.0f}, {1.0f, 1.0f}, {-kFrameLine, 0.0f}, {0.0f, 0.0f}},
+         }) {
+        auto& edge = frame.addChild<Panel>(name);
+        place(edge, low, high, from, to);
+        edge.setTexture({});
+        edge.setColor(kFrameColor);
+        edge.setPointerFilter(PointerFilter::Ignore);
+    }
     frame.setActive(false);
     auto& back = canvas.addChild<Button>("Back");
     back.setText("showcase.back");
@@ -3661,6 +3686,15 @@ TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the 
     showcase.run(0.5f);
     auto* navigation = showcase.game.system<NavigationWorld>();
     REQUIRE(navigation);
+    // HUD щелчков не забирает: покрывала на весь экран только видны, и
+    // щелчок посреди экрана идёт в игру (ходьба по щелчку).
+    auto* screen = showcase.game.system<UiSystem>();
+    auto* pointer = showcase.game.system<UiInputSystem>();
+    REQUIRE(screen);
+    REQUIRE(pointer);
+    screen->setScreenSize({1280.0f, 720.0f});
+    screen->layout();
+    CHECK(pointer->controlAt({640.0f, 360.0f}) == nullptr);
     // Карта запечена и загружена: путь вдоль коридора есть.
     CHECK_FALSE(navigation->findPath({-12.0f, 0.0f, 4.0f}, {12.0f, 0.0f, 4.0f}).empty());
     // Болото дорогое: путь через него длиннее прямой (обходит его концы).
