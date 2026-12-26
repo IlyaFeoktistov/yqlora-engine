@@ -3,6 +3,7 @@
 #include "yqlora/core/FileFormat.hpp"
 #include "yqlora/core/JsonFile.hpp"
 #include "yqlora/reflection/PropertyJson.hpp"
+#include "yqlora/resource/ResourceReferences.hpp"
 
 #include <array>
 #include <utility>
@@ -121,7 +122,33 @@ Json nodeToJson(const BehaviorNodeData& node)
     return item;
 }
 
+// Ресурсы в полях узла и его детей; поля узла неизвестного типа не читаются.
+void nodeReferences(const BehaviorNodeData& node, const TypeRegistry& registry, std::vector<ResourceId>& out)
+{
+    const TypeInfo* type = registry.find(node.type);
+    const Json fields = Json::parse(node.fields, nullptr, false);
+    if (type && fields.is_object()) {
+        for (const Property* property : registry.properties(*type)) {
+            const Json* found = findPropertyJson(fields, *property);
+            if (const auto value = found ? valueFromJson(*found, *property) : std::nullopt) {
+                collectResourceIds(*value, out);
+            }
+        }
+    }
+    for (const BehaviorNodeData& child : node.children) {
+        nodeReferences(child, registry, out);
+    }
+}
+
 } // namespace
+
+void behaviorTreeReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out)
+{
+    const auto& tree = *static_cast<const BehaviorTreeData*>(data);
+    if (tree.root) {
+        nodeReferences(*tree.root, context.registry, out);
+    }
+}
 
 std::optional<BehaviorTreeData> behaviorTreeFromJson(const Json& document, std::string& error)
 {

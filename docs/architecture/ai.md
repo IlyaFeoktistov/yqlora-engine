@@ -102,7 +102,27 @@ after animation (an action may play an animation).
   queue. The first tick of each new agent is shifted by its share of the
   period (steps of the golden ratio), so 100 agents at 10 a second tick 16
   or 17 a frame at 60 frames. A finished tree reports `onTreeFinished` and
-  starts over if `loop`, otherwise it stands until `restart()`. **[done]**
+  starts over if `loop`, otherwise it stands until `restart()`. Between
+  ticks every frame calls `onFrame` of the running nodes, so an action
+  such as turning is smooth while decisions are rarer. **[done]**
+- **Leaves** (`yqlora::behavior`). A target is a blackboard key: a point
+  (`Vector3`) or a node the leaf follows. `MoveTo` walks through the
+  `NavigationAgent` of the node: running while it walks, success on
+  arrival, failure without a path or when it is stuck (`isStuck`); it
+  plans again when a followed node moved more than `repathDistance`, and
+  its abort stops the agent. `Flee` walks to the nearest point of the map
+  `distance` away from the threat on the other side. `Wait` waits
+  `seconds` plus a random part up to `randomSeconds`. `LookAt` turns the
+  node about the vertical at `turnSpeed` every frame and succeeds when it
+  faces the target. `PlayAnimation` plays on the `AnimationPlayer` of the
+  node or the first one in its branch (a character has it on the root of
+  its model), on a layer or as the main motion, and with `waitUntilDone`
+  runs for one length of the animation. `CallMethod` calls a method of a
+  component (or of the node) by the registry, with an argument from a key
+  and the answer into a key; a bool no is a failure. `SetValue` writes a
+  value typed as text by the type of the key, or a copy of another key.
+  `Log` writes a message with a key's value. Resources named by the fields
+  of a tree (animations) go into the game's package with it. **[done]**
 
 ## Where the engine ends and the game begins
 
@@ -136,10 +156,11 @@ engine.
   per frame; an unknown node type is kept in the file and fails at run
   time with one message.
 
-### AI.2 Standard leaves
+### AI.2 Standard leaves [done]
 
 - `MoveTo`, `Flee`, `Wait`, `LookAt`, `PlayAnimation`, `CallMethod`,
-  `SetValue`, `Log`, leaves from C++ and Luau types.
+  `SetValue`, `Log`, leaves from C++ types. Leaves from Luau types come
+  with Luau after the MVP. **[planned]**
 - Tests: `MoveTo` is `Running` while the agent walks and `Success` on
   arrival, `Failure` without a path; `CallMethod` calls a method of a
   component and returns its bool; a game's leaf registered from code runs.

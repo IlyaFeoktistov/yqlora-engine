@@ -26,6 +26,17 @@ void BehaviorNode::abort(BehaviorContext& context)
     m_running = false;
 }
 
+void BehaviorNode::frame(BehaviorContext& context)
+{
+    if (!m_running) {
+        return;
+    }
+    onFrame(context);
+    for (const auto& child : m_children) {
+        child->frame(context);
+    }
+}
+
 const BehaviorNode* BehaviorNode::runningLeaf() const
 {
     if (!m_running) {

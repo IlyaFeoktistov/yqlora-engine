@@ -567,6 +567,38 @@
         "BehaviorSystem": {
             "name": "Behaviour trees",
             "description": "Runs the behaviour trees of the agents in the scene and spreads their decisions over frames."
+        },
+        "MoveTo": {
+            "name": "Move to",
+            "description": "Walks to the target over the navigation map. Succeeds on arrival, fails when there is no way or the way is blocked."
+        },
+        "Flee": {
+            "name": "Flee",
+            "description": "Walks away from a threat to a point of the navigation map on the other side."
+        },
+        "Wait": {
+            "name": "Wait",
+            "description": "Waits for a while and succeeds."
+        },
+        "LookAt": {
+            "name": "Look at",
+            "description": "Turns the character smoothly to face the target."
+        },
+        "PlayAnimation": {
+            "name": "Play animation",
+            "description": "Plays an animation on the character, on its main motion or on a layer such as the upper body."
+        },
+        "CallMethod": {
+            "name": "Call method",
+            "description": "Calls a method of a component of the character. If the method answers no, the leaf fails."
+        },
+        "SetValue": {
+            "name": "Set value",
+            "description": "Writes a value to the blackboard: typed in, or copied from another key."
+        },
+        "Log": {
+            "name": "Log",
+            "description": "Writes a message to the log, with a blackboard value if needed."
         }
     },
     "editor": {
@@ -1718,7 +1750,16 @@
         "tickRate": "Decisions per second",
         "test": "Test",
         "succeedWhen": "Succeeds when",
-        "onTreeFinished": "Tree finished"
+        "onTreeFinished": "Tree finished",
+        "repathDistance": "Repath distance",
+        "from": "From",
+        "randomSeconds": "Random extra seconds",
+        "waitUntilDone": "Wait until done",
+        "component": "Component",
+        "argument": "Argument",
+        "result": "Result",
+        "message": "Message",
+        "copyFrom": "Copy from"
     },
     "enum": {
         "Jump": "Jump",
@@ -1870,7 +1911,10 @@
         "Equal": "Equals",
         "NotEqual": "Does not equal",
         "Greater": "Greater than",
-        "Less": "Less than"
+        "Less": "Less than",
+        "Info": "Information",
+        "Warning": "Warning",
+        "Error": "Error"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -3037,6 +3081,44 @@
             "key": "The blackboard value to check.",
             "test": "What the value has to be for the branch to run.",
             "value": "The number the value is compared with; yes counts as 1."
+        },
+        "MoveTo": {
+            "target": "Where to go: a point or a node on the blackboard. The character follows a node as it moves.",
+            "repathDistance": "How far a followed node may move before the way is planned again, m."
+        },
+        "Flee": {
+            "from": "What to run from: a point or a node on the blackboard.",
+            "distance": "How far from the threat to get, m."
+        },
+        "Wait": {
+            "seconds": "How long to wait.",
+            "randomSeconds": "Up to this many seconds more, a new random amount each time, so that a crowd does not move in step."
+        },
+        "LookAt": {
+            "target": "What to face: a point or a node on the blackboard.",
+            "turnSpeed": "How fast the character turns, degrees per second."
+        },
+        "PlayAnimation": {
+            "animation": "The animation to play.",
+            "layer": "The animation layer to play it on; empty plays it as the main motion.",
+            "fade": "How long the blend into the animation takes.",
+            "waitUntilDone": "The leaf runs until the animation has played once; otherwise it succeeds at once."
+        },
+        "CallMethod": {
+            "component": "The component whose method is called; empty calls a method of the node itself.",
+            "method": "The name of the method.",
+            "argument": "The blackboard value passed to the method; empty calls it without arguments.",
+            "result": "Where the answer of the method goes on the blackboard; empty forgets it."
+        },
+        "SetValue": {
+            "key": "The blackboard value to change.",
+            "value": "The new value as text: true or false, a number, text, or three numbers for a vector. Empty clears a node.",
+            "copyFrom": "Copy the value of this key instead of the typed one."
+        },
+        "Log": {
+            "message": "The text of the message.",
+            "key": "A blackboard value written after the text; empty writes only the text.",
+            "level": "How important the message is."
         }
     },
     "category": {

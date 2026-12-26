@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
 
 #include <format>
 #include <string_view>
@@ -44,3 +45,5 @@ void error(std::format_string<Args...> fmt, Args&&... args)
 }
 
 } // namespace yqlora::log
+
+YQLORA_ENUM_NAMES(yqlora::log::Level, "Info", "Warning", "Error")

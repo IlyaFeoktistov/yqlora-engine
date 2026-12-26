@@ -73,6 +73,9 @@ public:
     // Прервать узел, если он выполняется, вместе с выполняющимися детьми:
     // сначала дети, потом onAbort самого узла.
     void abort(BehaviorContext& context);
+    // Кадр между тиками: onFrame выполняющихся узлов ветки, сверху вниз.
+    // Так действие (поворот) идёт плавно, хотя решения - реже.
+    void frame(BehaviorContext& context);
 
     bool running() const
     {
@@ -107,6 +110,11 @@ protected:
     }
 
     virtual void onAbort(BehaviorContext& /*context*/)
+    {
+    }
+
+    // Каждый кадр, пока узел выполняется; deltaSeconds контекста - кадр.
+    virtual void onFrame(BehaviorContext& /*context*/)
     {
     }
 

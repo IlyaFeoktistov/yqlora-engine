@@ -90,6 +90,7 @@ void registerNavigationTypes(TypeRegistry& registry)
         .method("setDestination", &NavigationAgent::setDestination, {{"destination"}})
         .method("stop", &NavigationAgent::stop)
         .method("isMoving", &NavigationAgent::isMoving)
+        .method("isStuck", &NavigationAgent::isStuck)
         .method("remainingDistance", &NavigationAgent::remainingDistance);
 }
 

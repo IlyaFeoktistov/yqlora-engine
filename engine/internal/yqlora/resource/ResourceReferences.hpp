@@ -39,7 +39,7 @@ private:
 };
 
 // Ссылки видов движка: сцены и префабы, материалы, темы, шрифты, эффекты
-// частиц, анимации.
+// частиц, анимации, деревья поведения.
 YQLORA_API void addEngineResourceReferences(ResourceReferences& references);
 
 // Ресурсы в значении свойства, и в списках и записях внутри него.
@@ -53,5 +53,6 @@ void themeReferences(const void* data, const ReferenceContext& context, std::vec
 void fontReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void particleEffectReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void animationReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
+void behaviorTreeReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 
 } // namespace yqlora

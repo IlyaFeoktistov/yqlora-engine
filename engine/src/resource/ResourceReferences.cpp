@@ -27,7 +27,7 @@ void addEngineResourceReferences(ResourceReferences& references)
     references.add(kinds::kFont, fontReferences);
     references.add(kinds::kParticleEffect, particleEffectReferences);
     references.add(kinds::kAnimation, animationReferences);
-    // TODO: ссылки деревьев поведения на ресурсы (анимации в листьях) - с первыми такими листьями в AI.2.
+    references.add(kinds::kBehaviorTree, behaviorTreeReferences);
 }
 
 void collectResourceIds(const PropertyValue& value, std::vector<ResourceId>& out)

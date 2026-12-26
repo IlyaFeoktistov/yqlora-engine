@@ -231,6 +231,7 @@ add_library(yqlora SHARED
     src/particles/MeshSurfaces.cpp
     src/ai/AiTypes.cpp
     src/ai/BehaviorAgent.cpp
+    src/ai/BehaviorLeaves.cpp
     src/ai/BehaviorNode.cpp
     src/ai/BehaviorNodes.cpp
     src/ai/BehaviorSystem.cpp

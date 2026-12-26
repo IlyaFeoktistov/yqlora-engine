@@ -97,6 +97,10 @@ void BehaviorSystem::tickAgent(BehaviorAgent& agent, float deltaSeconds)
     agent.m_sinceTick += deltaSeconds;
     const float period = periodOf(agent);
     if (agent.m_sinceTick < period) {
+        BehaviorContext
+            frame{*agent.owner(), scene(), agent.m_blackboard, deltaSeconds, agent.m_time + agent.m_sinceTick};
+        agent.m_root->frame(frame);
+
         return;
     }
     const float elapsed = agent.m_sinceTick;
