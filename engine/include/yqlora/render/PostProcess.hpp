@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/math/Curve.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Record.hpp"
@@ -248,6 +249,61 @@ struct LightShafts {
     bool operator==(const LightShafts&) const = default;
 };
 
+inline constexpr float kMaxColorBalance = 100.0f;
+inline constexpr float kMaxHueShift = 180.0f;
+
+// Цветокоррекция картинки после тональной компрессии: всё ниже и файл .cube
+// запекаются в одну таблицу цветов, поэтому десять настроек стоят столько
+// же, сколько одна. При значениях по умолчанию картинка та же.
+struct ColorGrading {
+    bool enabled = false;
+    // Баланс белого: меньше 0 - холоднее (синее), больше - теплее.
+    float temperature = 0.0f;
+    // Меньше 0 - зеленее, больше - пурпурнее.
+    float tint = 0.0f;
+    // Экспозиция поверх кадра, в ступенях.
+    float postExposure = 0.0f;
+    // 1 - как есть, больше - контрастнее вокруг среднего серого.
+    float contrast = 1.0f;
+    // 0 - серая картинка, 1 - как есть.
+    float saturation = 1.0f;
+    // Поворот оттенков, градусы.
+    float hueShift = 0.0f;
+    // Подъём теней, степень средних тонов и усиление светлых по каналам.
+    Vec3 lift{0.0f};
+    Vec3 gamma{1.0f};
+    Vec3 gain{1.0f};
+    // Кривая яркости 0..1 для всех каналов; без ключей - как есть.
+    Curve curve{};
+    // Таблица .cube поверх всего и её доля.
+    Ref<ColorLutAsset> lut{};
+    float lutIntensity = 1.0f;
+
+    bool operator==(const ColorGrading&) const = default;
+};
+
+// Где в кадре рисуется свой эффект.
+enum class PostEffectPoint : std::uint8_t {
+    // По линейному HDR-кадру с экспозицией, до свечения и тональной компрессии.
+    BeforeToneMap,
+    // По картинке после тональной компрессии, в sRGB.
+    AfterToneMap,
+};
+
+// Свой эффект игры: материал шейдера с post.glsl, где и в каком порядке он
+// рисуется и его доля. В стеке своя только доля смешивается по весу слоя:
+// эффект объёма на половине веса - половина эффекта; параметры материала
+// меняются из кода, как у любого материала.
+struct PostProcessEffect {
+    Ref<MaterialAsset> material{};
+    PostEffectPoint point = PostEffectPoint::AfterToneMap;
+    // Меньше - раньше.
+    int order = 0;
+    float intensity = 1.0f;
+
+    bool operator==(const PostProcessEffect&) const = default;
+};
+
 // Все эффекты постобработки, по записи на эффект. Новый эффект - новая
 // запись здесь, её строка в описании ниже и свой проход.
 struct PostProcessEffects {
@@ -263,6 +319,10 @@ struct PostProcessEffects {
     LensFlare lensFlare;
     LensDirt lensDirt;
     LightShafts lightShafts;
+    ColorGrading colorGrading;
+    // Свои эффекты: из всех слоёв стека, у каждого материала - один, доля
+    // по весам слоёв.
+    std::vector<PostProcessEffect> custom;
 
     bool operator==(const PostProcessEffects&) const = default;
 };
@@ -317,6 +377,7 @@ blendPostProcess(const PostProcessEffects& defaults, std::span<const PostProcess
 
 YQLORA_ENUM_NAMES(yqlora::ExposureMetering, "Average", "CenterWeighted", "Spot")
 YQLORA_ENUM_NAMES(yqlora::AntialiasingMode, "None", "Fxaa", "Taa")
+YQLORA_ENUM_NAMES(yqlora::PostEffectPoint, "BeforeToneMap", "AfterToneMap")
 
 YQLORA_RECORD(
     yqlora::AutoExposure,
@@ -429,6 +490,32 @@ YQLORA_RECORD(
 )
 
 YQLORA_RECORD(
+    yqlora::ColorGrading,
+    field("enabled", &yqlora::ColorGrading::enabled),
+    field("temperature", &yqlora::ColorGrading::temperature).range(-yqlora::kMaxColorBalance, yqlora::kMaxColorBalance),
+    field("tint", &yqlora::ColorGrading::tint).range(-yqlora::kMaxColorBalance, yqlora::kMaxColorBalance),
+    field("postExposure", &yqlora::ColorGrading::postExposure).range(-5.0f, 5.0f),
+    field("contrast", &yqlora::ColorGrading::contrast).range(0.0f, 2.0f),
+    field("saturation", &yqlora::ColorGrading::saturation).range(0.0f, 2.0f),
+    field("hueShift", &yqlora::ColorGrading::hueShift).range(-yqlora::kMaxHueShift, yqlora::kMaxHueShift),
+    field("lift", &yqlora::ColorGrading::lift).range(-1.0f, 1.0f),
+    field("gamma", &yqlora::ColorGrading::gamma).range(0.1f, 4.0f),
+    field("gain", &yqlora::ColorGrading::gain).range(0.0f, 4.0f),
+    field("curve", &yqlora::ColorGrading::curve),
+    field("lut", &yqlora::ColorGrading::lut),
+    field("lutIntensity", &yqlora::ColorGrading::lutIntensity).range(0.0f, 1.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::PostProcessEffect,
+    field("material", &yqlora::PostProcessEffect::material)
+        .resource(yqlora::kinds::kMaterial, yqlora::uses::kPostMaterial),
+    field("point", &yqlora::PostProcessEffect::point),
+    field("order", &yqlora::PostProcessEffect::order),
+    field("intensity", &yqlora::PostProcessEffect::intensity).range(0.0f, 1.0f)
+)
+
+YQLORA_RECORD(
     yqlora::PostProcessEffects,
     field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
     field("bloom", &yqlora::PostProcessEffects::bloom),
@@ -441,7 +528,9 @@ YQLORA_RECORD(
     field("lensDistortion", &yqlora::PostProcessEffects::lensDistortion),
     field("lensFlare", &yqlora::PostProcessEffects::lensFlare),
     field("lensDirt", &yqlora::PostProcessEffects::lensDirt),
-    field("lightShafts", &yqlora::PostProcessEffects::lightShafts)
+    field("lightShafts", &yqlora::PostProcessEffects::lightShafts),
+    field("colorGrading", &yqlora::PostProcessEffects::colorGrading),
+    field("custom", &yqlora::PostProcessEffects::custom)
 )
 
 YQLORA_RECORD(

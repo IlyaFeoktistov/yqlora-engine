@@ -135,21 +135,27 @@ void reflectStage(
             errors.push_back("texture array '" + resource.name + "' is outside the shader profile");
             continue;
         }
-        if ((type.image.dim != spv::Dim2D && type.image.dim != spv::DimCube)
+        if ((type.image.dim != spv::Dim2D && type.image.dim != spv::DimCube && type.image.dim != spv::Dim3D)
             || (type.image.depth && type.image.dim != spv::Dim2D)) {
             errors.push_back(
-                "texture '" + resource.name + "': only 2D, cube and 2D shadow textures are in the shader profile"
+                "texture '" + resource.name + "': only 2D, cube, 3D and 2D shadow textures are in the shader profile"
             );
             continue;
+        }
+        rhi::TextureDimension dimension = rhi::TextureDimension::Texture2D;
+        if (type.image.depth) {
+            dimension = rhi::TextureDimension::Shadow2D;
+        } else if (type.image.dim == spv::DimCube) {
+            dimension = rhi::TextureDimension::Cube;
+        } else if (type.image.dim == spv::Dim3D) {
+            dimension = rhi::TextureDimension::Texture3D;
         }
         bindings.push_back({
             .name = resource.name,
             .kind = rhi::BindingKind::Texture,
             .slot = slotOf(compiler, resource.id),
             .stages = rhi::stageBit(stage),
-            .dimension = type.image.depth                 ? rhi::TextureDimension::Shadow2D
-                         : type.image.dim == spv::DimCube ? rhi::TextureDimension::Cube
-                                                          : rhi::TextureDimension::Texture2D,
+            .dimension = dimension,
         });
     }
     if (stage == rhi::ShaderStage::Vertex) {

@@ -344,6 +344,27 @@ inline constexpr rhi::BindingSlot kShadowAtlasDepthSlot{kViewSet, 7};
 // считает видеокарта, и её результат не возвращается на процессор.
 inline constexpr rhi::BindingSlot kExposureSlot{kViewSet, 8};
 
+// Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
+// векторы движения и блок Post.
+inline constexpr rhi::BindingSlot kPostColorSlot{kViewSet, 9};
+inline constexpr rhi::BindingSlot kPostDepthSlot{kViewSet, 10};
+inline constexpr rhi::BindingSlot kPostVelocitySlot{kViewSet, 11};
+
+struct alignas(16) PostUniforms {
+    Vec2 screenSize{0.0f};
+    float intensity = 1.0f;
+};
+
+inline const UniformLayout kPostBlock{
+    "Post",
+    {kViewSet, 12},
+    sizeof(PostUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(PostUniforms, screenSize),
+        YQLORA_UNIFORM_MEMBER(PostUniforms, intensity),
+    },
+};
+
 // Данные блока Frame из снимка кадра.
 YQLORA_API FrameUniforms frameUniforms(const FrameData& frame);
 
@@ -373,6 +394,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kParticlesBlock,
     &kSkinBlock,
     &kPreviousSkinBlock,
+    &kPostBlock,
 };
 
 } // namespace yqlora

@@ -34,6 +34,8 @@ enum class ShaderKind : std::uint8_t {
     Surface,
     Sky,
     Particle,
+    // Свой эффект постобработки (post.glsl): рисуется по всему кадру.
+    Post,
 };
 
 } // namespace yqlora

@@ -30,6 +30,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/uniforms.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/vertex.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/velocity.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/post.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -396,6 +397,7 @@ add_library(yqlora SHARED
     src/render/MotionBlurPass.cpp
     src/render/LookPass.cpp
     src/render/LensPass.cpp
+    src/render/PostEffectPass.cpp
     src/render/HistoryTextures.cpp
     src/render/EngineBindings.cpp
     src/render/EngineUniforms.cpp
@@ -442,6 +444,8 @@ add_library(yqlora SHARED
     src/material/SharedMaterial.cpp
     src/render/BuiltinTextures.cpp
     src/render/LensTextures.cpp
+    src/render/ColorLut.cpp
+    src/render/ColorGrading.cpp
     src/render/MeshRenderer.cpp
     src/render/RuntimeMeshes.cpp
     src/render/MeshData.cpp

@@ -7,6 +7,8 @@
 #include <yqlora/input/Input.hpp>
 #include <yqlora/reflection/PropertyBlend.hpp>
 #include <yqlora/render/Camera3D.hpp>
+#include <yqlora/render/ColorGrading.hpp>
+#include <yqlora/render/ColorLut.hpp>
 #include <yqlora/render/FrameBuilder.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
 #include <yqlora/render/PostProcess.hpp>
@@ -209,4 +211,72 @@ TEST_CASE("HistoryTextures: a view reads what it wrote last frame, another view 
         history.endFrame();
     }
     CHECK(history.size() == 0);
+}
+
+TEST_CASE("ColorGrading: neutral settings bake an identity table, saturation 0 bakes grey")
+{
+    constexpr int kSize = 8;
+    const std::vector<Vec4> identity = bakeColorGrading({}, nullptr, kSize);
+    REQUIRE(identity.size() == std::size_t(kSize * kSize * kSize));
+    for (int b = 0; b < kSize; ++b) {
+        for (int g = 0; g < kSize; ++g) {
+            for (int r = 0; r < kSize; ++r) {
+                const Vec4& value = identity[static_cast<std::size_t>((b * kSize + g) * kSize + r)];
+                CHECK(value.r == doctest::Approx(float(r) / (kSize - 1)).epsilon(1e-4));
+                CHECK(value.g == doctest::Approx(float(g) / (kSize - 1)).epsilon(1e-4));
+                CHECK(value.b == doctest::Approx(float(b) / (kSize - 1)).epsilon(1e-4));
+            }
+        }
+    }
+    for (const Vec4& value : bakeColorGrading({.saturation = 0.0f}, nullptr, kSize)) {
+        CHECK(value.r == doctest::Approx(value.g).epsilon(1e-4));
+        CHECK(value.g == doctest::Approx(value.b).epsilon(1e-4));
+    }
+    // Теплее - красный выше синего у серого.
+    const Vec3 warm = gradeColor({.temperature = 50.0f}, nullptr, Vec3(0.5f));
+    CHECK(warm.r > warm.b);
+}
+
+TEST_CASE("ColorLut: a .cube file loads and is applied over the grading")
+{
+    const std::string text = "TITLE \"invert\"\n"
+                             "# Обратные цвета\n"
+                             "LUT_3D_SIZE 2\n"
+                             "DOMAIN_MIN 0 0 0\n"
+                             "DOMAIN_MAX 1 1 1\n"
+                             "1 1 1\n0 1 1\n1 0 1\n0 0 1\n"
+                             "1 1 0\n0 1 0\n1 0 0\n0 0 0\n";
+    std::string error;
+    const std::optional<ColorLutData> lut = parseCubeLut(text, error);
+    REQUIRE_MESSAGE(lut, error);
+    CHECK(lut->size == 2);
+    CHECK(sampleColorLut(*lut, Vec3(0.25f, 0.5f, 1.0f)) == Vec3(0.75f, 0.5f, 0.0f));
+
+    const ColorGrading graded{.enabled = true, .lut = {1}, .lutIntensity = 1.0f};
+    const Vec3 inverted = gradeColor(graded, &*lut, Vec3(0.2f, 0.4f, 0.6f));
+    CHECK(inverted.r == doctest::Approx(0.8f).epsilon(1e-4));
+    CHECK(inverted.b == doctest::Approx(0.4f).epsilon(1e-4));
+    // Половина таблицы - середина между цветом и обратным.
+    const ColorGrading half{.enabled = true, .lut = {1}, .lutIntensity = 0.5f};
+    CHECK(gradeColor(half, &*lut, Vec3(0.2f)).r == doctest::Approx(0.5f).epsilon(1e-4));
+
+    CHECK_FALSE(parseCubeLut("LUT_3D_SIZE 2\n0 0 0\n", error));
+    CHECK_FALSE(parseCubeLut("LUT_1D_SIZE 4\n", error));
+}
+
+TEST_CASE_FIXTURE(Fixture, "PostProcess: an own effect blends its intensity by the weight of the volume")
+{
+    const PostProcessEffect pulse{.material = {77}, .intensity = 0.8f};
+    PostProcessVolume& global = volume("Global", kEverywhere);
+    global.settings.effects.custom.push_back(pulse);
+    global.weight = 0.5f;
+    REQUIRE(settings().custom.size() == 1);
+    CHECK(settings().custom.front().intensity == doctest::Approx(0.4f));
+
+    // Тот же материал у камеры: один эффект, доля камеры под объёмом.
+    camera->postProcess().effects.custom.push_back({.material = {77}, .intensity = 0.2f});
+    REQUIRE(settings().custom.size() == 1);
+    CHECK(settings().custom.front().intensity == doctest::Approx(0.5f));
+    global.weight = 0.0f;
+    CHECK(settings().custom.front().intensity == doctest::Approx(0.2f));
 }

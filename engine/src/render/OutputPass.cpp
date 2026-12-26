@@ -1,5 +1,6 @@
 #include "yqlora/render/OutputPass.hpp"
 
+#include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/FullscreenProgram.hpp"
@@ -24,6 +25,7 @@ constexpr rhi::BindingSlot kFlareTexture{kMaterialSet, 3};
 constexpr rhi::BindingSlot kShaftsTexture{kMaterialSet, 4};
 constexpr rhi::BindingSlot kDirtTexture{kMaterialSet, 5};
 constexpr rhi::BindingSlot kStarburstTexture{kMaterialSet, 6};
+constexpr rhi::BindingSlot kGradingTexture{kMaterialSet, 7};
 // Без текстуры эффекта на её место встаёт чёрная: шейдер один.
 const FrameTexture kBlack{.fallback = DefaultTexture::Black};
 
@@ -61,6 +63,7 @@ OutputPass::OutputPass(const RenderContext& context)
           context.device.createSampler({.filter = rhi::Filter::Nearest, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
     // Свечение меньше кадра и читается между текселями.
+    , m_identityLut(context.device)
     , m_bloomSampler(
           context.device.createSampler({.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
       )
@@ -128,6 +131,7 @@ void OutputPass::addTo(
                    shafts = effects.shafts,
                    dirt,
                    starburst,
+                   grading = effects.gradingLut ? effects.gradingLut : &m_identityLut.identity(),
                    uniforms,
                    &pipeline](rhi::CommandList& commands, const RenderGraph& passes) {
             commands.bindPipeline(pipeline);
@@ -143,6 +147,7 @@ void OutputPass::addTo(
             bind(kShaftsTexture, effect(shafts), *m_bloomSampler);
             bind(kDirtTexture, m_context.textures.texture(dirt), *m_bloomSampler);
             bind(kStarburstTexture, m_context.textures.texture(starburst), *m_bloomSampler);
+            bind(kGradingTexture, *grading, *m_bloomSampler);
             setUniforms(commands, kOutputBlock, uniforms);
             commands.draw(kFullscreenTriangleVertices);
         },

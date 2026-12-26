@@ -2,6 +2,7 @@
 
 #include "yqlora/render/AtmospherePass.hpp"
 #include "yqlora/render/BloomPass.hpp"
+#include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
 #include "yqlora/render/DofPass.hpp"
 #include "yqlora/render/DownsamplePass.hpp"
@@ -16,6 +17,7 @@
 #include "yqlora/render/MotionHistory.hpp"
 #include "yqlora/render/OutputPass.hpp"
 #include "yqlora/render/ParticlePass.hpp"
+#include "yqlora/render/PostEffectPass.hpp"
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/ShadowPass.hpp"
@@ -91,6 +93,8 @@ SceneRenderer::SceneRenderer(
     , m_motionBlur(std::make_unique<MotionBlurPass>(context))
     , m_look(std::make_unique<LookPass>(context))
     , m_lens(std::make_unique<LensPass>(context, *m_downsample))
+    , m_gradingLut(std::make_unique<GradingLutTexture>(context.device))
+    , m_postEffects(std::make_unique<PostEffectPass>(context))
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
@@ -306,6 +310,15 @@ void SceneRenderer::draw(
             effects.motionBlur
         );
     }
+    // Свои эффекты игры до тональной компрессии.
+    const EngineResources mainResources = viewResources.front();
+    frameColor = m_postEffects->addTo(
+        graph,
+        frame,
+        PostEffectPoint::BeforeToneMap,
+        {.color = frameColor, .depth = sceneDepthId, .velocity = velocityId},
+        mainResources
+    );
     // Автоэкспозиция меряет кадр со всеми видами: камеры поверх друг друга
     // (руки поверх мира) видят одно и то же и привыкают вместе.
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
@@ -317,6 +330,9 @@ void SceneRenderer::draw(
         .dirtIntensity = effects.lensDirt.intensity,
         .starburst = &frame.postProcessTextures.starburst,
         .starburstAngle = starburstAngle(frame.views.front()),
+        .gradingLut = effects.colorGrading.enabled
+                          ? &m_gradingLut->texture(effects.colorGrading, frame.postProcessTextures.colorLut)
+                          : nullptr,
     };
     if (effects.bloom.enabled && effects.bloom.intensity > 0.0f) {
         lens.bloom = OutputBloom{
@@ -346,12 +362,25 @@ void SceneRenderer::draw(
     // пишет в промежуточную цель, последний - в sceneOutput.
     const bool fxaa = effects.antialiasing.mode == AntialiasingMode::Fxaa;
     const bool look = LookPass::needed(effects);
-    RenderGraph::TextureId ldr = fxaa || look ? ldrTarget() : sceneOutput;
+    const bool custom = std::ranges::any_of(frame.postEffects, [](const FramePostEffect& effect) {
+        return effect.point == PostEffectPoint::AfterToneMap && effect.intensity > 0.0f;
+    });
+    RenderGraph::TextureId ldr = fxaa || look || custom ? ldrTarget() : sceneOutput;
     m_outputPass->addTo(graph, frameColor, ldr, toneMapping, lens);
     if (fxaa) {
-        const RenderGraph::TextureId smoothed = look ? ldrTarget() : sceneOutput;
+        const RenderGraph::TextureId smoothed = look || custom ? ldrTarget() : sceneOutput;
         m_fxaa->addTo(graph, ldr, smoothed);
         ldr = smoothed;
+    }
+    if (custom) {
+        ldr = m_postEffects->addTo(
+            graph,
+            frame,
+            PostEffectPoint::AfterToneMap,
+            {.color = ldr, .depth = sceneDepthId, .velocity = velocityId},
+            mainResources,
+            look ? std::nullopt : std::optional(sceneOutput)
+        );
     }
     if (look) {
         m_look->addTo(graph, ldr, sceneOutput, effects, frame.time);

@@ -85,9 +85,16 @@ code of a game.
   histogram with compute shaders comes later behind the same settings.
 - **Colour grading is a LUT.** White balance, lift, gamma, gain,
   contrast, saturation, hue shift, curves and an optional `.cube` LUT file
-  are baked into one 3D LUT (32 cells) when the settings change, applied in
-  the output pass after tone mapping. Changing ten grading values costs
-  the same as one.
+  are baked into one 3D LUT (32 cells) when the settings or the file
+  change, applied in the output pass after tone mapping. Changing ten
+  grading values costs the same as one. The bake runs on the CPU
+  (`gradeColor`, `GradingLutTexture`), so there is one formula and no
+  render into a 3D target: white balance (in LMS, as Unity computes it),
+  post exposure, contrast, lift, gamma, gain, hue and saturation in linear
+  light, the curve and the `.cube` table on the sRGB encoded picture, as
+  grading tools make them. The table is a resource of its own
+  (`ColorLutData`, kind `colorLut`, `LUT_3D_SIZE`, `DOMAIN_MIN`,
+  `DOMAIN_MAX`); a curve without keys leaves the picture as it is.
 - **A game's own effects are materials.** A post shader is a `.yshader`
   with `#include <yqlora/post.glsl>`: it gets the colour of the previous
   pass, the depth, the motion vectors, the UV and the screen size, and
@@ -97,6 +104,14 @@ code of a game.
   `intensity`, which blends in volumes like any number. The material's own
   parameters do not blend: they are changed from code. An outline, a
   pixelated look, a heat haze, a scanner pulse: no engine code.
+  `post.glsl` gives the vertex stage and `postUv()`, `postInput(uv)`,
+  `postDepthAt(uv)`, `postMotion(uv)`, `post.screenSize` and
+  `postOutput(color)`, which does the mix by `intensity`; its inputs take
+  view set slots 9 to 12, so the material set stays the shader's own.
+  Own effects of all layers of the stack are taken without override
+  flags: one per material, its intensity blended by the layers' weights,
+  its point and order from the layer that weighs more than half. An
+  effect at intensity 0 is not drawn.
 - **Editor and game the same.** The scene view uses the post-processing
   of the main camera, with the volumes taken where the editor camera is
   (a toggle in the view's menu, on by default); the game view and a built
@@ -334,7 +349,7 @@ flare, lens dirt and light shafts [done].
   the camera and the sun leaves a dark streak behind it, and a sun behind
   the camera gives no shafts.
 
-### PP.5 Colour grading and custom effects
+### PP.5 Colour grading and custom effects [done]
 
 - 3D textures in the RHI, the LUT bake, `.cube` loading, `post.glsl`,
   `PostProcessEffect`, the "Post effect" shader template.

@@ -17,7 +17,9 @@ class MotionBlurPass;
 class DownsamplePass;
 class EnvironmentLighting;
 class LookPass;
+class PostEffectPass;
 class LensPass;
+class GradingLutTexture;
 class HistoryTextures;
 class MotionHistory;
 class FxaaPass;
@@ -84,6 +86,8 @@ private:
     std::unique_ptr<MotionBlurPass> m_motionBlur;
     std::unique_ptr<LookPass> m_look;
     std::unique_ptr<LensPass> m_lens;
+    std::unique_ptr<GradingLutTexture> m_gradingLut;
+    std::unique_ptr<PostEffectPass> m_postEffects;
     std::unique_ptr<MeshPass> m_meshPass;
     std::unique_ptr<ParticlePass> m_particlePass;
     std::unique_ptr<OutputPass> m_outputPass;

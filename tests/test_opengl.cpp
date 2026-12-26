@@ -12,6 +12,7 @@
 #include <yqlora/editor/render/GridPass.hpp>
 #include <yqlora/editor/render/OutlinePass.hpp>
 #include <yqlora/import/ShaderBuild.hpp>
+#include <yqlora/import/ShaderDataBuild.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialOverrides.hpp>
 #include <yqlora/math/Half.hpp>
@@ -19,6 +20,7 @@
 #include <yqlora/platform/Window.hpp>
 #include <yqlora/render/BloomPass.hpp>
 #include <yqlora/render/BuiltinTextures.hpp>
+#include <yqlora/render/ColorLut.hpp>
 #include <yqlora/render/DofPass.hpp>
 #include <yqlora/render/DownsamplePass.hpp>
 #include <yqlora/render/EngineUniforms.hpp>
@@ -55,6 +57,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -2440,7 +2443,8 @@ void drawCubeFrame(
     const PostProcessEffects& effects,
     std::uint64_t teleports = 0,
     ViewPass* velocity = nullptr,
-    float lux = 1.0f
+    float lux = 1.0f,
+    const std::function<void(FrameData&)>& adjust = {}
 )
 {
     static const MeshData cube = makeCube();
@@ -2464,6 +2468,9 @@ void drawCubeFrame(
         .teleports = teleports,
     });
     frame.lights = {{.kind = LightKind::Directional, .direction = Vec3(0.0f, 0.0f, -1.0f), .color = Vec3(lux)}};
+    if (adjust) {
+        adjust(frame);
+    }
     renderer.render(frame, target);
 }
 
@@ -2960,4 +2967,148 @@ TEST_CASE("OpenGL: light shafts go from the sun, an object leaves a dark streak 
     // Солнце позади камеры: кадр как без шахт.
     const Vec3 behindCamera(0.0f, 0.0f, 1.0f);
     CHECK(shaftsFrame(renderer, *target, behindCamera, shafts) == shaftsFrame(renderer, *target, behindCamera, {}));
+}
+
+namespace {
+
+// Шейдер своего эффекта из исходника в памяти: фрагмент main с post.glsl.
+ShaderData postShader(const std::string& body)
+{
+    const std::string source = "#version 450\n#include <yqlora/post.glsl>\n#ifdef YQLORA_FRAGMENT\n" + body
+                               + "\n#endif\n";
+    ShaderCompiler compiler([&](const std::string& path) -> std::optional<std::string> {
+        return path == "post.yshader" ? std::optional(source) : std::nullopt;
+    });
+    ShaderDataResult result = buildShaderData(compiler, "post.yshader", "post", kEngineBlocks);
+    REQUIRE(result.data);
+
+    return std::move(*result.data);
+}
+
+// Свои эффекты кадра: материалы шейдеров по одному на эффект.
+struct PostEffects {
+    const ShaderData invert = postShader(
+        "void main() { vec4 c = postInput(postUv()); postOutput(vec4(1.0 - c.rgb, c.a)); }"
+    );
+    const ShaderData half = postShader(
+        "void main() { vec4 c = postInput(postUv()); postOutput(vec4(c.rgb * 0.5, c.a)); }"
+    );
+    const MaterialData material{};
+
+    // Эффект шейдера shader в кадр frame.
+    void add(FrameData& frame, const ShaderData& shader, PostEffectPoint point, int order, float intensity = 1.0f) const
+    {
+        // ID вне ресурсов проекта и разные у шейдеров: кэш конвейеров
+        // различает их по ID.
+        const ResourceId id = &shader == &invert ? 0x70000001 : 0x70000002;
+        frame.materials.push_back({
+            .id = id,
+            .revision = 1,
+            .data = &material,
+            .shaderId = id,
+            .shaderRevision = 1,
+            .shader = &shader,
+        });
+        frame.postEffects.push_back({frame.materials.size() - 1, point, order, intensity});
+    }
+};
+
+} // namespace
+
+TEST_CASE("OpenGL: colour grading with saturation 0 gives grey, a .cube table applies over it")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    std::string error;
+    const std::optional<ColorLutData> invert = parseCubeLut(
+        "LUT_3D_SIZE 2\n1 1 1\n0 1 1\n1 0 1\n0 0 1\n1 1 0\n0 1 0\n1 0 0\n0 0 0\n",
+        error
+    );
+    REQUIRE(invert);
+    const auto center = [&](const ColorGrading& grading, const ColorLutData* lut) {
+        PostProcessEffects effects = noPostProcess();
+        effects.colorGrading = grading;
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects, 0, nullptr, 1.0f, [&](FrameData& frame) {
+            // Рыжий свет: у грани разные каналы, серое видно.
+            frame.lights.front().color = Vec3(1.0f, 0.4f, 0.1f);
+            if (lut) {
+                frame.postProcessTextures.colorLut = {.id = 9, .revision = 1, .data = lut};
+            }
+        });
+        const Pixel pixel = pixelAt(renderer.device().readPixels(target->color()), kSize / 2, kSize / 2, kSize);
+        renderer.present();
+
+        return pixel;
+    };
+    const Pixel plain = center({}, nullptr);
+    const Pixel grey = center({.enabled = true, .saturation = 0.0f}, nullptr);
+    CHECK(std::abs(int(grey[0]) - int(grey[1])) <= 1);
+    CHECK(std::abs(int(grey[1]) - int(grey[2])) <= 1);
+    const Pixel inverted = center({.enabled = true, .lut = {9}}, &*invert);
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        CHECK(std::abs(int(inverted[channel]) - (255 - int(plain[channel]))) <= 2);
+    }
+}
+
+TEST_CASE("OpenGL: own effects run at their point and in their order, mixed by their intensity")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const PostEffects shaders;
+    const auto center = [&](const std::function<void(FrameData&)>& effects) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), noPostProcess(), 0, nullptr, 1.0f, effects);
+        const Pixel pixel = pixelAt(renderer.device().readPixels(target->color()), kSize / 2, kSize / 2, kSize);
+        renderer.present();
+
+        return float(pixel[0]) / 255.0f;
+    };
+    // Грань без эффектов: значение в sRGB и линейное.
+    const float plain = center({});
+    const float linear = math::srgbToLinear(plain);
+    constexpr float kByte = 1.5f / 255.0f;
+
+    const float after = center([&](FrameData& frame) {
+        shaders.add(frame, shaders.invert, PostEffectPoint::AfterToneMap, 0);
+    });
+    CHECK(after == doctest::Approx(1.0f - plain).epsilon(kByte));
+    // До тональной компрессии обращается линейный свет.
+    const float before = center([&](FrameData& frame) {
+        shaders.add(frame, shaders.invert, PostEffectPoint::BeforeToneMap, 0);
+    });
+    CHECK(before == doctest::Approx(math::linearToSrgb(1.0f - linear)).epsilon(kByte));
+
+    // Порядок: сначала обратить, потом половина - и наоборот.
+    const float invertThenHalf = center([&](FrameData& frame) {
+        shaders.add(frame, shaders.half, PostEffectPoint::AfterToneMap, 1);
+        shaders.add(frame, shaders.invert, PostEffectPoint::AfterToneMap, 0);
+        std::ranges::stable_sort(frame.postEffects, {}, &FramePostEffect::order);
+    });
+    CHECK(invertThenHalf == doctest::Approx((1.0f - plain) * 0.5f).epsilon(kByte));
+    const float halfThenInvert = center([&](FrameData& frame) {
+        shaders.add(frame, shaders.half, PostEffectPoint::AfterToneMap, 0);
+        shaders.add(frame, shaders.invert, PostEffectPoint::AfterToneMap, 1);
+    });
+    CHECK(halfThenInvert == doctest::Approx(1.0f - plain * 0.5f).epsilon(kByte));
+
+    // Доля: половина обращения - середина, 0 - кадр как был.
+    CHECK(
+        center([&](FrameData& frame) {
+            shaders.add(frame, shaders.invert, PostEffectPoint::AfterToneMap, 0, 0.5f);
+        })
+        == doctest::Approx(0.5f).epsilon(kByte)
+    );
+    CHECK(
+        center([&](FrameData& frame) {
+            shaders.add(frame, shaders.invert, PostEffectPoint::AfterToneMap, 0, 0.0f);
+        })
+        == doctest::Approx(plain).epsilon(1e-6)
+    );
 }

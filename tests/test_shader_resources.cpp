@@ -490,3 +490,18 @@ TEST_CASE_FIXTURE(ProjectFixture, "ProjectFiles: the particle shader template co
         CHECK(ru.has(field.tooltip));
     }
 }
+
+TEST_CASE("Shaders: a shader with post.glsl is an own post effect without variants")
+{
+    const ShaderDataResult result = build(
+        "#version 450\n"
+        "#include <yqlora/post.glsl>\n"
+        "#ifdef YQLORA_FRAGMENT\n"
+        "void main() { vec4 c = postInput(postUv()); postOutput(vec4(1.0 - c.rgb, c.a)); }\n"
+        "#endif\n"
+    );
+    REQUIRE(result.data);
+    CHECK(result.data->kind == ShaderKind::Post);
+    CHECK_FALSE(result.data->depthDesc);
+    CHECK_FALSE(result.data->velocityDesc);
+}

@@ -71,7 +71,10 @@ ShaderDataResult buildShaderData(
     const auto includes = [&](std::string_view file) {
         return std::ranges::find(result.includes, engineShaderPath(file)) != result.includes.end();
     };
-    if (includes(kParticlesShaderInclude)) {
+    if (includes(kPostShaderInclude)) {
+        // Эффект кадра: ни теней, ни скинов, ни векторов движения.
+        data.kind = ShaderKind::Post;
+    } else if (includes(kParticlesShaderInclude)) {
         // Частицы не отбрасывают теней: варианта глубины нет.
         data.kind = ShaderKind::Particle;
     } else if (includes(kSkyShaderInclude)) {

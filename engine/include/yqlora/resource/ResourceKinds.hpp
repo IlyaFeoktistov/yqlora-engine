@@ -26,6 +26,7 @@ inline constexpr std::string_view kAnimation = "animation";
 inline constexpr std::string_view kSkin = "skin";
 inline constexpr std::string_view kNavigationMesh = "navigationMesh";
 inline constexpr std::string_view kBehaviorTree = "behaviorTree";
+inline constexpr std::string_view kColorLut = "colorLut";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).
@@ -46,6 +47,8 @@ inline constexpr std::string_view kSkyMaterial = "skyMaterial";
 inline constexpr std::string_view kSurfaceMaterial = "surfaceMaterial";
 // Материал с шейдером частиц: эффект частиц.
 inline constexpr std::string_view kParticleMaterial = "particleMaterial";
+// Материал своего эффекта постобработки (шейдер с post.glsl).
+inline constexpr std::string_view kPostMaterial = "postMaterial";
 
 } // namespace yqlora::uses
 
@@ -73,6 +76,11 @@ struct AudioClipAsset {
 
 struct AcousticProbesAsset {
     static constexpr std::string_view kResourceKind = kinds::kAcousticProbes;
+};
+
+// Таблица цветокоррекции из файла .cube (ColorGrading::lut).
+struct ColorLutAsset {
+    static constexpr std::string_view kResourceKind = kinds::kColorLut;
 };
 
 struct NavigationMeshAsset {

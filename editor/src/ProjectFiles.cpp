@@ -46,6 +46,7 @@ constexpr const char* kCppScriptTemplate = "cpp-script";
 constexpr const char* kShaderTemplate = "shader/Shader.yshader";
 constexpr const char* kSkyShaderTemplate = "sky/Sky.yshader";
 constexpr const char* kParticleShaderTemplate = "particle/Particle.yshader";
+constexpr const char* kPostShaderTemplate = "post/PostEffect.yshader";
 // Шаблоны меню по значениям UiTemplate.
 constexpr std::array<const char*, 3> kUiTemplates{
     "ui/Main Menu.yprefab",
@@ -123,6 +124,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
          return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Particle));
+     }},
+    {kPostShaderKind,
+     "editor.files.newPostShader",
+     "New Post Effect",
+     kShaderFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Post));
      }},
     {kMainMenuKind,
      "editor.files.newMainMenu",
@@ -262,6 +271,7 @@ fs::path shaderTemplateFile(const fs::path& assets, ShaderKind kind)
     switch (kind) {
     case ShaderKind::Sky: return assets / kTemplatesFolder / kSkyShaderTemplate;
     case ShaderKind::Particle: return assets / kTemplatesFolder / kParticleShaderTemplate;
+    case ShaderKind::Post: return assets / kTemplatesFolder / kPostShaderTemplate;
     case ShaderKind::Surface: break;
     }
 

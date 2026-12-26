@@ -234,9 +234,29 @@ struct ShadowTile {
 
 // Текстуры постобработки главного вида, как их нашёл Extract: грязь на
 // объективе и лучи бликов. Без ресурса - чёрная текстура (эффекта нет).
+struct ColorLutData;
+
+// Свой эффект главного вида (PostProcessEffect), как его нашёл Extract.
+struct FramePostEffect {
+    // В FrameData::materials, шейдер с post.glsl.
+    std::size_t material = 0;
+    PostEffectPoint point = PostEffectPoint::AfterToneMap;
+    int order = 0;
+    float intensity = 1.0f;
+};
+
+// Таблица .cube цветокоррекции кадра, как её нашёл Extract; data - nullptr,
+// если таблицы нет.
+struct FrameColorLut {
+    ResourceId id = 0;
+    std::uint64_t revision = 0;
+    const ColorLutData* data = nullptr;
+};
+
 struct PostProcessTextures {
     FrameTexture lensDirt{.fallback = DefaultTexture::Black};
     FrameTexture starburst{.fallback = DefaultTexture::Black};
+    FrameColorLut colorLut{};
 };
 
 // Окружение кадра (узел Environment): небо, свет неба и атмосфера. Без
@@ -324,6 +344,8 @@ struct FrameData {
     std::vector<LightData> lights;
     EnvironmentData environment;
     PostProcessTextures postProcessTextures;
+    // Свои эффекты главного вида с долей больше 0, по порядку.
+    std::vector<FramePostEffect> postEffects;
     ShadowSettings shadows{};
     // Доля размера цели, в которой рисуется сцена (GraphicsChoice), и
     // резкость после растягивания FSR 1. Кадр с проходами владельца вида

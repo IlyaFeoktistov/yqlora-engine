@@ -12,6 +12,7 @@
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
+#include "yqlora/render/ColorLut.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/SkinData.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -39,6 +40,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {ShaderData::kResourceKind, icons::kShaderFile},
     {kSkyShaderKind, icons::kSkyShader},
     {kParticleShaderKind, icons::kParticleEffectFile},
+    {kPostShaderKind, icons::kPostProcessVolume},
     {kMainMenuKind, icons::kPrefab},
     {kPauseMenuKind, icons::kPrefab},
     {kSettingsMenuKind, icons::kPrefab},
@@ -47,6 +49,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {FontData::kResourceKind, icons::kFontFile},
     {ThemeData::kResourceKind, icons::kThemeFile},
     {TranslationData::kResourceKind, icons::kTranslationFile},
+    {ColorLutData::kResourceKind, icons::kColorLutFile},
     {ParticleEffectData::kResourceKind, icons::kParticleEffectFile},
     {AnimationData::kResourceKind, icons::kAnimationFile},
     {BehaviorTreeData::kResourceKind, icons::kBehaviorTreeFile},

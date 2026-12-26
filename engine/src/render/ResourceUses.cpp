@@ -18,6 +18,7 @@ constexpr std::pair<std::string_view, ShaderKind> kMaterialUses[] = {
     {uses::kSkyMaterial, ShaderKind::Sky},
     {uses::kSurfaceMaterial, ShaderKind::Surface},
     {uses::kParticleMaterial, ShaderKind::Particle},
+    {uses::kPostMaterial, ShaderKind::Post},
 };
 
 } // namespace

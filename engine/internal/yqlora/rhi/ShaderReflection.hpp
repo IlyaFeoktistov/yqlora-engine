@@ -96,6 +96,8 @@ enum class TextureDimension {
     Cube,
     // sampler2DShadow: текстура глубины со сравнением (SamplerDesc::compare).
     Shadow2D,
+    // sampler3D: объёмная (TextureDesc::volume).
+    Texture3D,
 };
 
 // Ресурс шейдера, как его видит отражение SPIR-V.

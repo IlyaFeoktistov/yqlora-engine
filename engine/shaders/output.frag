@@ -14,6 +14,9 @@ layout(set = 2, binding = 4) uniform sampler2D shaftsColor;
 // Грязь на объективе: множитель всего света, что прошёл через объектив.
 layout(set = 2, binding = 5) uniform sampler2D lensDirt;
 layout(set = 2, binding = 6) uniform sampler2D starburst;
+// Цветокоррекция (GradingLutTexture): цвет после тональной компрессии в sRGB
+// - цвет после цветокоррекции. Без неё - таблица, которая цвета не меняет.
+layout(set = 2, binding = 7) uniform sampler3D gradingLut;
 
 // Повторяет OutputUniforms в OutputPass.cpp.
 layout(set = 2, binding = 2, std140) uniform Output {
@@ -51,5 +54,9 @@ void main()
     color.rgb += (bloom * outputSettings.bloomIntensity + lens) * texture(lensDirt, uv).rgb * outputSettings.dirtIntensity;
     // Кадр непрозрачен; альфу HDR-цели занимают данные проходов (TAA пишет
     // туда экспозицию).
-    fragColor = encodeOutput(vec4(color.rgb, 1.0));
+    vec4 encoded = encodeOutput(vec4(color.rgb, 1.0));
+    // Узлы таблицы - на краях её текселей, а не в их серединах.
+    float cells = float(textureSize(gradingLut, 0).x);
+    encoded.rgb = texture(gradingLut, encoded.rgb * ((cells - 1.0) / cells) + 0.5 / cells).rgb;
+    fragColor = encoded;
 }

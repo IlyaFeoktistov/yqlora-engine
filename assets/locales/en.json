@@ -919,7 +919,8 @@
             "newParticleEffect": "Particle Effect",
             "newParticleShader": "Particle Shader",
             "newAnimation": "Animation",
-            "newBehaviorTree": "Behaviour Tree"
+            "newBehaviorTree": "Behaviour Tree",
+            "newPostShader": "Post Effect"
         },
         "play": {
             "play": "Play",
@@ -1868,7 +1869,19 @@
         "chromaticShift": "Colour shift",
         "starburst": "Starburst",
         "lensDirt": "Lens dirt",
-        "lightShafts": "Light shafts"
+        "lightShafts": "Light shafts",
+        "temperature": "Temperature",
+        "postExposure": "Post exposure",
+        "contrast": "Contrast",
+        "saturation": "Saturation",
+        "hueShift": "Hue shift",
+        "lift": "Lift",
+        "gamma": "Gamma",
+        "gain": "Gain",
+        "lut": "LUT",
+        "lutIntensity": "LUT intensity",
+        "colorGrading": "Colour grading",
+        "custom": "Own effects"
     },
     "enum": {
         "Jump": "Jump",
@@ -2029,7 +2042,9 @@
         "CenterWeighted": "Centre weighted",
         "Spot": "Spot",
         "Fxaa": "FXAA",
-        "Taa": "TAA"
+        "Taa": "TAA",
+        "BeforeToneMap": "Before tone mapping",
+        "AfterToneMap": "After tone mapping"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2136,7 +2151,7 @@
             "background": "The colour of empty pixels when Clear is Colour and depth.",
             "exposure": "How much light the camera needs, in EV100: 15 for a sunny day, 12 for an overcast day, about 7 for a room, 2 for a street at night. Bigger is a darker picture. Used when auto exposure is off; with it on, the frame picks its exposure itself.",
             "toneMapping": "How bright colours fit the screen. AgX: soft, like film (default). Aces: more contrast, bright colours shift in hue. Neutral: keeps colours, compresses only the brightest. None: everything above white is cut off.",
-            "postProcess": "Effects over the picture of this camera, on top of the project defaults. Only the overridden fields count; volumes around the camera lie on top."
+            "postProcess": "Effects over the picture of this camera, on top of the project defaults. Only the overridden fields count, and own effects; volumes around the camera lie on top."
         },
         "Light3D": {
             "color": "The colour of the light.",
@@ -2200,7 +2215,7 @@
             "shadowMaxPenumbra": "The widest penumbra of soft shadows, in metres: limits the softness of far shadows. 3 is usual.",
             "renderScale": "The share of the window size the scene is drawn at: 1 is full size, 0.5 draws a quarter of the pixels and is much faster. AMD FSR 1 brings the picture to the window; the player interface stays sharp. A player may change it in the settings menu of the game.",
             "sharpness": "How much the picture is sharpened after it is brought to the window, from 0 to 1; only below a render scale of 1. 0.8 is usual.",
-            "postProcess": "Effects over the picture of every camera, unless a camera or a volume overrides them."
+            "postProcess": "Effects over the picture of every camera, unless a camera or a volume overrides them; own effects here are in every frame."
         },
         "RigidBody": {
             "motion": "Static: never moves (a wall, the floor). Kinematic: moved only by code and carries what stands on it (a platform, a door). Dynamic: moved by forces and collisions (a crate, a ball).",
@@ -3271,10 +3286,10 @@
             "shape": "Where the volume acts and how far outside it fades.",
             "priority": "Volumes of a higher priority lie over lower ones where they overlap.",
             "weight": "How much of the volume is applied, 0..1: a game fades an effect in and out by changing it.",
-            "settings": "The effects the volume changes; only the overridden fields count."
+            "settings": "The effects the volume changes; only the overridden fields count, and own effects, by the weight of the volume."
         },
         "PostProcessSettings": {
-            "effects": "Values of the effects.",
+            "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",
             "overrides": "Fields that replace the value below, as effect.field: bloom.intensity. A field not in the list is left as it is below."
         },
         "PostProcessEffects": {
@@ -3289,7 +3304,9 @@
             "lensDistortion": "Straight lines bend as through a wide or a long lens.",
             "lensFlare": "Reflections of bright sources inside the lens: ghosts along the line through the middle of the frame and a halo.",
             "lensDirt": "Smudges on the lens, seen only where bright light comes through it.",
-            "lightShafts": "Rays from the sun on the screen, cut by the objects in front of the sky."
+            "lightShafts": "Rays from the sun on the screen, cut by the objects in front of the sky.",
+            "colorGrading": "White balance, contrast, colours and a .cube table over the finished picture.",
+            "custom": "Effects of the game: materials of shaders with post.glsl, drawn over the whole frame."
         },
         "AutoExposure": {
             "enabled": "Pick the exposure by the frame instead of the manual exposure of the camera.",
@@ -3375,6 +3392,27 @@
             "decay": "How fast the light fades along a ray: closer to 1 - longer rays.",
             "tint": "Colour over the colour of the sky.",
             "samples": "Samples along a ray: more is smoother and costs more."
+        },
+        "ColorGrading": {
+            "enabled": "Grade the colours of the picture.",
+            "temperature": "White balance: below 0 cooler (bluer), above 0 warmer.",
+            "tint": "Below 0 greener, above 0 more magenta.",
+            "postExposure": "Exposure over the frame, in stops.",
+            "contrast": "1 - as is, more - more contrast around the middle grey.",
+            "saturation": "0 - grey, 1 - as is, more - richer colours.",
+            "hueShift": "Turn of all hues, degrees.",
+            "lift": "Raises the shadows per channel.",
+            "gamma": "Power of the middle tones per channel: above 1 lighter.",
+            "gain": "Multiplies the highlights per channel.",
+            "curve": "Brightness curve 0..1 for all channels; without keys - as is.",
+            "lut": "A colour table from a .cube file over all the above.",
+            "lutIntensity": "Share of the .cube table, 0..1."
+        },
+        "PostProcessEffect": {
+            "material": "Material of a shader with post.glsl.",
+            "point": "Where in the frame it is drawn: over the linear HDR frame or over the picture after tone mapping.",
+            "order": "Effects of one point are drawn by order: smaller first.",
+            "intensity": "Share of the effect, 0..1: it blends in volumes by their weight; 0 - the effect is not drawn."
         }
     },
     "category": {

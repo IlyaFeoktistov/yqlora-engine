@@ -170,7 +170,8 @@ void RecordingCommandList::setTexture(
         "setTexture: a shadow texture is not a depth texture"
     );
     requireThat(
-        texture.desc().cube == (entry.dimension == rhi::TextureDimension::Cube),
+        texture.desc().cube == (entry.dimension == rhi::TextureDimension::Cube)
+            && texture.desc().volume == (entry.dimension == rhi::TextureDimension::Texture3D),
         "setTexture: the texture is not of the shader's dimension"
     );
     requireThat(texture.state() == rhi::ResourceState::ShaderRead, "setTexture: the texture is not in ShaderRead");

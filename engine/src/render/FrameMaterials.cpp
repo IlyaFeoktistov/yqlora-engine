@@ -46,6 +46,22 @@ std::size_t FrameMaterials::surface(ResourceId id)
     return add(wanted, ShaderKind::Surface, std::move(*material));
 }
 
+std::optional<std::size_t> FrameMaterials::post(ResourceId id)
+{
+    if (id == 0) {
+        return std::nullopt;
+    }
+    if (const auto found = m_indices.find({id, ShaderKind::Post}); found != m_indices.end()) {
+        return found->second;
+    }
+    std::optional<FrameMaterial> material = resolve(id);
+    if (!material || material->shader->kind != ShaderKind::Post) {
+        return std::nullopt;
+    }
+
+    return add(id, ShaderKind::Post, std::move(*material));
+}
+
 std::size_t FrameMaterials::particle(ResourceId id)
 {
     const ResourceId wanted = id != 0 ? id : builtin::kDefaultParticleMaterial;

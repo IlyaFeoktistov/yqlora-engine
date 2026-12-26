@@ -139,6 +139,11 @@ inline float linearToSrgb(float value)
     return (1.0f + kOffset) * std::pow(value, 1.0f / kGamma) - kOffset;
 }
 
+inline Vec3 linearToSrgb(const Vec3& color)
+{
+    return {linearToSrgb(color.r), linearToSrgb(color.g), linearToSrgb(color.b)};
+}
+
 } // namespace math
 
 } // namespace yqlora

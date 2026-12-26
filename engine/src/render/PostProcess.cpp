@@ -77,9 +77,40 @@ void PostProcessSettings::setOverridden(std::string_view path, bool on)
     }
 }
 
+namespace {
+
+// Свои эффекты слоя поверх тех, что под ним: того же материала - доля
+// смешивается, нового - доля растёт от нуля по весу.
+void blendCustom(std::vector<PostProcessEffect>& below, const std::vector<PostProcessEffect>& above, float weight)
+{
+    const float t = std::clamp(weight, 0.0f, 1.0f);
+    for (const PostProcessEffect& effect : above) {
+        const auto same = std::ranges::find(below, effect.material, &PostProcessEffect::material);
+        if (same == below.end()) {
+            below.push_back(effect);
+            below.back().intensity = effect.intensity * t;
+            continue;
+        }
+        same->intensity += (effect.intensity - same->intensity) * t;
+        // Где и когда рисуется - от слоя, который весит больше половины.
+        if (t >= 0.5f) {
+            same->point = effect.point;
+            same->order = effect.order;
+        }
+    }
+}
+
+} // namespace
+
 PostProcessEffects blendPostProcess(const PostProcessEffects& defaults, std::span<const PostProcessLayer> layers)
 {
     using Storage = PropertyStorage<PostProcessEffects>;
+    std::vector<PostProcessEffect> custom = defaults.custom;
+    for (const PostProcessLayer& layer : layers) {
+        if (layer.settings && layer.weight > 0.0f) {
+            blendCustom(custom, layer.settings->effects.custom, layer.weight);
+        }
+    }
     RecordValue result = Storage::store(defaults);
     for (const PostProcessLayer& layer : layers) {
         if (!layer.settings || layer.weight <= 0.0f || layer.settings->overrides.empty()) {
@@ -97,7 +128,10 @@ PostProcessEffects blendPostProcess(const PostProcessEffects& defaults, std::spa
         }
     }
 
-    return Storage::load(result);
+    PostProcessEffects effects = Storage::load(result);
+    effects.custom = std::move(custom);
+
+    return effects;
 }
 
 } // namespace yqlora

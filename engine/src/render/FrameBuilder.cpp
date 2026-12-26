@@ -1,10 +1,12 @@
 #include "yqlora/render/FrameBuilder.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/render/ColorLut.hpp"
 #include "yqlora/render/FrameExtract.hpp"
 #include "yqlora/render/FrameMaterials.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/RenderSystem.hpp"
+#include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Scene.hpp"
 
 #include <algorithm>
@@ -56,6 +58,17 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
             .lensDirt = materials.texture(effects.lensDirt.texture.id, DefaultTexture::Black),
             .starburst = materials.texture(effects.lensFlare.starburst.id, DefaultTexture::Black),
         };
+        for (const PostProcessEffect& effect : effects.custom) {
+            const std::optional<std::size_t> material = materials.post(effect.material.id);
+            if (material && effect.intensity > 0.0f) {
+                frame.postEffects.push_back({*material, effect.point, effect.order, effect.intensity});
+            }
+        }
+        std::ranges::stable_sort(frame.postEffects, {}, &FramePostEffect::order);
+        if (const ResourceId lut = effects.colorGrading.lut.id; lut != 0) {
+            const LoadedData<ColorLutData> loaded = scene.services().resources().get<ColorLutData>(lut);
+            frame.postProcessTextures.colorLut = {lut, loaded.revision, loaded.data};
+        }
     }
     extractDrawItems(scene, materials, frame);
     extractParticles(scene, materials, frame);

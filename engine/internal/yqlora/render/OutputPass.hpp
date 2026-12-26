@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/PostProcess.hpp"
 #include "yqlora/render/RenderGraph.hpp"
@@ -33,6 +34,8 @@ struct OutputEffects {
     const FrameTexture* starburst = nullptr;
     // Поворот лучей бликов в радианах.
     float starburstAngle = 0.0f;
+    // Таблица цветокоррекции (GradingLutTexture); nullptr - без неё.
+    const rhi::Texture* gradingLut = nullptr;
 };
 
 class YQLORA_API OutputPass {
@@ -58,6 +61,8 @@ private:
     std::vector<Variant> m_variants;
     const RenderContext& m_context;
     std::unique_ptr<rhi::Sampler> m_sampler;
+    // Таблица, которая цвета не меняет: кадр без цветокоррекции.
+    GradingLutTexture m_identityLut;
     std::unique_ptr<rhi::Sampler> m_bloomSampler;
 };
 

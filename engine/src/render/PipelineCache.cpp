@@ -53,7 +53,7 @@ rhi::BlendMode rhiBlend(MaterialBlend blend)
 // Состояние конвейера по проходу и материалу.
 rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
 {
-    if (pass == MaterialPass::Capture) {
+    if (pass == MaterialPass::Capture || pass == MaterialPass::Post) {
         // В грань куба целиком, без глубины.
         return {.depthTest = false, .depthWrite = false, .cull = rhi::CullMode::None};
     }
@@ -170,7 +170,8 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::Surface:
     case MaterialPass::Sky:
     case MaterialPass::Particle:
-    case MaterialPass::ParticleMesh: shader = shaders.main.get(); break;
+    case MaterialPass::ParticleMesh:
+    case MaterialPass::Post: shader = shaders.main.get(); break;
     case MaterialPass::Capture: shader = shaders.capture.get(); break;
     case MaterialPass::ShadowDepth: shader = shaders.depth.get(); break;
     case MaterialPass::SkinnedSurface: shader = shaders.skinned.get(); break;

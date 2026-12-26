@@ -1,0 +1,19 @@
+#version 450
+
+// Свой эффект постобработки: рисуется по всему кадру. Его материал ставят в
+// постобработку камеры или объёма (PostProcessEffect) - там же точка
+// (до или после тональной компрессии), порядок и сила.
+#include <yqlora/post.glsl>
+
+// Значения материала - в инспекторе материала и из кода.
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 tint; //@ color default(1, 1, 1, 1)
+} material;
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    vec4 color = postInput(postUv());
+    postOutput(vec4(color.rgb * material.tint.rgb, color.a));
+}
+#endif

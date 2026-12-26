@@ -31,6 +31,10 @@ struct TextureDesc {
     bool mipsInPixels = false;
     // Кубическая: kCubeFaces квадратных граней width x width.
     bool cube = false;
+    // Объёмная (3D): depth слоёв width x height подряд, без мипов. Её только
+    // читают шейдеры (таблица цветокоррекции).
+    bool volume = false;
+    int depth = 1;
 };
 
 // Текстура вида a подходит на место текстуры вида b: тот же размер, формат,
@@ -38,7 +42,7 @@ struct TextureDesc {
 constexpr bool sameTextureKind(const TextureDesc& a, const TextureDesc& b)
 {
     return a.width == b.width && a.height == b.height && a.format == b.format && a.usage == b.usage
-           && a.mipmaps == b.mipmaps && a.cube == b.cube;
+           && a.mipmaps == b.mipmaps && a.cube == b.cube && a.volume == b.volume && a.depth == b.depth;
 }
 
 // Сколько мипов у текстуры: 1 без мипмапов, иначе до 1 x 1.
