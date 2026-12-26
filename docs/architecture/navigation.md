@@ -60,8 +60,9 @@ Status marks: see [README](README.md).
   one flag bit for it. A query takes the costs of the settings, and the
   `areaCosts` of an agent go over them: another cost, or the flag of an
   area it does not walk taken out of the filter; agents with the same
-  costs share a filter of the crowd. The map gizmo draws each area in its
-  colour.
+  costs share a filter of the crowd. The crowd does not shorten paths by
+  visibility (its ray knows no costs and would cut straight through a
+  swamp), only by topology. The map gizmo draws each area in its colour.
 - **Links** are a `NavigationLink3D` node between two points (a jump off a
   ledge, a ladder, a rope): Recast does not find such places itself.
   **[done]**

@@ -470,8 +470,10 @@ dtCrowdAgentParams crowdParams(const NavigationAgent& agent, int filter)
     params.maxSpeed = agent.speed;
     params.collisionQueryRange = params.radius * kCollisionRangeRadii;
     params.pathOptimizationRange = params.radius * kPathOptimizationRadii;
-    params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO
-                         | DT_CROWD_OBSTACLE_AVOIDANCE | DT_CROWD_SEPARATION;
+    // Без DT_CROWD_OPTIMIZE_VIS: она срезает путь напрямик по лучу, а луч
+    // цен областей не знает - агент шёл бы прямо через болото.
+    params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_TOPO | DT_CROWD_OBSTACLE_AVOIDANCE
+                         | DT_CROWD_SEPARATION;
     params.separationWeight = kSeparationWeight;
 
     return params;

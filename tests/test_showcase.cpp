@@ -3716,14 +3716,27 @@ TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the 
 
     auto* eastbound = findInLevel<Node3D>(showcase, "Eastbound 1");
     auto* climber = findInLevel<Node3D>(showcase, "Climber");
+    auto* swampWalker = findInLevel<Node3D>(showcase, "Swamp Walker");
     REQUIRE(eastbound);
     REQUIRE(climber);
+    REQUIRE(swampWalker);
     const Vec3 start = eastbound->worldPosition();
     float highest = 0.0f;
+    int inSwamp = 0;
+    float swampEast = 0.0f;
     for (int i = 0; i < 20 * kFramesPerSecond; ++i) {
         showcase.run(kFrame);
         highest = std::max(highest, climber->worldPosition().y);
+        // Болото - x от 4 до 8, z от -12 до -4: пешеход ходит в обход.
+        const Vec3 p = swampWalker->worldPosition();
+        if (p.x > 4.3f && p.x < 7.7f && p.z > -11.7f && p.z < -4.3f) {
+            ++inSwamp;
+        }
+        swampEast = std::max(swampEast, p.x);
     }
+    CHECK(inSwamp == 0);
+    // И при этом ходит на другую сторону болота.
+    CHECK(swampEast > 9.0f);
     // Тройка прошла коридор, лазающий побывал на уступе.
     CHECK(glm::length(eastbound->worldPosition() - start) > 5.0f);
     CHECK(highest > 1.1f);
