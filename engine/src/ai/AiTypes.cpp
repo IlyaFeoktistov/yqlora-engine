@@ -1,11 +1,16 @@
 #include "yqlora/ai/AiTypes.hpp"
 
+#include "yqlora/ai/AiSettings.hpp"
+#include "yqlora/ai/AiWorld.hpp"
 #include "yqlora/ai/BehaviorAgent.hpp"
 #include "yqlora/ai/BehaviorLeaves.hpp"
 #include "yqlora/ai/BehaviorNodes.hpp"
 #include "yqlora/ai/BehaviorSystem.hpp"
+#include "yqlora/ai/Perceivable.hpp"
+#include "yqlora/ai/Perception.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/scene/Node3D.hpp"
 
 #include <string>
 
@@ -14,6 +19,7 @@ namespace yqlora {
 namespace {
 
 constexpr float kMinNodeSeconds = 0.0f;
+constexpr float kFullTurnDegrees = 360.0f;
 
 } // namespace
 
@@ -91,6 +97,45 @@ void registerAiTypes(TypeRegistry& registry)
         .method("restart", &BehaviorAgent::restart)
         .method("setPaused", &BehaviorAgent::setPaused, {{"paused"}})
         .method("paused", &BehaviorAgent::paused);
+
+    registry.registerSettings<AiSettings>("ai")
+        .property("factions", &AiSettings::factions)
+        .property("attitudes", &AiSettings::attitudes);
+    registry.registerSystem<AiWorld>();
+    registry.registerComponent<Perceivable>()
+        .category(std::string(categories::kAi))
+        .requiresNode<Node3D>()
+        .property("faction", &Perceivable::faction, PropertyHint::FactionName)
+        .property("aimOffset", &Perceivable::aimOffset);
+    registry.registerComponent<Perception>()
+        .category(std::string(categories::kAi))
+        .requiresNode<Node3D>()
+        .property("faction", &Perception::faction, PropertyHint::FactionName)
+        .property("sightRange", &Perception::sightRange)
+        .min(0.0f)
+        .property("sightAngle", &Perception::sightAngle, PropertyHint::Angle)
+        .range(0.0f, kFullTurnDegrees)
+        .property("eyeOffset", &Perception::eyeOffset)
+        .property("sightMask", &Perception::sightMask, PropertyHint::Layers)
+        .property("noticeSeconds", &Perception::noticeSeconds)
+        .min(0.0f)
+        .property("wallDamping", &Perception::wallDamping)
+        .range(0.0f, 1.0f)
+        .property("memorySeconds", &Perception::memorySeconds)
+        .min(0.0f)
+        .property("targetAttitude", &Perception::targetAttitude)
+        .property("targetKey", &Perception::targetKey)
+        .property("lastKnownKey", &Perception::lastKnownKey)
+        .property("heardKey", &Perception::heardKey)
+        .event("onSeen", &Perception::onSeen, {"target"})
+        .event("onLost", &Perception::onLost, {"target"})
+        .event("onHeard", &Perception::onHeard, {"position", "source"})
+        .method("visibleTargets", &Perception::visibleTargets)
+        .method("canSee", &Perception::canSee, {{"target"}})
+        .method("remembers", &Perception::remembers, {{"target"}})
+        .method("lastKnownPosition", &Perception::lastKnownPosition, {{"target"}})
+        .method("attitudeTo", &Perception::attitudeTo, {{"target"}})
+        .method("forget", &Perception::forget, {{"target"}});
 }
 
 } // namespace yqlora

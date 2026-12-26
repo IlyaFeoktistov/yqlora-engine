@@ -1,4 +1,5 @@
 #include "yqlora/editor/ui/widgets/PropertyContext.hpp"
+#include "yqlora/ai/AiSettings.hpp"
 
 #include "yqlora/editor/ui/style/Theme.hpp"
 
@@ -30,6 +31,7 @@ PropertyEditorContext propertyEditorContext(const EditorContext& context)
         .inputActions = inputSettingsOf(session.scene().services()).actions,
         .audioBuses = audioSettingsOf(session.scene().services()).buses(),
         .navigationAreas = navigationSettingsOf(session.scene().services()).areas(),
+        .factions = aiSettingsOf(session.scene().services()).factions,
         .resources = project ? &project->resources() : nullptr,
         .cache = session.scene().services().resources(),
         .renderer = context.host.renderer(),

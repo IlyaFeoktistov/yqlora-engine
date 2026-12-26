@@ -23,6 +23,7 @@ class DebugDraw;
 class AudioWorld;
 class Node3D;
 class NavigationWorld;
+class AiWorld;
 class PhysicsWorld;
 class SaveData;
 class SceneRequests;
@@ -105,6 +106,8 @@ protected:
     PhysicsWorld& physics() const;
     // Карты навигации сцены: пути, ближайшая точка карты, луч по карте.
     NavigationWorld& navigation() const;
+    // Восприятие персонажей сцены: шумы (noise), отношения фракций.
+    AiWorld& ai() const;
     // Звук сцены: разовые звуки (playOneShot), слушатель.
     AudioWorld& audio() const;
     // Отладочная отрисовка сцены: линии, стрелки и фигуры поверх мира.

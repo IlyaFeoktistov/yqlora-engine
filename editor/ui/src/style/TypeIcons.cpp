@@ -3,6 +3,8 @@
 #include "yqlora/editor/ui/style/Icons.hpp"
 
 #include "yqlora/ai/BehaviorAgent.hpp"
+#include "yqlora/ai/Perceivable.hpp"
+#include "yqlora/ai/Perception.hpp"
 #include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/animation/CharacterAnimator.hpp"
 #include "yqlora/animation/InverseKinematics.hpp"
@@ -150,6 +152,8 @@ const IconRow kIcons[] = {
     {NavigationLink3D::staticTypeName(), icons::kNavigationLink},
     {NavigationObstacle::staticTypeName(), icons::kNavigationObstacle},
     {BehaviorAgent::staticTypeName(), icons::kBehaviorAgent},
+    {Perception::staticTypeName(), icons::kPerception},
+    {Perceivable::staticTypeName(), icons::kPerceivable},
     {Ragdoll::staticTypeName(), icons::kRagdoll},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},

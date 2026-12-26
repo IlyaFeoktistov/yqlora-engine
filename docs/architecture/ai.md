@@ -124,6 +124,37 @@ after animation (an action may play an animation).
   `Log` writes a message with a key's value. Resources named by the fields
   of a tree (animations) go into the game's package with it. **[done]**
 
+## Perception and factions [done]
+
+- **`AiWorld`**, the system of the scene: every `Perception` looks around
+  `kPerceptionRate` (10) times a second, spread over frames like the ticks
+  of trees; `noise(position, loudness, source)` is heard at once. Scripts
+  reach it as `ai()`. **[done]**
+- **Sight**: a target is a node with `Perceivable` (its `aimOffset` is the
+  point the rays look at). It is visible when it is within `sightRange`,
+  inside the cone `sightAngle` around the forward of the node from the
+  eyes `eyeOffset`, and a ray through the physics world on `sightMask`
+  hits nothing or the target's own branch. Visible is not yet noticed: the
+  character has to look `noticeSeconds` at a target in front and up to
+  `kEdgeNoticeFactor` (3) times longer at the edge of the cone; then
+  `onSeen`. A noticed target out of sight is `onLost`, and its last
+  position is remembered for `memorySeconds`. **[done]**
+- **Hearing**: a noise is heard when its `loudness` (metres) is at least
+  the distance to the ears; a wall between them (a ray on `sightMask` that
+  hits something other than the source) multiplies it by `wallDamping`.
+  `onHeard(position, source)`. **[done]**
+- **The blackboard**: with a `BehaviorAgent` on the node, perception
+  writes `targetKey` (the nearest visible target whose attitude is
+  `targetAttitude`, empty when none), `lastKnownKey` (where such a target
+  was seen last) and `heardKey` (where the last noise came from). A key
+  the tree does not declare is skipped. **[done]**
+- **Factions**: the project settings section AI has `factions` and
+  `attitudes`, rows of a pair and its attitude, both ways. A faction is
+  friendly to itself, different ones are neutral without a row, and no
+  faction is neutral to everyone. `Perception::attitudeTo(node)` and
+  `ai().attitude(a, b)`. A table view of the attitudes like the layer
+  collision matrix comes with the editor of AI.4. **[next]**
+
 ## Where the engine ends and the game begins
 
 The engine gives trees, the blackboard, the standard nodes, perception,
@@ -165,7 +196,7 @@ engine.
   arrival, `Failure` without a path; `CallMethod` calls a method of a
   component and returns its bool; a game's leaf registered from code runs.
 
-### AI.3 Perception and factions
+### AI.3 Perception and factions [done]
 
 - `Perception`, `Perceivable`, sight with rays, hearing with damping,
   memory, factions and attitudes in the project settings, events and
@@ -179,7 +210,8 @@ engine.
 ### AI.4 Editor and debugging
 
 - The tree panel, creating `.ybehavior` in Files, the debug view of the
-  running tree in Play, the perception debug channel.
+  running tree in Play, the perception debug channel, the table of
+  faction attitudes in the project settings.
 - Tests (logic without the interface): moving a node in the tree is
   undone; the running branch reported to the panel matches the agent; a
   node whose type disappears is shown as missing and kept.

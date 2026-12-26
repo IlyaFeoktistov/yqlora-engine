@@ -63,6 +63,8 @@ struct PropertyEditorContext {
     std::span<const AudioBus> audioBuses;
     // Области раздела Navigation (PropertyHint::NavigationAreaName).
     std::span<const NavigationArea> navigationAreas;
+    // Фракции раздела AI (PropertyHint::FactionName).
+    std::span<const std::string> factions;
     // Ресурсы проекта для ссылок на ресурсы. nullptr, если проекта нет.
     const ResourceDatabase* resources = nullptr;
     // Загруженные ресурсы: вид файла для списков и данные для превью.

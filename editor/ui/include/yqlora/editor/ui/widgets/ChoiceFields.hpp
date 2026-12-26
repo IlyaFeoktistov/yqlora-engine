@@ -36,6 +36,9 @@ bool audioBusCombo(std::string& value, std::span<const AudioBus> buses);
 // пусто показывается как Walkable.
 bool navigationAreaCombo(std::string& value, std::span<const NavigationArea> areas);
 
+// Фракция из фракций проекта (PropertyHint::FactionName); пусто - без фракции.
+bool factionCombo(std::string& value, std::span<const std::string> factions);
+
 // Группа действий ввода (PropertyHint::InputActionGroup): своё имя в поле
 // или одна из групп действий проекта из списка рядом. Новая группа
 // появляется в списке, как только её получило хоть одно действие.

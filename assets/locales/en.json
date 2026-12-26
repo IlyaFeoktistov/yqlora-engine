@@ -599,6 +599,22 @@
         "Log": {
             "name": "Log",
             "description": "Writes a message to the log, with a blackboard value if needed."
+        },
+        "AiSettings": {
+            "name": "AI",
+            "description": "Factions of the game and how they treat each other."
+        },
+        "AiWorld": {
+            "name": "Perception",
+            "description": "Lets the characters of the scene look around a few times a second and hear noises the moment they are made."
+        },
+        "Perceivable": {
+            "name": "Perceivable",
+            "description": "Something characters can notice: the player, a decoy, a carrot. Characters look only at nodes that have it."
+        },
+        "Perception": {
+            "name": "Perception",
+            "description": "What a character sees, hears and remembers. Writes the target, where it was last seen and the last noise to the blackboard of its behaviour agent."
         }
     },
     "editor": {
@@ -1759,7 +1775,26 @@
         "argument": "Argument",
         "result": "Result",
         "message": "Message",
-        "copyFrom": "Copy from"
+        "copyFrom": "Copy from",
+        "faction": "Faction",
+        "aimOffset": "Aim point",
+        "sightRange": "Sight range",
+        "sightAngle": "Field of view",
+        "eyeOffset": "Eyes",
+        "sightMask": "Walls that block sight",
+        "noticeSeconds": "Time to notice",
+        "wallDamping": "Sound through walls",
+        "memorySeconds": "Memory",
+        "targetAttitude": "Targets",
+        "targetKey": "Target key",
+        "lastKnownKey": "Last seen key",
+        "heardKey": "Heard noise key",
+        "onSeen": "Noticed",
+        "onLost": "Lost from sight",
+        "onHeard": "Heard a noise",
+        "factions": "Factions",
+        "attitudes": "Attitudes",
+        "attitude": "Attitude"
     },
     "enum": {
         "Jump": "Jump",
@@ -1914,7 +1949,9 @@
         "Less": "Less than",
         "Info": "Information",
         "Warning": "Warning",
-        "Error": "Error"
+        "Error": "Error",
+        "Hostile": "Hostile",
+        "Friendly": "Friendly"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -3119,6 +3156,36 @@
             "message": "The text of the message.",
             "key": "A blackboard value written after the text; empty writes only the text.",
             "level": "How important the message is."
+        },
+        "AiSettings": {
+            "factions": "The sides of the game: villagers, wolves, the player.",
+            "attitudes": "How two factions treat each other. A faction is friendly to itself, and different factions are neutral unless a row here says otherwise."
+        },
+        "FactionAttitude": {
+            "first": "One faction of the pair.",
+            "second": "The other faction; the attitude works both ways.",
+            "attitude": "How they treat each other."
+        },
+        "Perceivable": {
+            "faction": "The side this belongs to; characters treat it by the attitudes of the project.",
+            "aimOffset": "Where sight looks at, in the axes of the node: the chest of a person rather than the feet."
+        },
+        "Perception": {
+            "faction": "The side of the character.",
+            "sightRange": "How far the character sees, m.",
+            "sightAngle": "How wide the character sees, the whole cone in degrees.",
+            "eyeOffset": "Where the eyes are, in the axes of the node.",
+            "sightMask": "Colliders on these layers hide what is behind them.",
+            "noticeSeconds": "How long a target right in front of the eyes takes to notice. At the edge of view it takes three times longer.",
+            "wallDamping": "How much of a noise gets through a wall: 0.5 is heard at half the distance.",
+            "memorySeconds": "How long the character remembers where it last saw a target.",
+            "targetAttitude": "Which targets go to the target key: hostile ones to chase, friendly ones to follow.",
+            "targetKey": "Blackboard key for the nearest target in sight; empty when nobody is seen.",
+            "lastKnownKey": "Blackboard key for the place where a target was last seen.",
+            "heardKey": "Blackboard key for the place of the last noise heard.",
+            "onSeen": "A target has been noticed.",
+            "onLost": "A noticed target is out of sight; the character still remembers where it was.",
+            "onHeard": "A noise has been heard: where and who made it."
         }
     },
     "category": {

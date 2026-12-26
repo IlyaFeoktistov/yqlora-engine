@@ -109,6 +109,28 @@ bool navigationAreaCombo(std::string& value, std::span<const NavigationArea> are
     return changed;
 }
 
+bool factionCombo(std::string& value, std::span<const std::string> factions)
+{
+    bool changed = false;
+    const std::string none = tr("editor.inspector.none");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##value", value.empty() ? none.c_str() : value.c_str())) {
+        if (ImGui::Selectable(none.c_str(), value.empty())) {
+            value.clear();
+            changed = true;
+        }
+        for (const std::string& faction : factions) {
+            if (ImGui::Selectable(faction.c_str(), faction == value)) {
+                value = faction;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
 bool inputActionGroupField(std::string& value, std::span<const InputAction> actions)
 {
     const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;

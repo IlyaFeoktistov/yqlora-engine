@@ -42,6 +42,7 @@ add_executable(yqlora_tests
     test_ui_layer.cpp
     test_behavior.cpp
     test_behavior_leaves.cpp
+    test_perception.cpp
     test_navigation.cpp
     test_navigation_baking.cpp
     test_serializer.cpp
