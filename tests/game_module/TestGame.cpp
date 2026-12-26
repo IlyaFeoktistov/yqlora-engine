@@ -1,6 +1,7 @@
 // Модуль игры для тестов GameModule: собирается отдельной библиотекой, как
 // game.dll проекта.
 
+#include <yqlora/ai/Blackboard.hpp>
 #include <yqlora/scene/Event.hpp>
 #include <yqlora/scene/Node.hpp>
 #include <yqlora/scripting/ModuleScripts.hpp>
@@ -71,5 +72,26 @@ YQLORA_REGISTER_SCRIPT(TestDoor)
     .method("open", &TestDoor::open)
     .method("add", &TestDoor::add, {{"count"}})
     .event("onOpened", &TestDoor::onOpened, {"count"});
+
+// Свой лист дерева поведения игры: прибавляет step к целому ключу key.
+class TestCount : public yqlora::BehaviorLeaf {
+public:
+    YQLORA_TYPE(TestCount, yqlora::BehaviorLeaf)
+
+    std::string key;
+    int step = 1;
+
+    YQLORA_FIELDS(field("key", &TestCount::key, PropertyHint::BlackboardKey), field("step", &TestCount::step))
+
+protected:
+    yqlora::BehaviorStatus tick(yqlora::BehaviorContext& context) override
+    {
+        context.blackboard.set(key, context.blackboard.value<int>(key) + step);
+
+        return yqlora::BehaviorStatus::Success;
+    }
+};
+
+YQLORA_REGISTER_BEHAVIOR_NODE(TestCount).description("Counts on the blackboard");
 
 } // namespace

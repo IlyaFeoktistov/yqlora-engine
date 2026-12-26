@@ -146,8 +146,9 @@ after animation (an action may play an animation).
 - **The blackboard**: with a `BehaviorAgent` on the node, perception
   writes `targetKey` (the nearest visible target whose attitude is
   `targetAttitude`, empty when none), `lastKnownKey` (where such a target
-  was seen last) and `heardKey` (where the last noise came from). A key
-  the tree does not declare is skipped. **[done]**
+  was seen last; written only while it is in sight, so a tree that has
+  searched the place may clear it) and `heardKey` (where the last noise
+  came from). A key the tree does not declare is skipped. **[done]**
 - **Factions**: the project settings section AI has `factions` and
   `attitudes`, rows of a pair and its attitude, both ways. A faction is
   friendly to itself, different ones are neutral without a row, and no

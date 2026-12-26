@@ -139,7 +139,17 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
 - **The script API** (`node()`, `node3D()`, `transform()`, `input()`, `cursor()`,
   `display()`, `graphics()`, `inputBindings()`, `language()`, `scenes()`, `saveData()`, `time()`, `scene()`, finding nodes, the log) is a convenience over the engine
   context the component already has through its scene; `Script` owns no
-  subsystem.
+  subsystem. `physics()`, `navigation()`, `audio()` and `ai()` give the
+  scene systems.
+- **Nodes of behaviour trees from a game**: a class from `BehaviorLeaf`
+  (or `BehaviorDecorator`, `BehaviorComposite`) with `YQLORA_TYPE`, its
+  fields in `YQLORA_FIELDS` like a script, and
+  `YQLORA_REGISTER_BEHAVIOR_NODE(Type)` in its `.cpp`
+  (`.description`, `.category`); the entry function registers it with the
+  scripts, so it appears in the menu of the tree panel like the engine's
+  nodes. Before the module is unloaded, the agents of the scenes drop their
+  trees (`SceneSystem::beforeModuleUnload`), and they are built again from
+  the files after it is loaded (see [AI](ai.md)).
 
 ### Lifecycle contract
 

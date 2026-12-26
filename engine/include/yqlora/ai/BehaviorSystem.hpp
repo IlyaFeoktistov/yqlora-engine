@@ -19,6 +19,8 @@ public:
     explicit BehaviorSystem(Scene& scene);
 
     void update(float deltaSeconds) override;
+    // Деревья агентов строятся заново после загрузки: в них могли быть узлы модуля.
+    void beforeModuleUnload(std::string_view module) override;
 
     void add(BehaviorAgent& agent);
     void remove(BehaviorAgent& agent);

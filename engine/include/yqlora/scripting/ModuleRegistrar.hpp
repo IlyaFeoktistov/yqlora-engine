@@ -204,6 +204,25 @@ public:
         return ScriptBuilder<T>(builder);
     }
 
+    // Свой узел дерева поведения игры (лист, декоратор, составной): его
+    // поля из YQLORA_FIELDS, как у скрипта. nullopt - имя занято.
+    template <std::derived_from<BehaviorNode> T>
+    std::optional<ClassTypeBuilder<T, BehaviorNode>> registerBehaviorNode()
+    {
+        if (!accept(typeNameOf<T>())) {
+            return std::nullopt;
+        }
+        auto builder = m_registry.registerBehaviorNode<T>();
+        std::apply(
+            [&](const auto&... fields) {
+                (addField(builder, fields), ...);
+            },
+            ScriptFields::of<T>()
+        );
+
+        return builder;
+    }
+
     std::span<const RejectedType> rejected() const
     {
         return m_rejected;

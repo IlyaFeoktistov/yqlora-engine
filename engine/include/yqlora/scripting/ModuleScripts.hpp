@@ -17,7 +17,8 @@ namespace yqlora {
 
 namespace detail {
 
-// Скрипт модуля, который ждёт входной функции: регистрирует себя в ней.
+// Тип модуля (скрипт, узел дерева поведения), который ждёт входной функции:
+// регистрирует себя в ней.
 class ModuleScript {
 public:
     virtual ~ModuleScript() = default;
@@ -162,6 +163,60 @@ ScriptRegistration<T>& addModuleScript(std::string sourceFile = {})
     return static_cast<ScriptRegistration<T>&>(*scripts.back());
 }
 
+// Узел дерева поведения модуля, записанный при загрузке библиотеки и
+// зарегистрированный во входной функции.
+template <std::derived_from<BehaviorNode> T>
+class BehaviorNodeRegistration final : public detail::ModuleScript {
+public:
+    // Что делает узел, для меню узлов: "Бьёт, если цель рядом".
+    BehaviorNodeRegistration& description(std::string text)
+    {
+        m_description = std::move(text);
+
+        return *this;
+    }
+
+    // Своя полка в меню узлов; без неё - полка базы (листья, декораторы, составные).
+    BehaviorNodeRegistration& category(std::string path)
+    {
+        m_category = std::move(path);
+
+        return *this;
+    }
+
+    std::string_view name() const override
+    {
+        return typeNameOf<T>();
+    }
+
+    void registerIn(ModuleRegistrar& registrar) const override
+    {
+        auto builder = registrar.registerBehaviorNode<T>();
+        if (!builder) {
+            return;
+        }
+        if (!m_description.empty()) {
+            builder->description(m_description);
+        }
+        if (!m_category.empty()) {
+            builder->category(m_category);
+        }
+    }
+
+private:
+    std::string m_description;
+    std::string m_category;
+};
+
+template <std::derived_from<BehaviorNode> T>
+BehaviorNodeRegistration<T>& addModuleBehaviorNode()
+{
+    auto& scripts = detail::moduleScripts();
+    scripts.push_back(std::make_unique<BehaviorNodeRegistration<T>>());
+
+    return static_cast<BehaviorNodeRegistration<T>&>(*scripts.back());
+}
+
 // Регистрирует все скрипты модуля по имени: порядок файлов в сборке на
 // реестр не влияет.
 inline void registerModuleScripts(ModuleRegistrar& registrar)
@@ -193,3 +248,14 @@ inline void registerModuleScripts(ModuleRegistrar& registrar)
         yqloraScriptRegistration,                                                                                      \
         __LINE__                                                                                                       \
     ) = ::yqlora::addModuleScript<Type>(__FILE__)
+
+// Регистрирует свой узел дерева поведения в модуле игры; ставится в его .cpp:
+//
+//   YQLORA_REGISTER_BEHAVIOR_NODE(Punch).description("Бьёт, если цель рядом");
+//
+// Поля узла - YQLORA_FIELDS в классе, как у скрипта.
+#define YQLORA_REGISTER_BEHAVIOR_NODE(Type)                                                                            \
+    [[maybe_unused]] static auto& YQLORA_DETAIL_CONCAT(                                                                \
+        yqloraBehaviorNodeRegistration,                                                                                \
+        __LINE__                                                                                                       \
+    ) = ::yqlora::addModuleBehaviorNode<Type>()

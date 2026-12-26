@@ -105,6 +105,12 @@ public:
     {
     }
 
+    // Модуль типов module сейчас выгрузят (Scene::beforeModuleUnload):
+    // объекты его типов, которые держит система, отпускаются здесь.
+    virtual void beforeModuleUnload(std::string_view /*module*/)
+    {
+    }
+
 private:
     Scene& m_scene;
 };

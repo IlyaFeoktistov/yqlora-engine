@@ -2,6 +2,7 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/ai/BehaviorAgent.hpp>
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/Inspection.hpp>
@@ -12,6 +13,7 @@
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/ObjectAccess.hpp>
 #include <yqlora/reflection/TypeCategories.hpp>
+#include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/MissingComponent.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -89,6 +91,33 @@ TEST_CASE_FIXTURE(Fixture, "GameModule: load, register, create, run, destroy, un
     // onStop пришёл, пока код был загружен; незапущенный скрипт его не получает.
     CHECK(played.root()->name() == "Played+start+stop");
     CHECK(edited.root()->name() == "Edited");
+
+    // Узел дерева поведения из модуля: зарегистрирован с полями, уходит при выгрузке.
+    CHECK_FALSE(registry.find("TestCount"));
+    REQUIRE(module.load(YQLORA_TEST_GAME_MODULE));
+    const TypeInfo* leaf = registry.find("TestCount");
+    REQUIRE(leaf);
+    CHECK(leaf->kind() == TypeKind::BehaviorNode);
+    CHECK(leaf->module() == GameModule::moduleName());
+    CHECK(registry.properties(*leaf).size() == 2);
+    BehaviorTreeData tree;
+    tree.keys = {{"count", 0}};
+    tree.root = BehaviorNodeData{.type = "TestCount", .fields = R"({"key": "count", "step": 5})", .children = {}};
+    {
+        Scene withAgent{services};
+        withAgent.setPlaying(true);
+        auto& agent = withAgent.createRoot<Node3D>("Agent").addComponent<BehaviorAgent>();
+        agent.tree = {services.resources().addRuntime(tree)};
+        agent.tickRate = kMaxBehaviorTickRate;
+        withAgent.advance(0.1f);
+        withAgent.advance(0.1f);
+        CHECK(agent.blackboard().value<int>("count") >= 5);
+        const std::array<Scene*, 1> agentScene{&withAgent};
+        module.unload(agentScene);
+        // Дерево с узлом модуля отпущено, пока код был загружен.
+        CHECK(agent.root() == nullptr);
+    }
+    CHECK_FALSE(registry.find("TestCount"));
 
     // Как после пересборки: тот же модуль загружается снова.
     REQUIRE(module.load(YQLORA_TEST_GAME_MODULE));

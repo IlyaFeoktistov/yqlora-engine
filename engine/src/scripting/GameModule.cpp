@@ -100,6 +100,7 @@ void GameModule::unload(std::span<Scene* const> scenes)
     }
     for (Scene* scene : scenes) {
         destroyModuleComponents(*scene, m_registry, moduleName());
+        scene->beforeModuleUnload(moduleName());
     }
     // Функции типов (фабрики, доступ к полям) - код библиотеки: уходят до неё.
     m_registry.removeModule(moduleName());

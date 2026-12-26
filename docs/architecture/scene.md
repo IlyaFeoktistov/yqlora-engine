@@ -237,6 +237,14 @@ the scene it is components:
   the colliders of its node for baking.
 - **`NavigationAgent`** walks the map to a destination around other
   agents, through the `CharacterController` of its node when it has one.
+- **`BehaviorAgent`** runs a behaviour tree (`.ybehavior`) on its node a
+  few times a second with its own blackboard; the scene system
+  `BehaviorSystem` spreads the ticks of agents over frames (see
+  [AI](ai.md)).
+- **`Perception`** is what a character sees, hears and remembers, and
+  writes it to the blackboard of its agent; **`Perceivable`** marks what
+  can be noticed (the player, a decoy). The scene system `AiWorld` runs
+  them and takes noises (`ai().noise`).
 - The time and the binding of tracks are run-time state and are not
   saved; the properties are.
 

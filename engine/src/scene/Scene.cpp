@@ -122,6 +122,11 @@ void Scene::branchChanged(Node& node)
     m_systems.branchChanged(node);
 }
 
+void Scene::beforeModuleUnload(std::string_view module)
+{
+    m_systems.beforeModuleUnload(module);
+}
+
 std::span<Component* const> Scene::componentsOfType(std::string_view typeName) const
 {
     return m_components.ofType(typeName);

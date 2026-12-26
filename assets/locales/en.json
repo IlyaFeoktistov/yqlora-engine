@@ -3204,7 +3204,7 @@
             "memorySeconds": "How long the character remembers where it last saw a target.",
             "targetAttitude": "Which targets go to the target key: hostile ones to chase, friendly ones to follow.",
             "targetKey": "Blackboard key for the nearest target in sight; empty when nobody is seen.",
-            "lastKnownKey": "Blackboard key for the place where a target was last seen.",
+            "lastKnownKey": "Blackboard key for the place where a target was last seen. It is written while the target is in sight, so the tree may clear it after searching there.",
             "heardKey": "Blackboard key for the place of the last noise heard.",
             "onSeen": "A target has been noticed.",
             "onLost": "A noticed target is out of sight; the character still remembers where it was.",

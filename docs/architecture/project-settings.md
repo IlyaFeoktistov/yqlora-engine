@@ -58,6 +58,7 @@ never go into the project.
 | Physics | gravity, solver steps, the default physics material, the collision matrix of the layers (see [physics](physics.md)) | **[done]** |
 | Audio | the bus tree with volumes in decibels and effect chains, binaural sound, occlusion, reflections and pathing switches, the layers that block sound, the budget of acoustic rays per frame, the voice limit (see [audio](audio.md)) | **[done]** |
 | Navigation | areas of the navigation map: a name, a cost of walking and a colour of the gizmo; the first is `Walkable`, up to 16 (see [navigation](navigation.md)) | **[done]** |
+| AI | factions of the game and the attitudes between them, shown as a table of factions; a faction is friendly to itself, different ones are neutral unless the table says otherwise (see [AI](ai.md)) | **[done]** |
 | Display | the window of the game until the player picks another: width and height, window mode (windowed, borderless at the desktop resolution, exclusive full screen), resizable; the choice of the player (`display()`) is kept in the user data folder over it; the editor window does not follow it (see [build](build.md)) | **[done]** |
 | Build | target systems (Windows, Linux; a game for a system is built on it), debug or release of the game module, output folder (empty: `.build/game` in the project), scenes of the game that no field references (a script computes their ID), "Always include" folders: everything in them goes into the package (see [build](build.md)) | **[done]** |
 

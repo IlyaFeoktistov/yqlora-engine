@@ -47,6 +47,7 @@ public:
     void branchChanged(Node& node);
     void drawDebug(DebugLines& lines, const DebugChannels& channels);
     void addDebugChannels(DebugChannels& channels) const;
+    void beforeModuleUnload(std::string_view module);
 
 private:
     std::vector<std::unique_ptr<SceneSystem>> m_systems;

@@ -167,6 +167,11 @@ public:
     // которых нет своего C++-класса (все скрипты Luau - один LuauScript).
     std::span<Component* const> componentsOfType(std::string_view typeName) const;
 
+    // Модуль типов module сейчас выгрузят: системы отпускают объекты его
+    // типов, которые держат сами (узлы деревьев поведения), пока код ещё
+    // загружен. Компоненты модуля снимает тот, кто выгружает.
+    void beforeModuleUnload(std::string_view module);
+
     // Система сцены типа T; nullptr, если такая не зарегистрирована.
     template <std::derived_from<SceneSystem> T>
     T* system() const

@@ -75,6 +75,13 @@ void SceneSystems::drawDebug(DebugLines& lines, const DebugChannels& channels)
     }
 }
 
+void SceneSystems::beforeModuleUnload(std::string_view module)
+{
+    for (const auto& system : m_systems) {
+        system->beforeModuleUnload(module);
+    }
+}
+
 void SceneSystems::addDebugChannels(DebugChannels& channels) const
 {
     for (const auto& system : m_systems) {

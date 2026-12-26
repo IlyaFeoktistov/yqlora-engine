@@ -75,6 +75,15 @@ void BehaviorSystem::prepare(BehaviorAgent& agent)
     declareBlackboardKeys(agent.m_blackboard, *loaded.data);
 }
 
+void BehaviorSystem::beforeModuleUnload(std::string_view /*module*/)
+{
+    // Все агенты сцены, и выключенные: их деревья тоже могли быть построены.
+    for (BehaviorAgent* agent : scene().components<BehaviorAgent>()) {
+        agent->m_root.reset();
+        agent->m_built = false;
+    }
+}
+
 void BehaviorSystem::update(float deltaSeconds)
 {
     m_lastFrameTicks = 0;

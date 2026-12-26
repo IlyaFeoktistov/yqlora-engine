@@ -219,7 +219,9 @@ void AiWorld::writeBlackboard(Perception& perception) const
     if (!perception.targetKey.empty()) {
         blackboard.set(perception.targetKey, nearest);
     }
-    if (!perception.lastKnownKey.empty() && latest) {
+    // Пишется, только пока цель видна: дерево, обыскав место, может стереть
+    // его, и до новой встречи оно не вернётся.
+    if (!perception.lastKnownKey.empty() && latest && latest->visible) {
         blackboard.set(perception.lastKnownKey, latest->lastPosition);
     }
 }

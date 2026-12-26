@@ -140,7 +140,16 @@ YQLORA_REGISTER_SCRIPT(Player).requiresNode<Node3D>();
 - **API скрипта** (`node()`, `node3D()`, `transform()`, `input()`, `cursor()`,
   `display()`, `graphics()`, `inputBindings()`, `language()`, `scenes()`, `saveData()`, `time()`, `scene()`, поиск узлов, лог) - удобство поверх контекста движка, который у
   компонента уже есть через его сцену; `Script` не владеет ни одной
-  подсистемой.
+  подсистемой. `physics()`, `navigation()`, `audio()` и `ai()` дают
+  системы сцены.
+- **Узлы деревьев поведения игры**: класс от `BehaviorLeaf` (или
+  `BehaviorDecorator`, `BehaviorComposite`) с `YQLORA_TYPE`, полями в
+  `YQLORA_FIELDS`, как у скрипта, и `YQLORA_REGISTER_BEHAVIOR_NODE(Type)` в
+  его `.cpp` (`.description`, `.category`); входная функция регистрирует
+  его вместе со скриптами, и он появляется в меню панели дерева, как узлы
+  движка. Перед выгрузкой модуля агенты сцен отпускают свои деревья
+  (`SceneSystem::beforeModuleUnload`), а после загрузки строят их заново из
+  файлов (см. [ИИ](ai.ru.md)).
 
 ### Контракт жизненного цикла
 
