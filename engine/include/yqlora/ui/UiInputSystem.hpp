@@ -43,6 +43,13 @@ public:
 
     Control* hovered() const;
 
+    // Где указатель на экране игры (пиксели) в последнем кадре ввода; nullopt
+    // - курсор захвачен (обзор мышью) или вне окна игры.
+    std::optional<Vec2> pointer() const
+    {
+        return m_pointer;
+    }
+
     // Верхний элемент, который принимает указатель в точке экрана (пиксели);
     // nullptr - там игра.
     Control* controlAt(const Vec2& screen) const;
@@ -73,6 +80,7 @@ public:
     void handleInput(InputFeeder& input, const InputSettings& settings, std::optional<Vec2> pointer);
 
 private:
+    std::optional<Vec2> m_pointer;
     // Элемент по ID, если он ещё в сцене, активен и на холсте.
     Control* resolve(NodeId id) const;
     void setHovered(Control* control);

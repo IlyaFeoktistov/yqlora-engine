@@ -122,7 +122,7 @@ Status marks: see [README](README.md).
   `navigation.agents` the avoidance radius, the path to the destination
   and the velocity of each agent. **[done]**
 
-## Player control [planned]
+## Player control [done]
 
 - **Walking by mouse click** is the `clickToMove` way of the
   `PlayerController` component, whose walking with keys is ready earlier
@@ -133,6 +133,17 @@ Status marks: see [README](README.md).
   optional target marker in the world.
 - Pressing a movement key interrupts the click path, so both ways work
   together.
+- **How it is done** (NAV.4b): `UiInputSystem` remembers where the
+  pointer is on the game screen (in pixels; none while the cursor is
+  locked), `Camera3D::screenRay` gives the ray through a point of the
+  screen. A press of `clickAction` (and every 0.25 s while it is held)
+  casts the ray from the controller's camera (or the main one) through
+  the physics world, brings the hit to the nearest point of the map and
+  gives it to the `NavigationAgent` of the node; while the agent walks,
+  the controller does not move the character itself, and a movement key
+  stops the agent. `clickMarker` is put at the target and shown while the
+  player walks there. From code: `moveTo(point)`,
+  `moveToScreenPoint(point)`.
 - **The camera** does not belong to the controller: a third person, top
   down or first person camera is its own rig (see [cameras](cameras.md)),
   the controller takes only the direction from it.
@@ -213,7 +224,7 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 - Tests: a placed obstacle turns the path aside, a removed one gives the
   way back.
 
-### NAV.4b Walking by a click
+### NAV.4b Walking by a click [done]
 
 - `clickToMove` of the `PlayerController` with an optional target marker:
   a ray from the main camera through the pointer.

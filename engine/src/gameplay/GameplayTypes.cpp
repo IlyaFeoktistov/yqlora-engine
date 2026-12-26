@@ -61,6 +61,14 @@ void registerGameplayTypes(TypeRegistry& registry)
         .property("facing", &PlayerController::facing, &PlayerController::setFacing)
         .property("turnSpeed", &PlayerController::turnSpeed, &PlayerController::setTurnSpeed, PropertyHint::Angle)
         .min(0.0f)
+        .property("clickToMove", &PlayerController::clickToMove, &PlayerController::setClickToMove)
+        .property(
+            "clickAction",
+            &PlayerController::clickAction,
+            &PlayerController::setClickAction,
+            PropertyHint::InputActionName
+        )
+        .property("clickMarker", &PlayerController::clickMarker, &PlayerController::setClickMarker)
         .property(
             "moveXAction",
             &PlayerController::moveXAction,
@@ -93,6 +101,8 @@ void registerGameplayTypes(TypeRegistry& registry)
         )
         .method("setMoveInput", &PlayerController::setMoveInput, {{"x"}, {"y"}})
         .method("jump", &PlayerController::jump)
+        .method("moveTo", &PlayerController::moveTo, {{"point"}})
+        .method("moveToScreenPoint", &PlayerController::moveToScreenPoint, {{"point"}})
         .method("setSprinting", &PlayerController::setSprinting, {{"sprinting"}})
         .method("setCrouching", &PlayerController::setCrouching, {{"crouching"}})
         .method("velocity", &PlayerController::velocity)

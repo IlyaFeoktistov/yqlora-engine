@@ -4,6 +4,7 @@
 
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/debug/DebugLines.hpp>
+#include <yqlora/gameplay/PlayerController.hpp>
 #include <yqlora/import/NavigationBake.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/navigation/NavigationAgent.hpp>
@@ -15,8 +16,10 @@
 #include <yqlora/navigation/NavigationWorld.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/CharacterController.hpp>
+#include <yqlora/render/Camera3D.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Scene.hpp>
+#include <yqlora/ui/UiSystem.hpp>
 
 #include <glm/geometric.hpp>
 
@@ -438,4 +441,78 @@ TEST_CASE_FIXTURE(
     crate.removeComponent(obstacle);
     run(0.2f);
     CHECK(lengthOf(navigation().findPath(from, to)) == doctest::Approx(straight).epsilon(0.05));
+}
+
+namespace {
+
+constexpr Vec2 kScreen{800.0f, 600.0f};
+
+// Игрок, ходящий по щелчку, и камера над точкой above, смотрящая вниз.
+PlayerController& clickWalker(Fixture& fixture, const Vec3& above)
+{
+    auto& camera = fixture.scene.root()->addChild<Camera3D>("Camera");
+    camera.transform().setPosition(above);
+    camera.transform().setRotation(Quat(glm::radians(Vec3(-90.0f, 0.0f, 0.0f))));
+    fixture.scene.system<UiSystem>()->setScreenSize(kScreen);
+    NavigationAgent& agent = fixture.agent("Player", {-4.0f, 0.1f, 0.0f}, true);
+    auto& player = agent.owner()->addComponent<PlayerController>();
+    player.setInputEnabled(false);
+    player.setClickToMove(true);
+    player.setCamera(NodeRef{camera.id()});
+
+    return player;
+}
+
+} // namespace
+
+TEST_CASE_FIXTURE(Fixture, "Click to move: a click leads the player to the point under the pointer")
+{
+    floor();
+    bake();
+    PlayerController& player = clickWalker(*this, {3.0f, 10.0f, 1.0f});
+    auto& marker = scene.root()->addChild<Node3D>("Marker");
+    player.setClickMarker(NodeRef{marker.id()});
+    run(0.5f);
+
+    // Середина экрана - точка пола под камерой.
+    REQUIRE(player.moveToScreenPoint(kScreen * 0.5f));
+    run(0.1f);
+    CHECK(marker.active());
+    CHECK(glm::length(marker.worldPosition() - Vec3(3.0f, 0.0f, 1.0f)) < 0.2f);
+    run(5.0f);
+    const Vec3 position = static_cast<Node3D&>(*player.owner()).worldPosition();
+    CHECK(glm::length(Vec2(position.x - 3.0f, position.z - 1.0f)) < 0.3f);
+    // Дошёл - метки нет.
+    CHECK_FALSE(marker.active());
+}
+
+TEST_CASE_FIXTURE(Fixture, "Click to move: a point off the map leads to the nearest point of the map")
+{
+    floor();
+    bake();
+    PlayerController& player = clickWalker(*this, {0.0f, 10.0f, 0.0f});
+    run(0.5f);
+    // За краем пола: карта кончается раньше (отступ на радиус агента).
+    REQUIRE(player.moveTo({10.5f, 0.0f, 0.0f}));
+    auto* agent = player.owner()->getComponent<NavigationAgent>();
+    CHECK(agent->destination().x < 10.0f);
+    CHECK(agent->destination().x > 9.0f);
+    // Далеко от карты - никуда.
+    CHECK_FALSE(player.moveTo({40.0f, 0.0f, 0.0f}));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Click to move: a movement key interrupts the click path")
+{
+    floor();
+    bake();
+    PlayerController& player = clickWalker(*this, {0.0f, 10.0f, 0.0f});
+    run(0.5f);
+    REQUIRE(player.moveTo({4.0f, 0.0f, 0.0f}));
+    run(0.3f);
+    auto* agent = player.owner()->getComponent<NavigationAgent>();
+    CHECK(agent->isMoving());
+    // Клавиша вбок: путь по щелчку забыт, ведут клавиши.
+    player.setMoveInput(0.0f, 1.0f);
+    run(0.1f);
+    CHECK_FALSE(agent->isMoving());
 }

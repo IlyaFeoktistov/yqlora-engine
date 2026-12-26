@@ -81,4 +81,20 @@ Mat4 Camera3D::projectionMatrix(float aspect) const
     return math::perspective(glm::radians(m_fovDegrees), aspect, m_near, m_far);
 }
 
+Camera3D::Ray Camera3D::screenRay(const Vec2& point, const Vec2& screenSize) const
+{
+    if (screenSize.x <= 0.0f || screenSize.y <= 0.0f) {
+        return {worldPosition(), worldForward()};
+    }
+    // Точка в -1..1 по экрану (y вверх) и направление в осях камеры: угол
+    // обзора - вертикальный, по горизонтали - с соотношением сторон.
+    const Vec2 ndc(2.0f * point.x / screenSize.x - 1.0f, 1.0f - 2.0f * point.y / screenSize.y);
+    const float tangent = std::tan(glm::radians(m_fovDegrees) * 0.5f);
+    const float aspect = screenSize.x / screenSize.y;
+    const Vec3 local(ndc.x * tangent * aspect, ndc.y * tangent, -1.0f);
+    const Vec3 direction = glm::normalize(Vec3(worldMatrix() * Vec4(local, 0.0f)));
+
+    return {worldPosition(), direction};
+}
+
 } // namespace yqlora

@@ -57,6 +57,8 @@ inline constexpr float kDefaultMaxFallSpeed = 50.0f;
 inline constexpr float kDefaultCrouchHeight = 1.0f;
 // Градусы в секунду: полный разворот за четверть секунды.
 inline constexpr float kDefaultTurnSpeed = 720.0f;
+// Удерживаемый щелчок обновляет цель не чаще, с.
+inline constexpr float kClickRepeatSeconds = 0.25f;
 
 // Ходьба игрока клавишами и стиком без своего скрипта: превращает действия
 // ввода в скорость CharacterController того же узла - направление от
@@ -244,6 +246,47 @@ public:
 
     void setTurnSpeed(float degreesPerSecond);
 
+    // Ходьба по щелчку: действие clickAction ведёт игрока туда, куда указывает
+    // курсор, - по карте навигации через NavigationAgent того же узла.
+    // Клавиши движения прерывают путь по щелчку.
+    bool clickToMove() const
+    {
+        return m_clickToMove;
+    }
+
+    void setClickToMove(bool enabled)
+    {
+        m_clickToMove = enabled;
+    }
+
+    const std::string& clickAction() const
+    {
+        return m_clickAction;
+    }
+
+    void setClickAction(std::string action)
+    {
+        m_clickAction = std::move(action);
+    }
+
+    // Узел-метка цели щелчка: ставится в цель и виден, пока игрок идёт.
+    const NodeRef& clickMarker() const
+    {
+        return m_clickMarker;
+    }
+
+    void setClickMarker(const NodeRef& marker)
+    {
+        m_clickMarker = marker;
+    }
+
+    // Идти к точке экрана (пиксели экрана игры): луч из камеры, точка
+    // попадания - ближайшая точка карты навигации. false - не во что попасть,
+    // рядом нет карты или пути.
+    bool moveToScreenPoint(const Vec2& point);
+    // Идти к точке мира (ближайшей на карте навигации).
+    bool moveTo(const Vec3& point);
+
     const std::string& moveXAction() const
     {
         return m_moveXAction;
@@ -356,6 +399,10 @@ private:
     void jumpAndFall(const CharacterController& controller, const Wish& wish, float deltaSeconds);
     void face(Node3D& node, float deltaSeconds, float turnInput);
     float gravity() const;
+    // Щелчок или удержание clickAction ведут к точке под курсором.
+    void handleClick(float deltaSeconds);
+    // Метка цели: видна в цели, пока агент идёт.
+    void updateMarker(bool moving);
 
     bool m_inputEnabled = true;
     MoveSpace m_moveSpace = MoveSpace::Camera;
@@ -383,6 +430,11 @@ private:
     std::string m_jumpAction = "Jump";
     std::string m_sprintAction = "Sprint";
     std::string m_crouchAction = "Crouch";
+    bool m_clickToMove = false;
+    std::string m_clickAction = "Fire";
+    NodeRef m_clickMarker;
+    // Сколько секунд до следующего обновления цели при удержании.
+    float m_clickRepeat = 0.0f;
 
     // Состояние.
     Vec3 m_velocity{0.0f};

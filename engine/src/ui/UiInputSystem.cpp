@@ -333,6 +333,7 @@ void UiInputSystem::handleInput(InputFeeder& input, const InputSettings& setting
     if (scene().services().cursor().mode() == CursorMode::Locked) {
         pointer.reset();
     }
+    m_pointer = pointer;
     releaseCapture(input, pointer);
     // Фокус ушёл от владельца окна (Tab, скрипт): окно закрывается.
     if (const Control* owner = popup(); owner && !owner->focused()) {

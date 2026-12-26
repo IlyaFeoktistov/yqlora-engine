@@ -3,12 +3,16 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/input/Input.hpp"
 #include "yqlora/math/Pose.hpp"
+#include "yqlora/navigation/NavigationAgent.hpp"
+#include "yqlora/navigation/NavigationWorld.hpp"
 #include "yqlora/physics/CharacterController.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/ui/UiInputSystem.hpp"
+#include "yqlora/ui/UiSystem.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -286,6 +290,21 @@ void PlayerController::onUpdate(float deltaSeconds)
     }
     const Wish wish = readWish();
     crouch(*controller, wish.crouch);
+    // Путь по щелчку ведёт агент; клавиши движения его прерывают.
+    auto* agent = owner()->getComponent<NavigationAgent>();
+    if (m_clickToMove) {
+        handleClick(deltaSeconds);
+    }
+    if (agent && agent->isMoving()) {
+        if (glm::length(wish.move) <= math::kEpsilon) {
+            m_velocity = controller->velocity();
+            updateMarker(true);
+
+            return;
+        }
+        agent->stop();
+    }
+    updateMarker(false);
 
     const Vec3 forward = groundForward(*node);
     const Vec3 right(-forward.z, 0.0f, forward.x);
@@ -303,6 +322,80 @@ void PlayerController::onUpdate(float deltaSeconds)
     jumpAndFall(*controller, wish, deltaSeconds);
     face(*node, deltaSeconds, selfSpace ? wish.move.x : 0.0f);
     controller->move({m_velocity.x, m_fallStep, m_velocity.z}, deltaSeconds);
+}
+
+void PlayerController::handleClick(float deltaSeconds)
+{
+    m_clickRepeat = std::max(m_clickRepeat - deltaSeconds, 0.0f);
+    const Scene* scene = owner()->scene();
+    const Input* input = m_inputEnabled && scene ? &scene->services().input() : nullptr;
+    if (!input) {
+        return;
+    }
+    const bool pressed = input->wasActionPressed(m_clickAction);
+    if (!pressed && !(input->isActionDown(m_clickAction) && m_clickRepeat <= 0.0f)) {
+        return;
+    }
+    const auto* ui = owner()->scene()->system<UiInputSystem>();
+    const auto* screen = owner()->scene()->system<UiSystem>();
+    const std::optional<Vec2> pointer = ui ? ui->pointer() : std::nullopt;
+    if (!pointer || !screen) {
+        return;
+    }
+    m_clickRepeat = kClickRepeatSeconds;
+    moveToScreenPoint(*pointer);
+}
+
+bool PlayerController::moveToScreenPoint(const Vec2& point)
+{
+    Scene* scene = owner()->scene();
+    const auto* camera = dynamic_cast<const Camera3D*>(cameraNode());
+    if (!camera) {
+        const RenderSystem* render = scene->system<RenderSystem>();
+        camera = render ? render->mainCamera() : nullptr;
+    }
+    const auto* screen = scene->system<UiSystem>();
+    PhysicsWorld* physics = scene->system<PhysicsWorld>();
+    if (!camera || !screen || !physics) {
+        return false;
+    }
+    const Camera3D::Ray ray = camera->screenRay(point, screen->screenSize());
+    const auto hit = physics
+                         ->raycast(ray.origin, ray.direction, camera->farPlane(), {.ignore = NodeRef{owner()->id()}});
+
+    return hit && moveTo(hit->point);
+}
+
+bool PlayerController::moveTo(const Vec3& point)
+{
+    auto* agent = owner()->getComponent<NavigationAgent>();
+    NavigationWorld* navigation = owner()->scene()->system<NavigationWorld>();
+    if (!agent || !navigation) {
+        return false;
+    }
+    const std::optional<Vec3> onMap = navigation->nearestPoint(point);
+    if (!onMap || !agent->setDestination(*onMap)) {
+        return false;
+    }
+    updateMarker(true);
+
+    return true;
+}
+
+void PlayerController::updateMarker(bool moving)
+{
+    auto* marker = owner()->scene()->find<Node3D>(m_clickMarker);
+    if (!marker) {
+        return;
+    }
+    const auto* agent = owner()->getComponent<NavigationAgent>();
+    const bool shown = moving && agent && agent->isMoving();
+    if (shown) {
+        marker->setWorldPosition(agent->destination());
+    }
+    if (marker->active() != shown) {
+        marker->setActive(shown);
+    }
 }
 
 } // namespace yqlora

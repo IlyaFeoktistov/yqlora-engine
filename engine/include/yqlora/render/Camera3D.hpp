@@ -71,6 +71,14 @@ public:
     Mat4 viewMatrix() const;
     Mat4 projectionMatrix(float aspect) const;
 
+    // Луч из камеры через точку экрана point (пиксели от левого верхнего угла)
+    // экрана размера screenSize: начало - камера, направление единичное.
+    struct Ray {
+        Vec3 origin{0.0f};
+        Vec3 direction{0.0f, 0.0f, -1.0f};
+    };
+    Ray screenRay(const Vec2& point, const Vec2& screenSize) const;
+
     // Порядок отрисовки: меньше - раньше. Первая камера сцены - главная.
     int order() const
     {
