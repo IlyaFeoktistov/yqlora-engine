@@ -150,3 +150,23 @@ TEST_CASE("Node: layer stays inside the layer range")
     node.setLayer(-1);
     CHECK(node.layer() == 0);
 }
+
+TEST_CASE("Camera3D: a world point goes to the screen and back along the ray through that point")
+{
+    Camera3D camera("Camera");
+    camera.transform().setPosition({1.0f, 5.0f, 3.0f});
+    camera.transform().setRotation(Quat(glm::radians(Vec3(-40.0f, 25.0f, 0.0f))));
+    const Vec2 screen(1280.0f, 720.0f);
+
+    const Vec3 point(2.0f, 0.5f, -4.0f);
+    const auto pixel = camera.worldToScreen(point, screen);
+    REQUIRE(pixel);
+    const Camera3D::Ray ray = camera.screenRay(*pixel, screen);
+    const Vec3 toPoint = point - ray.origin;
+    // Точка лежит на луче: расстояние от неё до луча - ноль.
+    CHECK(glm::length(toPoint - ray.direction * glm::dot(toPoint, ray.direction)) < 1e-3f);
+    // Середина экрана - вперёд камеры.
+    CHECK(glm::dot(camera.screenRay(screen * 0.5f, screen).direction, camera.worldForward()) > 0.9999f);
+    // Позади камеры - не на экране.
+    CHECK_FALSE(camera.worldToScreen(camera.worldPosition() - camera.worldForward(), screen));
+}

@@ -7,6 +7,7 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/Boxer.cpp
     showcase/scripts/CameraZone.cpp
     showcase/scripts/ClickZone.cpp
+    showcase/scripts/Commander.cpp
     showcase/scripts/Carrier.cpp
     showcase/scripts/Flicker.cpp
     showcase/scripts/HintZone.cpp

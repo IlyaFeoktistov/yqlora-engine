@@ -97,4 +97,18 @@ Camera3D::Ray Camera3D::screenRay(const Vec2& point, const Vec2& screenSize) con
     return {worldPosition(), direction};
 }
 
+std::optional<Vec2> Camera3D::worldToScreen(const Vec3& point, const Vec2& screenSize) const
+{
+    const Vec3 local = Vec3(glm::inverse(worldMatrix()) * Vec4(point, 1.0f));
+    // Камера смотрит вдоль -Z: впереди точки с отрицательной z.
+    if (local.z >= -m_near || screenSize.x <= 0.0f || screenSize.y <= 0.0f) {
+        return std::nullopt;
+    }
+    const float tangent = std::tan(glm::radians(m_fovDegrees) * 0.5f);
+    const float aspect = screenSize.x / screenSize.y;
+    const Vec2 ndc(local.x / (-local.z * tangent * aspect), local.y / (-local.z * tangent));
+
+    return Vec2((ndc.x + 1.0f) * 0.5f * screenSize.x, (1.0f - ndc.y) * 0.5f * screenSize.y);
+}
+
 } // namespace yqlora

@@ -243,6 +243,20 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 - Test: the map is loaded and finds a path along the corridor, a dummy
   walks the corridor, the climber gets onto the ledge.
 
+### NAV.5b The strategy room [done]
+
+- A room "Strategy" through a portal in the paths room: the view from
+  above with the cursor, twelve dummies as units; the left mouse button
+  selects them with a frame (or one by a click), the right one sends the
+  selection in a formation through a maze, up a ladder onto a tower and by
+  jumps onto low platforms; a button goes back. The units are the dummy
+  prefab, the formation and selection are a script of the showcase.
+- `Camera3D::worldToScreen`, the reverse of `screenRay`.
+- Test: a frame over the whole screen selects all units and shows their
+  rings, an order to the tower brings units up the ladder, a click on
+  nothing clears the selection; a world point goes to the screen and back
+  along the ray.
+
 ### NAV.5 The showcase and documents
 
 - A room of the showcase: characters that walk around each other, climb

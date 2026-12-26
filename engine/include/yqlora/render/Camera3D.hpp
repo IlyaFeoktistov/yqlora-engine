@@ -8,6 +8,7 @@
 #include "yqlora/scene/Node3D.hpp"
 
 #include <cstdint>
+#include <optional>
 
 namespace yqlora {
 
@@ -78,6 +79,9 @@ public:
         Vec3 direction{0.0f, 0.0f, -1.0f};
     };
     Ray screenRay(const Vec2& point, const Vec2& screenSize) const;
+    // Точка экрана (пиксели от левого верхнего угла), куда камера видит
+    // точку мира; nullopt - точка позади камеры. Обратное к screenRay.
+    std::optional<Vec2> worldToScreen(const Vec3& point, const Vec2& screenSize) const;
 
     // Порядок отрисовки: меньше - раньше. Первая камера сцены - главная.
     int order() const

@@ -124,6 +124,7 @@
 #include <yqlora/ui/Panel.hpp>
 #include <yqlora/ui/ProgressBar.hpp>
 #include <yqlora/ui/UiCanvas.hpp>
+#include <yqlora/ui/UiSystem.hpp>
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -158,6 +159,9 @@ constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kYardScene = "scenes/Yard.yscene";
 constexpr const char* kPathsScene = "scenes/Paths.yscene";
 constexpr const char* kPathsMap = "scenes/Paths Navigation.ynavmesh";
+constexpr const char* kStrategyScene = "scenes/Strategy.yscene";
+constexpr const char* kStrategyMap = "scenes/Strategy Navigation.ynavmesh";
+constexpr int kStrategyUnits = 12;
 // Область навигации витрины: болото, его обходят.
 constexpr const char* kSwampArea = "Swamp";
 constexpr float kSwampCost = 5.0f;
@@ -271,6 +275,11 @@ constexpr Text kTexts[] = {
     {"showcase.hint.pathsCrate",
      "The crate is a moving obstacle: pick it up (E), put it in the corridor and watch the paths turn aside",
      "Ящик - подвижное препятствие: поднимите его (E), поставьте в коридор - пути свернут в обход"},
+    {"showcase.hint.strategyPortal", "The portal leads to the strategy room", "Портал ведёт в комнату стратегии"},
+    {"showcase.hint.strategy",
+     "Left mouse button - select units with a frame or a click, right - send them there",
+     "Левая кнопка мыши - выделить юнитов рамкой или щелчком, правая - отправить их туда"},
+    {"showcase.back", "Back", "Назад"},
     {"showcase.hint.pathsClick",
      "Here you walk by a click: the view from above, click where to go",
      "Здесь ходят по щелчку: вид сверху, щёлкните, куда идти"},
@@ -423,6 +432,7 @@ struct Assets {
     ResourceId bouncy = 0;
     ResourceId crate = 0;
     ResourceId paths = 0;
+    ResourceId strategy = 0;
     // Повторяющееся в сценах - префабы: портал, монетка, прыгучий мяч, камень.
     ResourceId portal = 0;
     ResourceId coin = 0;
@@ -2442,6 +2452,18 @@ Node3D& addWalker(
     return walker;
 }
 
+// Карта навигации области - как её запекла бы кнопка редактора, в файл file
+// рядом со сценой, и в map области.
+void bakeInto(const Generator& generator, Scene& scene, NavigationRegion3D& region, const char* file)
+{
+    std::string error;
+    const auto map = bakeNavigation(scene, region, error);
+    INFO(error);
+    REQUIRE(map);
+    REQUIRE(writeNavigationMeshFile(kShowcase / file, *map));
+    region.map = {generator.add(file)};
+}
+
 // Комната навигации: персонажи ходят по запечённой карте - расходятся в
 // коридоре, лезут по лестнице на уступ и спрыгивают, обходят болото; ящик
 // (подвижное препятствие) можно перенести им на дорогу; в углу - ходьба по
@@ -2589,13 +2611,113 @@ void buildPaths(const Generator& generator, Scene& scene)
     generator.script(zone, "ClickZone");
     hint(generator, clicks, "Click Hint", Vec3(0.0f), {8.0f, 3.0f, 8.0f}, "showcase.hint.pathsClick");
 
-    // Карта навигации - как её запекла бы кнопка редактора, рядом со сценой.
-    std::string error;
-    const auto map = bakeNavigation(scene, region, error);
-    INFO(error);
-    REQUIRE(map);
-    REQUIRE(writeNavigationMeshFile(kShowcase / kPathsMap, *map));
-    region.map = {generator.add(kPathsMap)};
+    addPortal(generator, root, {-16.0f, 0.0f, 14.0f}, assets.strategy, "showcase.hint.strategyPortal");
+    bakeInto(generator, scene, region, kPathsMap);
+}
+
+// Стратегия: вид сверху, курсор, рамкой выделяются юниты, правая кнопка
+// отправляет их строем - через лабиринт, по лестнице на башню и прыжком на
+// низкие площадки. Назад - кнопкой.
+void buildStrategy(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Strategy");
+    Node& root = *scene.root();
+    Camera3D& camera = cameraOf(scene);
+    camera.transform().setPosition({0.0f, 24.0f, 18.0f});
+    camera.transform().setRotation(Quat(glm::radians(Vec3(-55.0f, 0.0f, 0.0f))));
+    auto& region = root.addChild<NavigationRegion3D>("Navigation");
+    block(
+        region,
+        "Ground",
+        BlockoutKind::Box,
+        {40.0f, 1.0f, 40.0f},
+        {0.0f, -1.0f, 0.0f},
+        builtin::kBlockoutFloorMaterial
+    );
+    generator.script(at(root, "Gizmos", Vec3(0.0f)), "NavigationGizmos");
+
+    // Лабиринт: стены с проходами.
+    for (const auto& [name, size, position] : std::vector<std::tuple<const char*, Vec3, Vec3>>{
+             {"Maze North", {14.0f, 1.2f, 0.4f}, {-3.0f, 0.0f, -2.0f}},
+             {"Maze South", {14.0f, 1.2f, 0.4f}, {3.0f, 0.0f, 3.0f}},
+             {"Maze West", {0.4f, 1.2f, 8.0f}, {-10.0f, 0.0f, 3.0f}},
+             {"Maze East", {0.4f, 1.2f, 8.0f}, {10.0f, 0.0f, -2.0f}},
+             {"Maze Middle", {0.4f, 1.2f, 4.0f}, {0.0f, 0.0f, 0.5f}},
+         }) {
+        block(region, name, BlockoutKind::Box, size, position, builtin::kBlockoutGreyMaterial);
+    }
+    // Башня с лестницей и две низкие площадки, на которые запрыгивают.
+    constexpr float kTower = 1.6f;
+    block(
+        region,
+        "Tower",
+        BlockoutKind::Box,
+        {4.0f, kTower, 4.0f},
+        {-12.0f, 0.0f, -11.0f},
+        builtin::kBlockoutGreyMaterial
+    );
+    auto& ladder = region.addChild<NavigationLink3D>("Ladder");
+    ladder.transform().setPosition({-12.0f, 0.0f, -8.2f});
+    ladder.end = {0.0f, kTower, -1.6f};
+    ladder.kind = NavigationLinkKind::Climb;
+    ladder.speed = 1.0f;
+    constexpr float kPlatform = 0.6f;
+    for (const auto& [name, x] :
+         std::vector<std::pair<const char*, float>>{{"Platform West", 4.0f}, {"Platform East", 12.0f}}) {
+        block(
+            region,
+            name,
+            BlockoutKind::Box,
+            {3.0f, kPlatform, 3.0f},
+            {x, 0.0f, -11.0f},
+            builtin::kBlockoutOrangeMaterial
+        );
+        auto& jump = region.addChild<NavigationLink3D>(std::string(name) + " Jump");
+        jump.transform().setPosition({x, 0.0f, -8.6f});
+        jump.end = {0.0f, kPlatform, -1.4f};
+        jump.jumpHeight = 0.5f;
+    }
+
+    // Юниты: манекены с кольцом выделения.
+    for (int i = 0; i < kStrategyUnits; ++i) {
+        const Vec3 position(-6.0f + static_cast<float>(i % 4) * 1.3f, 0.0f, 10.0f + static_cast<float>(i / 4) * 1.3f);
+        Node3D& unit = placePrefab(scene, root, assets.dummy, position);
+        unit.setName("Unit " + std::to_string(i + 1));
+        unit.setGroups({"unit"});
+        unit.addComponent<CharacterController>();
+        unit.addComponent<NavigationAgent>().speed = kDummyRunSpeed;
+        addDummyAnimator(generator, unit);
+        Node3D&
+            ring = meshNode(unit, "Selection Ring", builtin::kCylinderMesh, assets.coinMaterial, {0.0f, 0.02f, 0.0f});
+        ring.transform().setScale({0.9f, 0.02f, 0.9f});
+        withoutShadows(ring);
+        ring.setActive(false);
+    }
+
+    // Интерфейс: курсор виден, рамка выделения, подсказка и кнопка назад.
+    auto& controls = at(root, "Commander", Vec3(0.0f));
+    controls.addComponent<InputContext>().setCursor(CursorMode::Visible);
+    auto& canvas = root.addChild<UiCanvas>("Canvas");
+    canvas.setScaleMode(CanvasScale::ConstantPixelSize);
+    auto& frame = canvas.addChild<Panel>("Selection Frame");
+    frame.setActive(false);
+    auto& back = canvas.addChild<Button>("Back");
+    back.setText("showcase.back");
+    back.setTranslate(true);
+    back.rectTransform().setOffsetMin({16.0f, 16.0f});
+    back.rectTransform().setOffsetMax({176.0f, 60.0f});
+    auto& actions = back.addComponent<MenuActions>();
+    actions.targetScene = {assets.paths};
+    actions.inBackground = true;
+    connect(back, "onPressed", actions, "loadScene", generator.registry);
+    auto& help = label(canvas, "Help", "showcase.hint.strategy", 20.0f);
+    help.setTranslate(true);
+    help.rectTransform().setOffsetMin({200.0f, 24.0f});
+    help.rectTransform().setOffsetMax({1200.0f, 60.0f});
+    generator.script(controls, "Commander", {{"camera", NodeRef{camera.id()}}, {"frame", NodeRef{frame.id()}}});
+
+    bakeInto(generator, scene, region, kStrategyMap);
 }
 
 void buildMenu(const Generator& generator, Scene& scene)
@@ -3016,7 +3138,14 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
 
     // Сцены ссылаются друг на друга: сначала пустые файлы ради ID.
     for (const char* file :
-         {kMenuScene, kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene, kPathsScene}) {
+         {kMenuScene,
+          kVillageScene,
+          kWorkshopScene,
+          kCaveScene,
+          kGladeScene,
+          kYardScene,
+          kPathsScene,
+          kStrategyScene}) {
         Scene empty{services};
         empty.createRoot<Node>("Empty");
         REQUIRE(serializer.save(empty, kShowcase / file));
@@ -3028,6 +3157,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.glade = generator.add(kGladeScene);
     assets.yard = generator.add(kYardScene);
     assets.paths = generator.add(kPathsScene);
+    assets.strategy = generator.add(kStrategyScene);
     writePauseMenu(generator);
 
     // Области навигации - до сцен: их карты печёт генератор.
@@ -3045,6 +3175,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kGladeScene, buildGlade);
     build(kYardScene, buildYard);
     build(kPathsScene, buildPaths);
+    build(kStrategyScene, buildStrategy);
     build(kMenuScene, buildMenu);
 
     auto& general = project->settings().get<GeneralSettings>();
@@ -3052,8 +3183,15 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     general.startupScene = {assets.menu};
     general.translations = translations;
     auto& buildSettings = project->settings().get<BuildSettings>();
-    buildSettings
-        .scenes = {{assets.village}, {assets.workshop}, {assets.cave}, {assets.glade}, {assets.yard}, {assets.paths}};
+    buildSettings.scenes = {
+        {assets.village},
+        {assets.workshop},
+        {assets.cave},
+        {assets.glade},
+        {assets.yard},
+        {assets.paths},
+        {assets.strategy}
+    };
     REQUIRE(project->settings().save(general));
     REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
     REQUIRE(project->settings().save(buildSettings));
@@ -3542,6 +3680,58 @@ TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the 
     // Тройка прошла коридор, лазающий побывал на уступе.
     CHECK(glm::length(eastbound->worldPosition() - start) > 5.0f);
     CHECK(highest > 1.1f);
+}
+
+TEST_CASE("Showcase: in the strategy room a frame selects units and an order sends them up the tower ladder")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kStrategyScene)}));
+    showcase.run(0.5f);
+    auto* screen = showcase.game.system<UiSystem>();
+    REQUIRE(screen);
+    screen->setScreenSize({1280.0f, 720.0f});
+    auto* commanderNode = findInLevel<Node>(showcase, "Commander");
+    REQUIRE(commanderNode);
+    Component& commander = scriptOf(*commanderNode, "Commander");
+    const auto selected = [&] {
+        const MethodCallResult result = callMethod(commander, "selectedCount", {}, showcase.registry);
+        REQUIRE(result.called);
+        REQUIRE(result.value);
+
+        return std::get<int>(*result.value);
+    };
+    // Рамка на весь экран - все юниты.
+    CHECK(callMethod(
+              commander,
+              "selectInRect",
+              std::vector<PropertyValue>{Vec2(0.0f), Vec2(1280.0f, 720.0f)},
+              showcase.registry
+    )
+              .called);
+    CHECK(selected() == kStrategyUnits);
+    auto* ring = findInLevel<Node>(showcase, "Unit 1/Selection Ring");
+    REQUIRE(ring);
+    CHECK(ring->active());
+
+    // Приказ на башню: юниты лезут туда по лестнице.
+    CHECK(callMethod(commander, "orderTo", std::vector<PropertyValue>{Vec3(-12.0f, 1.6f, -11.0f)}, showcase.registry)
+              .called);
+    float highest = 0.0f;
+    for (int i = 0; i < 25 * kFramesPerSecond; ++i) {
+        showcase.run(kFrame);
+        for (int unit = 1; unit <= kStrategyUnits; ++unit) {
+            if (auto* node = findInLevel<Node3D>(showcase, ("Unit " + std::to_string(unit)).c_str())) {
+                highest = std::max(highest, node->worldPosition().y);
+            }
+        }
+    }
+    CHECK(highest > 1.4f);
+
+    // Щелчок мимо всех - выделение снимается.
+    CHECK(callMethod(commander, "selectInRect", std::vector<PropertyValue>{Vec2(5.0f), Vec2(6.0f)}, showcase.registry)
+              .called);
+    CHECK(selected() == 0);
+    CHECK_FALSE(ring->active());
 }
 
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")
