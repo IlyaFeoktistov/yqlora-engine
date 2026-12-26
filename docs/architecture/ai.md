@@ -21,8 +21,8 @@ after animation (an action may play an animation).
   (`tickRate`, 10 by default, spread over frames so 100 agents do not tick
   in one frame), not every frame; actions that move do it every frame on
   their own.
-- **Nodes are records in a registry**, like particle modules: a node type
-  is a record with its fields and a function `tick` that returns
+- **Nodes are types in the registry**, like components: a node type is a
+  class with its fields and a function `tick` that returns
   `Success`, `Failure` or `Running`. The engine gives composites
   (`Sequence`, `Selector`, `Parallel`, `RandomSelector`), decorators
   (`Invert`, `Repeat`, `Cooldown`, `TimeLimit`, `Condition` that aborts a
@@ -57,6 +57,53 @@ after animation (an action may play an animation).
   inspector); a graph view comes later on the graph editor shared with
   the shader graph and visual scripts, over the same resource.
 
+## Behaviour trees [done]
+
+- **A node type is registered like a component**:
+  `registry.registerBehaviorNode<T>()` with its fields as properties, a
+  category and descriptions (the kind `TypeKind::BehaviorNode`). `T`
+  derives from `BehaviorLeaf`, `BehaviorDecorator` (one child) or
+  `BehaviorComposite` (one child or more) and overrides `tick`, and if it
+  needs to, `onStart` (the node starts after rest) and `onAbort` (a running
+  node is stopped from above). Every agent builds its own nodes, so a node
+  keeps its state (which child runs, when it started) in itself. Types of a
+  game module go away with the module (`removeModule`). **[done]**
+- **The file** `.ybehavior` ("BehaviorTree" version 1): `keys` (name, type
+  out of `Bool`, `Int`, `Float`, `String`, `Vector3`, `Node`, and the
+  initial value) and `root` (a node: `type`, `fields`, `children`). The
+  resource keeps the fields of each node as JSON, as scene files keep
+  components: the types are known only to the registry with the game's
+  module, so the fields are read when the tree is built. A node of an
+  unknown type stays in the file as it was. **[done]**
+- **Building** (`buildBehaviorTree`) checks what can be checked before a
+  fight: a type that is not a node, a wrong number of children, a field of
+  a wrong type, a key declared twice or of a type a blackboard does not
+  hold, and a field with the hint `BlackboardKey` naming a key the tree
+  does not declare. Any of them is an error with the reason, and the agent
+  has no tree. A node of an unknown type becomes a node that fails, with
+  one message in the log on its first run. **[done]**
+- **Composites**: `Sequence` remembers its running child and does not
+  repeat those that already succeeded; `Selector` starts from its first
+  child every tick and aborts the running branch when an earlier one
+  succeeds or runs, so a selector of branches guarded by `Condition` is a
+  state machine with priorities; `RandomSelector` shuffles its order on
+  every start; `Parallel` runs all children and stops at the decisive
+  result (`succeedWhen` All or Any). **Decorators**: `Invert`, `Repeat`
+  (one pass of the child a tick, `count` 0 is forever), `Cooldown` (fails
+  without its child for `seconds` after it finished), `TimeLimit`,
+  `Condition` (checks a key every tick, aborts its branch the moment the
+  check fails; IsTrue, IsFalse, Equal, NotEqual, Greater, Less). **[done]**
+- **The agent and the system**: `BehaviorAgent` builds its tree at the
+  first need (the first tick or `blackboard()`) and again when the file or
+  the registry changes; the blackboard gets the keys of the tree, a value
+  of another type or under another key is not written. `BehaviorSystem`
+  ticks an agent at most `tickRate` times a second and once a frame, with
+  the time since its last tick; after a long frame it is one tick, not a
+  queue. The first tick of each new agent is shifted by its share of the
+  period (steps of the golden ratio), so 100 agents at 10 a second tick 16
+  or 17 a frame at 60 frames. A finished tree reports `onTreeFinished` and
+  starts over if `loop`, otherwise it stands until `restart()`. **[done]**
+
 ## Where the engine ends and the game begins
 
 The engine gives trees, the blackboard, the standard nodes, perception,
@@ -67,16 +114,17 @@ engine.
 
 ## From code
 
-- `BehaviorAgent`: `tree`, `blackboard().get/set`, `restart`, `pause`,
-  `runningNode()`; events `onTreeFinished`.
+- `BehaviorAgent`: `tree`, `blackboard().get/set`, `restart`, `setPaused`,
+  `runningNode()`; the event `onTreeFinished`.
 - `Perception`: `visibleTargets()`, `canSee(node)`, `lastKnownPosition(node)`,
   `forget(node)`; `ai().noise(...)`, `ai().attitude(a, b)`.
-- A game's node type: a record and `tick(BehaviorContext&)`, registered
-  with `registry.registerBehaviorNode<T>()`.
+- A game's node type: a class from `BehaviorLeaf` (or a decorator, a
+  composite) with `tick(BehaviorContext&)`, registered with
+  `registry.registerBehaviorNode<T>()` and its fields as properties.
 
 ## Phases (a commit per phase)
 
-### AI.1 Trees and the blackboard
+### AI.1 Trees and the blackboard [done]
 
 - `.ybehavior` loader and writer, node records in a registry, composites
   and decorators, the blackboard with declared keys, `BehaviorAgent` with

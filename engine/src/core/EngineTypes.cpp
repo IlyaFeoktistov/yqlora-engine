@@ -1,5 +1,6 @@
 #include "yqlora/core/EngineTypes.hpp"
 
+#include "yqlora/ai/AiTypes.hpp"
 #include "yqlora/animation/AnimationTypes.hpp"
 #include "yqlora/audio/AudioTypes.hpp"
 #include "yqlora/blockout/BlockoutTypes.hpp"
@@ -33,6 +34,7 @@ void registerEngineTypes(TypeRegistry& registry)
     registerAudioTypes(registry);
     registerAnimationTypes(registry);
     registerNavigationTypes(registry);
+    registerAiTypes(registry);
     registerGameplayTypes(registry);
     registerUiTypes(registry);
     registerScriptingTypes(registry);

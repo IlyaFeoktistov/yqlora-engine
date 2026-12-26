@@ -14,6 +14,7 @@
 
 namespace yqlora {
 
+class BehaviorNode;
 class Component;
 class Node;
 class Scene;
@@ -25,6 +26,8 @@ enum class TypeKind {
     Component,
     System,
     Settings,
+    // Узел дерева поведения (ai/BehaviorNode.hpp).
+    BehaviorNode,
 };
 
 // Описание типа узла, компонента, системы сцены или раздела настроек: по нему редактор строит меню создания
@@ -64,7 +67,7 @@ public:
     bool creatable() const
     {
         return m_createNode != nullptr || m_createComponent != nullptr || m_createSystem != nullptr
-               || m_createSettings != nullptr;
+               || m_createSettings != nullptr || m_createBehaviorNode != nullptr;
     }
 
     // Встроенный компонент: его создаёт сам узел, снять и выключить его нельзя.
@@ -179,6 +182,7 @@ public:
     std::unique_ptr<Component> createComponent() const;
     std::unique_ptr<SceneSystem> createSystem(Scene& scene) const;
     std::unique_ptr<SettingsSection> createSettings() const;
+    std::unique_ptr<BehaviorNode> createBehaviorNode() const;
 
 private:
     friend class TypeRegistry;
@@ -195,6 +199,7 @@ private:
     std::function<std::unique_ptr<Component>()> m_createComponent;
     std::function<std::unique_ptr<SceneSystem>(Scene&)> m_createSystem;
     std::function<std::unique_ptr<SettingsSection>()> m_createSettings;
+    std::function<std::unique_ptr<BehaviorNode>()> m_createBehaviorNode;
     std::string m_settingsFile;
     std::string m_category;
     std::string m_guidePage;

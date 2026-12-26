@@ -229,6 +229,14 @@ add_library(yqlora SHARED
     src/animation/RagdollControl.cpp
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
+    src/ai/AiTypes.cpp
+    src/ai/BehaviorAgent.cpp
+    src/ai/BehaviorNode.cpp
+    src/ai/BehaviorNodes.cpp
+    src/ai/BehaviorSystem.cpp
+    src/ai/BehaviorTree.cpp
+    src/ai/BehaviorTreeFile.cpp
+    src/ai/Blackboard.cpp
     src/navigation/NavigationAgent.cpp
     src/navigation/NavigationLink3D.cpp
     src/navigation/NavigationMeshData.cpp

@@ -99,6 +99,7 @@ inline constexpr const char* kNavigationAgent = "\uE53E";    // route
 inline constexpr const char* kNavigationSurface = "\uE540";  // signpost
 inline constexpr const char* kNavigationLink = "\uE38B";     // spline
 inline constexpr const char* kNavigationObstacle = "\uE505"; // traffic-cone
+inline constexpr const char* kBehaviorAgent = "\uE3C6";      // brain
 inline constexpr const char* kKey = "\uE2D2";                // diamond: ключ анимации
 inline constexpr const char* kInputContext = "\uE0DF";       // gamepad-2
 inline constexpr const char* kHealth = "\uE0F2";             // heart

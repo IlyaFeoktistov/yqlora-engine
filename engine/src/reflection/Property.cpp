@@ -54,6 +54,24 @@ Property Property::forSettings(
     return property;
 }
 
+Property Property::forBehaviorNode(
+    std::string name,
+    PropertyType type,
+    BehaviorGetter getter,
+    BehaviorSetter setter,
+    PropertyHint hint
+)
+{
+    Property property;
+    property.m_name = std::move(name);
+    property.m_type = type;
+    property.m_hint = hint;
+    property.m_behaviorGet = std::move(getter);
+    property.m_behaviorSet = std::move(setter);
+
+    return property;
+}
+
 void Property::setEnumNames(std::vector<std::string> names)
 {
     assert(m_type == PropertyType::Enum && "setEnumNames: the property is not an enum");
@@ -185,6 +203,13 @@ PropertyValue Property::get(const SettingsSection& section) const
     return m_settingsGet(section);
 }
 
+PropertyValue Property::get(const BehaviorNode& node) const
+{
+    assert(m_behaviorGet && "Property::get: this is not a behaviour node property");
+
+    return m_behaviorGet(node);
+}
+
 bool Property::set(Node& node, const PropertyValue& value) const
 {
     assert(m_nodeSet && "Property::set: this is a component property");
@@ -244,6 +269,17 @@ std::string Property::helpKey() const
 std::string enumValueLabelKey(std::string_view valueName)
 {
     return std::string(kEnumValueLabelPrefix) + std::string(valueName);
+}
+
+bool Property::set(BehaviorNode& node, const PropertyValue& value) const
+{
+    assert(m_behaviorSet && "Property::set: this is not a behaviour node property");
+    if (!accepts(value)) {
+        return false;
+    }
+    m_behaviorSet(node, value);
+
+    return true;
 }
 
 } // namespace yqlora

@@ -15,6 +15,11 @@ inline constexpr std::string_view kEffects = "Effects";
 inline constexpr std::string_view kAudio = "Audio";
 inline constexpr std::string_view kAnimation = "Animation";
 inline constexpr std::string_view kNavigation = "Navigation";
+inline constexpr std::string_view kAi = "AI";
+// Полки узлов деревьев поведения.
+inline constexpr std::string_view kBehaviorComposites = "Composites";
+inline constexpr std::string_view kBehaviorDecorators = "Decorators";
+inline constexpr std::string_view kBehaviorLeaves = "Leaves";
 inline constexpr std::string_view kCameras = "Cameras";
 inline constexpr std::string_view kGameplay = "Gameplay";
 inline constexpr std::string_view kBlockout = "Blockout";

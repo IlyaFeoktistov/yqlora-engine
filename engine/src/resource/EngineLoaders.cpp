@@ -1,5 +1,6 @@
 #include "yqlora/resource/EngineLoaders.hpp"
 
+#include "yqlora/ai/BehaviorTreeFile.hpp"
 #include "yqlora/animation/AnimationFile.hpp"
 #include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClipLoader.hpp"
@@ -32,6 +33,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<AudioClipLoader>());
     cache.addLoader(std::make_unique<AcousticProbeLoader>());
     cache.addLoader(std::make_unique<NavigationMeshLoader>());
+    cache.addLoader(std::make_unique<BehaviorTreeLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {

@@ -507,6 +507,66 @@
         },
         "RagdollSystem": {
             "description": "Ragdolls of the scene: after the animation and IK the bones follow the bodies, and the bodies get the pose to follow."
+        },
+        "BehaviorAgent": {
+            "name": "Behaviour agent",
+            "description": "Runs a behaviour tree on its node: the character decides what to do a few times a second and remembers what it knows on its blackboard."
+        },
+        "Sequence": {
+            "name": "Sequence",
+            "description": "Runs its children one after another while they succeed; the first that fails stops it."
+        },
+        "Selector": {
+            "name": "Selector",
+            "description": "Tries its children in order until one succeeds. Every tick starts from the first, so an earlier branch takes over as soon as it can."
+        },
+        "Parallel": {
+            "name": "Parallel",
+            "description": "Runs all its children at once and stops as soon as the result is clear."
+        },
+        "RandomSelector": {
+            "name": "Random selector",
+            "description": "Tries its children in a random order until one succeeds."
+        },
+        "Invert": {
+            "name": "Invert",
+            "description": "Turns the success of its child into a failure and the other way round."
+        },
+        "Repeat": {
+            "name": "Repeat",
+            "description": "Runs its child again after each success, a given number of times or forever."
+        },
+        "Cooldown": {
+            "name": "Cooldown",
+            "description": "After its child finishes, fails at once for a while without running it."
+        },
+        "TimeLimit": {
+            "name": "Time limit",
+            "description": "Stops its child when it runs too long and fails."
+        },
+        "Condition": {
+            "name": "Condition",
+            "description": "Runs its branch only while a blackboard value passes the test, and stops it the moment it does not."
+        },
+        "BehaviorNode": {
+            "name": "Behaviour node",
+            "description": "A step of a behaviour tree: the root of all node types."
+        },
+        "BehaviorLeaf": {
+            "name": "Leaf",
+            "description": "An action or a check without children: walk somewhere, wait, look."
+        },
+        "BehaviorDecorator": {
+            "name": "Decorator",
+            "description": "Changes the result or the course of its one child."
+        },
+        "BehaviorComposite": {
+            "name": "Composite",
+            "description": "Decides which of its children run and in what order."
+        },
+        "BehaviorSystem": {
+            "name": "Behaviour trees",
+            "description": "Runs the behaviour trees of the agents in the scene and spreads their decisions over frames."
         }
     },
     "editor": {
@@ -1653,7 +1713,12 @@
         "parts": "Parts",
         "bone": "Bone",
         "swing": "Swing",
-        "twist": "Twist"
+        "twist": "Twist",
+        "tree": "Tree",
+        "tickRate": "Decisions per second",
+        "test": "Test",
+        "succeedWhen": "Succeeds when",
+        "onTreeFinished": "Tree finished"
     },
     "enum": {
         "Jump": "Jump",
@@ -1797,7 +1862,15 @@
         "Animated": "Animated",
         "Powered": "Powered",
         "Limp": "Limp",
-        "Capsule": "Capsule"
+        "Capsule": "Capsule",
+        "All": "All",
+        "Any": "Any",
+        "IsTrue": "Is set",
+        "IsFalse": "Is not set",
+        "Equal": "Equals",
+        "NotEqual": "Does not equal",
+        "Greater": "Greater than",
+        "Less": "Less than"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -2941,6 +3014,29 @@
             "mass": "Mass of the body, kg.",
             "swing": "How far the part may tilt from its parent (half of the cone), degrees.",
             "twist": "How far the part may twist about its axis both ways, degrees."
+        },
+        "BehaviorAgent": {
+            "tree": "The behaviour tree file the character follows.",
+            "tickRate": "How many times a second the tree decides what to do. Movement stays smooth: walking and turning happen every frame.",
+            "loop": "Start the tree again when it finishes; otherwise the character stands still until the tree is restarted.",
+            "onTreeFinished": "The tree has finished; the argument is true when it succeeded."
+        },
+        "Parallel": {
+            "succeedWhen": "All: it succeeds when every child has succeeded and fails at the first failure. Any: it succeeds at the first success."
+        },
+        "Repeat": {
+            "count": "How many successes of the child to wait for; 0 repeats forever."
+        },
+        "Cooldown": {
+            "seconds": "How long the child rests after it finishes."
+        },
+        "TimeLimit": {
+            "seconds": "How long the child may run before it is stopped."
+        },
+        "Condition": {
+            "key": "The blackboard value to check.",
+            "test": "What the value has to be for the branch to run.",
+            "value": "The number the value is compared with; yes counts as 1."
         }
     },
     "category": {
@@ -2957,7 +3053,11 @@
         "Blockout": "Blockout",
         "Interface": "Interface",
         "Animation": "Animation",
-        "Navigation": "Navigation"
+        "Navigation": "Navigation",
+        "AI": "AI",
+        "Composites": "Composites",
+        "Decorators": "Decorators",
+        "Leaves": "Leaves"
     },
     "shaderField": {
         "standard": {

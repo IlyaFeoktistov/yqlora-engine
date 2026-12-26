@@ -1,5 +1,6 @@
 #include "yqlora/reflection/TypeInfo.hpp"
 
+#include "yqlora/ai/BehaviorNode.hpp"
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Node.hpp"
@@ -53,6 +54,11 @@ std::unique_ptr<SceneSystem> TypeInfo::createSystem(Scene& scene) const
 std::unique_ptr<SettingsSection> TypeInfo::createSettings() const
 {
     return m_createSettings ? m_createSettings() : nullptr;
+}
+
+std::unique_ptr<BehaviorNode> TypeInfo::createBehaviorNode() const
+{
+    return m_createBehaviorNode ? m_createBehaviorNode() : nullptr;
 }
 
 } // namespace yqlora

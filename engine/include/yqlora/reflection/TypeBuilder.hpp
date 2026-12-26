@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/ai/BehaviorNode.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/reflection/Property.hpp"
@@ -300,6 +301,8 @@ public:
                 return Property::forNode(std::move(name), type, get, set, hint);
             } else if constexpr (std::same_as<Root, Component>) {
                 return Property::forComponent(std::move(name), type, get, set, hint);
+            } else if constexpr (std::same_as<Root, BehaviorNode>) {
+                return Property::forBehaviorNode(std::move(name), type, get, set, hint);
             } else {
                 return Property::forSettings(std::move(name), type, get, set, hint);
             }

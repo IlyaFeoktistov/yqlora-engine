@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 
+#include "yqlora/ai/BehaviorAgent.hpp"
 #include "yqlora/animation/AnimationPlayer.hpp"
 #include "yqlora/animation/CharacterAnimator.hpp"
 #include "yqlora/animation/InverseKinematics.hpp"
@@ -148,6 +149,7 @@ const IconRow kIcons[] = {
     {NavigationSurface::staticTypeName(), icons::kNavigationSurface},
     {NavigationLink3D::staticTypeName(), icons::kNavigationLink},
     {NavigationObstacle::staticTypeName(), icons::kNavigationObstacle},
+    {BehaviorAgent::staticTypeName(), icons::kBehaviorAgent},
     {Ragdoll::staticTypeName(), icons::kRagdoll},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},

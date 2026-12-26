@@ -24,6 +24,7 @@ namespace yqlora {
 class Node;
 class Component;
 class SettingsSection;
+class BehaviorNode;
 
 // Значение перечисления. В файлах сцен пишется именем, а не числом, поэтому
 // порядок значений в C++ можно менять.
@@ -345,6 +346,7 @@ enum class PropertyHint {
     ProjectFolder,      // строка: папка проекта (путь от его папки), выбор из папок с ресурсами или своя
     Quaternion,         // Vec4 x, y, z, w: поворот; анимация ведёт его по кратчайшей дуге
     NavigationAreaName, // строка: область навигации из настроек проекта, пусто - Walkable
+    BlackboardKey,      // строка: ключ доски дерева поведения, выбор из объявленных деревом
 };
 
 // Как свойство показывается и сохраняется. Общее для всех языков, на которых
@@ -513,6 +515,8 @@ public:
     using ComponentSetter = std::function<void(Component&, const PropertyValue&)>;
     using SettingsGetter = std::function<PropertyValue(const SettingsSection&)>;
     using SettingsSetter = std::function<void(SettingsSection&, const PropertyValue&)>;
+    using BehaviorGetter = std::function<PropertyValue(const BehaviorNode&)>;
+    using BehaviorSetter = std::function<void(BehaviorNode&, const PropertyValue&)>;
     // Подписи элементов списка у этого компонента (слоты материалов по
     // подмешам его меша): инспектор показывает строку на подпись, даже если
     // элементов меньше. Пустая подпись - "Элемент N".
@@ -538,6 +542,13 @@ public:
         PropertyType type,
         SettingsGetter getter,
         SettingsSetter setter,
+        PropertyHint hint = PropertyHint::None
+    );
+    static Property forBehaviorNode(
+        std::string name,
+        PropertyType type,
+        BehaviorGetter getter,
+        BehaviorSetter setter,
         PropertyHint hint = PropertyHint::None
     );
 
@@ -622,6 +633,7 @@ public:
     PropertyValue get(const Node& node) const;
     PropertyValue get(const Component& component) const;
     PropertyValue get(const SettingsSection& section) const;
+    PropertyValue get(const BehaviorNode& node) const;
 
     // Значение того типа, что у свойства; у списка - и элементы того типа,
     // у записи - все поля по описанию.
@@ -631,6 +643,7 @@ public:
     bool set(Node& node, const PropertyValue& value) const;
     bool set(Component& component, const PropertyValue& value) const;
     bool set(SettingsSection& section, const PropertyValue& value) const;
+    bool set(BehaviorNode& node, const PropertyValue& value) const;
 
     // Имена значений перечисления по порядку, см. enumNames.
     void setEnumNames(std::vector<std::string> names);
@@ -664,6 +677,8 @@ private:
     ComponentSetter m_componentSet;
     SettingsGetter m_settingsGet;
     SettingsSetter m_settingsSet;
+    BehaviorGetter m_behaviorGet;
+    BehaviorSetter m_behaviorSet;
 };
 
 // Ключ перевода подписи значения перечисления в редакторе: enum.<имя

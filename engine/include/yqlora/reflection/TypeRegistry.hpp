@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/ai/BehaviorNode.hpp"
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/reflection/TypeBuilder.hpp"
@@ -127,6 +128,21 @@ public:
         }
 
         return ClassTypeBuilder<T, SettingsSection>(info);
+    }
+
+    // Тип узла дерева поведения (см. BehaviorNode): поля - свойства класса,
+    // их значения в файле .ybehavior; дерево каждого агента создаёт свои узлы.
+    template <std::derived_from<BehaviorNode> T>
+    ClassTypeBuilder<T, BehaviorNode> registerBehaviorNode()
+    {
+        TypeInfo& info = add<T>(TypeKind::BehaviorNode);
+        if constexpr (std::is_default_constructible_v<T> && !std::is_abstract_v<T>) {
+            info.m_createBehaviorNode = [] {
+                return std::unique_ptr<BehaviorNode>(std::make_unique<T>());
+            };
+        }
+
+        return ClassTypeBuilder<T, BehaviorNode>(info);
     }
 
     // Тип по имени, а если такого нет - по прежнему имени (TypeInfo::formerNames).
