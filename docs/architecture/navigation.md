@@ -145,16 +145,29 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
   pass; an agent with a controller walks up steps by physics; a blocked
   agent fires `onStuck`.
 
-### NAV.3 Editor and areas
+### NAV.3a Baking in the editor [done]
 
-- The bake button of the region inspector, in the background, the
-  `.ynavmesh` next to the scene; areas with costs in the project settings,
-  the area of a collider, the costs of an agent; `NavigationLink3D` and
-  agents crossing links (a jump arc, a climb at its own speed); gizmos of
-  areas by colour and links as arcs.
+- The bake button of the region inspector: the colliders are taken at
+  once, Recast bakes in its own thread with progress and cancel, the
+  `.ynavmesh` goes next to the scene (or over the region's former file)
+  and into `map` as one undoable edit.
 - Tests (logic without the interface): baking writes the resource and the
-  region references it, undone in one step; a path prefers a cheaper area;
-  a link joins two separate platforms.
+  region references it, undone in one step; the edited scene finds paths
+  on it at once; a cancelled bake writes nothing.
+
+### NAV.3b Areas
+
+- Areas with costs in the project settings, the area of a collider, the
+  costs of an agent; gizmos of areas by colour.
+- Tests: a path prefers a cheaper area; an area an agent excludes is not
+  walked.
+
+### NAV.3c Links
+
+- `NavigationLink3D` between two points and agents crossing it (a jump
+  arc, a climb at its own speed); links drawn as arcs.
+- Tests: a link joins two separate platforms; an agent crosses it and
+  arrives.
 
 ### NAV.4 Moving obstacles and walking by a click
 

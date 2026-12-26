@@ -621,6 +621,12 @@
             },
             "element": "Element {}",
             "lockedBy": "Set by {} while the scene runs",
+            "navigation": {
+                "bake": "Bake navigation",
+                "cancel": "Cancel",
+                "bakeTooltip": "Bakes the static colliders of this region into a navigation map for its agent size; the file goes next to the scene. Bake again after changing the level",
+                "busy": "Another bake is running, or the game is playing"
+            },
             "acousticProbes": {
                 "bake": "Bake sound",
                 "cancel": "Cancel",

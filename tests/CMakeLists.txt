@@ -41,6 +41,7 @@ add_executable(yqlora_tests
     test_type_catalog.cpp
     test_ui_layer.cpp
     test_navigation.cpp
+    test_navigation_baking.cpp
     test_serializer.cpp
     test_materials.cpp
     test_mesh.cpp

@@ -3,18 +3,47 @@
 #include "yqlora/import/ImportExport.hpp"
 #include "yqlora/navigation/NavigationMeshData.hpp"
 
+#include <atomic>
+#include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace yqlora {
 
 class NavigationRegion3D;
 class Scene;
 
-// Запекает карту навигации области: неподвижные коллайдеры её ветки на слоях
-// region.layers (как их видит физика сцены) - в тайлы Detour для агента
-// размеров области. nullopt - в ветке нет ни одной поверхности, по которой
-// можно ходить, или нет физики (причина в error).
+// Что печётся: треугольники неподвижных коллайдеров области в мире (по три
+// числа на вершину, по три номера на треугольник) и размеры агента, клетки и
+// тайла. Собирается из сцены в её потоке, печётся в любом.
+struct NavigationBakeInput {
+    std::vector<float> vertices;
+    std::vector<int> triangles;
+    float agentRadius = 0.0f;
+    float agentHeight = 0.0f;
+    float maxSlope = 0.0f;
+    float stepHeight = 0.0f;
+    float cellSize = 0.0f;
+    float cellHeight = 0.0f;
+    int tileCells = 0;
+};
+
+// Неподвижные коллайдеры ветки области на слоях region.layers, как их видит
+// физика сцены. Без физики - пусто.
+YQLORA_IMPORT_API NavigationBakeInput navigationBakeInput(Scene& scene, const NavigationRegion3D& region);
+
+// Запекает тайлы Detour. cancel - остановить (nullopt без ошибки), progress -
+// доля готовых тайлов. nullopt - нечего печь или по ним нельзя ходить
+// (причина в error).
+YQLORA_IMPORT_API std::optional<NavigationMeshData> bakeNavigation(
+    const NavigationBakeInput& input,
+    std::string& error,
+    const std::atomic<bool>* cancel = nullptr,
+    const std::function<void(float)>& progress = {}
+);
+
+// Сразу собрать и запечь: для кода и тестов.
 YQLORA_IMPORT_API std::optional<NavigationMeshData> bakeNavigation(
     Scene& scene,
     const NavigationRegion3D& region,

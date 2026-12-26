@@ -57,21 +57,15 @@ using ContourSet = std::unique_ptr<rcContourSet, RecastFree<rcContourSet, rcFree
 using PolyMesh = std::unique_ptr<rcPolyMesh, RecastFree<rcPolyMesh, rcFreePolyMesh>>;
 using PolyMeshDetail = std::unique_ptr<rcPolyMeshDetail, RecastFree<rcPolyMeshDetail, rcFreePolyMeshDetail>>;
 
-// Треугольники для Recast: вершины подряд по три числа, номера - по три.
-struct Geometry {
-    std::vector<float> vertices;
-    std::vector<int> triangles;
+int vertexCount(const NavigationBakeInput& input)
+{
+    return static_cast<int>(input.vertices.size() / 3);
+}
 
-    int vertexCount() const
-    {
-        return static_cast<int>(vertices.size() / 3);
-    }
-
-    int triangleCount() const
-    {
-        return static_cast<int>(triangles.size() / 3);
-    }
-};
+int triangleCount(const NavigationBakeInput& input)
+{
+    return static_cast<int>(input.triangles.size() / 3);
+}
 
 bool inBranch(const Scene& scene, const NodeRef& ref, const Node& root)
 {
@@ -84,38 +78,22 @@ bool inBranch(const Scene& scene, const NodeRef& ref, const Node& root)
     return false;
 }
 
-Geometry collect(Scene& scene, PhysicsWorld& physics, const NavigationRegion3D& region)
-{
-    Geometry geometry;
-    physics.forEachStaticTriangle(region.layers, [&](const StaticTriangle& triangle) {
-        if (!inBranch(scene, triangle.node, region)) {
-            return;
-        }
-        for (const Vec3& corner : triangle.vertices) {
-            geometry.triangles.push_back(geometry.vertexCount());
-            geometry.vertices.insert(geometry.vertices.end(), {corner.x, corner.y, corner.z});
-        }
-    });
-
-    return geometry;
-}
-
-// Настройки Recast для области: размеры агента - в клетках.
-rcConfig configFor(const NavigationRegion3D& region)
+// Настройки Recast: размеры агента - в клетках.
+rcConfig configFor(const NavigationBakeInput& input)
 {
     rcConfig config{};
-    config.cs = region.cellSize;
-    config.ch = region.cellHeight;
-    config.walkableSlopeAngle = region.maxSlope;
-    config.walkableHeight = static_cast<int>(std::ceil(region.agentHeight / config.ch));
-    config.walkableClimb = static_cast<int>(std::floor(region.stepHeight / config.ch));
-    config.walkableRadius = static_cast<int>(std::ceil(region.agentRadius / config.cs));
+    config.cs = input.cellSize;
+    config.ch = input.cellHeight;
+    config.walkableSlopeAngle = input.maxSlope;
+    config.walkableHeight = static_cast<int>(std::ceil(input.agentHeight / config.ch));
+    config.walkableClimb = static_cast<int>(std::floor(input.stepHeight / config.ch));
+    config.walkableRadius = static_cast<int>(std::ceil(input.agentRadius / config.cs));
     config.maxEdgeLen = static_cast<int>(kMaxEdgeLength / config.cs);
     config.maxSimplificationError = kMaxContourError;
     config.minRegionArea = kMinRegionSide * kMinRegionSide;
     config.mergeRegionArea = kMergeRegionSide * kMergeRegionSide;
     config.maxVertsPerPoly = kVerticesPerPolygon;
-    config.tileSize = region.tileCells;
+    config.tileSize = input.tileCells;
     config.borderSize = config.walkableRadius + kTileBorderExtra;
     config.width = config.tileSize + config.borderSize * 2;
     config.height = config.width;
@@ -129,8 +107,7 @@ rcConfig configFor(const NavigationRegion3D& region)
 std::vector<std::uint8_t> bakeTile(
     rcContext& context,
     rcConfig config,
-    const Geometry& geometry,
-    const NavigationRegion3D& region,
+    const NavigationBakeInput& input,
     const float* bounds,
     int x,
     int y
@@ -159,23 +136,23 @@ std::vector<std::uint8_t> bakeTile(
         )) {
         return {};
     }
-    std::vector<unsigned char> areas(static_cast<std::size_t>(geometry.triangleCount()), RC_NULL_AREA);
+    std::vector<unsigned char> areas(static_cast<std::size_t>(triangleCount(input)), RC_NULL_AREA);
     rcMarkWalkableTriangles(
         &context,
         config.walkableSlopeAngle,
-        geometry.vertices.data(),
-        geometry.vertexCount(),
-        geometry.triangles.data(),
-        geometry.triangleCount(),
+        input.vertices.data(),
+        vertexCount(input),
+        input.triangles.data(),
+        triangleCount(input),
         areas.data()
     );
     if (!rcRasterizeTriangles(
             &context,
-            geometry.vertices.data(),
-            geometry.vertexCount(),
-            geometry.triangles.data(),
+            input.vertices.data(),
+            vertexCount(input),
+            input.triangles.data(),
             areas.data(),
-            geometry.triangleCount(),
+            triangleCount(input),
             *heightfield,
             config.walkableClimb
         )) {
@@ -232,9 +209,9 @@ std::vector<std::uint8_t> bakeTile(
     params.detailVertsCount = detail->nverts;
     params.detailTris = detail->tris;
     params.detailTriCount = detail->ntris;
-    params.walkableHeight = region.agentHeight;
-    params.walkableRadius = region.agentRadius;
-    params.walkableClimb = region.stepHeight;
+    params.walkableHeight = input.agentHeight;
+    params.walkableRadius = input.agentRadius;
+    params.walkableClimb = input.stepHeight;
     params.tileX = x;
     params.tileY = y;
     params.tileLayer = 0;
@@ -256,24 +233,52 @@ std::vector<std::uint8_t> bakeTile(
 
 } // namespace
 
-std::optional<NavigationMeshData> bakeNavigation(Scene& scene, const NavigationRegion3D& region, std::string& error)
+NavigationBakeInput navigationBakeInput(Scene& scene, const NavigationRegion3D& region)
 {
+    NavigationBakeInput input{
+        .vertices = {},
+        .triangles = {},
+        .agentRadius = region.agentRadius,
+        .agentHeight = region.agentHeight,
+        .maxSlope = region.maxSlope,
+        .stepHeight = region.stepHeight,
+        .cellSize = region.cellSize,
+        .cellHeight = region.cellHeight,
+        .tileCells = region.tileCells,
+    };
     PhysicsWorld* physics = scene.system<PhysicsWorld>();
     if (!physics) {
-        error = "the scene has no physics to bake from";
-
-        return std::nullopt;
+        return input;
     }
-    const Geometry geometry = collect(scene, *physics, region);
-    if (geometry.triangles.empty()) {
+    physics->forEachStaticTriangle(region.layers, [&](const StaticTriangle& triangle) {
+        if (!inBranch(scene, triangle.node, region)) {
+            return;
+        }
+        for (const Vec3& corner : triangle.vertices) {
+            input.triangles.push_back(vertexCount(input));
+            input.vertices.insert(input.vertices.end(), {corner.x, corner.y, corner.z});
+        }
+    });
+
+    return input;
+}
+
+std::optional<NavigationMeshData> bakeNavigation(
+    const NavigationBakeInput& input,
+    std::string& error,
+    const std::atomic<bool>* cancel,
+    const std::function<void(float)>& progress
+)
+{
+    if (input.triangles.empty()) {
         error = "the region has no static colliders to walk on";
 
         return std::nullopt;
     }
     rcContext context(false);
-    const rcConfig config = configFor(region);
+    const rcConfig config = configFor(input);
     float bounds[6]{};
-    rcCalcBounds(geometry.vertices.data(), geometry.vertexCount(), bounds, bounds + 3);
+    rcCalcBounds(input.vertices.data(), vertexCount(input), bounds, bounds + 3);
     int gridWidth = 0;
     int gridHeight = 0;
     rcCalcGridSize(bounds, bounds + 3, config.cs, &gridWidth, &gridHeight);
@@ -287,11 +292,18 @@ std::optional<NavigationMeshData> bakeNavigation(Scene& scene, const NavigationR
     data.tileSize = static_cast<float>(config.tileSize) * config.cs;
     data.maxTiles = 1 << tileBits;
     data.maxPolygons = 1 << (kPolygonRefBits - tileBits);
+    int done = 0;
     for (int y = 0; y < tilesY; ++y) {
         for (int x = 0; x < tilesX; ++x) {
-            std::vector<std::uint8_t> tile = bakeTile(context, config, geometry, region, bounds, x, y);
+            if (cancel && *cancel) {
+                return std::nullopt;
+            }
+            std::vector<std::uint8_t> tile = bakeTile(context, config, input, bounds, x, y);
             if (!tile.empty()) {
                 data.tiles.push_back(std::move(tile));
+            }
+            if (progress) {
+                progress(static_cast<float>(++done) / static_cast<float>(tileCount));
             }
         }
     }
@@ -302,6 +314,17 @@ std::optional<NavigationMeshData> bakeNavigation(Scene& scene, const NavigationR
     }
 
     return data;
+}
+
+std::optional<NavigationMeshData> bakeNavigation(Scene& scene, const NavigationRegion3D& region, std::string& error)
+{
+    if (!scene.system<PhysicsWorld>()) {
+        error = "the scene has no physics to bake from";
+
+        return std::nullopt;
+    }
+
+    return bakeNavigation(navigationBakeInput(scene, region), error);
 }
 
 } // namespace yqlora

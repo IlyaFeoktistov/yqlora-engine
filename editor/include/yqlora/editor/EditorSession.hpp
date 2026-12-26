@@ -5,6 +5,7 @@
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
 #include "yqlora/editor/GameLibrary.hpp"
+#include "yqlora/editor/NavigationBaking.hpp"
 #include "yqlora/editor/Pings.hpp"
 #include "yqlora/editor/PlayMode.hpp"
 #include "yqlora/editor/PointPick.hpp"
@@ -143,6 +144,11 @@ public:
         return m_probeBaking;
     }
 
+    NavigationBaking& navigationBaking()
+    {
+        return m_navigationBaking;
+    }
+
     ResourceEditing& resourceEditing()
     {
         return m_resourceEditing;
@@ -269,6 +275,7 @@ public:
         m_resourceEditing.update(deltaSeconds);
         m_animationEditing.update(deltaSeconds);
         m_probeBaking.update();
+        m_navigationBaking.update();
         m_audioPreview.update();
         m_play.update(deltaSeconds, input);
         if (m_play.quitRequested()) {
@@ -369,6 +376,7 @@ private:
     ResourceEditing m_resourceEditing{*this};
     AnimationEditing m_animationEditing{*this};
     ProbeBaking m_probeBaking{*this};
+    NavigationBaking m_navigationBaking{*this};
     AudioPreview m_audioPreview{*this};
     Pings m_pings;
     SettingsEditing m_settingsEditing{*this};

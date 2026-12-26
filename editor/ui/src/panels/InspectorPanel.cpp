@@ -21,6 +21,7 @@
 #include "yqlora/editor/ResourceLabel.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/i18n/Translate.hpp"
+#include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/physics/Collider.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
@@ -316,6 +317,34 @@ void drawCameraRole(EditorSession& session, const Inspection& inspection)
     ImGui::SetItemTooltip("%s", tr("editor.inspector.camera.rule").c_str());
 }
 
+// Запекание карты навигации области: кнопка, а пока идёт - ход и отмена.
+void drawNavigationBake(EditorSession& session, Node& node)
+{
+    auto* region = dynamic_cast<NavigationRegion3D*>(&node);
+    if (!region) {
+        return;
+    }
+    NavigationBaking& baking = session.navigationBaking();
+    if (baking.bakes(*region)) {
+        ImGui::ProgressBar(baking.progress(), ImVec2(-FLT_MIN, 0.0f));
+        if (ImGui::Button(tr("editor.inspector.navigation.cancel").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+            baking.cancel();
+        }
+
+        return;
+    }
+    const bool can = !baking.running() && !session.playing();
+    ImGui::BeginDisabled(!can);
+    if (ImGui::Button(tr("editor.inspector.navigation.bake").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+        baking.start(*region);
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip(
+        "%s",
+        tr(can ? "editor.inspector.navigation.bakeTooltip" : "editor.inspector.navigation.busy").c_str()
+    );
+}
+
 // Все компоненты, подходящие и нет, предлагает окно выбора типа.
 void drawAddComponent(const Inspection& inspection, TypePickerDialog& picker)
 {
@@ -472,6 +501,7 @@ void InspectorPanel::draw(EditorContext& context)
     ImGui::TextDisabled("%s", inspection->type.name().c_str());
     ImGui::SetItemTooltip("%s", tr(inspection->type.descriptionKey()).c_str());
     drawCameraRole(session, *inspection);
+    drawNavigationBake(session, inspection->node);
     const auto nodeOverrides = prefab ? std::optional(propertyOverrides(*prefab, node, nullptr, std::nullopt))
                                       : std::nullopt;
     bool dragging = drawObjectProperties(

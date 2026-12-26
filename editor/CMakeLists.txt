@@ -65,6 +65,7 @@ add_library(yqlora_editor STATIC
     src/Inspection.cpp
     src/LayerUsage.cpp
     src/ResourceEditing.cpp
+    src/NavigationBaking.cpp
     src/ProbeBaking.cpp
     src/AudioClipInspection.cpp
     src/AudioGizmoLines.cpp
