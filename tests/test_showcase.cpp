@@ -423,6 +423,8 @@ struct Assets {
     ResourceId coinMaterial = 0;
     ResourceId leatherMaterial = 0;
     ResourceId swampMaterial = 0;
+    // Площадки на полу, где можно что-то сделать (ходьба по щелчку).
+    ResourceId zoneMaterial = 0;
     // Плафон лампы: погасший и светящийся.
     ResourceId lampOffMaterial = 0;
     ResourceId lampGlowMaterial = 0;
@@ -2613,6 +2615,11 @@ void buildPaths(const Generator& generator, Scene& scene)
     marker.setActive(false);
     player.getComponent<PlayerController>()->setClickMarker(NodeRef{marker.id()});
     Node3D& clicks = at(root, "Click Corner", {12.0f, 0.0f, 12.0f});
+    // Площадка на полу показывает, где ходят по щелчку; без коллайдера -
+    // её не видят ни физика, ни карта.
+    Node3D& pad = meshNode(clicks, "Pad", builtin::kCubeMesh, assets.zoneMaterial, {0.0f, 0.01f, 0.0f});
+    pad.transform().setScale({8.0f, 0.02f, 8.0f});
+    withoutShadows(pad);
     Node3D& zone = cameraZone(generator, clicks, "Click Zone", {8.0f, 3.0f, 8.0f}, rigs, *rigs.top);
     generator.script(zone, "ClickZone");
     hint(generator, clicks, "Click Hint", Vec3(0.0f), {8.0f, 3.0f, 8.0f}, "showcase.hint.pathsClick");
@@ -2971,6 +2978,12 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     swamp.values["baseColor"] = {0.25f, 0.32f, 0.12f, 1.0f};
     swamp.values["roughness"] = {0.9f};
     assets.swampMaterial = material("Swamp", swamp);
+    MaterialData zone;
+    zone.values["baseColor"] = {0.2f, 0.55f, 1.0f, 1.0f};
+    zone.values["emission"] = {0.2f, 0.55f, 1.0f};
+    zone.values["emissionIntensity"] = {3000.0f};
+    zone.values["roughness"] = {0.6f};
+    assets.zoneMaterial = material("Zone", zone);
     MaterialData leather;
     leather.values["baseColor"] = {0.45f, 0.08f, 0.06f, 1.0f};
     leather.values["roughness"] = {0.6f};
