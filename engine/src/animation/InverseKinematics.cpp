@@ -331,8 +331,12 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
         if (airborne) {
             return {0.0f, up};
         }
-        const Vec3 from = foot.worldPosition() + up * feet.rayHeight;
-        const auto hit = physics->raycast(from, -up, feet.rayHeight + feet.maxDrop, filter);
+        // Луч - от над стопой до maxDrop ниже уровня персонажа, как бы высоко
+        // ни поднялась стопа в анимации: задняя нога на толчке поднята, и луч
+        // длиной от стопы не доставал бы до нижней ступеньки.
+        const Vec3 position = foot.worldPosition();
+        const Vec3 from(position.x, std::max(position.y, ground) + feet.rayHeight, position.z);
+        const auto hit = physics->raycast(from, -up, from.y - (ground - feet.maxDrop), filter);
         if (!hit) {
             return {0.0f, up};
         }

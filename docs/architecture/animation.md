@@ -313,7 +313,7 @@ writes their transforms in turn within a frame.
   every link the angle to the previous one is clamped to `maxBend`; then
   each bone turns so its child lands on the solved point. `FootIK` lives
   on the character's node: from each foot a ray goes down from `rayHeight`
-  above it to `maxDrop` below the character's level, ignoring the
+  above it to `maxDrop` below the character's level (above the higher of the foot and that level, so a foot lifted in the animation still finds a lower step), ignoring the
   character itself; the rise of the ground under each foot and the hips
   offset (the lower of the two rises, never up) are smoothed by
   `1 - exp(-smoothing * dt)`, so the result does not depend on the frame

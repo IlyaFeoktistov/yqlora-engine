@@ -3392,9 +3392,28 @@ TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hoppin
     walker->setMoveInput(0.0f, 1.0f);
     float highestLeft = 0.0f;
     float highestRight = 0.0f;
+    auto* physics = showcase.game.system<PhysicsWorld>();
+    REQUIRE(physics);
+    // Высота стопы над землёй под ней.
+    const auto clearance = [&](const Node3D& foot) {
+        const Vec3 position = foot.worldPosition();
+        const auto hit = physics->raycast(
+            position + Vec3(0.0f, 0.5f, 0.0f),
+            Vec3(0.0f, -1.0f, 0.0f),
+            3.0f,
+            {.ignore = NodeRef{player->id()}}
+        );
+        return hit ? position.y - hit->point.y : 0.0f;
+    };
+    float hanging = 0.0f;
     // До площадки наверху: 5.6 м по лестнице на скорости ходьбы.
     for (int frame = 0; frame < 200; ++frame) {
         showcase.run(kFrame);
+        // Задняя нога не висит над нижней ступенькой: стопа над землёй не
+        // выше толчка анимации (на ровном - около 0.27 м).
+        if (player->worldPosition().y > 0.1f) {
+            hanging = std::max({hanging, clearance(*left), clearance(*right)});
+        }
         // Кромка ступеньки не подбрасывает: всю дорогу ходьба, не прыжок.
         CHECK_FALSE(walker->isAirborne());
         CHECK(animator->current() == animator->walk);
@@ -3405,4 +3424,5 @@ TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hoppin
     CHECK(player->worldPosition().y == doctest::Approx(kYardStairTop).epsilon(0.02));
     CHECK(highestLeft > kYardStairTop);
     CHECK(highestRight > kYardStairTop);
+    CHECK(hanging < 0.35f);
 }
