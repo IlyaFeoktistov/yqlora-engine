@@ -1,6 +1,7 @@
 #include "yqlora/navigation/NavigationTypes.hpp"
 
 #include "yqlora/navigation/NavigationAgent.hpp"
+#include "yqlora/navigation/NavigationLink3D.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/navigation/NavigationSettings.hpp"
 #include "yqlora/navigation/NavigationSurface.hpp"
@@ -45,6 +46,17 @@ void registerNavigationTypes(TypeRegistry& registry)
         .range(kMinTileCells, kMaxTileCells)
         .property("layers", &NavigationRegion3D::layers, PropertyHint::Layers)
         .property("map", &NavigationRegion3D::map);
+    registry.registerNode<NavigationLink3D>()
+        .property("end", &NavigationLink3D::end)
+        .property("bidirectional", &NavigationLink3D::bidirectional)
+        .property("radius", &NavigationLink3D::radius)
+        .min(kMinNavigationSize)
+        .property("kind", &NavigationLink3D::kind)
+        .property("speed", &NavigationLink3D::speed)
+        .min(kMinNavigationSize)
+        .property("jumpHeight", &NavigationLink3D::jumpHeight)
+        .min(0.0f)
+        .property("area", &NavigationLink3D::area, PropertyHint::NavigationAreaName);
     registry.registerComponent<NavigationAgent>()
         .category(std::string(categories::kNavigation))
         .requiresNode<Node3D>()

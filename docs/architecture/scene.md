@@ -229,6 +229,8 @@ the scene it is components:
 - **`NavigationRegion3D`** (a node) bakes the static colliders of its
   branch into a navigation map; the scene system `NavigationWorld` finds
   paths on the maps (see [navigation](navigation.md)).
+- **`NavigationLink3D`** (a node) joins two places of the map that
+  Recast does not join: agents jump or climb it.
 - **`NavigationSurface`** gives a navigation area (a road, a swamp) to
   the colliders of its node for baking.
 - **`NavigationAgent`** walks the map to a destination around other

@@ -8,6 +8,7 @@
 #include <yqlora/input/Input.hpp>
 #include <yqlora/navigation/NavigationAgent.hpp>
 #include <yqlora/navigation/NavigationDebug.hpp>
+#include <yqlora/navigation/NavigationLink3D.hpp>
 #include <yqlora/navigation/NavigationMeshData.hpp>
 #include <yqlora/navigation/NavigationRegion3D.hpp>
 #include <yqlora/navigation/NavigationWorld.hpp>
@@ -337,4 +338,71 @@ TEST_CASE_FIXTURE(Fixture, "Navigation gizmos: the map channel draws the baked m
     CHECK(drawn(kNavigationAgentsDebugChannel));
     // Чужой канал навигация не рисует.
     CHECK_FALSE(drawn("physics.colliders"));
+}
+
+namespace {
+
+// Уступ в метр справа и связь с пола на него.
+NavigationLink3D& ledgeWithLink(Fixture& fixture, NavigationLinkKind kind)
+{
+    fixture.floor();
+    fixture.box("Ledge", {4.0f, 1.0f, 4.0f}, {5.0f, 0.0f, 0.0f});
+    auto& link = fixture.region->addChild<NavigationLink3D>("Link");
+    link.transform().setPosition({2.2f, 0.0f, 0.0f});
+    // Конец - на уступе, в метре за его краем.
+    link.end = {1.6f, 1.0f, 0.0f};
+    link.kind = kind;
+
+    return link;
+}
+
+} // namespace
+
+TEST_CASE_FIXTURE(Fixture, "Navigation links: a link joins the floor and a ledge, an agent jumps it and arrives")
+{
+    ledgeWithLink(*this, NavigationLinkKind::Jump);
+    bake();
+
+    const std::vector<Vec3> path = navigation().findPath({-2.0f, 0.0f, 0.0f}, {5.0f, 1.0f, 0.0f});
+    REQUIRE_FALSE(path.empty());
+    CHECK(path.back().y == doctest::Approx(1.0f).epsilon(0.15));
+
+    NavigationAgent& walker = agent("Walker", {-2.0f, 0.0f, 0.0f});
+    int arrived = 0;
+    walker.onArrived
+        .connect(
+            walker,
+            [&] {
+                ++arrived;
+            }
+        )
+        .release();
+    run(0.1f);
+    REQUIRE(walker.setDestination({5.0f, 1.0f, 0.0f}));
+    float highest = 0.0f;
+    for (int i = 0; i < static_cast<int>(6.0f / kFrame) && arrived == 0; ++i) {
+        scene.advance(kFrame);
+        highest = std::max(highest, static_cast<Node3D&>(*walker.owner()).worldPosition().y);
+    }
+    CHECK(arrived == 1);
+    CHECK(static_cast<Node3D&>(*walker.owner()).worldPosition().y == doctest::Approx(1.0f).epsilon(0.15));
+    // Прыжок - дуга: выше уступа по дороге.
+    CHECK(highest > 1.1f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation links: without the link the ledge is unreachable, a climb link is walked up")
+{
+    NavigationLink3D& link = ledgeWithLink(*this, NavigationLinkKind::Climb);
+    link.setActive(false);
+    bake();
+    CHECK(navigation().findPath({-2.0f, 0.0f, 0.0f}, {5.0f, 1.0f, 0.0f}).empty());
+
+    link.setActive(true);
+    bake();
+    NavigationAgent& climber = agent("Climber", {-2.0f, 0.1f, 0.0f}, true);
+    run(0.5f);
+    REQUIRE(climber.setDestination({5.0f, 1.0f, 0.0f}));
+    run(6.0f);
+    CHECK_FALSE(climber.isMoving());
+    CHECK(static_cast<Node3D&>(*climber.owner()).worldPosition().y == doctest::Approx(1.0f).epsilon(0.1));
 }

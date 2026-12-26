@@ -31,6 +31,17 @@ std::vector<std::uint8_t> navigationMeshFileBytes(const NavigationMeshData& data
     for (const std::vector<std::uint8_t>& tile : data.tiles) {
         writer.writeArray(std::span<const std::uint8_t>(tile));
     }
+    writer.writeSize(data.links.size());
+    for (const NavigationLinkData& link : data.links) {
+        writer.write(link.start);
+        writer.write(link.end);
+        writer.write(link.radius);
+        writer.write(link.area);
+        writer.write(link.kind);
+        writer.write(static_cast<std::uint8_t>(link.bidirectional));
+        writer.write(link.speed);
+        writer.write(link.jumpHeight);
+    }
 
     return writer.take();
 }
@@ -63,6 +74,20 @@ std::optional<NavigationMeshData> navigationMeshFromBytes(std::string_view bytes
     data.tiles.reserve(count);
     for (std::size_t i = 0; i < count && !reader.failed(); ++i) {
         data.tiles.push_back(reader.readArray<std::uint8_t>());
+    }
+    // Связь не короче концов: так счёт не уйдёт за буфер.
+    const std::size_t links = reader.readSize(sizeof(Vec3) * 2);
+    for (std::size_t i = 0; i < links && !reader.failed(); ++i) {
+        NavigationLinkData link;
+        link.start = reader.read<Vec3>();
+        link.end = reader.read<Vec3>();
+        link.radius = reader.read<float>();
+        link.area = reader.read<std::uint8_t>();
+        link.kind = reader.read<NavigationLinkKind>();
+        link.bidirectional = reader.read<std::uint8_t>() != 0;
+        link.speed = reader.read<float>();
+        link.jumpHeight = reader.read<float>();
+        data.links.push_back(link);
     }
     if (!reader.finished()) {
         error = "the navigation map is cut short or broken";

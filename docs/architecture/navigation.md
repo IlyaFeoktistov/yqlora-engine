@@ -63,7 +63,20 @@ Status marks: see [README](README.md).
   costs share a filter of the crowd. The map gizmo draws each area in its
   colour.
 - **Links** are a `NavigationLink3D` node between two points (a jump off a
-  ledge, a ladder, a teleport): Recast does not find such places itself.
+  ledge, a ladder, a rope): Recast does not find such places itself.
+  **[done]**
+- **How it is done** (NAV.3c): the links of the region's branch are baked
+  as off-mesh connections of Detour (each tile takes those starting in
+  it), with the area of the link and its number as the user id; the map
+  keeps the links (ends, radius, kind, speed, jump height). An agent
+  crosses a link itself, not by the crowd's straight move: when the next
+  corner of its path is a link and the agent is within 2.5 radii of its
+  start, it leaves the crowd, goes from where it stands to the far end in
+  the time of the way at the link's speed (a jump adds a parabola
+  `jumpHeight` high in the middle, a climb is the straight line), the node
+  put there directly (a `CharacterController` follows the node), then
+  joins the crowd again at the end and walks on. The map gizmo draws a
+  link as its arc and the search circles at the ends.
 - **Moving obstacles** (doors, crates) cut holes in the map at run time
   through tiles (DetourTileCache), without rebaking it whole.
 - **The editor** draws the map over the scene as a debug view of the
@@ -174,7 +187,7 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 - Tests: a path prefers a cheaper area; an area an agent excludes is not
   walked.
 
-### NAV.3c Links
+### NAV.3c Links [done]
 
 - `NavigationLink3D` between two points and agents crossing it (a jump
   arc, a climb at its own speed); links drawn as arcs.

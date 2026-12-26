@@ -230,6 +230,7 @@ add_library(yqlora SHARED
     src/animation/TrackSampler.cpp
     src/particles/MeshSurfaces.cpp
     src/navigation/NavigationAgent.cpp
+    src/navigation/NavigationLink3D.cpp
     src/navigation/NavigationMeshData.cpp
     src/navigation/NavigationRegion3D.cpp
     src/navigation/NavigationSettings.cpp

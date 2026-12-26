@@ -47,6 +47,11 @@ constexpr float kSeparationWeight = 2.0f;
 constexpr float kMaxCrowdAgentRadius = 2.0f;
 // Узел дальше этого от своего места в толпе - толпа переносит агента к узлу.
 constexpr float kResyncDistance = 0.01f;
+// Агент ближе стольких своих радиусов к началу связи начинает её проходить
+// (толпа Detour начала бы свой проход с 2.25 радиуса).
+constexpr float kLinkTriggerRadii = 2.5f;
+// Самый короткий проход связи, с: короче - рывок.
+constexpr float kMinCrossingSeconds = 0.2f;
 
 std::array<float, 3> toDetour(const Vec3& v)
 {
@@ -104,6 +109,8 @@ struct NavigationWorld::Map {
     // Цены областей фильтров толпы по номеру: 0 - по настройкам проекта,
     // дальше - свои цены агентов (одинаковые делят фильтр).
     std::vector<std::vector<NavigationAreaCost>> crowdFilters{{}};
+    // Связи карты по userId Detour.
+    std::vector<NavigationLinkData> links;
     dtQueryFilter filter;
 
     // Многоугольник карты у point и точка на нём; 0 - рядом карты нет.
@@ -192,6 +199,7 @@ NavigationWorld::Map* NavigationWorld::mapOf(const NavigationRegion3D& region)
         return nullptr;
     }
     fillFilter(built->filter, navigationSettingsOf(scene().services()), {});
+    built->links = data.links;
     map = std::move(built);
 
     return map.get();
@@ -498,11 +506,14 @@ void NavigationWorld::update(float deltaSeconds)
     // Толпа знает, где узлы на самом деле: их двигала физика или код.
     std::vector<dtCrowd*> crowds;
     for (auto& [agent, unused] : m_agents) {
-        if (!agent->activeAndEnabled()) {
+        if (!agent->activeAndEnabled() || m_agents[agent].crossing.active) {
             continue;
         }
         Slot& slot = placed(*agent);
         if (!slot.map || slot.index < 0) {
+            continue;
+        }
+        if (startCrossing(*agent, slot)) {
             continue;
         }
         dtCrowd& crowd = *slot.map->crowd;
@@ -531,10 +542,90 @@ void NavigationWorld::update(float deltaSeconds)
         crowd->update(deltaSeconds, nullptr);
     }
     for (auto& [agent, slot] : m_agents) {
-        if (agent->activeAndEnabled() && slot.map && slot.index >= 0) {
+        if (!agent->activeAndEnabled()) {
+            continue;
+        }
+        if (slot.crossing.active) {
+            cross(*agent, slot, deltaSeconds);
+        } else if (slot.map && slot.index >= 0) {
             move(*agent, slot, deltaSeconds);
         }
     }
+}
+
+bool NavigationWorld::startCrossing(NavigationAgent& agent, Slot& slot)
+{
+    const dtCrowdAgent* member = slot.map->crowd->getAgent(slot.index);
+    if (!agent.m_moving || !member || member->ncorners == 0
+        || (member->cornerFlags[0] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0) {
+        return false;
+    }
+    const Vec3 position = nodePosition(agent);
+    if (horizontalDistance(position, fromDetour(member->cornerVerts)) > agent.radius * kLinkTriggerRadii) {
+        return false;
+    }
+    const dtOffMeshConnection* connection = slot.map->mesh->getOffMeshConnectionByRef(member->cornerPolys[0]);
+    if (!connection || connection->userId >= slot.map->links.size()) {
+        return false;
+    }
+    const NavigationLinkData& link = slot.map->links[connection->userId];
+    // Проходится от ближнего к агенту конца к дальнему.
+    Vec3 start = fromDetour(connection->pos);
+    Vec3 end = fromDetour(connection->pos + 3);
+    if (glm::length(position - end) < glm::length(position - start)) {
+        std::swap(start, end);
+    }
+    slot.map->crowd->removeAgent(slot.index);
+    slot.index = -1;
+    slot.crossing = {
+        .active = true,
+        .start = position,
+        .end = end,
+        .time = 0.0f,
+        .duration = std::max(glm::length(end - position) / std::max(link.speed, math::kEpsilon), kMinCrossingSeconds),
+        .jump = link.kind == NavigationLinkKind::Jump,
+        .jumpHeight = link.jumpHeight,
+    };
+
+    return true;
+}
+
+void NavigationWorld::cross(NavigationAgent& agent, Slot& slot, float deltaSeconds)
+{
+    auto* node = dynamic_cast<Node3D*>(agent.owner());
+    Crossing& crossing = slot.crossing;
+    if (!node) {
+        crossing.active = false;
+
+        return;
+    }
+    crossing.time = std::min(crossing.time + deltaSeconds, crossing.duration);
+    const float t = crossing.time / crossing.duration;
+    Vec3 position = glm::mix(crossing.start, crossing.end, t);
+    // Прыжок - парабола, выше прямой на jumpHeight в середине.
+    if (crossing.jump) {
+        position.y += 4.0f * crossing.jumpHeight * t * (1.0f - t);
+    }
+    // Узел ставится прямо (CharacterController встанет туда же): связь
+    // проходит то, чего физика не пропустила бы.
+    node->setWorldPosition(position);
+    agent.m_fall = 0.0f;
+    agent.m_stillFrom = position;
+    agent.m_stillSeconds = 0.0f;
+    const Vec3 horizontal(crossing.end.x - crossing.start.x, 0.0f, crossing.end.z - crossing.start.z);
+    if (agent.faceMovement && glm::length(horizontal) > math::kEpsilon) {
+        const Pose pose = poseOf(node->worldMatrix());
+        node->setWorldMatrix(
+            worldWithPose(node->worldMatrix(), {pose.position, lookRotationOf(yawDegreesOf(horizontal), 0.0f)})
+        );
+    }
+    if (crossing.time < crossing.duration) {
+        return;
+    }
+    // Прошёл: обратно в толпу (она поставит агента на карту у конца и снова
+    // поведёт к цели).
+    crossing.active = false;
+    slot.map = nullptr;
 }
 
 void NavigationWorld::move(NavigationAgent& agent, const Slot& slot, float deltaSeconds)
@@ -628,6 +719,32 @@ void drawMap(const dtNavMesh& mesh, const NavigationSettings& settings, DebugLin
     }
 }
 
+// Отрезков в дуге связи на гизмо.
+constexpr int kLinkArcSegments = 12;
+
+// Связи: дуга прыжка или прямая подъёма цветом области, круги поиска карты
+// у концов.
+void drawLinks(std::span<const NavigationLinkData> links, const NavigationSettings& settings, DebugLines& lines)
+{
+    const std::vector<NavigationArea>& areas = settings.areas();
+    const Quat flat = glm::angleAxis(glm::half_pi<float>(), Vec3(1.0f, 0.0f, 0.0f));
+    for (const NavigationLinkData& link : links) {
+        const Vec4 color = link.area < areas.size() ? areas[link.area].color : kWalkableAreaColor;
+        const DebugPen pen{.color = color};
+        const float height = link.kind == NavigationLinkKind::Jump ? link.jumpHeight : 0.0f;
+        Vec3 previous = link.start;
+        for (int i = 1; i <= kLinkArcSegments; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(kLinkArcSegments);
+            Vec3 point = glm::mix(link.start, link.end, t);
+            point.y += 4.0f * height * t * (1.0f - t);
+            lines.line(previous, point, pen);
+            previous = point;
+        }
+        lines.circle(link.start, flat, link.radius, pen);
+        lines.circle(link.end, flat, link.radius, pen);
+    }
+}
+
 } // namespace
 
 void NavigationWorld::drawDebug(DebugLines& lines, const DebugChannels& channels)
@@ -636,7 +753,9 @@ void NavigationWorld::drawDebug(DebugLines& lines, const DebugChannels& channels
         for (const NodeId id : m_regions) {
             const auto* region = scene().find<NavigationRegion3D>(NodeRef{id});
             if (const Map* map = region && region->activeInHierarchy() ? mapOf(*region) : nullptr) {
-                drawMap(*map->mesh, navigationSettingsOf(scene().services()), lines);
+                const NavigationSettings& settings = navigationSettingsOf(scene().services());
+                drawMap(*map->mesh, settings, lines);
+                drawLinks(map->links, settings, lines);
             }
         }
     }

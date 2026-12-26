@@ -471,6 +471,10 @@
             "name": "Chain IK",
             "description": "Pulls the end of a chain of bones of any length to a target: a tail, a tentacle, a cable, the neck of a snake. Links keep their lengths, each joint bends no more than the limit."
         },
+        "NavigationLink3D": {
+            "name": "Navigation link",
+            "description": "Joins two places of the navigation map that Recast does not join itself: a jump off a ledge, a ladder, a rope. Agents jump or climb it."
+        },
         "NavigationSurface": {
             "name": "Navigation surface",
             "description": "The navigation area of the colliders of its node and branch: a road, a swamp. Taken into account when baking."
@@ -1598,6 +1602,7 @@
         "area": "Area",
         "areaCosts": "Area costs",
         "areas": "Areas",
+        "bidirectional": "Both ways",
         "cost": "Cost",
         "walkable": "Walkable",
         "stoppingDistance": "Stopping distance",
@@ -1643,6 +1648,8 @@
         "twist": "Twist"
     },
     "enum": {
+        "Jump": "Jump",
+        "Climb": "Climb",
         "Point": "Point",
         "SwingTwist": "Swing and twist",
         "Off": "Off",
@@ -2849,6 +2856,15 @@
             "smoothing": "How fast the feet and the hips follow the ground (per second): more is sharper, less is softer.",
             "alignToSlope": "Turn the feet to the slope of the ground.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
+        },
+        "NavigationLink3D": {
+            "end": "The other end of the link in the axes of the node; the node is its start.",
+            "bidirectional": "Walked both ways; off - only from the start to the end.",
+            "radius": "How far from each end the map is searched for, m.",
+            "kind": "Jump - by an arc above the straight line; Climb - along the straight line (a ladder, a rope).",
+            "speed": "Speed of crossing the link, m/s.",
+            "jumpHeight": "How high the arc of a jump goes above the straight line, m.",
+            "area": "The area of the link from the Navigation section: its cost, and agents may exclude it."
         },
         "NavigationSurface": {
             "area": "The area from the Navigation section of the project settings. Empty - Walkable. Where surfaces of two areas meet in one cell, the one lower in the list wins."

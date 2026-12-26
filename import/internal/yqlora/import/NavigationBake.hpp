@@ -23,6 +23,8 @@ struct NavigationBakeInput {
     std::vector<int> triangles;
     // Область каждого треугольника: номер в разделе Navigation, 0 - Walkable.
     std::vector<std::uint8_t> areas;
+    // Связи NavigationLink3D ветки области в мире.
+    std::vector<NavigationLinkData> links;
     float agentRadius = 0.0f;
     float agentHeight = 0.0f;
     float maxSlope = 0.0f;

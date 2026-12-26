@@ -2,6 +2,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/navigation/NavigationLink3D.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
 #include "yqlora/navigation/NavigationSettings.hpp"
 #include "yqlora/navigation/NavigationSurface.hpp"
@@ -10,6 +11,7 @@
 #include "yqlora/scene/Scene.hpp"
 
 #include <DetourAlloc.h>
+#include <DetourNavMesh.h>
 #include <DetourNavMeshBuilder.h>
 #include <Recast.h>
 
@@ -92,6 +94,26 @@ std::uint8_t areaOf(const Scene& scene, const NodeRef& ref, const Node& root, co
     }
 
     return 0;
+}
+
+// Связи ветки node: концы в мире, область по имени из настроек.
+void collectLinks(const Node& node, const NavigationSettings& settings, std::vector<NavigationLinkData>& links)
+{
+    if (const auto* link = dynamic_cast<const NavigationLink3D*>(&node); link && link->activeInHierarchy()) {
+        links.push_back({
+            .start = link->worldPosition(),
+            .end = link->worldEnd(),
+            .radius = link->radius,
+            .area = static_cast<std::uint8_t>(std::max(settings.areaIndex(link->area), 0)),
+            .kind = link->kind,
+            .bidirectional = link->bidirectional,
+            .speed = link->speed,
+            .jumpHeight = link->jumpHeight,
+        });
+    }
+    for (const auto& child : node.children()) {
+        collectLinks(*child, settings, links);
+    }
 }
 
 bool inBranch(const Scene& scene, const NodeRef& ref, const Node& root)
@@ -244,6 +266,32 @@ std::vector<std::uint8_t> bakeTile(
     params.detailVertsCount = detail->nverts;
     params.detailTris = detail->tris;
     params.detailTriCount = detail->ntris;
+    // Связи: каждый тайл берёт те, что начинаются в нём (Detour отбирает сам).
+    std::vector<float> linkVertices;
+    std::vector<float> linkRadii;
+    std::vector<unsigned short> linkFlags;
+    std::vector<unsigned char> linkAreas;
+    std::vector<unsigned char> linkDirections;
+    std::vector<unsigned int> linkIds;
+    for (std::size_t i = 0; i < input.links.size(); ++i) {
+        const NavigationLinkData& link = input.links[i];
+        linkVertices.insert(
+            linkVertices.end(),
+            {link.start.x, link.start.y, link.start.z, link.end.x, link.end.y, link.end.z}
+        );
+        linkRadii.push_back(link.radius);
+        linkFlags.push_back(static_cast<unsigned short>(1u << link.area));
+        linkAreas.push_back(link.area);
+        linkDirections.push_back(link.bidirectional ? DT_OFFMESH_CON_BIDIR : 0);
+        linkIds.push_back(static_cast<unsigned int>(i));
+    }
+    params.offMeshConVerts = linkVertices.data();
+    params.offMeshConRad = linkRadii.data();
+    params.offMeshConFlags = linkFlags.data();
+    params.offMeshConAreas = linkAreas.data();
+    params.offMeshConDir = linkDirections.data();
+    params.offMeshConUserID = linkIds.data();
+    params.offMeshConCount = static_cast<int>(input.links.size());
     params.walkableHeight = input.agentHeight;
     params.walkableRadius = input.agentRadius;
     params.walkableClimb = input.stepHeight;
@@ -286,6 +334,7 @@ NavigationBakeInput navigationBakeInput(Scene& scene, const NavigationRegion3D& 
         return input;
     }
     const NavigationSettings& settings = navigationSettingsOf(scene.services());
+    collectLinks(region, settings, input.links);
     physics->forEachStaticTriangle(region.layers, [&](const StaticTriangle& triangle) {
         if (!inBranch(scene, triangle.node, region)) {
             return;
@@ -329,6 +378,7 @@ std::optional<NavigationMeshData> bakeNavigation(
     data.tileSize = static_cast<float>(config.tileSize) * config.cs;
     data.maxTiles = 1 << tileBits;
     data.maxPolygons = 1 << (kPolygonRefBits - tileBits);
+    data.links = input.links;
     int done = 0;
     for (int y = 0; y < tilesY; ++y) {
         for (int x = 0; x < tilesX; ++x) {

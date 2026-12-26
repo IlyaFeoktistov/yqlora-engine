@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/navigation/NavigationLink3D.hpp"
 #include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
@@ -17,6 +18,21 @@ namespace yqlora {
 
 inline constexpr std::string_view kNavigationMeshFileExtension = ".ynavmesh";
 
+// Связь карты, как её запекли: концы в мире, радиус поиска карты у концов,
+// номер области, как проходить.
+struct NavigationLinkData {
+    Vec3 start{0.0f};
+    Vec3 end{0.0f};
+    float radius = 0.0f;
+    std::uint8_t area = 0;
+    NavigationLinkKind kind = NavigationLinkKind::Jump;
+    bool bidirectional = true;
+    float speed = 0.0f;
+    float jumpHeight = 0.0f;
+
+    bool operator==(const NavigationLinkData&) const = default;
+};
+
 // Запечённая карта навигации области (NavigationRegion3D): сетка тайлов
 // Detour - угол сетки в мире, сторона тайла, сколько тайлов и многоугольников
 // в тайле может быть, и байты каждого тайла, как их собрал
@@ -29,11 +45,13 @@ struct NavigationMeshData {
     int maxTiles = 0;
     int maxPolygons = 0;
     std::vector<std::vector<std::uint8_t>> tiles;
+    // Связи карты; их номер - userId связи в Detour.
+    std::vector<NavigationLinkData> links;
 
     bool operator==(const NavigationMeshData&) const = default;
 };
 
-// Файл .ynavmesh: метка, версия формата, сетка тайлов и байты тайлов.
+// Файл .ynavmesh: метка, версия формата, сетка тайлов, байты тайлов и связи.
 YQLORA_API std::vector<std::uint8_t> navigationMeshFileBytes(const NavigationMeshData& data);
 // nullopt - не файл карты, обрезан или версия новее движка (причина в error).
 YQLORA_API std::optional<NavigationMeshData> navigationMeshFromBytes(std::string_view bytes, std::string& error);

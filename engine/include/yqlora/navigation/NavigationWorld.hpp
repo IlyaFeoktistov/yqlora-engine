@@ -56,10 +56,24 @@ public:
 
 private:
     struct Map;
-    // Агент в толпе карты: какой карты и под каким номером; -1 - ещё не в толпе.
+    // Проход агента по связи: от start к end за duration секунд; агент на
+    // это время вне толпы.
+    struct Crossing {
+        bool active = false;
+        Vec3 start{0.0f};
+        Vec3 end{0.0f};
+        float time = 0.0f;
+        float duration = 0.0f;
+        bool jump = false;
+        float jumpHeight = 0.0f;
+    };
+
+    // Агент в толпе карты: какой карты и под каким номером; -1 - ещё не в
+    // толпе (или проходит связь).
     struct Slot {
         Map* map = nullptr;
         int index = -1;
+        Crossing crossing;
     };
 
     // Ставит агента в толпу карты под ним (снова, если карта перестроена).
@@ -69,6 +83,10 @@ private:
     static int filterOf(Map& map, const NavigationAgent& agent);
     // Шаг агента после шага толпы: движение узла, поворот, события.
     void move(NavigationAgent& agent, const Slot& slot, float deltaSeconds);
+    // Следующий угол пути - связь, и агент у её начала: выйти из толпы и
+    // пойти по ней. false - связи нет или далеко.
+    bool startCrossing(NavigationAgent& agent, Slot& slot);
+    void cross(NavigationAgent& agent, Slot& slot, float deltaSeconds);
 
     // Карта области, собранная из её данных; nullptr - карты нет.
     Map* mapOf(const NavigationRegion3D& region);
