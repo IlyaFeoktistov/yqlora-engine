@@ -119,4 +119,10 @@ engine.
 
 This file (marks [done]), scene (components), project settings (factions),
 scripting (nodes from code), the guide "An enemy that patrols and
-chases", README.
+chases", README. In the showcase: a second boxing ring beside the first
+with a dummy driven by a tree that keeps inside the ring and punches
+back; both have health; the player who loses respawns at the start, the
+dummy that loses falls as a ragdoll pushed back by the last punch and
+comes back after a while. The room of characters of
+[navigation](navigation.md) gets perception: they notice the carrot in
+the player's hands and follow it.

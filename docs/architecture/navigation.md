@@ -150,7 +150,11 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 
 ### NAV.5 The showcase and documents
 
-- A corner of the showcase: a maze with characters walking around each
-  other, a crate that blocks the way, a zone for walking by a click.
+- A room of the showcase: characters that walk around each other, climb
+  by links, keep off costly areas and come to a carrot the player picks
+  up and carries; a crate that blocks the way; a zone for walking by a
+  click. Together with the AI phases: a second boxing ring with a dummy
+  that fights back (health on both sides, the loser falls, see
+  [AI](ai.md)).
   Documents: this file (marks [done]), scene, project, the guide
   "Characters that walk around obstacles", README.
