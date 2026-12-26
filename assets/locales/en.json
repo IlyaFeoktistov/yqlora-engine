@@ -2299,7 +2299,7 @@
             "onJumped": "Methods called on every jump.",
             "onLanded": "Methods called on landing, with the fall speed in m/s: fall damage is computed from it.",
             "onCrouchChanged": "Methods called when the player crouches or stands up.",
-            "clickToMove": "A click of Click action walks the player to the point under the pointer by the navigation map (the NavigationAgent of the node); movement keys interrupt it.",
+            "clickToMove": "The player walks where you click: to the point under the cursor, along the navigation map (through the navigation agent on the same node). Movement keys interrupt the walk.",
             "clickAction": "The input action of the click.",
             "clickMarker": "A node put at the target of a click and shown while the player walks there."
         },
