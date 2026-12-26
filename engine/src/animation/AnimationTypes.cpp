@@ -75,6 +75,8 @@ void registerAnimationTypes(TypeRegistry& registry)
         .min(0.0f)
         .property("smoothing", &FootIK::smoothing)
         .min(0.0f)
+        .property("lookAhead", &FootIK::lookAhead)
+        .min(0.0f)
         .property("alignToSlope", &FootIK::alignToSlope)
         .property("weight", &FootIK::weight)
         .range(0.0f, 1.0f);

@@ -24,6 +24,10 @@ constexpr float kSameRotation = 1.0f - 1.0e-6f;
 // Проходов наведения: второй добирает то, что сдвинул первый, когда
 // указатель не в оси вращения (ствол в руке).
 constexpr int kAimPasses = 2;
+// Стопа сдвинулась вперёд в осях персонажа больше этого за кадр - проносится, м.
+constexpr float kFootSwingEpsilon = 0.001f;
+// Во сколько раз быстрее сглаживается опускание стопы, чем подъём.
+constexpr float kFootDropSpeedup = 3.0f;
 
 Quat worldRotation(const Node3D& node)
 {
@@ -327,14 +331,13 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
     FootIK::Feet& state = feet.feet;
     state.airTime = controller && !controller->isGrounded() ? state.airTime + deltaSeconds : 0.0f;
     const bool airborne = state.airTime > kGroundGrace;
-    const auto probe = [&](const Node3D& foot) -> std::pair<float, Vec3> {
+    const auto probeAt = [&](const Vec3& position) -> std::pair<float, Vec3> {
         if (airborne) {
             return {0.0f, up};
         }
         // Луч - от над стопой до maxDrop ниже уровня персонажа, как бы высоко
         // ни поднялась стопа в анимации: задняя нога на толчке поднята, и луч
         // длиной от стопы не доставал бы до нижней ступеньки.
-        const Vec3 position = foot.worldPosition();
         const Vec3 from(position.x, std::max(position.y, ground) + feet.rayHeight, position.z);
         const auto hit = physics->raycast(from, -up, from.y - (ground - feet.maxDrop), filter);
         if (!hit) {
@@ -343,12 +346,33 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
 
         return {std::clamp(hit->point.y - ground, -feet.maxDrop, feet.rayHeight), hit->normal};
     };
-    const auto [leftRise, leftNormal] = probe(*left);
-    const auto [rightRise, rightNormal] = probe(*right);
+    // Нога, которая в осях персонажа идёт вперёд (к -Z), проносится: она
+    // берёт и землю на lookAhead впереди, если та выше.
+    const auto probe = [&](const Node3D& foot, Vec3& last) -> std::pair<float, Vec3> {
+        const Vec3 position = foot.worldPosition();
+        const Vec3 local = body->toLocal(position);
+        const bool swinging = state.hasLast && local.z < last.z - kFootSwingEpsilon;
+        last = local;
+        std::pair<float, Vec3> ground = probeAt(position);
+        if (swinging && feet.lookAhead > 0.0f) {
+            const auto ahead = probeAt(position + body->worldForward() * feet.lookAhead);
+            if (ahead.first > ground.first) {
+                ground = ahead;
+            }
+        }
+
+        return ground;
+    };
+    const auto [leftRise, leftNormal] = probe(*left, state.leftLast);
+    const auto [rightRise, rightNormal] = probe(*right, state.rightLast);
+    state.hasLast = true;
     // Сглаживание, не зависящее от частоты кадров.
     const float blend = 1.0f - std::exp(-std::max(feet.smoothing, 0.0f) * deltaSeconds);
-    state.left += (leftRise - state.left) * blend;
-    state.right += (rightRise - state.right) * blend;
+    // Вниз стопа идёт быстрее, чем вверх: перенесённая над ступенькой нога
+    // не висит над ней, когда уже опирается ниже.
+    const float drop = 1.0f - std::exp(-std::max(feet.smoothing, 0.0f) * kFootDropSpeedup * deltaSeconds);
+    state.left += (leftRise - state.left) * (leftRise < state.left ? drop : blend);
+    state.right += (rightRise - state.right) * (rightRise < state.right ? drop : blend);
     // Таз опускается, чтобы дотянулась нижняя нога; вверх не поднимается.
     state.hips += (std::min({state.left, state.right, 0.0f}) - state.hips) * blend;
     const float weight = std::clamp(feet.weight, 0.0f, 1.0f);

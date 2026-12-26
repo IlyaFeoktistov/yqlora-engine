@@ -22,6 +22,8 @@ inline constexpr int kDefaultChainIterations = 10;
 inline constexpr float kDefaultFootRayHeight = 0.5f;
 inline constexpr float kDefaultFootMaxDrop = 0.5f;
 inline constexpr float kDefaultFootSmoothing = 12.0f;
+// Насколько вперёд проносимая нога заглядывает за ступенькой, м.
+inline constexpr float kDefaultFootLookAhead = 0.5f;
 
 // Решатели IK - компоненты на узлах скелета. Работают после анимации и до
 // отрисовки (IkSystem в systems.update, после AnimationSystem), каждый со
@@ -113,6 +115,10 @@ public:
     float rayHeight = kDefaultFootRayHeight;
     float maxDrop = kDefaultFootMaxDrop;
     float smoothing = kDefaultFootSmoothing;
+    // Нога, которая проносится вперёд, берёт землю и на столько впереди,
+    // если там выше: колено поднимается до ступеньки, стопа не волочится по
+    // её краю. 0 - только под стопой.
+    float lookAhead = kDefaultFootLookAhead;
     bool alignToSlope = true;
     float weight = 1.0f;
 
@@ -124,6 +130,11 @@ public:
         float hips = 0.0f;
         Quat leftTilt{1.0f, 0.0f, 0.0f, 0.0f};
         Quat rightTilt{1.0f, 0.0f, 0.0f, 0.0f};
+        // Где стопы были в прошлый кадр в осях персонажа: по ним видно,
+        // какая нога проносится вперёд.
+        Vec3 leftLast{0.0f};
+        Vec3 rightLast{0.0f};
+        bool hasLast = false;
         // Секунды без земли: дольше kGroundGrace - ноги отпускаются к анимации.
         float airTime = 0.0f;
     };

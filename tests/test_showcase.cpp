@@ -3924,13 +3924,35 @@ TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hoppin
         return hit ? position.y - hit->point.y : 0.0f;
     };
     float hanging = 0.0f;
+    // Носок проносимой ноги (на 15 см впереди и 8 см ниже лодыжки) не
+    // уходит в ступеньку: колено поднимается до неё.
+    float lowestToe = 1.0f;
+    float lastZ[2] = {0.0f, 0.0f};
+    const Node3D* feet[2] = {left, right};
     // До площадки наверху: 5.6 м по лестнице на скорости ходьбы.
     for (int frame = 0; frame < 200; ++frame) {
         showcase.run(kFrame);
-        // Задняя нога не висит над нижней ступенькой: стопа над землёй не
-        // выше толчка анимации (на ровном - около 0.27 м).
-        if (player->worldPosition().y > 0.1f) {
-            hanging = std::max({hanging, clearance(*left), clearance(*right)});
+        for (int f = 0; f < 2; ++f) {
+            const Vec3 local = player->toLocal(feet[f]->worldPosition());
+            const bool swinging = frame > 0 && local.z < lastZ[f] - 0.001f;
+            lastZ[f] = local.z;
+            // Опорная и задняя нога не висит над нижней ступенькой: стопа над
+            // землёй не выше толчка анимации (на ровном - около 0.27 м).
+            if (!swinging && player->worldPosition().y > 0.1f) {
+                hanging = std::max(hanging, clearance(*feet[f]));
+            }
+            if (swinging && player->worldPosition().y > 0.1f) {
+                const Vec3 toe = feet[f]->worldPosition() + player->worldForward() * 0.15f - Vec3(0.0f, 0.08f, 0.0f);
+                const auto hit = physics->raycast(
+                    toe + Vec3(0.0f, 1.0f, 0.0f),
+                    Vec3(0.0f, -1.0f, 0.0f),
+                    3.0f,
+                    {.ignore = NodeRef{player->id()}}
+                );
+                if (hit) {
+                    lowestToe = std::min(lowestToe, toe.y - hit->point.y);
+                }
+            }
         }
         // Кромка ступеньки не подбрасывает: всю дорогу ходьба, не прыжок.
         CHECK_FALSE(walker->isAirborne());
@@ -3943,4 +3965,5 @@ TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hoppin
     CHECK(highestLeft > kYardStairTop);
     CHECK(highestRight > kYardStairTop);
     CHECK(hanging < 0.35f);
+    CHECK(lowestToe > -0.02f);
 }

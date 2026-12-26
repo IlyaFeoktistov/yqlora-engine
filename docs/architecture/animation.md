@@ -317,7 +317,7 @@ writes their transforms in turn within a frame.
   character itself; the rise of the ground under each foot and the hips
   offset (the lower of the two rises, never up) are smoothed by
   `1 - exp(-smoothing * dt)`, so the result does not depend on the frame
-  rate. The hips node goes down by its offset (a position, restored like
+  rate. A leg that swings forward (forward in the axes of the character) also takes the ground `lookAhead` ahead of its foot when it is higher, so the knee lifts before a step instead of the foot dragging over its edge; a foot goes down three times faster than up. The hips node goes down by its offset (a position, restored like
   rotations), each leg reaches its foot's point as a two-bone limb with the knee
   toward the character's forward (a standing leg is almost straight, and
   bending "as it is" would turn the knee aside), and

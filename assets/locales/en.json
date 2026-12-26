@@ -1613,6 +1613,7 @@
         "cost": "Cost",
         "walkable": "Walkable",
         "stoppingDistance": "Stopping distance",
+        "lookAhead": "Look ahead",
         "faceMovement": "Face movement",
         "landingVolume": "Landing volume",
         "groundLayers": "Ground layers",
@@ -2865,6 +2866,7 @@
             "maxDrop": "How far below a foot can go down to the ground, m.",
             "smoothing": "How fast the feet and the hips follow the ground (per second): more is sharper, less is softer.",
             "alignToSlope": "Turn the feet to the slope of the ground.",
+            "lookAhead": "A leg that swings forward also looks this far ahead of the foot, m, and takes the higher ground: the knee lifts before a step and the foot does not drag over its edge. 0 - only under the foot.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
         },
         "NavigationObstacle": {
