@@ -10,6 +10,7 @@
 
 namespace yqlora {
 struct AudioBus;
+struct NavigationArea;
 
 class Component;
 class Input;
@@ -60,6 +61,8 @@ struct PropertyEditorContext {
     std::span<const InputAction> inputActions;
     // Шины раздела Audio (PropertyHint::AudioBusName).
     std::span<const AudioBus> audioBuses;
+    // Области раздела Navigation (PropertyHint::NavigationAreaName).
+    std::span<const NavigationArea> navigationAreas;
     // Ресурсы проекта для ссылок на ресурсы. nullptr, если проекта нет.
     const ResourceDatabase* resources = nullptr;
     // Загруженные ресурсы: вид файла для списков и данные для превью.

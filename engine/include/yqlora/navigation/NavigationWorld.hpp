@@ -8,12 +8,14 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace yqlora {
 
 class NavigationAgent;
 class NavigationRegion3D;
+struct NavigationAreaCost;
 
 // Насколько далеко от карты ещё ищется ближайшая точка по умолчанию, м.
 inline constexpr float kDefaultNavigationSearchDistance = 2.0f;
@@ -32,6 +34,8 @@ public:
     // Углы пути по карте от from до to, обе точки - на карте (ближайшие к
     // данным); пусто - пути нет или карты нет.
     std::vector<Vec3> findPath(const Vec3& from, const Vec3& to);
+    // То же с ценами областей costs поверх цен из настроек проекта (агент).
+    std::vector<Vec3> findPath(const Vec3& from, const Vec3& to, std::span<const NavigationAreaCost> costs);
     // Ближайшая к point точка карты не дальше maxDistance по каждой оси.
     std::optional<Vec3> nearestPoint(const Vec3& point, float maxDistance = kDefaultNavigationSearchDistance);
     // Луч по карте от from к to: nullopt - дошёл (или карты нет); иначе
@@ -61,6 +65,8 @@ private:
     // Ставит агента в толпу карты под ним (снова, если карта перестроена).
     Slot& placed(NavigationAgent& agent);
     void requestTarget(NavigationAgent& agent, Slot& slot);
+    // Номер фильтра толпы карты с ценами областей агента.
+    static int filterOf(Map& map, const NavigationAgent& agent);
     // Шаг агента после шага толпы: движение узла, поворот, события.
     void move(NavigationAgent& agent, const Slot& slot, float deltaSeconds);
 

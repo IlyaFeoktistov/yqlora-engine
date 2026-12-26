@@ -4,6 +4,7 @@
 #include "yqlora/navigation/NavigationMeshData.hpp"
 
 #include <atomic>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -20,6 +21,8 @@ class Scene;
 struct NavigationBakeInput {
     std::vector<float> vertices;
     std::vector<int> triangles;
+    // Область каждого треугольника: номер в разделе Navigation, 0 - Walkable.
+    std::vector<std::uint8_t> areas;
     float agentRadius = 0.0f;
     float agentHeight = 0.0f;
     float maxSlope = 0.0f;
@@ -30,7 +33,7 @@ struct NavigationBakeInput {
 };
 
 // Неподвижные коллайдеры ветки области на слоях region.layers, как их видит
-// физика сцены. Без физики - пусто.
+// физика сцены, с областями их NavigationSurface. Без физики - пусто.
 YQLORA_IMPORT_API NavigationBakeInput navigationBakeInput(Scene& scene, const NavigationRegion3D& region);
 
 // Запекает тайлы Detour. cancel - остановить (nullopt без ошибки), progress -

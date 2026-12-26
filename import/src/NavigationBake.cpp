@@ -1,6 +1,10 @@
 #include "yqlora/import/NavigationBake.hpp"
 
+#include "yqlora/core/EngineServices.hpp"
+#include "yqlora/core/Log.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/navigation/NavigationSettings.hpp"
+#include "yqlora/navigation/NavigationSurface.hpp"
 #include "yqlora/physics/PhysicsQuery.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -37,8 +41,6 @@ constexpr int kTileBorderExtra = 3;
 // Номер многоугольника Detour - 22 бита на тайл и многоугольник вместе.
 constexpr int kPolygonRefBits = 22;
 constexpr int kMaxTileBits = 14;
-// Флаг проходимого многоугольника: фильтр запросов пропускает его.
-constexpr unsigned short kWalkableFlag = 1;
 // Предел вершин тайла: Detour хранит номер вершины в 16 битах.
 constexpr int kMaxTileVertices = 0xFFFF;
 
@@ -65,6 +67,31 @@ int vertexCount(const NavigationBakeInput& input)
 int triangleCount(const NavigationBakeInput& input)
 {
     return static_cast<int>(input.triangles.size() / 3);
+}
+
+// Область треугольника узла ref: NavigationSurface ближайшего к нему узла
+// ветки (сам узел или выше, до корня области); без него - Walkable (0).
+std::uint8_t areaOf(const Scene& scene, const NodeRef& ref, const Node& root, const NavigationSettings& settings)
+{
+    for (const Node* node = scene.find(ref); node; node = node->parent()) {
+        if (const auto* surface = node->getComponent<NavigationSurface>()) {
+            const int index = settings.areaIndex(surface->area);
+            if (index < 0) {
+                log::warn(
+                    "Navigation: area '{}' of '{}' is not in the project settings, baked as Walkable",
+                    surface->area,
+                    node->name()
+                );
+            }
+
+            return static_cast<std::uint8_t>(std::max(index, 0));
+        }
+        if (node == &root) {
+            break;
+        }
+    }
+
+    return 0;
 }
 
 bool inBranch(const Scene& scene, const NodeRef& ref, const Node& root)
@@ -146,6 +173,15 @@ std::vector<std::uint8_t> bakeTile(
         triangleCount(input),
         areas.data()
     );
+    // Проходимые треугольники - номер их области плюс один (0 у Recast -
+    // непроходимо). Где поверхности сливаются в одну клетку, Recast берёт
+    // больший номер: своя область перекрывает Walkable, а из своих - та, что
+    // ниже в списке настроек.
+    for (std::size_t i = 0; i < areas.size(); ++i) {
+        if (areas[i] == RC_WALKABLE_AREA) {
+            areas[i] = static_cast<unsigned char>((i < input.areas.size() ? input.areas[i] : 0) + 1);
+        }
+    }
     if (!rcRasterizeTriangles(
             &context,
             input.vertices.data(),
@@ -188,12 +224,11 @@ std::vector<std::uint8_t> bakeTile(
         || polygons->npolys == 0 || polygons->nverts >= kMaxTileVertices) {
         return {};
     }
-    // Одна область: всё проходимое - нулевая, проходимо фильтром по умолчанию.
+    // Области Detour - номера раздела Navigation (Walkable - 0); флаг
+    // многоугольника - бит его области, по нему агент исключает области.
     for (int i = 0; i < polygons->npolys; ++i) {
-        if (polygons->areas[i] == RC_WALKABLE_AREA) {
-            polygons->areas[i] = 0;
-        }
-        polygons->flags[i] = kWalkableFlag;
+        polygons->areas[i] = static_cast<unsigned char>(polygons->areas[i] - 1);
+        polygons->flags[i] = static_cast<unsigned short>(1u << polygons->areas[i]);
     }
 
     dtNavMeshCreateParams params{};
@@ -250,10 +285,12 @@ NavigationBakeInput navigationBakeInput(Scene& scene, const NavigationRegion3D& 
     if (!physics) {
         return input;
     }
+    const NavigationSettings& settings = navigationSettingsOf(scene.services());
     physics->forEachStaticTriangle(region.layers, [&](const StaticTriangle& triangle) {
         if (!inBranch(scene, triangle.node, region)) {
             return;
         }
+        input.areas.push_back(areaOf(scene, triangle.node, region, settings));
         for (const Vec3& corner : triangle.vertices) {
             input.triangles.push_back(vertexCount(input));
             input.vertices.insert(input.vertices.end(), {corner.x, corner.y, corner.z});

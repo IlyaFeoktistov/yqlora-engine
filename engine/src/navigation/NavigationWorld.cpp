@@ -8,6 +8,7 @@
 #include "yqlora/navigation/NavigationDebug.hpp"
 #include "yqlora/navigation/NavigationMeshData.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/navigation/NavigationSettings.hpp"
 #include "yqlora/physics/CharacterController.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
@@ -57,6 +58,30 @@ Vec3 fromDetour(const float* v)
     return {v[0], v[1], v[2]};
 }
 
+// Фильтр запросов: цены областей из настроек, поверх - свои цены агента;
+// область, по которой агенту нельзя, исключается своим битом флагов.
+void fillFilter(dtQueryFilter& filter, const NavigationSettings& settings, std::span<const NavigationAreaCost> costs)
+{
+    const std::vector<NavigationArea>& areas = settings.areas();
+    unsigned short include = 0;
+    for (std::size_t i = 0; i < areas.size(); ++i) {
+        filter.setAreaCost(static_cast<int>(i), areas[i].cost);
+        include |= static_cast<unsigned short>(1u << i);
+    }
+    for (const NavigationAreaCost& cost : costs) {
+        const int index = settings.areaIndex(cost.area);
+        if (index < 0) {
+            continue;
+        }
+        filter.setAreaCost(index, std::max(cost.cost, kMinNavigationAreaCost));
+        if (!cost.walkable) {
+            include &= static_cast<unsigned short>(~(1u << index));
+        }
+    }
+    filter.setIncludeFlags(include);
+    filter.setExcludeFlags(0);
+}
+
 } // namespace
 
 struct NavigationWorld::Map {
@@ -76,6 +101,9 @@ struct NavigationWorld::Map {
     dtNavMeshQuery* query = nullptr;
     // Толпа агентов этой карты; создаётся с первым агентом.
     dtCrowd* crowd = nullptr;
+    // Цены областей фильтров толпы по номеру: 0 - по настройкам проекта,
+    // дальше - свои цены агентов (одинаковые делят фильтр).
+    std::vector<std::vector<NavigationAreaCost>> crowdFilters{{}};
     dtQueryFilter filter;
 
     // Многоугольник карты у point и точка на нём; 0 - рядом карты нет.
@@ -125,6 +153,8 @@ NavigationWorld::Map* NavigationWorld::mapOf(const NavigationRegion3D& region)
         return nullptr;
     }
     if (map && map->revision == loaded.revision) {
+        fillFilter(map->filter, navigationSettingsOf(scene().services()), {});
+
         return map.get();
     }
     const NavigationMeshData& data = *loaded.data;
@@ -161,6 +191,7 @@ NavigationWorld::Map* NavigationWorld::mapOf(const NavigationRegion3D& region)
 
         return nullptr;
     }
+    fillFilter(built->filter, navigationSettingsOf(scene().services()), {});
     map = std::move(built);
 
     return map.get();
@@ -204,10 +235,17 @@ void NavigationWorld::warnNoMap()
 
 std::vector<Vec3> NavigationWorld::findPath(const Vec3& from, const Vec3& to)
 {
+    return findPath(from, to, {});
+}
+
+std::vector<Vec3> NavigationWorld::findPath(const Vec3& from, const Vec3& to, std::span<const NavigationAreaCost> costs)
+{
     Map* map = mapFor({from, to}, kDefaultNavigationSearchDistance);
     if (!map) {
         return {};
     }
+    dtQueryFilter filter;
+    fillFilter(filter, navigationSettingsOf(scene().services()), costs);
     Vec3 start(0.0f);
     Vec3 end(0.0f);
     const dtPolyRef startPolygon = map->nearest(from, kDefaultNavigationSearchDistance, start);
@@ -221,7 +259,7 @@ std::vector<Vec3> NavigationWorld::findPath(const Vec3& from, const Vec3& to)
         endPolygon,
         startPoint.data(),
         endPoint.data(),
-        &map->filter,
+        &filter,
         corridor.data(),
         &corridorSize,
         kMaxPathPolygons
@@ -313,9 +351,10 @@ Vec3 nodePosition(const NavigationAgent& agent)
     return node ? node->worldPosition() : Vec3(0.0f);
 }
 
-dtCrowdAgentParams crowdParams(const NavigationAgent& agent)
+dtCrowdAgentParams crowdParams(const NavigationAgent& agent, int filter)
 {
     dtCrowdAgentParams params{};
+    params.queryFilterType = static_cast<unsigned char>(filter);
     params.radius = std::min(agent.radius, kMaxCrowdAgentRadius);
     params.height = agent.height;
     params.maxAcceleration = agent.acceleration;
@@ -381,7 +420,7 @@ NavigationWorld::Slot& NavigationWorld::placed(NavigationAgent& agent)
     }
     Vec3 onMap(0.0f);
     map->nearest(position, kDefaultNavigationSearchDistance, onMap);
-    const dtCrowdAgentParams params = crowdParams(agent);
+    const dtCrowdAgentParams params = crowdParams(agent, 0);
     const int index = map->crowd->addAgent(toDetour(onMap).data(), &params);
     if (index < 0) {
         return slot;
@@ -392,6 +431,24 @@ NavigationWorld::Slot& NavigationWorld::placed(NavigationAgent& agent)
     }
 
     return slot;
+}
+
+int NavigationWorld::filterOf(Map& map, const NavigationAgent& agent)
+{
+    if (agent.areaCosts.empty()) {
+        return 0;
+    }
+    const auto found = std::ranges::find(map.crowdFilters, agent.areaCosts);
+    if (found != map.crowdFilters.end()) {
+        return static_cast<int>(found - map.crowdFilters.begin());
+    }
+    // Фильтров у толпы ограниченно: лишние наборы цен идут по настройкам.
+    if (map.crowdFilters.size() >= static_cast<std::size_t>(DT_CROWD_MAX_QUERY_FILTER_TYPE)) {
+        return 0;
+    }
+    map.crowdFilters.push_back(agent.areaCosts);
+
+    return static_cast<int>(map.crowdFilters.size() - 1);
 }
 
 void NavigationWorld::requestTarget(NavigationAgent& agent, Slot& slot)
@@ -405,7 +462,7 @@ void NavigationWorld::requestTarget(NavigationAgent& agent, Slot& slot)
 
 bool NavigationWorld::setDestination(NavigationAgent& agent, const Vec3& destination)
 {
-    if (findPath(nodePosition(agent), destination).empty()) {
+    if (findPath(nodePosition(agent), destination, agent.areaCosts).empty()) {
         stop(agent);
         agent.onNoPath.emit();
 
@@ -449,7 +506,7 @@ void NavigationWorld::update(float deltaSeconds)
             continue;
         }
         dtCrowd& crowd = *slot.map->crowd;
-        const dtCrowdAgentParams params = crowdParams(*agent);
+        const dtCrowdAgentParams params = crowdParams(*agent, filterOf(*slot.map, *agent));
         crowd.updateAgentParameters(slot.index, &params);
         dtCrowdAgent* member = crowd.getEditableAgent(slot.index);
         const Vec3 position = nodePosition(*agent);
@@ -460,6 +517,14 @@ void NavigationWorld::update(float deltaSeconds)
         }
         if (std::ranges::find(crowds, &crowd) == crowds.end()) {
             crowds.push_back(&crowd);
+        }
+    }
+    const NavigationSettings& settings = navigationSettingsOf(scene().services());
+    for (auto& [id, map] : m_maps) {
+        if (map && map->crowd) {
+            for (std::size_t i = 0; i < map->crowdFilters.size(); ++i) {
+                fillFilter(*map->crowd->getEditableFilter(static_cast<int>(i)), settings, map->crowdFilters[i]);
+            }
         }
     }
     for (dtCrowd* crowd : crowds) {
@@ -525,8 +590,8 @@ namespace {
 
 // Карта приподнята над полом, чтобы не тонуть в нём.
 constexpr float kDebugLift = 0.05f;
-constexpr DebugPen kMapEdgePen{.color = {0.1f, 0.75f, 1.0f, 0.35f}};
-constexpr DebugPen kMapBorderPen{.color = {0.1f, 0.85f, 1.0f, 1.0f}};
+// Внутренние рёбра карты - цветом области, бледнее края.
+constexpr float kMapEdgeAlpha = 0.35f;
 constexpr DebugPen kAgentPen{.color = {0.3f, 1.0f, 0.4f, 1.0f}};
 constexpr DebugPen kPathPen{.color = {1.0f, 0.85f, 0.2f, 1.0f}};
 constexpr DebugPen kVelocityPen{.color = {1.0f, 0.4f, 0.2f, 1.0f}};
@@ -534,8 +599,9 @@ constexpr float kDestinationSize = 0.2f;
 // Стрела скорости - путь за столько секунд.
 constexpr float kVelocityArrowSeconds = 0.5f;
 
-void drawMap(const dtNavMesh& mesh, DebugLines& lines)
+void drawMap(const dtNavMesh& mesh, const NavigationSettings& settings, DebugLines& lines)
 {
+    const std::vector<NavigationArea>& areas = settings.areas();
     const Vec3 lift(0.0f, kDebugLift, 0.0f);
     for (int i = 0; i < mesh.getMaxTiles(); ++i) {
         const dtMeshTile* tile = mesh.getTile(i);
@@ -547,12 +613,16 @@ void drawMap(const dtNavMesh& mesh, DebugLines& lines)
             if (polygon.getType() != DT_POLYTYPE_GROUND) {
                 continue;
             }
+            const std::size_t area = polygon.getArea();
+            const Vec4 color = area < areas.size() ? areas[area].color : kWalkableAreaColor;
+            const DebugPen border{.color = color};
+            const DebugPen edge{.color = {color.r, color.g, color.b, color.a * kMapEdgeAlpha}};
             for (int v = 0; v < polygon.vertCount; ++v) {
                 const int next = (v + 1) % polygon.vertCount;
                 const Vec3 a = fromDetour(&tile->verts[polygon.verts[v] * 3]) + lift;
                 const Vec3 b = fromDetour(&tile->verts[polygon.verts[next] * 3]) + lift;
                 // Без соседа - край карты.
-                lines.line(a, b, polygon.neis[v] == 0 ? kMapBorderPen : kMapEdgePen);
+                lines.line(a, b, polygon.neis[v] == 0 ? border : edge);
             }
         }
     }
@@ -566,7 +636,7 @@ void NavigationWorld::drawDebug(DebugLines& lines, const DebugChannels& channels
         for (const NodeId id : m_regions) {
             const auto* region = scene().find<NavigationRegion3D>(NodeRef{id});
             if (const Map* map = region && region->activeInHierarchy() ? mapOf(*region) : nullptr) {
-                drawMap(*map->mesh, lines);
+                drawMap(*map->mesh, navigationSettingsOf(scene().services()), lines);
             }
         }
     }

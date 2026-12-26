@@ -7,9 +7,13 @@
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/NavigationBaking.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
+#include <yqlora/import/NavigationBake.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/navigation/NavigationAgent.hpp>
 #include <yqlora/navigation/NavigationMeshData.hpp>
 #include <yqlora/navigation/NavigationRegion3D.hpp>
+#include <yqlora/navigation/NavigationSettings.hpp>
+#include <yqlora/navigation/NavigationSurface.hpp>
 #include <yqlora/navigation/NavigationWorld.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/project/Project.hpp>
@@ -21,6 +25,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <glm/geometric.hpp>
 #include <string>
 #include <thread>
 
@@ -117,4 +122,68 @@ TEST_CASE_FIXTURE(Fixture, "Navigation baking: a cancelled bake writes nothing")
         baking.update();
     }
     CHECK(region->map.id == 0);
+}
+
+namespace {
+
+float lengthOf(const std::vector<Vec3>& path)
+{
+    float length = 0.0f;
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        length += glm::length(path[i] - path[i - 1]);
+    }
+
+    return length;
+}
+
+// Болото поперёк пути: плита области Swamp на полу, x от -1 до 1.
+void addSwamp(NavigationRegion3D& region, float depth)
+{
+    auto& swamp = region.addChild<Node3D>("Swamp");
+    swamp.transform().setPosition({0.0f, 0.025f, 0.0f});
+    swamp.addComponent<BoxCollider>().setSize({2.0f, 0.05f, depth});
+    swamp.addComponent<NavigationSurface>().area = "Swamp";
+}
+
+} // namespace
+
+TEST_CASE_FIXTURE(Fixture, "Navigation areas: a path goes around a costly area, an agent may exclude it")
+{
+    session.project()->settings().get<NavigationSettings>().setAreas({{.name = "Swamp", .cost = 20.0f}});
+    addSwamp(*region, 4.0f);
+    session.scene().updateTransforms();
+    std::string error;
+    const auto data = bakeNavigation(session.scene(), *region, error);
+    INFO(error);
+    REQUIRE(data);
+    region->map = {session.resources().addRuntime(*data)};
+    NavigationWorld& navigation = *session.scene().system<NavigationWorld>();
+
+    // Дорогое болото обходится вокруг его конца, а не прямо (6 м).
+    const std::vector<Vec3> around = navigation.findPath({-3.0f, 0.0f, 0.0f}, {3.0f, 0.0f, 0.0f});
+    REQUIRE_FALSE(around.empty());
+    CHECK(lengthOf(around) > 6.5f);
+    // Агенту с ценой болота как у земли - прямо через него.
+    const NavigationAreaCost cheap{.area = "Swamp", .cost = 1.0f};
+    const std::vector<Vec3> through = navigation.findPath({-3.0f, 0.0f, 0.0f}, {3.0f, 0.0f, 0.0f}, {&cheap, 1});
+    REQUIRE_FALSE(through.empty());
+    CHECK(lengthOf(through) < 6.3f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Navigation areas: an area an agent excludes is not walked")
+{
+    session.project()->settings().get<NavigationSettings>().setAreas({{.name = "Swamp", .cost = 2.0f}});
+    // Болото во всю ширину пола: обойти нельзя.
+    addSwamp(*region, 10.0f);
+    session.scene().updateTransforms();
+    std::string error;
+    const auto data = bakeNavigation(session.scene(), *region, error);
+    INFO(error);
+    REQUIRE(data);
+    region->map = {session.resources().addRuntime(*data)};
+    NavigationWorld& navigation = *session.scene().system<NavigationWorld>();
+
+    CHECK_FALSE(navigation.findPath({-3.0f, 0.0f, 0.0f}, {3.0f, 0.0f, 0.0f}).empty());
+    const NavigationAreaCost forbidden{.area = "Swamp", .walkable = false};
+    CHECK(navigation.findPath({-3.0f, 0.0f, 0.0f}, {3.0f, 0.0f, 0.0f}, {&forbidden, 1}).empty());
 }

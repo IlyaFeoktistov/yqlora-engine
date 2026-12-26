@@ -43,7 +43,7 @@ std::vector<Vec3> NavigationAgent::path() const
         return {};
     }
 
-    return world->findPath(node->worldPosition(), m_destination);
+    return world->findPath(node->worldPosition(), m_destination, areaCosts);
 }
 
 float NavigationAgent::remainingDistance() const

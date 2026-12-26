@@ -49,7 +49,19 @@ Status marks: see [README](README.md).
 - **Areas with a cost**: part of the geometry has its own area
   (`Walkable`, `Water`, `Road`...), an agent has a cost for each, so a path
   prefers the road and avoids water. The area list lives in the project
-  settings.
+  settings. **[done]**
+- **How it is done** (NAV.3b): the Navigation section holds up to 16 areas
+  (a name, a cost, a gizmo colour), the first is always `Walkable`. A
+  `NavigationSurface` gives its area to the colliders of its node and
+  branch. When baking, a walkable triangle gets its area number plus one
+  (zero is unwalkable for Recast); where two surfaces fall into one cell,
+  Recast keeps the larger number, so a surface's area beats `Walkable` and
+  the area lower in the list wins. A polygon of the map has its area and
+  one flag bit for it. A query takes the costs of the settings, and the
+  `areaCosts` of an agent go over them: another cost, or the flag of an
+  area it does not walk taken out of the filter; agents with the same
+  costs share a filter of the crowd. The map gizmo draws each area in its
+  colour.
 - **Links** are a `NavigationLink3D` node between two points (a jump off a
   ledge, a ladder, a teleport): Recast does not find such places itself.
 - **Moving obstacles** (doors, crates) cut holes in the map at run time
@@ -155,7 +167,7 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
   region references it, undone in one step; the edited scene finds paths
   on it at once; a cancelled bake writes nothing.
 
-### NAV.3b Areas
+### NAV.3b Areas [done]
 
 - Areas with costs in the project settings, the area of a collider, the
   costs of an agent; gizmos of areas by colour.

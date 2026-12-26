@@ -7,6 +7,7 @@
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/ui/core/EditorHost.hpp"
 #include "yqlora/input/InputSettings.hpp"
+#include "yqlora/navigation/NavigationSettings.hpp"
 #include "yqlora/scene/LayerSettings.hpp"
 
 namespace yqlora::editor {
@@ -28,6 +29,7 @@ PropertyEditorContext propertyEditorContext(const EditorContext& context)
         .input = context.host.input(),
         .inputActions = inputSettingsOf(session.scene().services()).actions,
         .audioBuses = audioSettingsOf(session.scene().services()).buses(),
+        .navigationAreas = navigationSettingsOf(session.scene().services()).areas(),
         .resources = project ? &project->resources() : nullptr,
         .cache = session.scene().services().resources(),
         .renderer = context.host.renderer(),

@@ -35,6 +35,7 @@
 #include "yqlora/input/InputContext.hpp"
 #include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/navigation/NavigationSurface.hpp"
 #include "yqlora/particles/ParticleEmitter.hpp"
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
@@ -142,6 +143,7 @@ const IconRow kIcons[] = {
     {FootIK::staticTypeName(), icons::kFootIK},
     {NavigationRegion3D::staticTypeName(), icons::kNavigationRegion},
     {NavigationAgent::staticTypeName(), icons::kNavigationAgent},
+    {NavigationSurface::staticTypeName(), icons::kNavigationSurface},
     {Ragdoll::staticTypeName(), icons::kRagdoll},
     {AudioSource::staticTypeName(), icons::kAudioSource},
     {AudioListener::staticTypeName(), icons::kAudioListener},

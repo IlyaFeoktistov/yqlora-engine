@@ -4,6 +4,7 @@
 #include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/input/InputSettings.hpp"
+#include "yqlora/navigation/NavigationSettings.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 
 #include <imgui.h>
@@ -80,6 +81,25 @@ bool audioBusCombo(std::string& value, std::span<const AudioBus> buses)
         for (const AudioBus& bus : buses) {
             if (ImGui::Selectable(bus.name.c_str(), bus.name == value)) {
                 value = bus.name;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+
+    return changed;
+}
+
+bool navigationAreaCombo(std::string& value, std::span<const NavigationArea> areas)
+{
+    bool changed = false;
+    const std::string shown = value.empty() ? std::string(kWalkableAreaName) : value;
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##value", shown.c_str())) {
+        for (const NavigationArea& area : areas) {
+            if (ImGui::Selectable(area.name.c_str(), area.name == shown)) {
+                // Walkable хранится пустой строкой: так и без настроек.
+                value = area.name == kWalkableAreaName ? std::string() : area.name;
                 changed = true;
             }
         }

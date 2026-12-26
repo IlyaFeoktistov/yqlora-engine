@@ -3,12 +3,25 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/navigation/NavigationSettings.hpp"
+#include "yqlora/reflection/Record.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Event.hpp"
 
+#include <string>
 #include <vector>
 
 namespace yqlora {
+
+// Своя цена области у агента (вместо цены из настроек проекта) или запрет
+// по ней ходить.
+struct NavigationAreaCost {
+    std::string area;
+    float cost = 1.0f;
+    bool walkable = true;
+
+    bool operator==(const NavigationAreaCost&) const = default;
+};
 
 // Агент по умолчанию - человек: идёт 3.5 м/с, разгоняется за полсекунды,
 // разворачивается за четверть секунды, размером с агента карты по умолчанию.
@@ -40,6 +53,8 @@ public:
     float radius = kDefaultNavigationAgentRadius;
     float height = kDefaultNavigationAgentHeight;
     float stoppingDistance = kDefaultAgentStoppingDistance;
+    // Цены областей у этого агента; области без записи - по настройкам.
+    std::vector<NavigationAreaCost> areaCosts;
 
     // Идти к точке. false - пути туда нет (и onNoPath).
     bool setDestination(const Vec3& destination);
@@ -84,3 +99,10 @@ private:
 };
 
 } // namespace yqlora
+
+YQLORA_RECORD(
+    yqlora::NavigationAreaCost,
+    field("area", &yqlora::NavigationAreaCost::area, yqlora::PropertyHint::NavigationAreaName),
+    field("cost", &yqlora::NavigationAreaCost::cost).min(yqlora::kMinNavigationAreaCost),
+    field("walkable", &yqlora::NavigationAreaCost::walkable)
+)

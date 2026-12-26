@@ -2,6 +2,8 @@
 
 #include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/navigation/NavigationSettings.hpp"
+#include "yqlora/navigation/NavigationSurface.hpp"
 #include "yqlora/navigation/NavigationWorld.hpp"
 #include "yqlora/physics/CharacterController.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
@@ -20,7 +22,12 @@ constexpr float kMaxTileCells = 256.0f;
 
 void registerNavigationTypes(TypeRegistry& registry)
 {
+    registry.registerSettings<NavigationSettings>("navigation")
+        .property("areas", &NavigationSettings::areas, &NavigationSettings::setAreas);
     registry.registerSystem<NavigationWorld>();
+    registry.registerComponent<NavigationSurface>()
+        .category(std::string(categories::kNavigation))
+        .property("area", &NavigationSurface::area, PropertyHint::NavigationAreaName);
     registry.registerNode<NavigationRegion3D>()
         .property("agentRadius", &NavigationRegion3D::agentRadius)
         .min(kMinNavigationSize)
@@ -54,6 +61,7 @@ void registerNavigationTypes(TypeRegistry& registry)
         .min(kMinNavigationSize)
         .property("stoppingDistance", &NavigationAgent::stoppingDistance)
         .min(0.0f)
+        .property("areaCosts", &NavigationAgent::areaCosts)
         .event("onArrived", &NavigationAgent::onArrived)
         .event("onNoPath", &NavigationAgent::onNoPath)
         .event("onStuck", &NavigationAgent::onStuck)

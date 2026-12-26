@@ -471,6 +471,13 @@
             "name": "Chain IK",
             "description": "Pulls the end of a chain of bones of any length to a target: a tail, a tentacle, a cable, the neck of a snake. Links keep their lengths, each joint bends no more than the limit."
         },
+        "NavigationSurface": {
+            "name": "Navigation surface",
+            "description": "The navigation area of the colliders of its node and branch: a road, a swamp. Taken into account when baking."
+        },
+        "NavigationSettings": {
+            "description": "Areas of the navigation map with their costs and colours."
+        },
         "NavigationAgent": {
             "name": "Navigation agent",
             "description": "Walks the navigation map to a destination around other agents: through a character controller if the node has one, otherwise along the height of the map."
@@ -1588,6 +1595,11 @@
         "cellHeight": "Cell height",
         "tileCells": "Tile cells",
         "map": "Map",
+        "area": "Area",
+        "areaCosts": "Area costs",
+        "areas": "Areas",
+        "cost": "Cost",
+        "walkable": "Walkable",
         "stoppingDistance": "Stopping distance",
         "faceMovement": "Face movement",
         "landingVolume": "Landing volume",
@@ -2838,6 +2850,22 @@
             "alignToSlope": "Turn the feet to the slope of the ground.",
             "weight": "0 - the animated pose as is, 1 - feet fully on the ground."
         },
+        "NavigationSurface": {
+            "area": "The area from the Navigation section of the project settings. Empty - Walkable. Where surfaces of two areas meet in one cell, the one lower in the list wins."
+        },
+        "NavigationArea": {
+            "name": "The name of the area: surfaces and agents refer to it.",
+            "cost": "The cost of walking: 2 counts as a way twice as long, so paths keep off the area.",
+            "color": "The colour of the area on the map gizmo."
+        },
+        "NavigationAreaCost": {
+            "area": "The area whose cost this agent changes.",
+            "cost": "The cost of walking this area for this agent.",
+            "walkable": "Off - this agent does not walk this area at all."
+        },
+        "NavigationSettings": {
+            "areas": "Areas of the map: a name, the cost of walking (2 - twice as long a way) and the colour of the gizmo. The first is Walkable, up to 16."
+        },
         "NavigationAgent": {
             "speed": "Walking speed, m/s.",
             "acceleration": "How fast the agent gets to its speed, m/s per second.",
@@ -2846,6 +2874,7 @@
             "radius": "Radius of the agent for walking around others, m.",
             "height": "Height of the agent, m.",
             "stoppingDistance": "Closer than this to the destination the agent has arrived, m.",
+            "areaCosts": "Costs of areas for this agent instead of the project ones, or areas it does not walk.",
             "onArrived": "Methods called when the agent comes to its destination.",
             "onNoPath": "Methods called when there is no path to the destination.",
             "onStuck": "Methods called when the agent walks but has not moved for a while: something the map does not know blocks it."

@@ -367,6 +367,9 @@ void valueField(
             result.changed = inputActionCombo(std::get<std::string>(value), context.inputActions) || result.changed;
         } else if (property.hint() == PropertyHint::AudioBusName) {
             result.changed = audioBusCombo(std::get<std::string>(value), context.audioBuses) || result.changed;
+        } else if (property.hint() == PropertyHint::NavigationAreaName) {
+            result.changed = navigationAreaCombo(std::get<std::string>(value), context.navigationAreas)
+                             || result.changed;
         } else if (property.hint() == PropertyHint::InputActionGroup) {
             result.changed = inputActionGroupField(std::get<std::string>(value), context.inputActions)
                              || result.changed;
