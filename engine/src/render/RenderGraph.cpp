@@ -46,7 +46,7 @@ RenderGraph::TextureId RenderGraph::create(const rhi::TextureDesc& desc)
     return static_cast<TextureId>(m_textures.size() - 1);
 }
 
-const rhi::TextureDesc& RenderGraph::desc(TextureId id) const
+rhi::TextureDesc RenderGraph::desc(TextureId id) const
 {
     return m_textures.at(id).desc;
 }

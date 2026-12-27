@@ -95,7 +95,9 @@ public:
     // Временная текстура на кадр; появляется у первого прохода, который в неё пишет.
     TextureId create(const rhi::TextureDesc& desc);
 
-    const rhi::TextureDesc& desc(TextureId id) const;
+    // Копия, а не ссылка: create и import добавляют текстуры, и ссылка
+    // внутрь графа после них вела бы в освобождённую память.
+    rhi::TextureDesc desc(TextureId id) const;
 
     void addPass(Pass pass);
 
