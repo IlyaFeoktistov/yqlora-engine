@@ -45,14 +45,18 @@ void RecordingCommandList::beginRenderPass(const rhi::RenderPassDesc& desc)
         requireThat(!rhi::isDepthFormat(desc.color->desc().format), "beginRenderPass: colour has a depth format");
         const rhi::TextureDesc& color = desc.color->desc();
         requireThat(
-            desc.colorFace >= 0 && desc.colorFace < (color.cube ? rhi::kCubeFaces : 1),
-            "beginRenderPass: no such face"
+            desc.colorLayer >= 0
+                && desc.colorLayer
+                       < (color.cube     ? rhi::kCubeFaces
+                          : color.volume ? color.depth
+                                         : 1),
+            "beginRenderPass: no such layer"
         );
         requireThat(desc.colorMip >= 0 && desc.colorMip < rhi::mipLevelCount(color), "beginRenderPass: no such mip");
     }
     requireThat(
-        !desc.depth || (desc.colorFace == 0 && desc.colorMip == 0),
-        "beginRenderPass: depth with a face or mip"
+        !desc.depth || (desc.colorLayer == 0 && desc.colorMip == 0),
+        "beginRenderPass: depth with a layer or mip"
     );
     if (desc.depth) {
         requireThat(desc.depth->state() == rhi::ResourceState::DepthTarget, "beginRenderPass: depth is not a target");

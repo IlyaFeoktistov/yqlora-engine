@@ -20,6 +20,7 @@
 
 #include <yqlora/cube.glsl>
 #include <yqlora/exposure.glsl>
+#include <yqlora/fog.glsl>
 #include <yqlora/uniforms.glsl>
 
 vec3 sky(vec3 direction);
@@ -94,7 +95,7 @@ void main()
 {
     vec4 far = view.inverseViewProjection * vec4(vClip, 1.0, 1.0);
     vec3 direction = normalize(far.xyz / far.w - view.cameraPosition);
-    fragColor = vec4(exposed(sky(direction)), 1.0);
+    fragColor = vec4(exposed(applySkyVolumetricFog(sky(direction), direction)), 1.0);
 }
 
 #endif

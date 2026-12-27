@@ -48,6 +48,7 @@ PostProcessEffects noPostProcess()
     effects.bloom.enabled = false;
     effects.antialiasing.mode = AntialiasingMode::None;
     effects.ambientOcclusion.enabled = false;
+    effects.volumetricFog.enabled = false;
     effects.depthOfField.enabled = false;
     effects.motionBlur.enabled = false;
     effects.vignette.enabled = false;

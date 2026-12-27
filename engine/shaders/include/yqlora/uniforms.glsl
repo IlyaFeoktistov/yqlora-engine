@@ -56,6 +56,10 @@ layout(set = 1, binding = 0, std140) uniform View {
     mat4 unjitteredViewProjection;
     mat4 previousViewProjection;
     vec3 cameraPosition;
+    // Сетка объёмного тумана вида (fog.glsl): метры и срезы; 0 срезов -
+    // тумана нет.
+    float fogDistance;
+    int fogSlices;
 } view;
 
 // Экспозиция вида: текстура 1 x 1 с множителем яркости (ручная экспозиция

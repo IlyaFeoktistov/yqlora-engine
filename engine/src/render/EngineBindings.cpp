@@ -46,7 +46,8 @@ std::vector<RenderGraph::TextureId> EngineTextureIds::reads() const
           shadowCascades,
           shadowAtlas,
           exposure,
-          ambientOcclusion}) {
+          ambientOcclusion,
+          volumetricFog}) {
         if (id) {
             result.push_back(*id);
         }
@@ -70,6 +71,7 @@ EngineResources withTextures(EngineResources resources, const RenderGraph& graph
     resources.shadowAtlas = texture(ids.shadowAtlas);
     resources.exposure = texture(ids.exposure);
     resources.ambientOcclusion = texture(ids.ambientOcclusion);
+    resources.volumetricFog = texture(ids.volumetricFog);
 
     return resources;
 }
@@ -98,6 +100,7 @@ void bindEngineResources(rhi::CommandList& commands, const rhi::Shader& shader, 
     bindTexture(commands, shader, kShadowAtlasDepthSlot, resources.shadowAtlas, resources.shadowDepthSampler);
     bindTexture(commands, shader, kExposureSlot, resources.exposure, resources.exposureSampler);
     bindTexture(commands, shader, kAmbientOcclusionSlot, resources.ambientOcclusion, resources.ambientOcclusionSampler);
+    bindTexture(commands, shader, kVolumetricFogSlot, resources.volumetricFog, resources.volumetricFogSampler);
 }
 
 } // namespace yqlora

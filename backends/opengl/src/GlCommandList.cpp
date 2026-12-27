@@ -57,7 +57,7 @@ void GlCommandList::beginRenderPass(const rhi::RenderPassDesc& desc)
     if (color && color->isBackBuffer()) {
         requireThat(!depth || depth->isBackBuffer(), "beginRenderPass: the back buffer has its own depth");
     } else {
-        framebuffer = m_device.framebuffer(color, depth, desc.colorFace, desc.colorMip);
+        framebuffer = m_device.framebuffer(color, depth, desc.colorLayer, desc.colorMip);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     glBindVertexArray(m_vertexArray);

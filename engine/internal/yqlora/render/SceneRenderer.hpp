@@ -33,6 +33,7 @@ class OutputPass;
 class ShadowPass;
 class UiPass;
 class UpscalePass;
+class VolumetricFogPass;
 class TransientTextures;
 struct RenderContext;
 
@@ -41,8 +42,8 @@ class Texture;
 } // namespace rhi
 
 // Граф кадра сцены: таблицы атмосферы, карты теней, виды по очереди в линейную HDR-цель
-// (предпроход глубины, затенение окружением, непрозрачное, небо, прозрачное,
-// отладочные линии), проход вывода в итоговую цель, затем
+// (объёмный туман, предпроход глубины, затенение окружением, непрозрачное,
+// небо, прозрачное, отладочные линии), проход вывода в итоговую цель, затем
 // проходы владельцев видов и интерфейс игрока. Устройство, показ кадра и
 // интерфейс - у Renderer; здесь только то, что и в каком порядке рисуется.
 class YQLORA_API SceneRenderer {
@@ -83,6 +84,7 @@ private:
     std::unique_ptr<BloomPass> m_bloom;
     std::unique_ptr<DepthPrepass> m_prepass;
     std::unique_ptr<AmbientOcclusionPass> m_ambientOcclusion;
+    std::unique_ptr<VolumetricFogPass> m_fog;
     std::unique_ptr<TaaPass> m_taa;
     std::unique_ptr<FxaaPass> m_fxaa;
     std::unique_ptr<DofPass> m_dof;

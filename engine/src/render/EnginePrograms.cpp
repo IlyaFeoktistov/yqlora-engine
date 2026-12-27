@@ -62,6 +62,8 @@ std::vector<EngineProgram> makePrograms()
         fullscreen(programs::kShafts),
         fullscreen(programs::kGtao),
         fullscreen(programs::kGtaoDenoise),
+        fullscreen(programs::kFogInject),
+        fullscreen(programs::kFogIntegrate),
     };
     for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
         const auto toneMapping = static_cast<ToneMapping>(i);

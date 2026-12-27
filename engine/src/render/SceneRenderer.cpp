@@ -29,6 +29,7 @@
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/UpscalePass.hpp"
 #include "yqlora/render/ViewPass.hpp"
+#include "yqlora/render/VolumetricFogPass.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -89,6 +90,7 @@ SceneRenderer::SceneRenderer(
     , m_bloom(std::make_unique<BloomPass>(context, *m_downsample))
     , m_prepass(std::make_unique<DepthPrepass>(context))
     , m_ambientOcclusion(std::make_unique<AmbientOcclusionPass>(context))
+    , m_fog(std::make_unique<VolumetricFogPass>(context, history))
     , m_taa(std::make_unique<TaaPass>(context, history))
     , m_fxaa(std::make_unique<FxaaPass>(context))
     , m_dof(std::make_unique<DofPass>(context))
@@ -167,6 +169,7 @@ void SceneRenderer::draw(
         .shadowDepthSampler = &m_shadowPass->depthSampler(),
         .exposureSampler = &m_exposure->sampler(),
         .ambientOcclusionSampler = &m_ambientOcclusion->sampler(),
+        .volumetricFogSampler = &m_fog->sampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -199,6 +202,8 @@ void SceneRenderer::draw(
             .unjitteredViewProjection = viewProjection,
             .previousViewProjection = motions[i].previousViewProjection,
             .cameraPosition = view.camera.position,
+            .fogDistance = std::clamp(view.postProcess.volumetricFog.distance, kMinFogDistance, kMaxFogDistance),
+            .fogSlices = VolumetricFogPass::slicesOf(view.postProcess.volumetricFog),
         };
         viewUniforms[i] = m_context.uniforms.push(values);
         ViewUniforms owner = values;
@@ -243,6 +248,20 @@ void SceneRenderer::draw(
         textures.ambientHarmonics = environment.harmonics;
         textures.environmentSpecular = environment.specular;
         textures.environmentBrdf = environment.brdf;
+        textures.volumetricFog = VolumetricFogPass::active(view.postProcess.volumetricFog)
+                                     ? m_fog->addTo(
+                                           graph,
+                                           {
+                                               .view = view,
+                                               .motion = motions[i],
+                                               .target = &color,
+                                               .frameSize = IVec2(width, height),
+                                               .temporal = taa,
+                                               .resources = viewResources[i],
+                                               .textures = textures,
+                                           }
+                                       )
+                                     : m_fog->addNone(graph);
         // Глубину непрозрачного вид рисует заранее: по ней - затенение
         // окружением, а основной проход красит каждый пиксель один раз.
         const ViewMotion* motion = velocityId ? &motions[i] : nullptr;

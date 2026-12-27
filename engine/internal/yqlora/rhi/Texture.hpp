@@ -31,8 +31,9 @@ struct TextureDesc {
     bool mipsInPixels = false;
     // Кубическая: kCubeFaces квадратных граней width x width.
     bool cube = false;
-    // Объёмная (3D): depth слоёв width x height подряд, без мипов. Её только
-    // читают шейдеры (таблица цветокоррекции).
+    // Объёмная (3D): depth слоёв width x height подряд, без мипов. Её читают
+    // шейдеры (таблица цветокоррекции), а цель рисования - по слою за проход
+    // (сетка тумана).
     bool volume = false;
     int depth = 1;
 };

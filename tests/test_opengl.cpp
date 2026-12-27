@@ -3354,3 +3354,182 @@ TEST_CASE("OpenGL: ambient occlusion of a corner does not depend on the distance
     CHECK(far == doctest::Approx(close).epsilon(0.08));
     CHECK(half == doctest::Approx(close).epsilon(0.08));
 }
+
+namespace {
+
+constexpr int kFogSize = 64;
+// Густой туман: заметная разница на десятке метров.
+constexpr float kThickFog = 0.05f;
+
+// Камера в eye смотрит вдоль -Z на стену поперёк, лицом к +Z, на z = 0
+// (стена - коробка wallSize в центре wallCenter). Неба и атмосферы нет.
+struct FogScene {
+    test::TestMaterials materials;
+    FrameData frame;
+
+    FogScene(const Vec3& eye, const Vec4& wallColor)
+    {
+        frame.views.push_back({
+            .camera = {
+                .view = glm::lookAt(eye, eye - Vec3(0.0f, 0.0f, 1.0f), Vec3(0.0f, 1.0f, 0.0f)),
+                .projection = math::perspective(glm::radians(60.0f), 1.0f, 0.1f, 200.0f),
+                .position = eye,
+            },
+        });
+        addBox(
+            Vec3(eye.x, eye.y, -0.05f),
+            Vec3(100.0f, 100.0f, 0.1f),
+            materials.add(frame, wallColor, MaterialBlend::Opaque, kRough)
+        );
+    }
+
+    void addBox(const Vec3& center, const Vec3& size, std::size_t material)
+    {
+        static const MeshData cube = makeCube();
+        const Mat4 world = glm::scale(glm::translate(Mat4(1.0f), center), size);
+        frame.drawItems.push_back({
+            .mesh = &cube,
+            .meshId = 1,
+            .indexCount = static_cast<std::uint32_t>(cube.indices.size()),
+            .world = world,
+            .bounds = transformBounds(cube.bounds, world),
+            .material = material,
+        });
+    }
+
+    std::vector<std::byte> draw(Renderer& renderer, const PostProcessEffects& effects)
+    {
+        frame.views.front().postProcess = effects;
+        auto target = renderer.createRenderTarget(kFogSize, kFogSize);
+        renderer.render(frame, *target);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    }
+};
+
+// Линейная яркость (красный канал) пикселя (x, y) снимка kFogSize.
+float fogPixel(const std::vector<std::byte>& pixels, int x, int y)
+{
+    return linearOf(pixelAt(pixels, x, y, kFogSize)[0]);
+}
+
+PostProcessEffects withFog(const VolumetricFog& settings)
+{
+    PostProcessEffects effects = noPostProcess();
+    effects.volumetricFog = settings;
+
+    return effects;
+}
+
+// Ровный туман без рассеяния: только ослабляет.
+const VolumetricFog kAbsorbingFog{.density = kThickFog, .albedo = Vec3(0.0f), .heightFalloff = 0.0f};
+
+} // namespace
+
+TEST_CASE("OpenGL: an object behind volumetric fog of density d at distance x keeps exp(-d x) of its light")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    constexpr float kDistance = 10.0f;
+    FogScene scene(Vec3(0.0f, 0.0f, kDistance), Vec4(1.0f));
+    // Белая стена в свете спереди: в половину предела цели.
+    scene.frame.lights = {directional(Vec3(0.0f, 0.0f, -1.0f))};
+    scene.frame.views.front().exposure.factor = 0.5f;
+    const float clear = fogPixel(scene.draw(renderer, noPostProcess()), kFogSize / 2, kFogSize / 2);
+    const float fogged = fogPixel(scene.draw(renderer, withFog(kAbsorbingFog)), kFogSize / 2, kFogSize / 2);
+    CAPTURE(clear);
+    CAPTURE(fogged);
+    CHECK(fogged / clear == doctest::Approx(std::exp(-kThickFog * kDistance)).epsilon(0.06));
+}
+
+TEST_CASE("OpenGL: volumetric fog lit by the sun glows in front of a black wall, unlit fog does not")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    FogScene scene(Vec3(0.0f, 0.0f, 10.0f), Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    const VolumetricFog lit{.density = kThickFog, .albedo = Vec3(1.0f), .anisotropy = 0.0f, .heightFalloff = 0.0f};
+    CHECK(fogPixel(scene.draw(renderer, withFog(lit)), kFogSize / 2, kFogSize / 2) < 0.01f);
+    scene.frame.lights = {directional(Vec3(1.0f, 0.0f, 0.0f))};
+    CHECK(fogPixel(scene.draw(renderer, withFog(lit)), kFogSize / 2, kFogSize / 2) > 0.03f);
+    // Без тумана чёрная стена в боковом свете остаётся чёрной.
+    CHECK(fogPixel(scene.draw(renderer, noPostProcess()), kFogSize / 2, kFogSize / 2) < 0.01f);
+}
+
+TEST_CASE("OpenGL: a slab between the sun and volumetric fog leaves the fog under it dark")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    FogScene scene(Vec3(0.0f, 0.0f, 10.0f), Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    // Солнце сверху; плита над левой половиной пути.
+    scene.frame.lights = {{
+        .kind = LightKind::Directional,
+        .direction = Vec3(0.0f, -1.0f, 0.0f),
+        .color = Vec3(glm::pi<float>()),
+        .sun = true,
+        .shadows = ShadowMode::Hard,
+    }};
+    scene.addBox(Vec3(-20.0f, 6.0f, 5.0f), Vec3(40.0f, 0.2f, 12.0f), scene.materials.add(scene.frame));
+    const VolumetricFog lit{.density = kThickFog, .albedo = Vec3(1.0f), .anisotropy = 0.0f, .heightFalloff = 0.0f};
+    const std::vector<std::byte> pixels = scene.draw(renderer, withFog(lit));
+    const float shaded = fogPixel(pixels, kFogSize / 4, kFogSize / 2);
+    const float sunlit = fogPixel(pixels, kFogSize * 3 / 4, kFogSize / 2);
+    CAPTURE(shaded);
+    CAPTURE(sunlit);
+    CHECK(sunlit > 0.03f);
+    CHECK(shaded < 0.5f * sunlit);
+}
+
+TEST_CASE("OpenGL: volumetric fog thins with height by its falloff")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    VolumetricFog thinning = kAbsorbingFog;
+    thinning.heightFalloff = 0.1f;
+    const auto passed = [&](float height) {
+        FogScene scene(Vec3(0.0f, height, 10.0f), Vec4(1.0f));
+        scene.frame.lights = {directional(Vec3(0.0f, 0.0f, -1.0f))};
+        scene.frame.views.front().exposure.factor = 0.5f;
+        const float clear = fogPixel(scene.draw(renderer, noPostProcess()), kFogSize / 2, kFogSize / 2);
+
+        return fogPixel(scene.draw(renderer, withFog(thinning)), kFogSize / 2, kFogSize / 2) / clear;
+    };
+    const float low = passed(0.0f);
+    const float high = passed(30.0f);
+    CAPTURE(low);
+    CAPTURE(high);
+    CHECK(low == doctest::Approx(std::exp(-kThickFog * 10.0f)).epsilon(0.06));
+    CHECK(high > 0.95f);
+}
+
+TEST_CASE("OpenGL: volumetric fog switched off or of density 0 draws the picture without it")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    FogScene scene(Vec3(0.0f, 0.0f, 10.0f), Vec4(1.0f));
+    scene.frame.lights = {directional(Vec3(0.0f, 0.0f, -1.0f))};
+    const std::vector<std::byte> plain = scene.draw(renderer, noPostProcess());
+    VolumetricFog off = kAbsorbingFog;
+    off.enabled = false;
+    CHECK(scene.draw(renderer, withFog(off)) == plain);
+    VolumetricFog empty = kAbsorbingFog;
+    empty.density = 0.0f;
+    CHECK(scene.draw(renderer, withFog(empty)) == plain);
+    CHECK(scene.draw(renderer, withFog(kAbsorbingFog)) != plain);
+}

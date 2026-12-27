@@ -62,10 +62,10 @@ public:
         return m_context;
     }
 
-    // Framebuffer для пары вложений (у цвета - грань куба и мип); заводится
+    // Framebuffer для пары вложений (у цвета - слой и мип); заводится
     // при первом обращении.
     // color nullptr - только глубина.
-    unsigned int framebuffer(const GlTexture* color, const GlTexture* depth, int face = 0, int mip = 0);
+    unsigned int framebuffer(const GlTexture* color, const GlTexture* depth, int layer = 0, int mip = 0);
 
     // Текстура удаляется: её framebuffer больше не нужны.
     void forgetFramebuffers(unsigned int texture);
@@ -82,7 +82,7 @@ private:
         unsigned int color = 0;
         // 0 - без глубины.
         unsigned int depth = 0;
-        int face = 0;
+        int layer = 0;
         int mip = 0;
 
         auto operator<=>(const FramebufferKey&) const = default;

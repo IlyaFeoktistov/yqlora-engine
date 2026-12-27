@@ -36,7 +36,7 @@ code of a game.
   a drug effect by `weight` from code.
 - **Where they run.** In the render graph of a view:
   ```
-  depth prepass (+ motion vectors) -> ambient occlusion
+  volumetric fog -> depth prepass (+ motion vectors) -> ambient occlusion
     -> opaque -> sky -> transparent
     -> [HDR, linear] the luminance measure of auto exposure, TAA,
        depth of field, motion blur, bloom, custom "BeforeToneMap"
@@ -231,7 +231,24 @@ code of a game.
   air; it is turned off or made thick like any effect. The aerial
   perspective of the atmosphere stays for distances beyond the fog grid.
   No compute shaders: slices are drawn by fragment passes, like the
-  atmosphere tables.
+  atmosphere tables. Built in `VolumetricFogPass`: a cell covers 8 x 8
+  pixels of the frame, the depth of a slice grows as the square of its
+  number (`fog_grid.glsl`, dense near the camera), the grid is an
+  `Rgba16Float` volume drawn a slice per pass. `post/fog_inject.frag`
+  gives each cell its density and the light it scatters towards the
+  camera: the sun through the atmosphere with one comparison in its shadow
+  cascade (`sunShadowInAir`, no penumbra: the fog is soft anyway), the
+  other directional lights, the sky light as the mean of its harmonics,
+  all with the Henyey-Greenstein phase. With TAA the place of the cell in
+  its slice moves over the jitter cycle and the cell of the previous frame
+  (the view's history volume, reprojected) is mixed in at 0.9.
+  `post/fog_integrate.frag` sums the cells along the ray up to each slice
+  with the energy conserving step of Hillaire (Frostbite, 2015): a cell
+  adds S (1 - exp(-sigma d)) / sigma. `fog.glsl` gives `shade()`,
+  `shadeUnlit()` and the sky the scattered light and the transmittance at
+  a depth (the sky takes the end of the grid). Defaults: density 0.002 per
+  metre, albedo 0.9, anisotropy 0.6, height falloff 0.05 per metre,
+  96 metres, 64 slices.
 - **`AmbientOcclusion`**: ambient light and reflections of the sky are
   dimmed in creases, corners, gaps and where objects touch the ground, so
   objects sit in the world instead of floating. GTAO (ground truth ambient
@@ -396,9 +413,13 @@ flare, lens dirt and light shafts [done].
 
 ### PP.7 Volumetric fog
 
+Two commits: PP.7a the grid, the sun and the sky [done], PP.7b
+`FogVolume` and the lights.
+
 - 3D render targets (a slice per pass), the density and lighting of the
-  cells, integration, fogging in `shade()` and the sky, `FogVolume`, the
-  `volumetric` multiplier of lights, jitter and reprojection.
+  cells, integration, fogging in `shade()` and the sky, jitter and
+  reprojection [done]; `FogVolume`, point and spot lights in the fog, the
+  `volumetric` multiplier of lights.
 - Tests: an object at distance x behind a fog of density d keeps
   exp(-d x) of its light; fog lit by the sun in front of a black wall
   glows, unlit fog does not; a box between the camera and the sun leaves a

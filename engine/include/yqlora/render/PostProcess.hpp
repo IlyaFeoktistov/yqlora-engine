@@ -156,6 +156,44 @@ struct DepthOfField {
     bool operator==(const DepthOfField&) const = default;
 };
 
+inline constexpr float kDefaultFogDistance = 96.0f;
+inline constexpr float kMinFogDistance = 1.0f;
+inline constexpr float kMaxFogDistance = 1000.0f;
+// Ближе к 1 функция фазы вырождается в луч.
+inline constexpr float kMaxFogAnisotropy = 0.9f;
+inline constexpr int kDefaultFogSlices = 64;
+inline constexpr int kMinFogSlices = 8;
+inline constexpr int kMaxFogSlices = 128;
+inline constexpr float kMaxFogDensity = 1.0f;
+
+// Объёмный туман: свет рассеивается самим воздухом, и видны лучи солнца
+// сквозь деревья и окна, конус фонаря, ореол вокруг ламп, а тени их режут.
+// Ближе distance; дальше остаётся воздушная перспектива атмосферы.
+struct VolumetricFog {
+    bool enabled = true;
+    // Ослабление света на метр у основания: 0.002 - лёгкая дымка, 0.05 -
+    // густой туман.
+    float density = 0.002f;
+    // Доля ослабленного света, которая рассеивается, а не поглощается, по
+    // каналам (sRGB): цвет тумана.
+    Vec3 albedo{0.9f};
+    // Куда рассеивается свет: 0 - во все стороны поровну, ближе к 1 - вперёд,
+    // и туман светится в сторону солнца.
+    float anisotropy = 0.6f;
+    // Высота, метры: ниже - полная плотность, выше - реже.
+    float baseHeight = 0.0f;
+    // Насколько быстро туман редеет с высотой, на метр: 0 - всюду одинаков.
+    float heightFalloff = 0.05f;
+    // Метры от камеры, которые покрывает сетка тумана.
+    float distance = kDefaultFogDistance;
+    // Доля света неба в тумане.
+    float skyLight = 1.0f;
+    // Срезов сетки по глубине: больше - точнее тени в тумане, дороже.
+    int slices = kDefaultFogSlices;
+
+    bool operator==(const VolumetricFog&) const = default;
+};
+
 inline constexpr float kDefaultShutterAngle = 180.0f;
 inline constexpr float kMaxShutterAngle = 360.0f;
 inline constexpr int kDefaultMotionBlurSamples = 12;
@@ -341,6 +379,7 @@ struct PostProcessEffects {
     Bloom bloom;
     Antialiasing antialiasing;
     AmbientOcclusion ambientOcclusion;
+    VolumetricFog volumetricFog;
     DepthOfField depthOfField;
     MotionBlur motionBlur;
     Vignette vignette;
@@ -448,6 +487,21 @@ YQLORA_RECORD(
         .range(1.0f, static_cast<float>(yqlora::kMaxAmbientOcclusionDirections)),
     field("steps", &yqlora::AmbientOcclusion::steps).range(1.0f, static_cast<float>(yqlora::kMaxAmbientOcclusionSteps)),
     field("halfResolution", &yqlora::AmbientOcclusion::halfResolution)
+)
+
+YQLORA_RECORD(
+    yqlora::VolumetricFog,
+    field("enabled", &yqlora::VolumetricFog::enabled),
+    field("density", &yqlora::VolumetricFog::density).range(0.0f, yqlora::kMaxFogDensity),
+    field("albedo", &yqlora::VolumetricFog::albedo, PropertyHint::Color),
+    field("anisotropy", &yqlora::VolumetricFog::anisotropy)
+        .range(-yqlora::kMaxFogAnisotropy, yqlora::kMaxFogAnisotropy),
+    field("baseHeight", &yqlora::VolumetricFog::baseHeight),
+    field("heightFalloff", &yqlora::VolumetricFog::heightFalloff).range(0.0f, 1.0f),
+    field("distance", &yqlora::VolumetricFog::distance).range(yqlora::kMinFogDistance, yqlora::kMaxFogDistance),
+    field("skyLight", &yqlora::VolumetricFog::skyLight).range(0.0f, 1.0f),
+    field("slices", &yqlora::VolumetricFog::slices)
+        .range(static_cast<float>(yqlora::kMinFogSlices), static_cast<float>(yqlora::kMaxFogSlices))
 )
 
 YQLORA_RECORD(
@@ -564,6 +618,7 @@ YQLORA_RECORD(
     field("bloom", &yqlora::PostProcessEffects::bloom),
     field("antialiasing", &yqlora::PostProcessEffects::antialiasing),
     field("ambientOcclusion", &yqlora::PostProcessEffects::ambientOcclusion),
+    field("volumetricFog", &yqlora::PostProcessEffects::volumetricFog),
     field("depthOfField", &yqlora::PostProcessEffects::depthOfField),
     field("motionBlur", &yqlora::PostProcessEffects::motionBlur),
     field("vignette", &yqlora::PostProcessEffects::vignette),

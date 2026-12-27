@@ -7,6 +7,7 @@
 #include <yqlora/atmosphere.glsl>
 #include <yqlora/brdf.glsl>
 #include <yqlora/exposure.glsl>
+#include <yqlora/fog.glsl>
 #include <yqlora/velocity.glsl>
 #include <yqlora/harmonics.glsl>
 #include <yqlora/occlusion.glsl>
@@ -53,14 +54,16 @@ float emissionScale(float exposureWeight)
     return mix(1.0 / max(exposure(), YQLORA_MIN_EXPOSURE), 1.0, exposureWeight);
 }
 
-// Свечение без освещения (частицы, вывески): дымка по пути до камеры и
-// экспозиция вида, как у свечения в shade().
+// Свечение без освещения (частицы, вывески): дымка и туман по пути до
+// камеры и экспозиция вида, как у свечения в shade().
 vec4 shadeUnlit(vec3 position, vec3 emission, float exposureWeight, float alpha)
 {
 #if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
     return vec4(screenVelocity(), 0.0, alpha);
 #else
-    return vec4(exposed(applyAerialPerspective(emission * emissionScale(exposureWeight), position)), alpha);
+    vec3 color = applyAerialPerspective(emission * emissionScale(exposureWeight), position);
+
+    return vec4(exposed(applyVolumetricFog(color, position)), alpha);
 #endif
 }
 
@@ -214,7 +217,7 @@ vec3 environmentContribution(Surface surface, vec3 toView)
 
 // Освещённый цвет поверхности: свет неба, все источники кадра (солнце -
 // сквозь атмосферу) со своими тенями (окружающий свет тени не гасят),
-// свечение и дымка по пути до камеры; с экспозицией вида,
+// свечение, дымка и туман по пути до камеры; с экспозицией вида,
 // готовый для HDR-цели. Альфа - из поверхности.
 vec4 shade(Surface surface)
 {
@@ -252,6 +255,7 @@ vec4 shade(Surface surface)
     }
 
     color = applyAerialPerspective(color + surface.emission * emissionScale(surface.emissionExposureWeight), surface.position);
+    color = applyVolumetricFog(color, surface.position);
     color *= shadowCascadeTint(surface.position);
 
     return vec4(exposed(color), surface.alpha);

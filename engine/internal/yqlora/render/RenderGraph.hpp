@@ -64,8 +64,9 @@ public:
     struct Target {
         TextureId texture = kNoTexture;
         rhi::LoadOp load = rhi::LoadOp::Load;
-        // Грань кубической текстуры и мип, куда рисует проход (только цвет).
-        int face = 0;
+        // Слой (грань кубической текстуры или срез объёмной) и мип, куда
+        // рисует проход (только цвет).
+        int layer = 0;
         int mip = 0;
     };
 

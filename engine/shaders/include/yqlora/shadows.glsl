@@ -141,6 +141,18 @@ ShadowRect cascadeRect(int cascade)
     return rect;
 }
 
+// Точка position в карте каскада cascade: uv внутри карты и глубина; false -
+// вне каскада.
+bool cascadeCoord(int cascade, vec3 position, out vec2 uv, out float depth)
+{
+    vec4 clip = shadows.cascadeMatrices[cascade] * vec4(position, 1.0);
+    vec3 coord = clip.xyz / clip.w;
+    uv = coord.xy * 0.5 + 0.5;
+    depth = coord.z;
+
+    return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && coord.z <= 1.0;
+}
+
 // Свет солнца в точке по каскаду cascade (1 - не затенено).
 float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
 {
@@ -148,15 +160,14 @@ float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
     float texelMeters = width / shadows.cascadeSize;
     vec3 shifted = position + normal * (shadows.sunShadowNormalBias * texelMeters)
                    + toLight * (shadows.sunShadowBias * texelMeters);
-    vec4 clip = shadows.cascadeMatrices[cascade] * vec4(shifted, 1.0);
-    vec3 coord = clip.xyz / clip.w;
-    vec2 uv = coord.xy * 0.5 + 0.5;
-    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) || coord.z > 1.0) {
+    vec2 uv;
+    float depth;
+    if (!cascadeCoord(cascade, shifted, uv, depth)) {
         return 1.0;
     }
     ShadowRect rect = cascadeRect(cascade);
     if (shadows.sunShadows != YQLORA_SHADOW_SOFT) {
-        return texture(shadowCascades, vec3(shadowUv(rect, uv), coord.z));
+        return texture(shadowCascades, vec3(shadowUv(rect, uv), depth));
     }
 
     // Доля карты на метр и предел полутени (в метрах) в долях карты: так
@@ -164,16 +175,16 @@ float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
     float perMeter = 1.0 / width;
     float maxRadius = shadowMaxRadius(perMeter);
     float rotation = shadowRotation();
-    float blocker = findBlockers(shadowCascadesDepth, rect, uv, coord.z, maxRadius, rotation);
+    float blocker = findBlockers(shadowCascadesDepth, rect, uv, depth, maxRadius, rotation);
     if (blocker < 0.0) {
         return 1.0;
     }
     // Глубина карты линейна: разница в метрах - разница глубин на глубину коробки.
-    float gap = (coord.z - blocker) * shadows.cascadeDepthRanges[cascade];
+    float gap = (depth - blocker) * shadows.cascadeDepthRanges[cascade];
     float penumbra = 2.0 * shadows.sunSourceTangent * gap * shadows.sunShadowSoftness * perMeter;
     float radius = clamp(penumbra * 0.5, 0.5 / shadows.cascadeSize, maxRadius);
 
-    return filterShadow(shadowCascades, rect, uv, coord.z, radius, rotation);
+    return filterShadow(shadowCascades, rect, uv, depth, radius, rotation);
 }
 
 // Каскад точки по глубине вида; cascadeCount - дальше теней.
@@ -222,6 +233,25 @@ float sunShadow(vec3 position, vec3 normal, vec3 toLight)
                                                          : 1.0;
         lit = mix(lit, next, blend);
     }
+
+    return mix(1.0, lit, shadows.sunShadowStrength);
+}
+
+// Свет солнца в точке воздуха (объёмный туман): одно сравнение в каскаде по
+// глубине вида, без смещений поверхности и без полутени - туман и так
+// мягкий.
+float sunShadowInAir(vec3 position)
+{
+    if (shadows.sunShadows == 0 || shadows.cascadeCount == 0) {
+        return 1.0;
+    }
+    int cascade = shadowCascadeOf(position);
+    vec2 uv;
+    float depth;
+    if (cascade >= shadows.cascadeCount || !cascadeCoord(cascade, position, uv, depth)) {
+        return 1.0;
+    }
+    float lit = texture(shadowCascades, vec3(shadowUv(cascadeRect(cascade), uv), depth));
 
     return mix(1.0, lit, shadows.sunShadowStrength);
 }

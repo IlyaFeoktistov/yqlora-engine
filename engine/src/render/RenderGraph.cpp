@@ -183,7 +183,7 @@ void RenderGraph::execute(rhi::CommandList& commands)
         commands.beginRenderPass({
             .color = color,
             .depth = depth,
-            .colorFace = pass.color.face,
+            .colorLayer = pass.color.layer,
             .colorMip = pass.color.mip,
             .colorLoad = pass.color.load,
             .depthLoad = pass.depth ? pass.depth->load : rhi::LoadOp::Load,

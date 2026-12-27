@@ -35,9 +35,10 @@ struct ScissorRect {
 struct RenderPassDesc {
     Texture* color = nullptr;
     Texture* depth = nullptr;
-    // Куда рисовать в цвет: грань кубической текстуры (0..5) и мип. Область
-    // вывода - весь этот мип; глубина тогда не задаётся.
-    int colorFace = 0;
+    // Куда рисовать в цвет: слой (грань кубической текстуры 0..5 или срез
+    // объёмной) и мип. Область вывода - весь этот мип; глубина тогда не
+    // задаётся.
+    int colorLayer = 0;
     int colorMip = 0;
     LoadOp colorLoad = LoadOp::Clear;
     LoadOp depthLoad = LoadOp::Clear;

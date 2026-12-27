@@ -210,9 +210,9 @@ bool GlDevice::setVsync(bool enabled)
     return true;
 }
 
-unsigned int GlDevice::framebuffer(const GlTexture* color, const GlTexture* depth, int face, int mip)
+unsigned int GlDevice::framebuffer(const GlTexture* color, const GlTexture* depth, int layer, int mip)
 {
-    const FramebufferKey key{color ? color->id() : 0U, depth ? depth->id() : 0U, face, mip};
+    const FramebufferKey key{color ? color->id() : 0U, depth ? depth->id() : 0U, layer, mip};
     if (const auto it = m_framebuffers.find(key); it != m_framebuffers.end()) {
         return it->second;
     }
@@ -222,8 +222,10 @@ unsigned int GlDevice::framebuffer(const GlTexture* color, const GlTexture* dept
     GLint previous = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    if (color) {
-        const GLenum colorTarget = color->desc().cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face)
+    if (color && color->desc().volume) {
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, color->id(), mip, layer);
+    } else if (color) {
+        const GLenum colorTarget = color->desc().cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(layer)
                                                       : GL_TEXTURE_2D;
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, colorTarget, color->id(), mip);
     } else {

@@ -68,6 +68,10 @@ struct alignas(16) ViewUniforms {
     Mat4 unjitteredViewProjection{1.0f};
     Mat4 previousViewProjection{1.0f};
     Vec3 cameraPosition{0.0f};
+    // Сетка объёмного тумана вида (VolumetricFogPass): метры, которые она
+    // покрывает, и срезы; 0 срезов - тумана нет.
+    float fogDistance = 0.0f;
+    int fogSlices = 0;
 };
 
 // Атмосфера в единицах шейдера (atmosphere.glsl): км и коэффициенты на км.
@@ -211,6 +215,8 @@ inline const UniformLayout kViewBlock{
         YQLORA_UNIFORM_MEMBER(ViewUniforms, unjitteredViewProjection),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, previousViewProjection),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, cameraPosition),
+        YQLORA_UNIFORM_MEMBER(ViewUniforms, fogDistance),
+        YQLORA_UNIFORM_MEMBER(ViewUniforms, fogSlices),
     },
 };
 
@@ -347,6 +353,10 @@ inline constexpr rhi::BindingSlot kExposureSlot{kViewSet, 8};
 // Затенение окружением вида (AmbientOcclusionPass, occlusion.glsl): тексель
 // на пиксель кадра, его берёт свет неба в shade().
 inline constexpr rhi::BindingSlot kAmbientOcclusionSlot{kViewSet, 13};
+
+// Объёмный туман вида (VolumetricFogPass, fog.glsl): рассеянный по пути свет
+// и пропускание до каждого среза сетки, их берут shade() и небо.
+inline constexpr rhi::BindingSlot kVolumetricFogSlot{kViewSet, 14};
 
 // Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
 // векторы движения и блок Post.

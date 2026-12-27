@@ -42,6 +42,9 @@ struct EngineResources {
     // текселям, сэмплер - ближайший.
     const rhi::Texture* ambientOcclusion = nullptr;
     const rhi::Sampler* ambientOcclusionSampler = nullptr;
+    // Объёмный туман вида (VolumetricFogPass); сэмплер линейный, по краю.
+    const rhi::Texture* volumetricFog = nullptr;
+    const rhi::Sampler* volumetricFogSampler = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -56,6 +59,7 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> shadowAtlas{};
     std::optional<RenderGraph::TextureId> exposure{};
     std::optional<RenderGraph::TextureId> ambientOcclusion{};
+    std::optional<RenderGraph::TextureId> volumetricFog{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

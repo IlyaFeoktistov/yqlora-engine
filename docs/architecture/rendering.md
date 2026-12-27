@@ -301,10 +301,12 @@ Vulkan itself.
   (`fixup_clipspace`), Vulkan will flip y with the viewport. The vertical
   flip of render targets in OpenGL stays inside the backend (`UiTexture`
   corners).
-- **Textures**: 2D or cube (`TextureDesc::cube`, six faces +X, -X, +Y,
-  -Y, +Z, -Z), with or without a full mip chain. A pass draws into one
-  face and one mip of its colour target (`RenderPassDesc::colorFace`,
-  `colorMip`, the viewport is that mip); `generateMipmaps` fills the mips
+- **Textures**: 2D, cube (`TextureDesc::cube`, six faces +X, -X, +Y,
+  -Y, +Z, -Z) or volume (`TextureDesc::volume`, `depth` slices, no mips),
+  2D and cube with or without a full mip chain. A pass draws into one
+  layer (a face of a cube, a slice of a volume) and one mip of its colour
+  target (`RenderPassDesc::colorLayer`, `colorMip`, the viewport is that
+  mip); `generateMipmaps` fills the mips
   from mip 0 outside a pass (in the graph: a pass with `generateMipmaps`).
   A sampler with mipmaps reads mips only if the texture has them: a texture
   without mips is complete for any sampler (OpenGL: `GL_TEXTURE_MAX_LEVEL`).
