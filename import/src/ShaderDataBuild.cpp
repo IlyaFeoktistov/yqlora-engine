@@ -91,6 +91,20 @@ ShaderDataResult buildShaderData(
         );
         result.errors.insert(result.errors.end(), capture.errors.begin(), capture.errors.end());
         data.captureDesc = std::move(capture.desc);
+        if (includes(kCloudsShaderInclude)) {
+            ShaderBuildResult clouds = buildShader(
+                compiler,
+                {
+                    .name = built.desc->name,
+                    .vertexPath = path,
+                    .fragmentPath = path,
+                    .defines = {{.name = kSkyCloudsDefine}},
+                    .layouts = layouts,
+                }
+            );
+            result.errors.insert(result.errors.end(), clouds.errors.begin(), clouds.errors.end());
+            data.cloudsDesc = std::move(clouds.desc);
+        }
     } else {
         ShaderBuildResult depth = buildShader(
             compiler,

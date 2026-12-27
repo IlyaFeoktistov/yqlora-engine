@@ -5,6 +5,7 @@
 #include "yqlora/rhi/CommandList.hpp"
 
 #include <functional>
+#include <optional>
 #include <string_view>
 
 namespace yqlora {
@@ -23,6 +24,14 @@ YQLORA_API void bindMaterial(
     const FrameMaterial& material,
     const FrameOverrides* overrides,
     const std::function<void(std::string_view)>& misfit = {}
+);
+
+// Первое число поля field материала с заменами overrides (nullptr - без
+// них): замена важнее материала. nullopt - у шейдера такого поля нет.
+YQLORA_API std::optional<float> materialNumber(
+    const FrameMaterial& material,
+    const FrameOverrides* overrides,
+    std::string_view field
 );
 
 } // namespace yqlora

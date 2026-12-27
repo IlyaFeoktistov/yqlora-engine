@@ -29,20 +29,12 @@ rhi::Viewport cellOf(int index, int columns, int cellSize)
 // у шейдера есть вариант глубины.
 bool alphaTested(const FrameMaterial& material, const FrameOverrides* overrides)
 {
-    const MaterialField* field = material.shader ? material.shader->findField(kAlphaCutoffField) : nullptr;
-    if (!field || !material.shader->depthDesc || !material.data) {
+    if (!material.shader || !material.shader->depthDesc) {
         return false;
     }
-    if (overrides) {
-        const auto& values = overrides->values.values();
-        if (const auto found = values.find(kAlphaCutoffField);
-            found != values.end() && !found->second.numbers.empty()) {
-            return found->second.numbers.front() > 0.0f;
-        }
-    }
-    const std::span<const float> value = materialValue(*material.data, *field);
+    const std::optional<float> cutoff = materialNumber(material, overrides, kAlphaCutoffField);
 
-    return !value.empty() && value.front() > 0.0f;
+    return cutoff && *cutoff > 0.0f;
 }
 
 } // namespace

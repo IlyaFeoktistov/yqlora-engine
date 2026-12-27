@@ -24,6 +24,10 @@
 #include <yqlora/uniforms.glsl>
 
 vec3 sky(vec3 direction);
+#ifdef YQLORA_SKY_CLOUDS
+// Облака вдоль луча (clouds.glsl): у шейдера неба, который их рисует.
+vec4 skyClouds(vec3 direction);
+#endif
 
 // Ступеней яркости (раз по 2), за которые край гаснет от белого на экране:
 // меньше - спад идёт по всей ширине края, а не только у его начала.
@@ -74,7 +78,15 @@ void main()
 layout(location = 0) in vec2 vClip;
 layout(location = 0) out vec4 fragColor;
 
-#ifdef YQLORA_SKY_CAPTURE
+#if defined(YQLORA_SKY_CLOUDS)
+
+void main()
+{
+    vec4 far = view.inverseViewProjection * vec4(vClip, 1.0, 1.0);
+    fragColor = skyClouds(normalize(far.xyz / far.w - view.cameraPosition));
+}
+
+#elif defined(YQLORA_SKY_CAPTURE)
 
 // Повторяет CaptureUniforms в EngineUniforms.hpp.
 layout(set = 3, binding = 1, std140) uniform Capture {

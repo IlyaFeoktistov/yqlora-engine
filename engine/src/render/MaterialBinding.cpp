@@ -1,5 +1,6 @@
 #include "yqlora/render/MaterialBinding.hpp"
 
+#include "yqlora/material/MaterialData.hpp"
 #include "yqlora/render/GpuMaterial.hpp"
 #include "yqlora/render/GpuTexture.hpp"
 #include "yqlora/render/MaterialBlock.hpp"
@@ -40,6 +41,31 @@ void bindMaterial(
             context.textures.sampler(texture)
         );
     }
+}
+
+std::optional<float> materialNumber(
+    const FrameMaterial& material,
+    const FrameOverrides* overrides,
+    std::string_view field
+)
+{
+    const MaterialField* found = material.shader ? material.shader->findField(field) : nullptr;
+    if (!found || !material.data) {
+        return std::nullopt;
+    }
+    if (overrides) {
+        const auto& values = overrides->values.values();
+        if (const auto value = values.find(std::string(field));
+            value != values.end() && !value->second.numbers.empty()) {
+            return value->second.numbers.front();
+        }
+    }
+    const std::span<const float> value = materialValue(*material.data, *found);
+    if (value.empty()) {
+        return std::nullopt;
+    }
+
+    return value.front();
 }
 
 } // namespace yqlora

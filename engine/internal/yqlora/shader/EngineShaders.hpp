@@ -18,6 +18,9 @@ inline constexpr std::string_view kEngineShaderIncludeDir = "include/";
 
 // Шейдер, подключивший этот файл, - шейдер неба (ShaderKind::Sky).
 inline constexpr std::string_view kSkyShaderInclude = "include/yqlora/sky.glsl";
+// Шейдер неба, подключивший этот файл, рисует облака: у него есть вариант
+// облаков (ShaderData::cloudsDesc).
+inline constexpr std::string_view kCloudsShaderInclude = "include/yqlora/clouds.glsl";
 // Шейдер, подключивший этот файл, - шейдер частиц (ShaderKind::Particle).
 inline constexpr std::string_view kParticlesShaderInclude = "include/yqlora/particles.glsl";
 // Шейдер, подключивший этот файл, - свой эффект постобработки (ShaderKind::Post).

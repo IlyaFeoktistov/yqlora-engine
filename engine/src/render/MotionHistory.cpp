@@ -48,6 +48,8 @@ ViewMotion MotionHistory::advance(
 
     ViewMotion motion;
     motion.fresh = !known;
+    state.frames = known ? state.frames + 1 : 0;
+    motion.frame = state.frames;
     motion.previousViewProjection = known ? state.viewProjection : viewProjection;
     if (jitter && size.x > 0 && size.y > 0) {
         motion.phase = state.phase;

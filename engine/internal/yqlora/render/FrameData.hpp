@@ -286,6 +286,8 @@ struct PostProcessTextures {
 struct EnvironmentData {
     // Материал неба в FrameData::materials; nullopt - неба нет.
     std::optional<std::size_t> sky{};
+    // Замены материала неба в FrameData::overrides (облака, ветер из кода).
+    std::size_t skyOverrides = DrawItem::kNoOverrides;
     // Чем светит небо: материал неба, который рисуется в куб для освещения
     // (у источника Sky - сам sky, у Gradient и Color - встроенный градиент),
     // и его замены в FrameData::overrides. nullopt - света неба нет.

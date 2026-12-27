@@ -38,6 +38,9 @@ enum class MaterialPass : std::uint8_t {
     SkinnedDepthPrepass,
     // Свой эффект постобработки: по всему кадру, без глубины.
     Post,
+    // Облака неба (вариант YQLORA_SKY_CLOUDS) в цель облаков: по всему кадру,
+    // без глубины.
+    SkyClouds,
 };
 
 // Конвейеры материалов: по шейдеру и его ревизии, смешиванию, отсечению и
@@ -75,6 +78,7 @@ private:
     struct Shaders {
         std::unique_ptr<rhi::Shader> main;
         std::unique_ptr<rhi::Shader> capture;
+        std::unique_ptr<rhi::Shader> clouds;
         std::unique_ptr<rhi::Shader> depth;
         std::unique_ptr<rhi::Shader> skinned;
         std::unique_ptr<rhi::Shader> skinnedDepth;

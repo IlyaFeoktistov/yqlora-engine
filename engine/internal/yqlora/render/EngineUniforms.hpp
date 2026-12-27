@@ -75,6 +75,9 @@ struct alignas(16) ViewUniforms {
     // покрывает, и срезы; 0 срезов - тумана нет.
     float fogDistance = 0.0f;
     int fogSlices = 0;
+    // Кадров вида подряд (ViewMotion::frame): шум, который усредняют прошлые
+    // кадры.
+    int frame = 0;
 };
 
 // Атмосфера в единицах шейдера (atmosphere.glsl): км и коэффициенты на км.
@@ -222,6 +225,7 @@ inline const UniformLayout kViewBlock{
         YQLORA_UNIFORM_MEMBER(ViewUniforms, cameraPosition),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, fogDistance),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, fogSlices),
+        YQLORA_UNIFORM_MEMBER(ViewUniforms, frame),
     },
 };
 
@@ -362,6 +366,12 @@ inline constexpr rhi::BindingSlot kAmbientOcclusionSlot{kViewSet, 13};
 // Объёмный туман вида (VolumetricFogPass, fog.glsl): рассеянный по пути свет
 // и пропускание до каждого среза сетки, их берут shade() и небо.
 inline constexpr rhi::BindingSlot kVolumetricFogSlot{kViewSet, 14};
+
+// Облака (CloudsPass, clouds.glsl): шум формы и деталей на кадр и облака
+// вида, которые небо кладёт поверх себя.
+inline constexpr rhi::BindingSlot kCloudShapeSlot{kFrameSet, 6};
+inline constexpr rhi::BindingSlot kCloudDetailSlot{kFrameSet, 7};
+inline constexpr rhi::BindingSlot kCloudsSlot{kViewSet, 15};
 
 // Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
 // векторы движения и блок Post.

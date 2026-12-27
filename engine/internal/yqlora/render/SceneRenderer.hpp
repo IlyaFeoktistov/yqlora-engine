@@ -25,6 +25,7 @@ class MotionHistory;
 class FxaaPass;
 class TaaPass;
 class AmbientOcclusionPass;
+class CloudsPass;
 class DepthPrepass;
 class ExposurePass;
 class MeshPass;
@@ -85,6 +86,7 @@ private:
     std::unique_ptr<DepthPrepass> m_prepass;
     std::unique_ptr<AmbientOcclusionPass> m_ambientOcclusion;
     std::unique_ptr<VolumetricFogPass> m_fog;
+    std::unique_ptr<CloudsPass> m_clouds;
     std::unique_ptr<TaaPass> m_taa;
     std::unique_ptr<FxaaPass> m_fxaa;
     std::unique_ptr<DofPass> m_dof;

@@ -34,6 +34,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/occlusion.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/fog_grid.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/fog.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/clouds.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -84,6 +85,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/fog.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/fog_inject.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/fog_integrate.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/cloud_noise.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/clouds_resolve.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -405,6 +408,7 @@ add_library(yqlora SHARED
     src/render/AmbientOcclusionPass.cpp
     src/render/VolumetricFogPass.cpp
     src/render/ExtractFogVolumes.cpp
+    src/render/CloudsPass.cpp
     src/render/TaaPass.cpp
     src/render/DofPass.cpp
     src/render/MotionBlurPass.cpp

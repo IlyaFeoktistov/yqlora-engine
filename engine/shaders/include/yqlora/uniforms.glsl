@@ -64,6 +64,8 @@ layout(set = 1, binding = 0, std140) uniform View {
     // тумана нет.
     float fogDistance;
     int fogSlices;
+    // Кадров вида подряд: шум, который усредняют прошлые кадры.
+    int frame;
 } view;
 
 // Экспозиция вида: текстура 1 x 1 с множителем яркости (ручная экспозиция

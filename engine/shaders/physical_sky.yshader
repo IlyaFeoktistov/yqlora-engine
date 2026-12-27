@@ -1,10 +1,11 @@
 #version 450
 
-// Небо атмосферы окружения (Environment::atmosphere) с диском солнца.
-// Яркость диска - освещённость от солнца, делённая на его телесный угол и
-// ослабленная атмосферой по пути к камере: подбирать нечего, а для стиля
-// есть множитель.
+// Небо атмосферы окружения (Environment::atmosphere) с диском солнца и
+// объёмными облаками (clouds.glsl). Яркость диска - освещённость от солнца,
+// делённая на его телесный угол и ослабленная атмосферой по пути к камере:
+// подбирать нечего, а для стиля есть множитель.
 #include <yqlora/atmosphere.glsl>
+#include <yqlora/clouds.glsl>
 #include <yqlora/sky.glsl>
 
 layout(set = 2, binding = 0, std140) uniform Material {
@@ -19,6 +20,21 @@ layout(set = 2, binding = 0, std140) uniform Material {
     float sunDiscSize;        //@ range(0, 20) default(3.5) label("shaderField.physical_sky.sunDiscSize") tooltip("help.shader.physical_sky.sunDiscSize")
     // Ширина мягкого края за диском в его радиусах; 0 - резкий край.
     float sunDiscSoftness;    //@ range(0, 4) default(0.6) label("shaderField.physical_sky.sunDiscSoftness") tooltip("help.shader.physical_sky.sunDiscSoftness")
+    //@ range(0, 1)
+    int clouds;               //@ default(1) label("shaderField.physical_sky.clouds") tooltip("help.shader.physical_sky.clouds")
+    float cloudCoverage;      //@ range(0, 1) default(0.25) label("shaderField.physical_sky.cloudCoverage") tooltip("help.shader.physical_sky.cloudCoverage")
+    float cloudDensity;       //@ range(0, 4) default(1) label("shaderField.physical_sky.cloudDensity") tooltip("help.shader.physical_sky.cloudDensity")
+    float cloudType;          //@ range(0, 1) default(0.5) label("shaderField.physical_sky.cloudType") tooltip("help.shader.physical_sky.cloudType")
+    // Высоты низа и верха слоя над землёй, метры.
+    float cloudBottom;        //@ range(0, 10000) default(1500) label("shaderField.physical_sky.cloudBottom") tooltip("help.shader.physical_sky.cloudBottom")
+    float cloudTop;           //@ range(0, 15000) default(4000) label("shaderField.physical_sky.cloudTop") tooltip("help.shader.physical_sky.cloudTop")
+    float cloudErosion;       //@ range(0, 1) default(0.6) label("shaderField.physical_sky.cloudErosion") tooltip("help.shader.physical_sky.cloudErosion")
+    float cloudScale;         //@ range(0.1, 4) default(1) label("shaderField.physical_sky.cloudScale") tooltip("help.shader.physical_sky.cloudScale")
+    // Ветер: метры в секунду и куда дует, градусы от севера (-Z) к востоку (+X).
+    float windSpeed;          //@ range(0, 100) default(10) label("shaderField.physical_sky.windSpeed") tooltip("help.shader.physical_sky.windSpeed")
+    float windDirection;      //@ range(0, 360) default(0) label("shaderField.physical_sky.windDirection") tooltip("help.shader.physical_sky.windDirection")
+    vec3 cloudTint;           //@ color default(1, 1, 1) label("shaderField.physical_sky.cloudTint") tooltip("help.shader.physical_sky.cloudTint")
+    float cloudBrightness;    //@ range(0, 4) default(1) label("shaderField.physical_sky.cloudBrightness") tooltip("help.shader.physical_sky.cloudBrightness")
 } material;
 
 const float kPi = 3.14159265358979;
@@ -49,12 +65,40 @@ vec3 sunDiscLuminance(vec3 direction)
     return disc * limb * softDiscEdge(fromCenter, material.sunDiscSoftness, peak);
 }
 
+CloudLayer cloudLayer()
+{
+    CloudLayer layer;
+    layer.coverage = material.clouds != 0 ? material.cloudCoverage : 0.0;
+    layer.density = material.cloudDensity;
+    layer.type = material.cloudType;
+    layer.bottom = material.cloudBottom;
+    layer.top = material.cloudTop;
+    layer.erosion = material.cloudErosion;
+    layer.scale = material.cloudScale;
+    float wind = radians(material.windDirection);
+    layer.windOffset = vec3(sin(wind), 0.0, -cos(wind)) * material.windSpeed * frame.time;
+    layer.tint = material.cloudTint;
+    layer.brightness = material.cloudBrightness;
+
+    return layer;
+}
+
+#if defined(YQLORA_SKY_CLOUDS) && defined(YQLORA_FRAGMENT)
+vec4 skyClouds(vec3 direction)
+{
+    return marchClouds(cloudLayer(), direction, cloudStepNoise());
+}
+#endif
+
 vec3 sky(vec3 direction)
 {
     vec3 color = atmosphereSky(direction);
 #ifndef YQLORA_SKY_CAPTURE
     if (material.sunDisc != 0 && frame.hasSun != 0) {
         color += sunDiscLuminance(direction);
+    }
+    if (material.clouds != 0) {
+        color = cloudsOver(color, direction);
     }
 #endif
 

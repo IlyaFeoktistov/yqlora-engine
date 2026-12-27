@@ -22,6 +22,9 @@ struct ViewMotion {
     // Номер точки дрожания этого кадра в круге kJitterPhases (без дрожания
     // 0): шум, который TAA усредняет по кадрам круга.
     std::uint32_t phase = 0;
+    // Кадров этого вида до этого, подряд (с нуля после разрыва): шум, который
+    // усредняют свои прошлые кадры (облака).
+    std::uint32_t frame = 0;
     // Прошлого кадра нет (первый кадр вида, другой размер, склейка камеры):
     // всё считается стоящим, история сглаживания - с нуля.
     bool fresh = true;
@@ -70,6 +73,7 @@ private:
         IVec2 size{0};
         std::uint64_t cameraTeleports = 0;
         std::uint32_t phase = 0;
+        std::uint32_t frames = 0;
         std::uint64_t lastUsedFrame = 0;
         // По узлу и первому индексу подмеша.
         std::map<std::pair<NodeId, std::uint32_t>, Item> items;

@@ -93,6 +93,9 @@ struct ShaderData {
     // У шейдера неба: он же с определением YQLORA_SKY_CAPTURE, для захвата
     // неба в освещение (без того, что дают источники, например диска солнца).
     std::optional<rhi::ShaderDesc> captureDesc{};
+    // У шейдера неба с clouds.glsl: он же с определением YQLORA_SKY_CLOUDS,
+    // облака вдоль луча для прохода облаков (CloudsPass).
+    std::optional<rhi::ShaderDesc> cloudsDesc{};
     // У поверхностного шейдера: он же с определением YQLORA_DEPTH, для карт
     // теней материалов с альфа-тестом (kAlphaCutoffField).
     std::optional<rhi::ShaderDesc> depthDesc{};
@@ -111,14 +114,30 @@ struct ShaderData {
     std::vector<MaterialTexture> textures{};
 
     // Все варианты по порядку: так их пишет и читает кэш.
-    std::array<std::optional<rhi::ShaderDesc>*, 6> variants()
+    std::array<std::optional<rhi::ShaderDesc>*, 7> variants()
     {
-        return {&captureDesc, &depthDesc, &skinnedDesc, &skinnedDepthDesc, &velocityDesc, &skinnedVelocityDesc};
+        return {
+            &captureDesc,
+            &cloudsDesc,
+            &depthDesc,
+            &skinnedDesc,
+            &skinnedDepthDesc,
+            &velocityDesc,
+            &skinnedVelocityDesc,
+        };
     }
 
-    std::array<const std::optional<rhi::ShaderDesc>*, 6> variants() const
+    std::array<const std::optional<rhi::ShaderDesc>*, 7> variants() const
     {
-        return {&captureDesc, &depthDesc, &skinnedDesc, &skinnedDepthDesc, &velocityDesc, &skinnedVelocityDesc};
+        return {
+            &captureDesc,
+            &cloudsDesc,
+            &depthDesc,
+            &skinnedDesc,
+            &skinnedDepthDesc,
+            &velocityDesc,
+            &skinnedVelocityDesc,
+        };
     }
 
     YQLORA_API const MaterialField* findField(std::string_view name) const;

@@ -3,6 +3,7 @@
 #include "yqlora/render/AmbientOcclusionPass.hpp"
 #include "yqlora/render/AtmospherePass.hpp"
 #include "yqlora/render/BloomPass.hpp"
+#include "yqlora/render/CloudsPass.hpp"
 #include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
 #include "yqlora/render/DepthPrepass.hpp"
@@ -91,6 +92,7 @@ SceneRenderer::SceneRenderer(
     , m_prepass(std::make_unique<DepthPrepass>(context))
     , m_ambientOcclusion(std::make_unique<AmbientOcclusionPass>(context))
     , m_fog(std::make_unique<VolumetricFogPass>(context, history))
+    , m_clouds(std::make_unique<CloudsPass>(context, history))
     , m_taa(std::make_unique<TaaPass>(context, history))
     , m_fxaa(std::make_unique<FxaaPass>(context))
     , m_dof(std::make_unique<DofPass>(context))
@@ -170,6 +172,8 @@ void SceneRenderer::draw(
         .exposureSampler = &m_exposure->sampler(),
         .ambientOcclusionSampler = &m_ambientOcclusion->sampler(),
         .volumetricFogSampler = &m_fog->sampler(),
+        .cloudNoiseSampler = &m_clouds->noiseSampler(),
+        .cloudsSampler = &m_clouds->cloudsSampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -204,6 +208,7 @@ void SceneRenderer::draw(
             .cameraPosition = view.camera.position,
             .fogDistance = std::clamp(view.postProcess.volumetricFog.distance, kMinFogDistance, kMaxFogDistance),
             .fogSlices = VolumetricFogPass::slicesOf(view.postProcess.volumetricFog, frame.fogVolumes.size()),
+            .frame = static_cast<int>(motions[i].frame),
         };
         viewUniforms[i] = m_context.uniforms.push(values);
         ViewUniforms owner = values;
@@ -241,6 +246,8 @@ void SceneRenderer::draw(
                                                                        .usage = rhi::kColorTarget | rhi::kSampled,
                                                                    }))
                                                                  : std::nullopt;
+    const bool clouds = CloudsPass::active(frame);
+    const CloudsPass::Noise cloudNoise = clouds ? m_clouds->addNoise(graph) : CloudsPass::Noise{};
     // Виды по очереди: следующая камера рисует поверх предыдущей.
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
@@ -248,6 +255,24 @@ void SceneRenderer::draw(
         textures.ambientHarmonics = environment.harmonics;
         textures.environmentSpecular = environment.specular;
         textures.environmentBrdf = environment.brdf;
+        if (clouds && view.clear == CameraClear::Sky) {
+            textures.cloudShape = cloudNoise.shape;
+            textures.cloudDetail = cloudNoise.detail;
+            textures.clouds = m_clouds->addTo(
+                graph,
+                {
+                    .frame = frame,
+                    .view = view,
+                    .motion = motions[i],
+                    .target = &color,
+                    .frameSize = IVec2(width, height),
+                    .resources = viewResources[i],
+                    .textures = textures,
+                }
+            );
+        } else {
+            textures.clouds = m_clouds->addNone(graph);
+        }
         textures.volumetricFog = VolumetricFogPass::active(view.postProcess.volumetricFog, frame.fogVolumes.size())
                                      ? m_fog->addTo(
                                            graph,

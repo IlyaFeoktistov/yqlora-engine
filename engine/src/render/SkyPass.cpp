@@ -29,7 +29,14 @@ void drawSky(
     }
     commands.bindPipeline(*pipeline);
     bindEngineResources(commands, *pipeline->desc().shader, resources);
-    bindMaterial(commands, context, *pipeline->desc().shader, material, nullptr);
+    const std::size_t overrides = frame.environment.skyOverrides;
+    bindMaterial(
+        commands,
+        context,
+        *pipeline->desc().shader,
+        material,
+        overrides == DrawItem::kNoOverrides ? nullptr : &frame.overrides[overrides]
+    );
     commands.draw(kFullscreenTriangleVertices);
 }
 

@@ -45,6 +45,12 @@ struct EngineResources {
     // Объёмный туман вида (VolumetricFogPass); сэмплер линейный, по краю.
     const rhi::Texture* volumetricFog = nullptr;
     const rhi::Sampler* volumetricFogSampler = nullptr;
+    // Шум облаков (сэмплер с повтором) и облака вида (по краю).
+    const rhi::Texture* cloudShape = nullptr;
+    const rhi::Texture* cloudDetail = nullptr;
+    const rhi::Sampler* cloudNoiseSampler = nullptr;
+    const rhi::Texture* clouds = nullptr;
+    const rhi::Sampler* cloudsSampler = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -60,6 +66,9 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> exposure{};
     std::optional<RenderGraph::TextureId> ambientOcclusion{};
     std::optional<RenderGraph::TextureId> volumetricFog{};
+    std::optional<RenderGraph::TextureId> cloudShape{};
+    std::optional<RenderGraph::TextureId> cloudDetail{};
+    std::optional<RenderGraph::TextureId> clouds{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

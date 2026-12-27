@@ -2433,7 +2433,19 @@
                 "limbDarkening": "How much darker the edge of the disc is than its centre: 0 even, 0.6 like the real sun.",
                 "sunDiscIntensity": "A multiplier of the brightness of the disc: 1 is physical.",
                 "sunDiscSize": "The visible size of the disc in degrees; 0 as the angular diameter of the sun light. Only the look: light and shadows use the size of the light.",
-                "sunDiscSoftness": "The width of the soft edge outside the disc, in its radii: 0 a sharp edge, 0.6 soft, 2 to 4 a wide glow. The disc itself keeps its size."
+                "sunDiscSoftness": "The width of the soft edge outside the disc, in its radii: 0 a sharp edge, 0.6 soft, 2 to 4 a wide glow. The disc itself keeps its size.",
+                "clouds": "1 draws volumetric clouds in the sky, 0 does not.",
+                "cloudCoverage": "How much of the sky the clouds cover: 0 clear, 0.25 fair weather, 0.6 cloudy, 1 overcast.",
+                "cloudDensity": "How thick the clouds are: more is darker bases and harder edges.",
+                "cloudType": "0 flat layers, 1 tall heaps; between, a mix.",
+                "cloudBottom": "Height of the base of the cloud layer above the ground, in metres.",
+                "cloudTop": "Height of the top of the cloud layer above the ground, in metres.",
+                "cloudErosion": "How much fine noise frays the edges of the clouds: 0 smooth, 1 wispy.",
+                "cloudScale": "A multiplier of the size of the clouds.",
+                "windSpeed": "How fast the clouds drift, in metres per second.",
+                "windDirection": "Where the wind blows to, in degrees from north (-Z) towards east (+X).",
+                "cloudTint": "A colour the light of the clouds is multiplied by, for a style; white is physical.",
+                "cloudBrightness": "A multiplier of the light of the clouds, for a style; 1 is physical."
             },
             "panoramic_sky": {
                 "tint": "A colour the panorama is multiplied by.",
@@ -3516,7 +3528,19 @@
             "limbDarkening": "Limb darkening",
             "sunDiscIntensity": "Disc brightness",
             "sunDiscSize": "Disc size, °",
-            "sunDiscSoftness": "Edge softness"
+            "sunDiscSoftness": "Edge softness",
+            "clouds": "Clouds",
+            "cloudCoverage": "Cloudiness",
+            "cloudDensity": "Cloud density",
+            "cloudType": "Cloud type",
+            "cloudBottom": "Cloud base, m",
+            "cloudTop": "Cloud top, m",
+            "cloudErosion": "Edge erosion",
+            "cloudScale": "Cloud size",
+            "windSpeed": "Wind speed, m/s",
+            "windDirection": "Wind direction, °",
+            "cloudTint": "Cloud tint",
+            "cloudBrightness": "Cloud brightness"
         },
         "panoramic_sky": {
             "tint": "Tint",

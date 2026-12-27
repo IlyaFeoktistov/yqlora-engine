@@ -57,6 +57,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <memory>
@@ -64,6 +66,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <stb_image_write.h>
 
 using namespace yqlora;
 
@@ -818,6 +822,17 @@ struct SkyFrame {
         // Свет неба - из того же неба, как у источника Sky окружения.
         frame.environment = {.sky = skyMaterial, .ambientSky = skyMaterial, .atmosphere = Atmosphere{}};
         frame.lights = {sunTowards(toSun)};
+        // Небо атмосферы без облаков: их проверяют отдельно (setSky).
+        MaterialOverrides clear;
+        clear.setFloat("clouds", 0.0f);
+        setSky(clear);
+    }
+
+    // Замены видимого неба.
+    void setSky(const MaterialOverrides& values)
+    {
+        FrameMaterials frameMaterials(cache, frame);
+        frame.environment.skyOverrides = frameMaterials.addOverrides(*frame.environment.sky, values);
     }
 
     // Куб материала material в мире world (с его границами).
@@ -834,9 +849,9 @@ struct SkyFrame {
         });
     }
 
-    std::vector<std::byte> render(Renderer& renderer)
+    std::vector<std::byte> render(Renderer& renderer, int size = kSize)
     {
-        auto target = renderer.createRenderTarget(kSize, kSize);
+        auto target = renderer.createRenderTarget(size, size);
         renderer.render(frame, *target);
 
         return renderer.device().readPixels(target->color());
@@ -3641,4 +3656,172 @@ TEST_CASE("OpenGL: a fog volume thickens the fog only inside its shape")
     CAPTURE(outside);
     CHECK(inside < 0.85f);
     CHECK(outside > 0.98f);
+}
+
+namespace {
+
+// Небо с облаками: камера смотрит в направлении look, у неба - облака с
+// покрытием coverage и замены extra.
+struct CloudFrame : SkyFrame {
+    CloudFrame(const Vec3& toSun, const Vec3& look, float coverage, float exposure = kDaylightExposure)
+        : SkyFrame(toSun, exposure)
+    {
+        CameraData& camera = frame.views.front().camera;
+        const Vec3 up = std::abs(glm::normalize(look).y) > 0.99f ? Vec3(0.0f, 0.0f, -1.0f) : Vec3(0.0f, 1.0f, 0.0f);
+        camera.view = glm::lookAt(camera.position, camera.position + look, up);
+        setClouds(coverage);
+    }
+
+    void setClouds(float coverage, const std::function<void(MaterialOverrides&)>& extra = {})
+    {
+        MaterialOverrides values;
+        values.setFloat("clouds", 1.0f);
+        values.setFloat("cloudCoverage", coverage);
+        if (extra) {
+            extra(values);
+        }
+        setSky(values);
+    }
+};
+
+// Средний линейный цвет квадрата пикселей вокруг (x, y) снимка size.
+Vec3 averageColor(const std::vector<std::byte>& pixels, int x, int y, int size, int radius)
+{
+    Vec3 sum(0.0f);
+    int count = 0;
+    for (int dy = -radius; dy <= radius; ++dy) {
+        for (int dx = -radius; dx <= radius; ++dx) {
+            const Pixel pixel = pixelAt(pixels, x + dx, y + dy, size);
+            sum += Vec3(linearOf(pixel[0]), linearOf(pixel[1]), linearOf(pixel[2]));
+            ++count;
+        }
+    }
+
+    return sum / static_cast<float>(count);
+}
+
+const Vec3 kNorth(0.0f, 0.0f, -1.0f);
+// Вверх и немного к северу: в кадре - облака над головой.
+const Vec3 kUpNorth = glm::normalize(Vec3(0.0f, 1.0f, -0.6f));
+
+} // namespace
+
+TEST_CASE("OpenGL: clouds with coverage 0 or switched off leave the sky as it was")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    CloudFrame sky(sunAt(45.0f, kNorth), kUpNorth, 0.0f);
+    const std::vector<std::byte> none = sky.render(*gl->renderer);
+    MaterialOverrides off;
+    off.setFloat("clouds", 0.0f);
+    off.setFloat("cloudCoverage", 0.5f);
+    sky.setSky(off);
+    CHECK(sky.render(*gl->renderer) == none);
+    sky.setClouds(0.5f);
+    CHECK(sky.render(*gl->renderer) != none);
+}
+
+TEST_CASE("OpenGL: an overcast sky hides the sun disc")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Солнце невысоко на севере - в середине кадра.
+    const Vec3 toSun = sunAt(20.0f, kNorth);
+    CloudFrame sky(toSun, toSun, 0.0f);
+    const float clear = averageColor(sky.render(*gl->renderer), kSize / 2, kSize / 2, kSize, 1).r;
+    sky.setClouds(1.0f);
+    const float overcast = averageColor(sky.render(*gl->renderer), kSize / 2, kSize / 2, kSize, 1).r;
+    CAPTURE(clear);
+    CAPTURE(overcast);
+    CHECK(overcast < 0.3f * clear);
+}
+
+TEST_CASE("OpenGL: at sunset the side of the clouds facing the sun is redder than the far side")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    const Vec3 toSun = sunAt(2.0f, kNorth);
+    const auto redness = [&](const Vec3& look) {
+        CloudFrame sky(toSun, look, 0.8f, kDaylightExposure * 4.0f);
+        const Vec3 color = averageColor(sky.render(*gl->renderer), kSize / 2, kSize / 2, kSize, 4);
+
+        return color.r / std::max(color.b, 1e-4f);
+    };
+    const float towards = redness(glm::normalize(Vec3(0.0f, 0.5f, -1.0f)));
+    const float away = redness(glm::normalize(Vec3(0.0f, 0.5f, 1.0f)));
+    CAPTURE(towards);
+    CAPTURE(away);
+    CHECK(towards > 1.2f * away);
+}
+
+TEST_CASE("OpenGL: clouds move with the wind by its speed and direction")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    const auto at = [&](float speed, float direction, float time) {
+        CloudFrame sky(sunAt(45.0f, kNorth), kUpNorth, 0.5f);
+        sky.setClouds(0.5f, [&](MaterialOverrides& values) {
+            values.setFloat("windSpeed", speed);
+            values.setFloat("windDirection", direction);
+        });
+        sky.frame.time = time;
+
+        return sky.render(*gl->renderer);
+    };
+    const std::vector<std::byte> start = at(20.0f, 90.0f, 0.0f);
+    const std::vector<std::byte> later = at(20.0f, 90.0f, 50.0f);
+    CHECK(later != start);
+    // Сдвиг - скорость на время: вдвое быстрее за вдвое меньшее время - то же.
+    CHECK(at(40.0f, 90.0f, 25.0f) == later);
+    CHECK(at(20.0f, 270.0f, 50.0f) != later);
+    // Без ветра облака стоят.
+    CHECK(at(0.0f, 90.0f, 50.0f) == at(0.0f, 90.0f, 0.0f));
+}
+
+// Небо с облаками для глаз (по умолчанию пропущен): /tmp/clouds-*.png - день
+// и закат к солнцу и от него, ясно и пасмурно.
+TEST_CASE("OpenGL: cloud snapshots" * doctest::skip())
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    constexpr int kShot = 256;
+    struct Shot {
+        const char* name;
+        float elevation;
+        Vec3 look;
+        float coverage;
+        float exposure;
+    };
+    const Vec3 towards = glm::normalize(Vec3(0.0f, 0.35f, -1.0f));
+    const Vec3 away = glm::normalize(Vec3(0.0f, 0.35f, 1.0f));
+    for (const Shot& shot : {
+             Shot{"noon", 50.0f, towards, 0.25f, kDaylightExposure},
+             Shot{"noon-overcast", 50.0f, towards, 0.8f, kDaylightExposure},
+             Shot{"sunset-towards", 2.0f, towards, 0.4f, kDaylightExposure * 8.0f},
+             Shot{"sunset-away", 2.0f, away, 0.4f, kDaylightExposure * 8.0f},
+         }) {
+        CloudFrame sky(sunAt(shot.elevation, kNorth), shot.look, shot.coverage, shot.exposure);
+        const std::vector<std::byte> pixels = sky.render(*gl->renderer, kShot);
+        std::vector<char> png;
+        const auto append = [](void* context, void* data, int size) {
+            auto& bytes = *static_cast<std::vector<char>*>(context);
+            bytes.insert(bytes.end(), static_cast<char*>(data), static_cast<char*>(data) + size);
+        };
+        constexpr int kRgba = 4;
+        REQUIRE(stbi_write_png_to_func(append, &png, kShot, kShot, kRgba, pixels.data(), kShot * kRgba) != 0);
+        const std::filesystem::path file = std::filesystem::temp_directory_path()
+                                           / (std::string("clouds-") + shot.name + ".png");
+        std::ofstream(file, std::ios::binary).write(png.data(), static_cast<std::streamsize>(png.size()));
+        MESSAGE("written " << file.string());
+    }
 }

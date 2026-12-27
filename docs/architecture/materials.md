@@ -388,7 +388,7 @@ are undone like any other.
 - **Exposure**: `<yqlora/exposure.glsl>` gives `exposed(luminance)`, used by
   `shade()` and the sky: the exposure of the view, clamped below the
   largest half float so a bright sun never becomes infinity.
-- **Clouds** [planned] come in phase PP.8 of
+- **Clouds** [done in the sky; shadows and the sky light planned] come in phase PP.8 of
   [post-processing](post-processing.md). They are part of the built-in
   `Physical`, with their own switch and
   parameters; your own clouds are still written in your own sky shader.
@@ -408,6 +408,36 @@ are undone like any other.
   it repeats at a limited rate rather than every frame. The march is done
   at a low resolution with temporal reprojection (history textures) and
   brought up to the frame.
+
+  How it is built (PP.8a): a sky shader that includes `clouds.glsl` gets a
+  third variant, `YQLORA_SKY_CLOUDS` (`ShaderData::cloudsDesc`), with its
+  own `vec4 skyClouds(vec3 direction)` (usually `marchClouds()` with its
+  `CloudLayer`); `CloudsPass` draws it into a target at half the
+  resolution, mixes it with the view's previous frames
+  (`post/clouds_resolve.frag`: reprojected by the turn of the camera,
+  clamped to the neighbours of this frame) and `sky()` lays it over itself
+  with `cloudsOver()`. The noise is two volumes drawn once by
+  `post/cloud_noise.frag`, tiling on every axis: shape 128^3 (Perlin-Worley
+  and Worley of three frequencies) and detail 64^3. The layer is a shell
+  around the planet; density is the shape noise times the height profile
+  of the type, remapped by the coverage (patches of weather from the shape
+  noise at 40 km), frayed by the detail noise; coverage 1 fills the layer.
+  The light of a step: the sun through the atmosphere and through the
+  cloud towards it (six steps, each twice as long), four octaves of
+  multiple scattering with a two-lobe phase, powder, the light diffused
+  deep in the cloud (two-stream: the transmittance of a thickness tau is
+  1 / (1 + 3/4 (1 - g) tau), so an overcast sky is grey, not black), the
+  sky light from above and from the ground below; the air between the
+  camera and the cloud is the aerial perspective at the mean distance of
+  the cloud. Below 1% transmittance a cloud is opaque, so it hides the sun
+  disc. The fields of `Physical`: `clouds`, `cloudCoverage` (0.25 by
+  default: fair weather; 0 clear, 1 overcast), `cloudDensity`,
+  `cloudType`, `cloudBottom` and `cloudTop` (metres), `cloudErosion`,
+  `cloudScale`, `windSpeed` and `windDirection` (degrees from north
+  towards east), `cloudTint`, `cloudBrightness`. The step noise follows the
+  frame count of the view (`View::frame`), so the same time and wind draw
+  the same picture. `EnvironmentData::skyOverrides` lets code change the
+  visible sky (weather from a game).
 
 ## Night sky: stars and the moon [planned, after MVP]
 
