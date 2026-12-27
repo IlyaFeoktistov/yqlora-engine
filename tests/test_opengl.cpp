@@ -655,6 +655,36 @@ TEST_CASE("OpenGL: a point light of I candela gives I / d^2 lux")
     CHECK(near == doctest::Approx(kCandela / glm::pi<float>() * kExposure).epsilon(0.05));
 }
 
+TEST_CASE(
+    "OpenGL: a spot light lights a surface on its axis as a point light of the same candela, outside its cone not"
+)
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    constexpr float kCandela = 100.0f;
+    constexpr float kExposure = 0.02f;
+    constexpr float kFrontFace = 0.5f;
+    const Vec3 position(0.0f, 0.0f, kFrontFace + 1.0f);
+    const LightData point{.kind = LightKind::Point, .position = position, .color = Vec3(kCandela), .range = 100.0f};
+    LightData spot{
+        .kind = LightKind::Spot,
+        .position = position,
+        .direction = Vec3(0.0f, 0.0f, -1.0f),
+        .color = Vec3(kCandela),
+        .range = 100.0f,
+        .cosInner = std::cos(glm::radians(30.0f)),
+        .cosOuter = std::cos(glm::radians(40.0f)),
+    };
+    const float pointLight = frontFaceLuminance(*gl->renderer, point, kExposure);
+    REQUIRE(pointLight > 0.1f);
+    CHECK(frontFaceLuminance(*gl->renderer, spot, kExposure) == doctest::Approx(pointLight).epsilon(0.05));
+    // Отвёрнутый прожектор грань не освещает.
+    spot.direction = Vec3(0.0f, 0.0f, 1.0f);
+    CHECK(frontFaceLuminance(*gl->renderer, spot, kExposure) < 0.1f * pointLight);
+}
+
 TEST_CASE("OpenGL: tone mapping keeps black, grows with luminance and does not clip at 1")
 {
     const auto gl = openGl();

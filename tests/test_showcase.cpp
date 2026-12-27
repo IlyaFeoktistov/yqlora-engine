@@ -105,10 +105,16 @@
 #include <yqlora/reflection/ObjectAccess.hpp>
 #include <yqlora/render/Camera3D.hpp>
 #include <yqlora/render/DirectionalLight3D.hpp>
+#include <yqlora/render/Environment.hpp>
+#include <yqlora/render/FogVolume.hpp>
 #include <yqlora/render/FrameBuilder.hpp>
+#include <yqlora/render/GiVolume.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
+#include <yqlora/render/Light3D.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/render/PointLight3D.hpp>
+#include <yqlora/render/PostProcessSystem.hpp>
+#include <yqlora/render/PostProcessVolume.hpp>
 #include <yqlora/render/Renderer.hpp>
 #include <yqlora/render/SpotLight3D.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
@@ -145,6 +151,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -161,7 +168,8 @@ const fs::path kShowcase = YQLORA_SHOWCASE_DIR;
 constexpr const char* kMenuScene = "scenes/Menu.yscene";
 constexpr const char* kVillageScene = "scenes/Village.yscene";
 constexpr const char* kWorkshopScene = "scenes/Workshop.yscene";
-constexpr const char* kCaveScene = "scenes/Cave.yscene";
+constexpr const char* kSunsetScene = "scenes/Sunset.yscene";
+constexpr const char* kLooksScene = "scenes/Looks.yscene";
 constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kYardScene = "scenes/Yard.yscene";
@@ -203,9 +211,6 @@ constexpr LayerMask kArmsMask = LayerMask{1} << kArmsLayer;
 constexpr const char* kPlayerGroup = "player";
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr int kFramesPerSecond = 60;
-// EV100 пещеры: пасмурный вечер, при котором виден свет факела (автоэкспозиция
-// придёт с постобработкой).
-constexpr float kCaveExposure = 12.0f;
 // Приоритет рига, который в эфире с начала сцены.
 constexpr int kDefaultRigPriority = 1;
 
@@ -233,9 +238,11 @@ constexpr Text kTexts[] = {
     {"showcase.hint.platform",
      "Stand on the green platform - it lifts you",
      "Встаньте на зелёную платформу - она поднимет"},
-    {"showcase.hint.firstPerson", "Inside the hut the view is first person", "В хижине вид от первого лица"},
+    {"showcase.hint.firstPerson",
+     "Inside the hut the view is first person; it is darker here, the light of the door bounces off the walls",
+     "В хижине вид от первого лица; здесь темнее, свет из двери отражается от стен"},
     {"showcase.hint.topDown", "In the yard the camera looks from above", "Во дворе камера смотрит сверху"},
-    {"showcase.hint.portal", "The portal leads to the cave", "Портал ведёт в пещеру"},
+    {"showcase.hint.portal", "The portal leads to the rainy sunset", "Портал ведёт к закату под дождём"},
     {"showcase.hint.workshop",
      "The workshop: ropes, joints, ice and bounce",
      "Мастерская: верёвки, скрепления, лёд и прыгучесть"},
@@ -246,12 +253,50 @@ constexpr Text kTexts[] = {
     {"showcase.hint.spring", "A crate on a spring", "Ящик на пружине"},
     {"showcase.hint.ice", "Ice: the crate slides, so do you", "Лёд: ящик скользит, и вы тоже"},
     {"showcase.hint.balls", "Bouncy balls of a bouncy physics material", "Мячи из прыгучего физического материала"},
-    {"showcase.hint.cave",
+    {"showcase.hint.sunset",
      "Rain splashes on the rocks and rustles all around. A storm far away: the flash first, the thunder a second later "
      "and dull - sound is slower than light, air eats the highs",
      "Дождь разбивается о камни и шумит вокруг. Гроза вдали: сначала вспышка, гром через секунду и глухой - звук "
      "медленнее света, воздух съедает высокие"},
     {"showcase.hint.back", "The portal back to the village", "Портал обратно в деревню"},
+    {"showcase.hint.sunsetLook",
+     "Sunset under rain: on the side of the low sun the clouds glow orange, on the other they are dark blue. Look at "
+     "the "
+     "sun - flares and drops on the lens light up; the searchlight cone is seen in the haze of rain",
+     "Закат под дождём: со стороны низкого солнца облака рыжие, с другой - тёмно-синие. Посмотрите на солнце - "
+     "загораются блики и капли на объективе; в дымке дождя виден конус прожектора"},
+    {"showcase.hint.looksPortal", "The gallery of looks", "Галерея вида кадра"},
+    {"showcase.hint.looks",
+     "The gallery of looks: walk into a booth - a post-processing volume changes the picture inside it",
+     "Галерея вида кадра: войдите в будку - объём постобработки меняет картинку внутри неё"},
+    {"showcase.hint.lookOcclusion",
+     "Ambient occlusion twice as strong as usual: corners, creases and the floor under the crates are darker, so they "
+     "stand instead of floating",
+     "Затенение окружением вдвое сильнее обычного: углы, складки и пол под ящиками темнее, поэтому они стоят, а не "
+     "парят"},
+    {"showcase.hint.lookFocus",
+     "Depth of field focused on you: the columns behind are blurred as by a real lens",
+     "Глубина резкости с фокусом на вас: столбы позади размыты, как настоящим объективом"},
+    {"showcase.hint.lookToon",
+     "A cartoon look: Toon materials light in bands, the whole frame gets outlines",
+     "Мультяшный вид: материалы Toon освещаются полосами, у всего кадра контур"},
+    {"showcase.hint.lookRetro",
+     "Retro: big pixels and five values per colour",
+     "Ретро: крупные пиксели и пять значений на цвет"},
+    {"showcase.hint.lookNoir",
+     "Noir: no colour, hard contrast, dark edges, film grain and colour fringes of the lens",
+     "Нуар: без цвета, жёсткий контраст, тёмные края, зерно плёнки и цветная кайма объектива"},
+    {"showcase.hint.lookFog",
+     "Fog in a closed room: the cone of the lamp is seen in the air, the fog drifts",
+     "Туман в закрытой комнате: конус лампы виден в воздухе, туман клубится"},
+    {"showcase.hint.lookLight",
+     "No lamp here: sunlight through the gap in the roof bounces off the floor and the red wall and lights the whole "
+     "room, tinting it red",
+     "Ламп здесь нет: солнце через щель в крыше отражается от пола и красной стены и освещает всю комнату, "
+     "подкрашивая её красным"},
+    {"showcase.hint.mist",
+     "Morning mist in the hollow of the pool: a fog volume, it billows in the wind",
+     "Утренний туман в яме бассейна: объём тумана, он клубится на ветру"},
     {"showcase.hint.carry",
      "Crates and barrels: E - pick up and put down, left mouse button - throw",
      "Ящики и бочки: E - поднять и отпустить, левая кнопка мыши - бросить"},
@@ -446,7 +491,8 @@ struct Assets {
     ResourceId menu = 0;
     ResourceId village = 0;
     ResourceId workshop = 0;
-    ResourceId cave = 0;
+    ResourceId sunset = 0;
+    ResourceId looks = 0;
     ResourceId glade = 0;
     ResourceId yard = 0;
     // Манекен для краш-тестов (tools/make_dummy.py) и его анимации по имени.
@@ -497,6 +543,10 @@ struct Assets {
     ResourceId wood = 0;
     ResourceId stone = 0;
     ResourceId glass = 0;
+    // Небо каждой сцены (шейдер Physical со своими облаками) по имени сцены.
+    std::map<std::string, ResourceId, std::less<>> skies;
+    // Материалы шейдера Toon: красный, синий, жёлтый.
+    std::vector<ResourceId> toonMaterials;
     // Звуки витрины по имени файла в sounds/ без расширения.
     std::map<std::string, ResourceId, std::less<>> sounds;
 };
@@ -1332,6 +1382,80 @@ Node3D& cameraZone(
     return zone;
 }
 
+// Небо сцены root: материал шейдера Physical со своими облаками
+// (assets.skies по имени сцены).
+void setSky(const Generator& generator, Node& root)
+{
+    auto* environment = dynamic_cast<Environment*>(root.find("Environment"));
+    REQUIRE(environment);
+    const auto sky = generator.assets.skies.find(root.name());
+    REQUIRE(sky != generator.assets.skies.end());
+    environment->sky = ResourceRef{sky->second};
+}
+
+// Всё, что даёт постобработка, в каждой сцене: облака своего неба, лучи
+// солнца между предметами, блики объектива от солнца (порог выше огня и
+// ламп: от них блики висели бы по всему кадру). Затенение окружением, объёмная дымка, TAA, свечение и размытие
+// в движении включены по умолчанию; отражённый свет добавляет
+// addBouncedLight. Настройки камеры - чтобы сцена добавила своё.
+// Яркость после экспозиции, выше которой источник даёт блики: диск солнца
+// во много раз ярче, огонь и лампы - нет.
+constexpr float kSunFlareThreshold = 50.0f;
+
+PostProcessSettings& sceneLook(const Generator& generator, Scene& scene)
+{
+    setSky(generator, *scene.root());
+    PostProcessSettings& frameLook = cameraOf(scene).postProcess();
+    frameLook.set(&PostProcessEffects::lightShafts, &LightShafts::enabled, true);
+    frameLook.set(&PostProcessEffects::lightShafts, &LightShafts::intensity, 0.5f);
+    frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::enabled, true);
+    frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::intensity, 0.3f);
+    frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::threshold, kSunFlareThreshold);
+    // Глаз привыкает к тёмной комнате втрое быстрее, чем по умолчанию: в
+    // дом заходят на секунды, а не на минуту.
+    frameLook.set(&PostProcessEffects::autoExposure, &AutoExposure::speedDown, 3.0f);
+
+    return frameLook;
+}
+
+// Отражённый свет над всей площадкой сцены: сетка GI последним узлом.
+// Кадр берёт первый по порядку объём GI, где стоит камера, поэтому объёмы
+// домов (indoorLook), вошедшие в сцену раньше, внутри берут верх.
+constexpr Vec3 kSceneGiSize{64.0f, 12.0f, 64.0f};
+constexpr float kSceneGiSpacing = 3.5f;
+
+void addBouncedLight(Scene& scene)
+{
+    auto& light = at(*scene.root(), "Bounced Light", {0.0f, kSceneGiSize.y * 0.5f - 1.0f, 0.0f})
+                      .addComponent<GiVolume>();
+    light.size = kSceneGiSize;
+    light.spacing = kSceneGiSpacing;
+}
+
+// Мягкие тени у всех источников света ветки node (солнце, лампы, факелы).
+void softShadows(Node& node)
+{
+    if (auto* light = dynamic_cast<Light3D*>(&node)) {
+        light->setShadows(ShadowMode::Soft);
+    }
+    for (const auto& child : node.children()) {
+        softShadows(*child);
+    }
+}
+
+// Дом размера size с полом в узле house: внутри темнее (глаз не привыкает до
+// конца) и свет из двери отражается от стен и пола сеткой GI.
+void indoorLook(Node3D& house, const Vec3& size)
+{
+    Node3D& inside = at(house, "Indoor Look", {0.0f, size.y * 0.5f, 0.0f});
+    auto& volume = inside.addComponent<PostProcessVolume>();
+    volume.shape = {.type = ZoneShapeType::Box, .size = size, .blendDistance = 1.0f};
+    volume.settings.set(&PostProcessEffects::autoExposure, &AutoExposure::compensation, -0.7f);
+    auto& light = inside.addComponent<GiVolume>();
+    light.size = size + Vec3(1.0f);
+    light.spacing = 1.0f;
+}
+
 // Руки от первого лица: вторая камера у главной рисует только их слой поверх
 // мира и стирает лишь глубину, поэтому руки не уходят в стены. Камера
 // выключена, пока её не включит ринг.
@@ -1360,6 +1484,7 @@ void buildVillage(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "Village");
     Node& root = *scene.root();
+    sceneLook(generator, scene);
     block(
         root,
         "Ground",
@@ -1413,6 +1538,7 @@ void buildVillage(const Generator& generator, Scene& scene)
     lamp.setColor({1.0f, 0.8f, 0.55f});
     lamp.setIntensity(150.0f);
     lamp.setRange(7.0f);
+    indoorLook(hut, {7.0f, 3.0f, 7.0f});
     cameraZone(generator, hut, "First Person Zone", {6.6f, 3.0f, 6.6f}, rigs, *rigs.first);
     hint(generator, hut, "First Person Hint", Vec3(0.0f), {6.6f, 3.0f, 6.6f}, "showcase.hint.firstPerson");
 
@@ -1454,7 +1580,7 @@ void buildVillage(const Generator& generator, Scene& scene)
     trigger(abyss, {400.0f, 2.0f, 400.0f});
     abyss.addComponent<KillZone>();
 
-    addPortal(generator, root, {0.0f, 0.0f, -20.0f}, assets.cave, "showcase.hint.portal");
+    addPortal(generator, root, {0.0f, 0.0f, -20.0f}, assets.sunset, "showcase.hint.portal");
     Node3D& workshopDoor = at(root, "Workshop Door", {-20.0f, 0.0f, 2.0f});
     workshopDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
     addPortal(generator, workshopDoor, Vec3(0.0f), assets.workshop, "showcase.hint.workshop");
@@ -1470,6 +1596,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& aiDoor = at(root, "AI Yard Door", {-20.0f, 0.0f, -4.0f});
     aiDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
     addPortal(generator, aiDoor, Vec3(0.0f), assets.aiYard, "showcase.hint.aiYardPortal");
+    Node3D& looksDoor = at(root, "Looks Door", {20.0f, 0.0f, -4.0f});
+    looksDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    addPortal(generator, looksDoor, Vec3(0.0f), assets.looks, "showcase.hint.looksPortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -1908,6 +2037,12 @@ void buildAiYard(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "AI Yard");
     Node& root = *scene.root();
+    // Стелс: прохладнее, края кадра темнее.
+    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, -8.0f);
+    frameLook.set(&PostProcessEffects::vignette, &Vignette::enabled, true);
+    frameLook.set(&PostProcessEffects::vignette, &Vignette::intensity, 0.25f);
     auto& region = at<NavigationRegion3D>(root, "Yard Navigation", Vec3(0.0f));
     block(
         region,
@@ -2158,13 +2293,20 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "Workshop");
     Node& root = *scene.root();
+    // Пасмурно: холоднее и чуть бледнее.
+    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, -12.0f);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 0.9f);
     block(root, "Floor", BlockoutKind::Box, {40.0f, 1.0f, 40.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
     const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 8.0f});
     hint(generator, root, "Workshop Hint", {0.0f, 0.0f, 8.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.workshop");
 
     // Перекладина и верёвка из построителя цепей редактора с фонарём на конце.
     block(root, "Beam", BlockoutKind::Box, {6.0f, 0.3f, 0.3f}, {-6.0f, 5.0f, 0.0f}, builtin::kBlockoutDarkMaterial);
-    Node3D& lantern = meshNode(root, "Lantern", builtin::kSphereMesh, assets.coinMaterial, {-6.0f, 1.6f, 0.0f});
+    // Плафон светится сам: свет фонаря под дневным солнцем почти не виден,
+    // как у настоящего, а светящийся шар - виден.
+    Node3D& lantern = meshNode(root, "Lantern", builtin::kSphereMesh, assets.lampGlowMaterial, {-6.0f, 1.6f, 0.0f});
     lantern.transform().setScale(Vec3(0.4f));
     lantern.addComponent<RigidBody>().setMass(1.0f);
     lantern.addComponent<SphereCollider>().setRadius(0.5f);
@@ -2482,17 +2624,34 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     addPortal(generator, root, {0.0f, 0.0f, 14.0f}, assets.village, "showcase.hint.back");
 }
 
-void buildCave(const Generator& generator, Scene& scene)
+void buildSunset(const Generator& generator, Scene& scene)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Cave");
+    editor::buildNewScene(scene, "Sunset");
     Node& root = *scene.root();
-    // Пасмурный вечер: солнце низко и тускло, свет даёт факел.
+    // Закат под дождём: тёплый и контрастный, края темнее, дымка дождя в
+    // воздухе (в ней виден конус прожектора), на солнце - блики, капли на
+    // объективе и лучи.
+    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, 18.0f);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::contrast, 1.12f);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.15f);
+    frameLook.set(&PostProcessEffects::vignette, &Vignette::enabled, true);
+    frameLook.set(&PostProcessEffects::vignette, &Vignette::intensity, 0.3f);
+    // Вечер светлее, чем мерит глаз: видны облака и земля.
+    frameLook.set(&PostProcessEffects::autoExposure, &AutoExposure::compensation, 1.5f);
+    frameLook.set(&PostProcessEffects::volumetricFog, &VolumetricFog::density, 0.01f);
+    frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::enabled, true);
+    frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::intensity, 0.8f);
+    frameLook.set(&PostProcessEffects::lensDirt, &LensDirt::enabled, true);
+    frameLook.set(&PostProcessEffects::lensDirt, &LensDirt::intensity, 1.5f);
+    frameLook.set(&PostProcessEffects::lightShafts, &LightShafts::intensity, 1.0f);
+    // Солнце у горизонта впереди игрока, сквозь толщу воздуха - рыжее и
+    // тусклое; рядом светят факел и прожектор.
     if (auto* sun = dynamic_cast<DirectionalLight3D*>(root.find("Sun"))) {
-        sun->setIntensity(sun->intensity() * 0.2f);
-        sun->transform().setRotation(Quat(glm::radians(Vec3(-12.0f, 40.0f, 0.0f))));
+        sun->transform().setRotation(Quat(glm::radians(Vec3(-8.0f, 160.0f, 0.0f))));
     }
-    cameraOf(scene).setExposure(kCaveExposure);
     block(root, "Floor", BlockoutKind::Box, {30.0f, 1.0f, 30.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutDarkMaterial);
     constexpr int kRocks = 8;
     for (int i = 0; i < kRocks; ++i) {
@@ -2503,6 +2662,12 @@ void buildCave(const Generator& generator, Scene& scene)
         rock.getComponent<BlockoutShape>()->setHeight(3.0f + static_cast<float>(i % 4));
     }
     addEmitter(root, "Rain", assets.rain, {0.0f, 12.0f, 0.0f});
+    // Дымка дождя у земли гуще: в ней виден свет факела и прожектора.
+    auto& haze = at(root, "Ground Haze", {0.0f, 0.5f, 0.0f}).addComponent<FogVolume>();
+    haze.shape = {.type = ZoneShapeType::Box, .size = {30.0f, 3.0f, 30.0f}, .blendDistance = 3.0f};
+    haze.density = 0.03f;
+    haze.noiseStrength = 0.5f;
+    haze.wind = {1.0f, 0.0f, 0.5f};
     Node3D& torch = at(root, "Torch", {3.0f, 0.0f, 0.0f});
     addEmitter(torch, "Flames", assets.flames, {0.0f, 1.45f, 0.0f});
     static_cast<Node3D*>(torch.find("Flames"))->transform().setScale(Vec3(0.5f));
@@ -2538,8 +2703,231 @@ void buildCave(const Generator& generator, Scene& scene)
     spot.setOuterAngleDegrees(25.0f);
 
     addPlayer(generator, scene, {0.0f, 0.1f, 5.0f});
-    hint(generator, root, "Cave Hint", {0.0f, 0.0f, 5.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.cave");
+    hint(generator, root, "Sunset Hint", {0.0f, 0.0f, 5.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.sunset");
+    hint(generator, root, "Sunset Look Hint", {0.0f, 0.0f, 0.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.sunsetLook");
     addPortal(generator, root, {0.0f, 0.0f, 9.0f}, assets.village, "showcase.hint.back");
+}
+
+// Будки галереи вида: ряд вдоль X, открытой стороной к игроку (+Z).
+constexpr float kBoothWidth = 6.0f;
+constexpr float kBoothDepth = 6.0f;
+constexpr float kBoothHeight = 3.0f;
+constexpr float kBoothZ = -4.0f;
+constexpr float kBoothStep = 7.0f;
+// Камера третьего лица стоит позади игрока: объём открытой будки тянется
+// вперёд на столько, чтобы камера была в нём, пока игрок в будке.
+constexpr float kCameraReach = 5.0f;
+
+// Будка: пол, три стены (у закрытой - ещё передняя с дверью и крыша),
+// подсказка и объём постобработки, который меняет вид в ней.
+PostProcessVolume& lookBooth(
+    const Generator& generator,
+    Node& root,
+    const std::string& name,
+    int slot,
+    const char* text,
+    const PlayerRigs* closed = nullptr
+)
+{
+    Node3D& booth = at(root, name, {static_cast<float>(slot) * kBoothStep, 0.0f, kBoothZ});
+    const ResourceId wall = builtin::kBlockoutWallMaterial;
+    const float halfWidth = kBoothWidth * 0.5f;
+    const float halfDepth = kBoothDepth * 0.5f;
+    block(booth, "Back", BlockoutKind::Box, {kBoothWidth, kBoothHeight, 0.3f}, {0.0f, 0.0f, -halfDepth}, wall);
+    block(booth, "Left", BlockoutKind::Box, {0.3f, kBoothHeight, kBoothDepth}, {-halfWidth, 0.0f, 0.0f}, wall);
+    block(booth, "Right", BlockoutKind::Box, {0.3f, kBoothHeight, kBoothDepth}, {halfWidth, 0.0f, 0.0f}, wall);
+    hint(generator, booth, name + " Hint", Vec3(0.0f), {kBoothWidth - 0.6f, kBoothHeight, kBoothDepth}, text);
+    Vec3 volumeSize{kBoothWidth, kBoothHeight * 2.0f, kBoothDepth + kCameraReach};
+    Vec3 volumeCenter{0.0f, 0.0f, kCameraReach * 0.5f};
+    if (closed) {
+        // Внутри закрытой - вид от первого лица: камера не упирается в стены.
+        constexpr float kDoor = 1.6f;
+        const float side = (kBoothWidth - kDoor) * 0.5f;
+        block(
+            booth,
+            "Front Left",
+            BlockoutKind::Box,
+            {side, kBoothHeight, 0.3f},
+            {-(kDoor + side) * 0.5f, 0.0f, halfDepth},
+            wall
+        );
+        block(
+            booth,
+            "Front Right",
+            BlockoutKind::Box,
+            {side, kBoothHeight, 0.3f},
+            {(kDoor + side) * 0.5f, 0.0f, halfDepth},
+            wall
+        );
+        block(booth, "Lintel", BlockoutKind::Box, {kDoor, 0.8f, 0.3f}, {0.0f, kBoothHeight - 0.8f, halfDepth}, wall);
+        cameraZone(
+            generator,
+            booth,
+            name + " First Person",
+            {kBoothWidth - 0.6f, kBoothHeight, kBoothDepth - 0.6f},
+            *closed,
+            *closed->first
+        );
+        volumeSize = {kBoothWidth, kBoothHeight, kBoothDepth};
+        volumeCenter = {0.0f, kBoothHeight * 0.5f, 0.0f};
+    }
+    auto& volume = at(booth, "Look", volumeCenter).addComponent<PostProcessVolume>();
+    volume.shape = {.type = ZoneShapeType::Box, .size = volumeSize, .blendDistance = 1.0f};
+
+    return volume;
+}
+
+// Галерея вида: в каждой будке объём постобработки показывает одно: затенение
+// окружением, глубину резкости, мультяшный вид, ретро, нуар, туман в
+// комнате, отражённый свет.
+void buildLooks(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Looks");
+    Node& root = *scene.root();
+    sceneLook(generator, scene);
+    block(root, "Floor", BlockoutKind::Box, {60.0f, 1.0f, 30.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
+    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 8.0f});
+    auto* player = dynamic_cast<Node3D*>(root.find("Player"));
+    REQUIRE(player);
+    hint(generator, root, "Looks Hint", {0.0f, 0.0f, 8.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.looks");
+    addPortal(generator, root, {0.0f, 0.0f, 12.0f}, assets.village, "showcase.hint.back");
+
+    // Затенение окружением вдвое сильнее обычного: ящики в углу и у стен.
+    PostProcessVolume& occlusion = lookBooth(generator, root, "Occlusion", -3, "showcase.hint.lookOcclusion");
+    occlusion.settings.set(&PostProcessEffects::ambientOcclusion, &AmbientOcclusion::intensity, 2.0f);
+    occlusion.settings.set(&PostProcessEffects::ambientOcclusion, &AmbientOcclusion::radius, 1.5f);
+    for (int i = 0; i < 5; ++i) {
+        auto* crate = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.crate}, *root.find("Occlusion")));
+        REQUIRE(crate);
+        crate->setName("Crate " + std::to_string(i + 1));
+        crate->transform().setPosition(
+            {-2.0f + static_cast<float>(i % 3) * 1.02f, 0.5f + static_cast<float>(i / 3), -2.3f}
+        );
+    }
+
+    // Глубина резкости с фокусом на игроке: столбы позади размыты.
+    PostProcessVolume& focus = lookBooth(generator, root, "Focus", -2, "showcase.hint.lookFocus");
+    focus.settings.set(&PostProcessEffects::depthOfField, &DepthOfField::enabled, true);
+    focus.settings.set(&PostProcessEffects::depthOfField, &DepthOfField::focusNode, NodeRef{player->id()});
+    focus.settings.set(&PostProcessEffects::depthOfField, &DepthOfField::aperture, 1.0f);
+    // Датчик втрое больше полного кадра: при том же угле обзора объектив
+    // длиннее и размывает сильнее, как у камеры для портретов.
+    focus.settings.set(&PostProcessEffects::depthOfField, &DepthOfField::sensorHeight, 72.0f);
+    for (int i = 0; i < 3; ++i) {
+        block(
+            *root.find("Focus"),
+            "Column " + std::to_string(i + 1),
+            BlockoutKind::Cylinder,
+            {0.5f, 2.5f, 0.5f},
+            {-1.8f + static_cast<float>(i) * 1.8f, 0.0f, -2.5f + static_cast<float>(i) * 0.4f},
+            builtin::kBlockoutBlueMaterial
+        );
+    }
+
+    // Мультяшный вид: шары с материалами Toon и контур всего кадра.
+    PostProcessVolume& toon = lookBooth(generator, root, "Toon", -1, "showcase.hint.lookToon");
+    toon.settings.set(&PostProcessEffects::outline, &Outline::enabled, true);
+    toon.settings.set(&PostProcessEffects::outline, &Outline::width, 2);
+    toon.settings.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    toon.settings.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.25f);
+    for (std::size_t i = 0; i < assets.toonMaterials.size(); ++i) {
+        Node3D& ball = meshNode(
+            *root.find("Toon"),
+            "Toon Ball " + std::to_string(i + 1),
+            builtin::kSphereMesh,
+            assets.toonMaterials[i],
+            {-1.8f + static_cast<float>(i) * 1.8f, 0.6f, -1.5f}
+        );
+        ball.transform().setScale(Vec3(1.2f));
+    }
+
+    // Ретро: крупные пиксели и мало цветов.
+    PostProcessVolume& retro = lookBooth(generator, root, "Retro", 0, "showcase.hint.lookRetro");
+    retro.settings.set(&PostProcessEffects::pixelate, &Pixelate::enabled, true);
+    retro.settings.set(&PostProcessEffects::pixelate, &Pixelate::size, 4);
+    retro.settings.set(&PostProcessEffects::posterize, &Posterize::enabled, true);
+    retro.settings.set(&PostProcessEffects::posterize, &Posterize::bands, 5);
+    addCoins(generator, *root.find("Retro"), {-2.0f, 0.0f, -1.0f}, {1.0f, 0.0f, 0.0f}, 5);
+
+    // Нуар: без цвета, контрастно, тёмные края, зерно плёнки, кайма объектива.
+    PostProcessVolume& noir = lookBooth(generator, root, "Noir", 1, "showcase.hint.lookNoir");
+    noir.settings.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    noir.settings.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 0.0f);
+    noir.settings.set(&PostProcessEffects::colorGrading, &ColorGrading::contrast, 1.35f);
+    noir.settings.set(&PostProcessEffects::vignette, &Vignette::enabled, true);
+    noir.settings.set(&PostProcessEffects::vignette, &Vignette::intensity, 0.5f);
+    noir.settings.set(&PostProcessEffects::filmGrain, &FilmGrain::enabled, true);
+    noir.settings.set(&PostProcessEffects::filmGrain, &FilmGrain::intensity, 0.4f);
+    noir.settings.set(&PostProcessEffects::chromaticAberration, &ChromaticAberration::enabled, true);
+    placePrefab(scene, *root.find("Noir"), assets.rock, {1.5f, 0.0f, -1.5f}).setName("Statue");
+
+    // Туман в закрытой комнате: конус лампы виден в воздухе, туман клубится.
+    // Свет неба в тумане не знает о стенах: в закрытой комнате его доля 0,
+    // туман светит только лампа.
+    PostProcessVolume& fogLook = lookBooth(generator, root, "Fog Room", 2, "showcase.hint.lookFog", &rigs);
+    fogLook.settings.set(&PostProcessEffects::volumetricFog, &VolumetricFog::skyLight, 0.0f);
+    Node3D& fogRoom = *static_cast<Node3D*>(root.find("Fog Room"));
+    block(
+        fogRoom,
+        "Roof",
+        BlockoutKind::Box,
+        {kBoothWidth + 0.6f, 0.3f, kBoothDepth + 0.6f},
+        {0.0f, kBoothHeight, 0.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    auto& fog = at(fogRoom, "Fog", {0.0f, kBoothHeight * 0.5f, 0.0f}).addComponent<FogVolume>();
+    fog.shape = {.type = ZoneShapeType::Box, .size = {kBoothWidth, kBoothHeight, kBoothDepth}, .blendDistance = 0.5f};
+    fog.density = 0.06f;
+    fog.noiseStrength = 0.6f;
+    fog.wind = {0.3f, 0.0f, 0.0f};
+    auto& lamp = at<SpotLight3D>(fogRoom, "Lamp", {0.0f, kBoothHeight - 0.3f, -1.0f});
+    lamp.transform().setRotation(Quat(glm::radians(Vec3(-90.0f, 0.0f, 0.0f))));
+    lamp.setColor({1.0f, 0.85f, 0.6f});
+    lamp.setIntensity(20000.0f);
+    lamp.setRange(6.0f);
+    lamp.setOuterAngleDegrees(35.0f);
+    lamp.setShadows(ShadowMode::Soft);
+    block(fogRoom, "Table", BlockoutKind::Box, {1.2f, 0.8f, 0.8f}, {0.0f, 0.0f, -1.0f}, builtin::kBlockoutDarkMaterial);
+    // Своя частая сетка GI: свет неба не затекает сквозь стены, комнату
+    // светит только лампа.
+    auto& fogLight = at(fogRoom, "Bounced Light", {0.0f, kBoothHeight * 0.5f, 0.0f}).addComponent<GiVolume>();
+    fogLight.size = {kBoothWidth + 1.0f, kBoothHeight + 1.0f, kBoothDepth + 1.0f};
+    fogLight.spacing = 0.75f;
+
+    // Отражённый свет: ламп нет, солнце через щель в крыше отражается от пола
+    // и красной стены и освещает всю комнату, подкрашивая её красным.
+    lookBooth(generator, root, "Light Room", 3, "showcase.hint.lookLight", &rigs);
+    Node3D& lightRoom = *static_cast<Node3D*>(root.find("Light Room"));
+    constexpr float kSkylight = 1.2f;
+    const float roofPart = (kBoothWidth + 0.6f - kSkylight) * 0.5f;
+    block(
+        lightRoom,
+        "Roof West",
+        BlockoutKind::Box,
+        {roofPart, 0.3f, kBoothDepth + 0.6f},
+        {-(kSkylight + roofPart) * 0.5f, kBoothHeight, 0.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    block(
+        lightRoom,
+        "Roof East",
+        BlockoutKind::Box,
+        {roofPart, 0.3f, kBoothDepth + 0.6f},
+        {(kSkylight + roofPart) * 0.5f, kBoothHeight, 0.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    block(
+        lightRoom,
+        "Red Wall",
+        BlockoutKind::Box,
+        {0.1f, kBoothHeight, kBoothDepth - 0.4f},
+        {-kBoothWidth * 0.5f + 0.25f, 0.0f, 0.0f},
+        builtin::kBlockoutRedMaterial
+    );
+    auto& bounce = at(lightRoom, "Bounced Light", {0.0f, kBoothHeight * 0.5f, 0.0f}).addComponent<GiVolume>();
+    bounce.size = {kBoothWidth + 1.0f, kBoothHeight + 1.0f, kBoothDepth + 1.0f};
+    bounce.spacing = 0.75f;
 }
 
 // Блок блокаута, коллайдер которого из физического материала surface.
@@ -2602,6 +2990,10 @@ void buildGlade(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "Glade");
     Node& root = *scene.root();
+    // Утро: теплее.
+    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, 10.0f);
     const ResourceId green = builtin::kBlockoutGreenMaterial;
 
     // Земля из травы с ямой бассейна x 13..19, z -25..-19; толща 3 м - стенки ямы.
@@ -2725,6 +3117,7 @@ void buildGlade(const Generator& generator, Scene& scene)
     lamp.setColor({1.0f, 0.8f, 0.55f});
     lamp.setIntensity(150.0f);
     lamp.setRange(7.0f);
+    indoorLook(house, {7.0f, 3.0f, 7.0f});
     hint(generator, house, "House Hint", Vec3(0.0f), {6.6f, 3.0f, 6.6f}, "showcase.hint.house");
     hint(generator, house, "House Outside Hint", {0.0f, 0.0f, -6.0f}, {8.0f, 3.0f, 4.0f}, "showcase.hint.houseOutside");
 
@@ -2833,6 +3226,13 @@ void buildGlade(const Generator& generator, Scene& scene)
          {"waterSize", Vec3{6.0f, 2.5f, 6.0f}}}
     );
     hint(generator, root, "Pool Hint", {16.0f, 0.0f, -17.0f}, {6.0f, 3.0f, 3.0f}, "showcase.hint.pool");
+    // Утренний туман в яме бассейна: клубится и плывёт.
+    auto& mist = at(root, "Mist", {16.0f, -1.5f, -22.0f}).addComponent<FogVolume>();
+    mist.shape = {.type = ZoneShapeType::Box, .size = {8.0f, 3.0f, 8.0f}, .blendDistance = 2.0f};
+    mist.density = 0.06f;
+    mist.noiseStrength = 0.7f;
+    mist.wind = {0.3f, 0.0f, 0.1f};
+    hint(generator, root, "Mist Hint", {16.0f, 0.0f, -14.5f}, {6.0f, 3.0f, 2.0f}, "showcase.hint.mist");
 
     // Толпа тонов сверх предела голосов.
     Node3D& crowd = at(root, "Crowd", {-14.0f, 1.0f, 12.0f});
@@ -2865,6 +3265,10 @@ void buildYard(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "Yard");
     Node& root = *scene.root();
+    // Ясный ветреный день: краски ярче.
+    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.12f);
     block(
         root,
         "Ground",
@@ -3138,6 +3542,9 @@ void buildPaths(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "Paths");
     Node& root = *scene.root();
+    // Свечение шире обычного: зоны ходьбы по щелчку светятся мягче.
+    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    frameLook.set(&PostProcessEffects::bloom, &Bloom::intensity, 0.07f);
     auto& region = root.addChild<NavigationRegion3D>("Navigation");
     block(
         region,
@@ -3293,9 +3700,14 @@ void buildStrategy(const Generator& generator, Scene& scene)
     const Assets& assets = generator.assets;
     editor::buildNewScene(scene, "Strategy");
     Node& root = *scene.root();
+    sceneLook(generator, scene);
     Camera3D& camera = cameraOf(scene);
     camera.transform().setPosition({0.0f, 24.0f, 18.0f});
     camera.transform().setRotation(Quat(glm::radians(Vec3(-55.0f, 0.0f, 0.0f))));
+    // Вид сверху с контуром: юниты и стены читаются как на карте.
+    camera.postProcess().set(&PostProcessEffects::outline, &Outline::enabled, true);
+    camera.postProcess().set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
+    camera.postProcess().set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.15f);
     auto& region = root.addChild<NavigationRegion3D>("Navigation");
     block(
         region,
@@ -3675,6 +4087,45 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     water.values["waveHeight"] = {0.05f};
     water.values["waveLength"] = {2.5f};
     assets.waterMaterial = material("Water", water);
+    // Небо каждой сцены - свои облака: type 0 - ровные слои, 1 - высокие
+    // кучи. На закате солнце у горизонта красит облака со своей стороны
+    // рыжим, с другой они тёмно-синие.
+    struct SkyLook {
+        const char* scene;
+        float coverage;
+        float type;
+        float density;
+        float windSpeed;
+    };
+    constexpr SkyLook kSkies[] = {
+        {"Village", 0.35f, 0.85f, 1.0f, 8.0f},
+        {"Workshop", 0.75f, 0.1f, 1.2f, 6.0f},
+        {"Sunset", 0.5f, 0.6f, 1.4f, 12.0f},
+        {"Looks", 0.25f, 0.5f, 1.0f, 10.0f},
+        {"Glade", 0.32f, 0.35f, 0.8f, 4.0f},
+        {"Yard", 0.2f, 0.0f, 0.7f, 25.0f},
+        {"Paths", 0.45f, 0.5f, 1.0f, 10.0f},
+        {"Strategy", 0.3f, 0.7f, 1.0f, 15.0f},
+        {"AI Yard", 0.6f, 0.95f, 1.5f, 6.0f},
+    };
+    for (const SkyLook& look : kSkies) {
+        MaterialData sky{.shader = builtin::kPhysicalSkyShader};
+        sky.values["cloudCoverage"] = {look.coverage};
+        sky.values["cloudType"] = {look.type};
+        sky.values["cloudDensity"] = {look.density};
+        sky.values["windSpeed"] = {look.windSpeed};
+        assets.skies[look.scene] = material(("Sky " + std::string(look.scene)).c_str(), sky);
+    }
+    for (const auto& [name, color] : std::vector<std::pair<const char*, Vec4>>{
+             {"Toon Red", {0.9f, 0.2f, 0.15f, 1.0f}},
+             {"Toon Blue", {0.2f, 0.45f, 0.95f, 1.0f}},
+             {"Toon Yellow", {0.95f, 0.8f, 0.2f, 1.0f}},
+         }) {
+        MaterialData toon{.shader = builtin::kToonShader};
+        toon.values["baseColor"] = {color.r, color.g, color.b, color.a};
+        toon.values["rimIntensity"] = {0.6f};
+        assets.toonMaterials.push_back(material(name, toon));
+    }
 
     // Физические материалы.
     const auto physics = [&](const char* name, const PhysicsMaterialData& data) {
@@ -3845,7 +4296,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
          {kMenuScene,
           kVillageScene,
           kWorkshopScene,
-          kCaveScene,
+          kSunsetScene,
+          kLooksScene,
           kGladeScene,
           kYardScene,
           kPathsScene,
@@ -3857,7 +4309,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.menu = generator.add(kMenuScene);
     assets.village = generator.add(kVillageScene);
     assets.workshop = generator.add(kWorkshopScene);
-    assets.cave = generator.add(kCaveScene);
+    assets.sunset = generator.add(kSunsetScene);
+    assets.looks = generator.add(kLooksScene);
     assets.glade = generator.add(kGladeScene);
     assets.yard = generator.add(kYardScene);
     assets.paths = generator.add(kPathsScene);
@@ -3877,11 +4330,16 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     const auto build = [&](const char* file, void (*make)(const Generator&, Scene&)) {
         Scene scene{services};
         make(generator, scene);
+        if (std::string_view(file) != kMenuScene) {
+            addBouncedLight(scene);
+            softShadows(*scene.root());
+        }
         REQUIRE(serializer.save(scene, kShowcase / file));
     };
     build(kVillageScene, buildVillage);
     build(kWorkshopScene, buildWorkshop);
-    build(kCaveScene, buildCave);
+    build(kSunsetScene, buildSunset);
+    build(kLooksScene, buildLooks);
     build(kGladeScene, buildGlade);
     build(kYardScene, buildYard);
     build(kPathsScene, buildPaths);
@@ -3897,7 +4355,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     buildSettings.scenes = {
         {assets.village},
         {assets.workshop},
-        {assets.cave},
+        {assets.sunset},
+        {assets.looks},
         {assets.glade},
         {assets.yard},
         {assets.paths},
@@ -3919,7 +4378,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     services.setProject(nullptr);
 }
 
-TEST_CASE("Showcase: Play in the menu opens the village, its portals the cave and the workshop, and back")
+TEST_CASE("Showcase: Play in the menu opens the village, its portals the rainy sunset and the workshop, and back")
 {
     Showcase showcase;
     REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kMenuScene)}));
@@ -3939,7 +4398,7 @@ TEST_CASE("Showcase: Play in the menu opens the village, its portals the cave an
     };
     showcase.run(0.5f);
     walkInto("Portal/Gate");
-    REQUIRE(waitForLevel(showcase, "Cave"));
+    REQUIRE(waitForLevel(showcase, "Sunset"));
     showcase.run(0.5f);
     walkInto("Portal/Gate");
     REQUIRE(waitForLevel(showcase, "Village"));
@@ -4417,10 +4876,10 @@ TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, th
     CHECK(tower->worldPosition().y > 2.3f);
 }
 
-TEST_CASE("Showcase: rain in the cave hits the floor and splashes, and it is heard")
+TEST_CASE("Showcase: rain at the sunset hits the floor and splashes, and it is heard")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kCaveScene)}));
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kSunsetScene)}));
     showcase.run(3.0f);
     auto* rain = findInLevel<ParticleEmitter>(showcase, "Rain");
     REQUIRE(rain);
@@ -4710,6 +5169,67 @@ TEST_CASE("Showcase: in the strategy room a frame selects units and an order sen
     CHECK_FALSE(ring->active());
 }
 
+TEST_CASE("Showcase: every level has its own clouds, sun rays, lens light and bounced light")
+{
+    Showcase showcase;
+    std::set<ResourceId> skies;
+    for (const char* file :
+         {kVillageScene,
+          kWorkshopScene,
+          kSunsetScene,
+          kLooksScene,
+          kGladeScene,
+          kYardScene,
+          kPathsScene,
+          kStrategyScene,
+          kAiYardScene}) {
+        CAPTURE(file);
+        REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(file)}));
+        showcase.run(0.1f);
+        auto* environment = findInLevel<Environment>(showcase, "Environment");
+        REQUIRE(environment);
+        CHECK(environment->sky.id != builtin::kDefaultSkyMaterial);
+        skies.insert(environment->sky.id);
+        auto* camera = findInLevel<Camera3D>(showcase, "Camera");
+        REQUIRE(camera);
+        CHECK(camera->postProcess().overridden("lightShafts.enabled"));
+        CHECK(camera->postProcess().overridden("lensFlare.enabled"));
+        CHECK(findInLevel<GiVolume>(showcase, "Bounced Light") != nullptr);
+    }
+    CHECK(skies.size() == 9);
+}
+
+TEST_CASE("Showcase: each booth of the looks gallery changes the picture by its own volume")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kLooksScene)}));
+    showcase.run(0.1f);
+    auto* camera = findInLevel<Camera3D>(showcase, "Camera");
+    REQUIRE(camera);
+    const PostProcessSystem* system = camera->scene()->system<PostProcessSystem>();
+    REQUIRE(system);
+    const auto inside = [&](const char* booth) {
+        auto* node = findInLevel<Node3D>(showcase, booth);
+        REQUIRE(node);
+
+        return system->settingsAt(camera, node->worldPosition() + Vec3(0.0f, 1.0f, 0.0f));
+    };
+    CHECK(inside("Occlusion").ambientOcclusion.intensity == doctest::Approx(2.0f));
+    CHECK(inside("Focus").depthOfField.enabled);
+    CHECK(inside("Toon").outline.enabled);
+    CHECK(inside("Retro").pixelate.enabled);
+    CHECK(inside("Retro").posterize.enabled);
+    CHECK(inside("Noir").colorGrading.saturation == doctest::Approx(0.0f));
+    CHECK(inside("Noir").filmGrain.enabled);
+    CHECK(findInLevel<FogVolume>(showcase, "Fog Room/Fog") != nullptr);
+    CHECK(findInLevel<GiVolume>(showcase, "Light Room/Bounced Light") != nullptr);
+    // У входа ни одна будка не действует.
+    const PostProcessEffects start = system->settingsAt(camera, Vec3(0.0f, 1.0f, 8.0f));
+    CHECK_FALSE(start.outline.enabled);
+    CHECK_FALSE(start.pixelate.enabled);
+    CHECK_FALSE(start.depthOfField.enabled);
+}
+
 TEST_CASE("Showcase: the game package holds every scene, effect, shader and translation, nothing is missing")
 {
     Showcase showcase;
@@ -4726,7 +5246,8 @@ TEST_CASE("Showcase: the game package holds every scene, effect, shader and tran
          {kMenuScene,
           kVillageScene,
           kWorkshopScene,
-          kCaveScene,
+          kSunsetScene,
+          kLooksScene,
           "effects/Flames.yparticles",
           "shaders/Water.yshader",
           "textures/Flames.png",
@@ -4763,10 +5284,15 @@ bool snapshot(Scene& game, const fs::path& file)
         );
         Renderer renderer(GraphicsApi::OpenGL, createDevice(GraphicsApi::OpenGL, window), nullptr);
         auto target = renderer.createRenderTarget(kWidth, kHeight);
-        // Два кадра: первый готовит таблицы атмосферы и свет неба.
-        for (int i = 0; i < 2; ++i) {
+        // Кадры с ходом времени: первый готовит таблицы атмосферы и свет
+        // неба, за остальные глаз привыкает к свету (к темноте - около
+        // ступени в секунду), а пробы GI успевают сняться.
+        constexpr int kFrames = 60;
+        constexpr float kFrameSeconds = 0.1f;
+        for (int i = 0; i < kFrames; ++i) {
             game.updateTransforms();
-            const FrameData frame = extractFrame(game, static_cast<float>(kWidth) / static_cast<float>(kHeight));
+            FrameData frame = extractFrame(game, static_cast<float>(kWidth) / static_cast<float>(kHeight));
+            frame.deltaTime = kFrameSeconds;
             renderer.render(frame, *target);
         }
         const std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
@@ -4870,9 +5396,40 @@ TEST_CASE("Showcase: stairs frames" * doctest::skip())
     }
 }
 
+// Снимки будок галереи вида: игрок у входа в каждую, /tmp/showcase-looks-*.png.
+TEST_CASE("Showcase: looks snapshots" * doctest::skip())
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kLooksScene)}));
+    showcase.run(0.5f);
+    for (const char* booth : {"Occlusion", "Focus", "Toon", "Retro", "Noir", "Fog Room", "Light Room"}) {
+        auto* player = findInLevel<Node3D>(showcase, "Player");
+        auto* target = findInLevel<Node3D>(showcase, booth);
+        REQUIRE(player);
+        REQUIRE(target);
+        player->setWorldPosition(target->worldPosition() + Vec3(0.0f, 0.1f, 0.5f));
+        // Глаз привыкает к тёмной комнате медленнее, чем к свету.
+        showcase.run(5.0f);
+        std::string name = booth;
+        std::ranges::replace(name, ' ', '-');
+        const fs::path file = fs::temp_directory_path() / ("showcase-looks-" + name + ".png");
+        if (snapshot(showcase.game, file)) {
+            MESSAGE("written " << file.string());
+        }
+    }
+}
+
 TEST_CASE("Showcase: snapshots" * doctest::skip())
 {
-    for (const char* scene : {kVillageScene, kWorkshopScene, kCaveScene, kGladeScene, kYardScene}) {
+    for (const char* scene :
+         {kVillageScene,
+          kWorkshopScene,
+          kSunsetScene,
+          kGladeScene,
+          kYardScene,
+          kAiYardScene,
+          kPathsScene,
+          kStrategyScene}) {
         Showcase showcase;
         REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(scene)}));
         showcase.run(2.0f);

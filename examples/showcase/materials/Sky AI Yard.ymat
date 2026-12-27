@@ -1,0 +1,13 @@
+{
+    "blend": "opaque",
+    "cull": "back",
+    "parameters": {
+        "cloudCoverage": 0.6000000238418579,
+        "cloudDensity": 1.5,
+        "cloudType": 0.949999988079071,
+        "windSpeed": 6.0
+    },
+    "shader": "0000000000000103",
+    "textures": {},
+    "version": 1
+}

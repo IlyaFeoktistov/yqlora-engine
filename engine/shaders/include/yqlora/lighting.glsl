@@ -180,7 +180,10 @@ ScreenOcclusion screenOcclusion(vec3 position, vec3 normal)
         occlusion.visibility = texel.r;
         // Изогнутая нормаль посчитана по глубине, то есть по грани без карты
         // нормалей: на нормаль поверхности переносится только её отклонение.
-        occlusion.ambientNormal = normalize(normal + octahedralDecode(texel.gb) - face);
+        // Сумма бывает нулевой (тексель края кадра): тогда нормаль как есть,
+        // иначе NaN разошёлся бы светом сетки GI и свечением по кадру.
+        vec3 bent = normal + octahedralDecode(texel.gb) - face;
+        occlusion.ambientNormal = dot(bent, bent) > YQLORA_MIN_DISTANCE_SQUARED ? normalize(bent) : normal;
     }
 #endif
 

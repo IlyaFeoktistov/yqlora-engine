@@ -6,6 +6,7 @@
 // расстояний: средняя даль до стен и её квадрат вокруг его направления.
 // Направления - точки Фибоначчи на сфере; где ничего не снято - небо (куб
 // света неба).
+#include <yqlora/exposure.glsl>
 #include <yqlora/occlusion.glsl>
 #include <yqlora/uniforms.glsl>
 
@@ -91,6 +92,10 @@ void main()
         } else {
             vec3 radiance = sky ? textureLod(skyRadiance, sampleDirection, 0.0).rgb * frame.ambientIntensity
                                 : texelFetch(captureColor, texel, 0).rgb;
+            // Захват в нитах у неба с солнцем доходит до предела половинного
+            // float: бесконечность и NaN одной пробы через многократное
+            // отражение заразили бы все, а через свечение - весь кадр.
+            radiance = any(isnan(radiance)) ? vec3(0.0) : min(radiance, vec3(YQLORA_MAX_EXPOSED));
             sum += radiance * cosine;
         }
     }

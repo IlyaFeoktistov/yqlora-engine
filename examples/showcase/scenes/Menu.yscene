@@ -5,7 +5,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "465d79e279c4ec24",
+                        "id": "3e06fd50093fda0e",
                         "properties": {
                             "position": [
                                 0.0,
@@ -26,7 +26,7 @@
                         "type": "Transform3D"
                     }
                 ],
-                "id": "e8956b505a6c9e2d",
+                "id": "e78869fe98dda282",
                 "properties": {
                     "active": true,
                     "background": [
@@ -45,6 +45,186 @@
                     "name": "Camera",
                     "near": 0.10000000149011612,
                     "order": 0,
+                    "postProcess": {
+                        "effects": {
+                            "ambientOcclusion": {
+                                "directions": 3,
+                                "enabled": true,
+                                "falloff": 0.6000000238418579,
+                                "halfResolution": false,
+                                "intensity": 1.0,
+                                "radius": 0.75,
+                                "steps": 4
+                            },
+                            "antialiasing": {
+                                "mode": "Taa",
+                                "sharpness": 0.25
+                            },
+                            "autoExposure": {
+                                "compensation": 0.0,
+                                "enabled": true,
+                                "maxEv": 18.0,
+                                "metering": "CenterWeighted",
+                                "minEv": -4.0,
+                                "speedDown": 1.0,
+                                "speedUp": 3.0
+                            },
+                            "bloom": {
+                                "enabled": true,
+                                "intensity": 0.03999999910593033,
+                                "knee": 0.5,
+                                "scatter": 0.699999988079071,
+                                "threshold": 0.0,
+                                "tint": [
+                                    1.0,
+                                    1.0,
+                                    1.0
+                                ]
+                            },
+                            "chromaticAberration": {
+                                "enabled": false,
+                                "intensity": 0.5
+                            },
+                            "colorGrading": {
+                                "contrast": 1.0,
+                                "curve": {
+                                    "keys": []
+                                },
+                                "enabled": false,
+                                "gain": [
+                                    1.0,
+                                    1.0,
+                                    1.0
+                                ],
+                                "gamma": [
+                                    1.0,
+                                    1.0,
+                                    1.0
+                                ],
+                                "hueShift": 0.0,
+                                "lift": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "lut": "0000000000000000",
+                                "lutIntensity": 1.0,
+                                "postExposure": 0.0,
+                                "saturation": 1.0,
+                                "temperature": 0.0,
+                                "tint": 0.0
+                            },
+                            "custom": [],
+                            "depthOfField": {
+                                "aperture": 2.799999952316284,
+                                "blades": 6,
+                                "enabled": false,
+                                "farBlur": true,
+                                "focusDistance": 10.0,
+                                "focusNode": "0000000000000000",
+                                "maxBlur": 24.0,
+                                "nearBlur": true,
+                                "sensorHeight": 24.0
+                            },
+                            "filmGrain": {
+                                "enabled": false,
+                                "intensity": 0.20000000298023224,
+                                "response": 0.800000011920929,
+                                "size": 1.5
+                            },
+                            "lensDirt": {
+                                "enabled": false,
+                                "intensity": 1.0,
+                                "texture": "000000000000038b"
+                            },
+                            "lensDistortion": {
+                                "enabled": false,
+                                "intensity": 0.0,
+                                "scale": 1.0
+                            },
+                            "lensFlare": {
+                                "chromaticShift": 0.009999999776482582,
+                                "enabled": false,
+                                "ghosts": 4,
+                                "haloWidth": 0.44999998807907104,
+                                "intensity": 1.0,
+                                "spacing": 0.30000001192092896,
+                                "starburst": "000000000000038c",
+                                "threshold": 1.0
+                            },
+                            "lightShafts": {
+                                "decay": 0.9700000286102295,
+                                "enabled": false,
+                                "intensity": 1.0,
+                                "length": 0.6000000238418579,
+                                "samples": 64,
+                                "tint": [
+                                    1.0,
+                                    1.0,
+                                    1.0
+                                ]
+                            },
+                            "motionBlur": {
+                                "cameraShare": 1.0,
+                                "enabled": true,
+                                "maxBlur": 0.05000000074505806,
+                                "objectShare": 1.0,
+                                "samples": 12,
+                                "shutterAngle": 180.0
+                            },
+                            "outline": {
+                                "color": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "depthThreshold": 0.05000000074505806,
+                                "enabled": false,
+                                "fadeEnd": 100.0,
+                                "fadeStart": 50.0,
+                                "intensity": 1.0,
+                                "normalThreshold": 45.0,
+                                "width": 1
+                            },
+                            "pixelate": {
+                                "enabled": false,
+                                "size": 4
+                            },
+                            "posterize": {
+                                "bands": 6,
+                                "colorSpace": "Display",
+                                "enabled": false,
+                                "intensity": 1.0
+                            },
+                            "vignette": {
+                                "color": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "enabled": false,
+                                "intensity": 0.30000001192092896,
+                                "roundness": 1.0,
+                                "smoothness": 0.5
+                            },
+                            "volumetricFog": {
+                                "albedo": [
+                                    0.8999999761581421,
+                                    0.8999999761581421,
+                                    0.8999999761581421
+                                ],
+                                "anisotropy": 0.6000000238418579,
+                                "baseHeight": 0.0,
+                                "density": 0.0020000000949949026,
+                                "distance": 96.0,
+                                "enabled": true,
+                                "heightFalloff": 0.05000000074505806,
+                                "skyLight": 1.0,
+                                "slices": 64
+                            }
+                        },
+                        "overrides": []
+                    },
                     "toneMapping": "AgX"
                 },
                 "type": "Camera3D"
@@ -53,7 +233,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "428c4317e6e83f8d",
+                        "id": "b8851370652ea62b",
                         "properties": {
                             "position": [
                                 0.0,
@@ -74,11 +254,11 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "4f0b498240a13a83",
+                        "id": "e6aefe11ffd1ffd0",
                         "properties": {
                             "airAbsorption": false,
                             "bus": "Music",
-                            "clip": "a4a7b80289c75e94",
+                            "clip": "f50ea1e2d97c412f",
                             "coneInnerAngle": 360.0,
                             "coneOuterAngle": 360.0,
                             "coneOuterVolume": 0.0,
@@ -105,7 +285,7 @@
                         "type": "AudioSource"
                     }
                 ],
-                "id": "1970f3c22a7158c0",
+                "id": "74e43a6efc859a06",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -118,7 +298,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "7337fed4afad35a7",
+                        "id": "d9aed1b85e4ad394",
                         "properties": {
                             "position": [
                                 0.0,
@@ -139,7 +319,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "c99de65a907eee0d",
+                        "id": "8a5f378da4f1d1e5",
                         "properties": {
                             "enabled": true,
                             "preset": {
@@ -168,7 +348,7 @@
                         "type": "ReverbZone"
                     }
                 ],
-                "id": "4ebafb1563a90b60",
+                "id": "a42f836a2b8bf19c",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -187,7 +367,7 @@
                                         "children": [],
                                         "components": [
                                             {
-                                                "id": "e3579bb20da657e3",
+                                                "id": "0072b335fb826376",
                                                 "properties": {
                                                     "anchorMax": [
                                                         0.0,
@@ -227,7 +407,7 @@
                                                 "type": "RectTransform"
                                             }
                                         ],
-                                        "id": "eb82465857f4d0bd",
+                                        "id": "70a2e29d357acc23",
                                         "properties": {
                                             "active": true,
                                             "align": "Left",
@@ -267,7 +447,7 @@
                                         "children": [],
                                         "components": [
                                             {
-                                                "id": "19554786b0e73cf5",
+                                                "id": "d5783ac2977e0e42",
                                                 "properties": {
                                                     "anchorMax": [
                                                         0.0,
@@ -307,19 +487,19 @@
                                                 "type": "RectTransform"
                                             },
                                             {
-                                                "id": "0ddfef71bf3c4ec8",
+                                                "id": "ac97cb901126b1ef",
                                                 "properties": {
                                                     "enabled": true,
                                                     "inBackground": true,
                                                     "openOnAction": "",
                                                     "screen": "0000000000000000",
                                                     "screenNode": "0000000000000000",
-                                                    "targetScene": "f9b3f6d897f1e1db"
+                                                    "targetScene": "a53ccce200e0b792"
                                                 },
                                                 "type": "MenuActions"
                                             }
                                         ],
-                                        "id": "6bdb06c55bb9673b",
+                                        "id": "9fc7e8c628208daf",
                                         "properties": {
                                             "active": true,
                                             "clipChildren": false,
@@ -341,8 +521,8 @@
                                                 {
                                                     "method": "loadScene",
                                                     "target": {
-                                                        "component": "0ddfef71bf3c4ec8",
-                                                        "node": "6bdb06c55bb9673b"
+                                                        "component": "ac97cb901126b1ef",
+                                                        "node": "9fc7e8c628208daf"
                                                     }
                                                 }
                                             ],
@@ -360,7 +540,7 @@
                                         "children": [],
                                         "components": [
                                             {
-                                                "id": "1e6b63899009a200",
+                                                "id": "4fde35f95cd7e715",
                                                 "properties": {
                                                     "anchorMax": [
                                                         0.0,
@@ -400,7 +580,7 @@
                                                 "type": "RectTransform"
                                             },
                                             {
-                                                "id": "c7b8f60d3dec5a9f",
+                                                "id": "fdc711b68623d486",
                                                 "properties": {
                                                     "enabled": true,
                                                     "inBackground": false,
@@ -412,7 +592,7 @@
                                                 "type": "MenuActions"
                                             }
                                         ],
-                                        "id": "ef742d9c2a4bc912",
+                                        "id": "763026b046de9309",
                                         "properties": {
                                             "active": true,
                                             "clipChildren": false,
@@ -434,8 +614,8 @@
                                                 {
                                                     "method": "quitGame",
                                                     "target": {
-                                                        "component": "c7b8f60d3dec5a9f",
-                                                        "node": "ef742d9c2a4bc912"
+                                                        "component": "fdc711b68623d486",
+                                                        "node": "763026b046de9309"
                                                     }
                                                 }
                                             ],
@@ -452,7 +632,7 @@
                                 ],
                                 "components": [
                                     {
-                                        "id": "02d1cd0a3db8e429",
+                                        "id": "dd5df08973f78239",
                                         "properties": {
                                             "anchorMax": [
                                                 0.0,
@@ -492,7 +672,7 @@
                                         "type": "RectTransform"
                                     }
                                 ],
-                                "id": "99451320aaa69a63",
+                                "id": "98f7c7ed0509810e",
                                 "properties": {
                                     "active": true,
                                     "alignment": "Start",
@@ -519,7 +699,7 @@
                         ],
                         "components": [
                             {
-                                "id": "df58eeb91d8876c6",
+                                "id": "c823d76a4c9f3711",
                                 "properties": {
                                     "anchorMax": [
                                         1.0,
@@ -559,7 +739,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "f1b09186fdbd95a4",
+                        "id": "be2a59160ca11ac4",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -583,7 +763,7 @@
                     }
                 ],
                 "components": [],
-                "id": "0b5ec646ce56c6a5",
+                "id": "f5c0ae8a74d47fec",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -603,7 +783,7 @@
             }
         ],
         "components": [],
-        "id": "1e34ac8ed3da06de",
+        "id": "f74377868e34bd72",
         "properties": {
             "active": true,
             "groups": [],

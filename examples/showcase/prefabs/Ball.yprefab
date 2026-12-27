@@ -5,7 +5,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "b8350de4a3bb18a6",
+                        "id": "02ac2a142af505c7",
                         "properties": {
                             "position": [
                                 0.0,
@@ -26,7 +26,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "b7339758e0a322ea",
+                        "id": "cae289275652d838",
                         "properties": {
                             "castShadows": true,
                             "enabled": true,
@@ -39,7 +39,7 @@
                         "type": "MeshRenderer"
                     }
                 ],
-                "id": "09739ceb7128ca9c",
+                "id": "745d328b1ab77d2c",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -51,7 +51,7 @@
         ],
         "components": [
             {
-                "id": "ff8c1201ead2406b",
+                "id": "3bac03c7583731a7",
                 "properties": {
                     "position": [
                         0.0,
@@ -72,7 +72,7 @@
                 "type": "Transform3D"
             },
             {
-                "id": "323892e175c7c714",
+                "id": "320ca3af0349e320",
                 "properties": {
                     "angularDamping": 0.05000000074505806,
                     "continuousCollision": false,
@@ -100,7 +100,7 @@
                 "type": "RigidBody"
             },
             {
-                "id": "7c965695a8499beb",
+                "id": "56bdb612c0155769",
                 "properties": {
                     "center": [
                         0.0,
@@ -110,7 +110,7 @@
                     "detectStatic": false,
                     "enabled": true,
                     "isTrigger": false,
-                    "material": "fb146c414a5fdbc6",
+                    "material": "33f320ffeac1e01f",
                     "onTriggerEnter": [],
                     "onTriggerExit": [],
                     "radius": 0.30000001192092896,
@@ -123,7 +123,7 @@
                 "type": "SphereCollider"
             }
         ],
-        "id": "04da6247b841aa4f",
+        "id": "b1459f200692ada5",
         "properties": {
             "active": true,
             "groups": [],
