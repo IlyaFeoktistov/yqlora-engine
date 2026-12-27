@@ -90,6 +90,36 @@ struct Antialiasing {
     bool operator==(const Antialiasing&) const = default;
 };
 
+inline constexpr float kDefaultAmbientOcclusionRadius = 0.75f;
+inline constexpr float kMaxAmbientOcclusionRadius = 10.0f;
+inline constexpr float kMaxAmbientOcclusionIntensity = 4.0f;
+inline constexpr int kDefaultAmbientOcclusionDirections = 3;
+inline constexpr int kMaxAmbientOcclusionDirections = 8;
+inline constexpr int kDefaultAmbientOcclusionSteps = 4;
+inline constexpr int kMaxAmbientOcclusionSteps = 16;
+
+// Затенение окружением: в складках, углах, щелях и там, где предметы
+// касаются земли, свет неба и отражения слабее, и предметы стоят на земле,
+// а не парят над ней. Прямой свет не гасит.
+struct AmbientOcclusion {
+    bool enabled = true;
+    // Степень видимости неба: 1 - как она есть, больше - темнее, 0 - без
+    // затенения.
+    float intensity = 1.0f;
+    // Метры: дальше этого соседние поверхности не затеняют.
+    float radius = kDefaultAmbientOcclusionRadius;
+    // Доля радиуса у его края, на которой затенение сходит на нет.
+    float falloff = 0.6f;
+    // Направлений поиска на пиксель и шагов вдоль каждого: больше -
+    // меньше шума, дороже.
+    int directions = kDefaultAmbientOcclusionDirections;
+    int steps = kDefaultAmbientOcclusionSteps;
+    // Считать в половине разрешения: вчетверо дешевле, мельче детали мягче.
+    bool halfResolution = false;
+
+    bool operator==(const AmbientOcclusion&) const = default;
+};
+
 inline constexpr float kDefaultFocusDistance = 10.0f;
 inline constexpr float kDefaultAperture = 2.8f;
 // Высота кадра полнокадрового датчика, мм: из неё и угла обзора камеры
@@ -310,6 +340,7 @@ struct PostProcessEffects {
     AutoExposure autoExposure;
     Bloom bloom;
     Antialiasing antialiasing;
+    AmbientOcclusion ambientOcclusion;
     DepthOfField depthOfField;
     MotionBlur motionBlur;
     Vignette vignette;
@@ -405,6 +436,18 @@ YQLORA_RECORD(
     yqlora::Antialiasing,
     field("mode", &yqlora::Antialiasing::mode),
     field("sharpness", &yqlora::Antialiasing::sharpness).range(0.0f, 1.0f).shownWhen("mode", {"Taa"})
+)
+
+YQLORA_RECORD(
+    yqlora::AmbientOcclusion,
+    field("enabled", &yqlora::AmbientOcclusion::enabled),
+    field("intensity", &yqlora::AmbientOcclusion::intensity).range(0.0f, yqlora::kMaxAmbientOcclusionIntensity),
+    field("radius", &yqlora::AmbientOcclusion::radius).range(0.05f, yqlora::kMaxAmbientOcclusionRadius),
+    field("falloff", &yqlora::AmbientOcclusion::falloff).range(0.05f, 1.0f),
+    field("directions", &yqlora::AmbientOcclusion::directions)
+        .range(1.0f, static_cast<float>(yqlora::kMaxAmbientOcclusionDirections)),
+    field("steps", &yqlora::AmbientOcclusion::steps).range(1.0f, static_cast<float>(yqlora::kMaxAmbientOcclusionSteps)),
+    field("halfResolution", &yqlora::AmbientOcclusion::halfResolution)
 )
 
 YQLORA_RECORD(
@@ -520,6 +563,7 @@ YQLORA_RECORD(
     field("autoExposure", &yqlora::PostProcessEffects::autoExposure),
     field("bloom", &yqlora::PostProcessEffects::bloom),
     field("antialiasing", &yqlora::PostProcessEffects::antialiasing),
+    field("ambientOcclusion", &yqlora::PostProcessEffects::ambientOcclusion),
     field("depthOfField", &yqlora::PostProcessEffects::depthOfField),
     field("motionBlur", &yqlora::PostProcessEffects::motionBlur),
     field("vignette", &yqlora::PostProcessEffects::vignette),

@@ -69,15 +69,15 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
             .cull = rhi::CullMode::None,
         };
     }
-    if (pass == MaterialPass::Velocity || pass == MaterialPass::SkinnedVelocity) {
-        // Глубина уже нарисована тем же положением вершин: проходит только
-        // видимая поверхность, глубина не пишется.
+    if (pass == MaterialPass::Velocity || pass == MaterialPass::SkinnedVelocity || pass == MaterialPass::DepthPrepass
+        || pass == MaterialPass::SkinnedDepthPrepass) {
+        const bool skinned = pass == MaterialPass::SkinnedVelocity || pass == MaterialPass::SkinnedDepthPrepass;
+
         return {
             .vertexLayout = meshVertexLayout(),
-            .secondVertexLayout = pass == MaterialPass::SkinnedVelocity ? skinVertexLayout() : rhi::VertexLayout{},
+            .secondVertexLayout = skinned ? skinVertexLayout() : rhi::VertexLayout{},
             .depthTest = true,
-            .depthWrite = false,
-            .depthCompare = rhi::CompareOp::LessEqual,
+            .depthWrite = true,
             .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
         };
     }
@@ -104,13 +104,16 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
             .cull = rhi::CullMode::None,
         };
     }
+    // Глубину непрозрачного уже нарисовал предпроход тем же положением
+    // вершин (invariant gl_Position): проходит только видимая поверхность.
     const bool transparent = blendsOver(material.data->blend);
 
     return {
         .vertexLayout = meshVertexLayout(),
         .secondVertexLayout = pass == MaterialPass::SkinnedSurface ? skinVertexLayout() : rhi::VertexLayout{},
         .depthTest = true,
-        .depthWrite = !transparent,
+        .depthWrite = false,
+        .depthCompare = transparent ? rhi::CompareOp::Less : rhi::CompareOp::LessEqual,
         .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
         .blend = rhiBlend(material.data->blend),
     };
@@ -173,9 +176,11 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::ParticleMesh:
     case MaterialPass::Post: shader = shaders.main.get(); break;
     case MaterialPass::Capture: shader = shaders.capture.get(); break;
-    case MaterialPass::ShadowDepth: shader = shaders.depth.get(); break;
+    case MaterialPass::ShadowDepth:
+    case MaterialPass::DepthPrepass: shader = shaders.depth.get(); break;
     case MaterialPass::SkinnedSurface: shader = shaders.skinned.get(); break;
-    case MaterialPass::SkinnedShadowDepth: shader = shaders.skinnedDepth.get(); break;
+    case MaterialPass::SkinnedShadowDepth:
+    case MaterialPass::SkinnedDepthPrepass: shader = shaders.skinnedDepth.get(); break;
     case MaterialPass::Velocity: shader = shaders.velocity.get(); break;
     case MaterialPass::SkinnedVelocity: shader = shaders.skinnedVelocity.get(); break;
     }

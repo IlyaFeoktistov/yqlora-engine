@@ -9,6 +9,7 @@
 #include <yqlora/exposure.glsl>
 #include <yqlora/velocity.glsl>
 #include <yqlora/harmonics.glsl>
+#include <yqlora/occlusion.glsl>
 #include <yqlora/shadows.glsl>
 #include <yqlora/uniforms.glsl>
 
@@ -21,6 +22,9 @@ const float YQLORA_MIN_DISTANCE_SQUARED = 0.0001;
 layout(set = 0, binding = 3) uniform sampler2D ambientHarmonics;
 layout(set = 0, binding = 4) uniform samplerCube environmentSpecular;
 layout(set = 0, binding = 5) uniform sampler2D environmentBrdf;
+
+// Затенение окружением вида (occlusion.glsl), тексель на пиксель кадра.
+layout(set = 1, binding = 13) uniform sampler2D viewAmbientOcclusion;
 
 // Что поверхность в точке: шейдер заполняет, shade() освещает.
 struct Surface {
@@ -126,9 +130,59 @@ vec3 ambientLight(vec3 normal)
     return max(light, vec3(0.0)) * frame.ambientIntensity;
 }
 
+// Затенение окружением в точке фрагмента: видимость неба и направление, по
+// которому брать свет неба вместо нормали.
+struct ScreenOcclusion {
+    float visibility;
+    vec3 ambientNormal;
+};
+
+ScreenOcclusion screenOcclusion(vec3 position, vec3 normal)
+{
+    ScreenOcclusion occlusion;
+    occlusion.visibility = 1.0;
+    occlusion.ambientNormal = normal;
+#ifdef YQLORA_FRAGMENT
+    // Нормаль грани - до ветвления: производные вне общего для всех пикселей
+    // пути не определены.
+    vec3 face = cross(dFdx(position), dFdy(position));
+    vec4 texel = texelFetch(viewAmbientOcclusion, min(ivec2(gl_FragCoord.xy), textureSize(viewAmbientOcclusion, 0) - 1), 0);
+    vec3 toCamera = view.cameraPosition - position;
+    if (occlusionMatches(texel, length(toCamera)) && dot(face, face) > 0.0) {
+        face = normalize(face) * (dot(face, toCamera) < 0.0 ? -1.0 : 1.0);
+        occlusion.visibility = texel.r;
+        // Изогнутая нормаль посчитана по глубине, то есть по грани без карты
+        // нормалей: на нормаль поверхности переносится только её отклонение.
+        occlusion.ambientNormal = normalize(normal + octahedralDecode(texel.gb) - face);
+    }
+#endif
+
+    return occlusion;
+}
+
+// Свет, отражённый между стенками складки, возвращает часть затенённого:
+// светлая поверхность темнеет меньше (Jimenez 2016, приближение по альбедо).
+vec3 multiBounceOcclusion(float visibility, vec3 albedo)
+{
+    vec3 a = 2.0404 * albedo - 0.3324;
+    vec3 b = -4.7951 * albedo + 0.6417;
+    vec3 c = 2.7552 * albedo + 0.6903;
+
+    return clamp(max(vec3(visibility), ((visibility * a + b) * visibility + c) * visibility), 0.0, 1.0);
+}
+
+// Затенение отражений по видимости неба: у гладкой поверхности конус
+// отражения узкий и гаснет меньше, чем рассеянный свет (Lagarde, "Moving
+// Frostbite to PBR", 2014).
+float specularOcclusion(float cosNormalView, float visibility, float roughness)
+{
+    return clamp(pow(cosNormalView + visibility, exp2(-16.0 * roughness - 1.0)) - 1.0 + visibility, 0.0, 1.0);
+}
+
 // Свет неба на поверхности: рассеянный из гармоник и отражённый из куба по
 // шероховатости, с поправкой на многократное отражение в шероховатом
-// металле (Fdez-Aguera, 2019), иначе он темнеет. Затенение гасит оба.
+// металле (Fdez-Aguera, 2019), иначе он темнеет. Затенение материала и
+// окружения гасит оба.
 vec3 environmentContribution(Surface surface, vec3 toView)
 {
     float cosNormalView = max(dot(surface.normal, toView), YQLORA_MIN_COSINE);
@@ -144,7 +198,9 @@ vec3 environmentContribution(Surface surface, vec3 toView)
     vec3 averageFresnel = f0 + (1.0 - f0) / 21.0;
     vec3 multiScatter = singleScatter * averageFresnel / (1.0 - multiEnergy * averageFresnel);
 
-    vec3 irradiance = ambientLight(surface.normal);
+    ScreenOcclusion screen = screenOcclusion(surface.position, surface.normal);
+    float visibility = surface.occlusion * screen.visibility;
+    vec3 irradiance = ambientLight(screen.ambientNormal);
     vec3 reflected = reflect(-toView, surface.normal);
     vec3 radiance = textureLod(environmentSpecular, reflected, roughness * frame.environmentMaxMip).rgb
                     * frame.ambientIntensity;
@@ -152,7 +208,8 @@ vec3 environmentContribution(Surface surface, vec3 toView)
     vec3 diffuseShare = (1.0 - singleScatter - multiScatter * multiEnergy) * (1.0 - surface.metallic);
     vec3 diffuse = diffuseShare * surface.baseColor * irradiance;
 
-    return (diffuse + specular) * surface.occlusion;
+    return diffuse * multiBounceOcclusion(visibility, surface.baseColor)
+           + specular * specularOcclusion(cosNormalView, visibility, roughness);
 }
 
 // Освещённый цвет поверхности: свет неба, все источники кадра (солнце -
@@ -165,7 +222,7 @@ vec4 shade(Surface surface)
     // Вариант векторов движения: вместо цвета - сдвиг пикселя.
     return vec4(screenVelocity(), 0.0, surface.alpha);
 #elif defined(YQLORA_DEPTH)
-    // Вариант глубины (карты теней): света и цвета нет, поэтому всё, что шло
+    // Вариант глубины (карты теней, предпроход): света и цвета нет, поэтому всё, что шло
     // только в цвет, компилятор выбрасывает. Остаётся то, что фрагмент
     // отбросил до shade() (альфа-тест).
     return vec4(0.0, 0.0, 0.0, surface.alpha);

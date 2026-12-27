@@ -371,8 +371,8 @@ TEST_CASE("Renderer: a frame with the editor passes goes through the RHI contrac
     CHECK_NOTHROW(renderer.present());
 
     const std::vector<CommandKind> kinds = device.kinds();
-    // Меш и маска контура, в цель и в окно.
-    CHECK(std::ranges::count(kinds, CommandKind::DrawIndexed) == 4);
+    // Меш в предпроходе и в основном проходе и маска контура, в цель и в окно.
+    CHECK(std::ranges::count(kinds, CommandKind::DrawIndexed) == 6);
     // Проход вывода, сетка и полноэкранный контур, в цель и в окно; и один
     // раз за всё время - таблица BRDF света неба.
     CHECK(std::ranges::count(kinds, CommandKind::Draw) == 7);
@@ -411,11 +411,12 @@ TEST_CASE("Renderer: what a view does not see is not drawn")
 
     const std::vector<CommandKind> kinds = device.kinds();
     CHECK(std::ranges::count(kinds, CommandKind::DrawIndexed) == 0);
-    // Остаются только сцена вида (пустая), проход вывода, экспозиция вида и
-    // две карты теней (атлас и каскады) - стёртые, без отрисовки: теней в
-    // кадре нет, а экспозиция записывается очисткой.
+    // Остаются только предпроход и сцена вида (пустые), проход вывода,
+    // экспозиция вида, текстура "затенения нет" и две карты теней (атлас и
+    // каскады) - стёртые, без отрисовки: теней в кадре нет, а экспозиция и
+    // затенение записываются очисткой.
     CHECK(std::ranges::count(kinds, CommandKind::Draw) == 1);
-    CHECK(std::ranges::count(kinds, CommandKind::BeginPass) == 5);
+    CHECK(std::ranges::count(kinds, CommandKind::BeginPass) == 7);
 }
 
 TEST_CASE("EnvironmentLighting: the sky is captured again only when it changes")

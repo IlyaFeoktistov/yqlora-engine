@@ -29,10 +29,13 @@ enum class MaterialPass : std::uint8_t {
     // Меш со скином: вариант YQLORA_SKINNED и второй поток вершин с костями.
     SkinnedSurface,
     SkinnedShadowDepth,
-    // Векторы движения (вариант YQLORA_VELOCITY) поверх уже нарисованной
-    // глубины: пишет только видимая поверхность.
+    // Предпроход глубины (DepthPrepass): вариант YQLORA_VELOCITY пишет ещё
+    // и векторы движения, вариант глубины - только глубину. Непрозрачное
+    // основного прохода (Surface) потом проходит только по равной глубине.
     Velocity,
     SkinnedVelocity,
+    DepthPrepass,
+    SkinnedDepthPrepass,
     // Свой эффект постобработки: по всему кадру, без глубины.
     Post,
 };

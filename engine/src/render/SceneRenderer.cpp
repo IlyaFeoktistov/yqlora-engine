@@ -1,9 +1,11 @@
 #include "yqlora/render/SceneRenderer.hpp"
 
+#include "yqlora/render/AmbientOcclusionPass.hpp"
 #include "yqlora/render/AtmospherePass.hpp"
 #include "yqlora/render/BloomPass.hpp"
 #include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
+#include "yqlora/render/DepthPrepass.hpp"
 #include "yqlora/render/DofPass.hpp"
 #include "yqlora/render/DownsamplePass.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
@@ -26,7 +28,6 @@
 #include "yqlora/render/UiPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/UpscalePass.hpp"
-#include "yqlora/render/VelocityPass.hpp"
 #include "yqlora/render/ViewPass.hpp"
 
 #include <algorithm>
@@ -86,7 +87,8 @@ SceneRenderer::SceneRenderer(
     , m_downsample(std::make_unique<DownsamplePass>(context))
     , m_exposure(std::make_unique<ExposurePass>(context, history, *m_downsample))
     , m_bloom(std::make_unique<BloomPass>(context, *m_downsample))
-    , m_velocity(std::make_unique<VelocityPass>(context))
+    , m_prepass(std::make_unique<DepthPrepass>(context))
+    , m_ambientOcclusion(std::make_unique<AmbientOcclusionPass>(context))
     , m_taa(std::make_unique<TaaPass>(context, history))
     , m_fxaa(std::make_unique<FxaaPass>(context))
     , m_dof(std::make_unique<DofPass>(context))
@@ -164,6 +166,7 @@ void SceneRenderer::draw(
         .shadowCompareSampler = &m_shadowPass->compareSampler(),
         .shadowDepthSampler = &m_shadowPass->depthSampler(),
         .exposureSampler = &m_exposure->sampler(),
+        .ambientOcclusionSampler = &m_ambientOcclusion->sampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -229,7 +232,7 @@ void SceneRenderer::draw(
                                                                  ? std::optional(graph.create({
                                                                        .width = width,
                                                                        .height = height,
-                                                                       .format = VelocityPass::kVelocityFormat,
+                                                                       .format = DepthPrepass::kVelocityFormat,
                                                                        .usage = rhi::kColorTarget | rhi::kSampled,
                                                                    }))
                                                                  : std::nullopt;
@@ -240,10 +243,32 @@ void SceneRenderer::draw(
         textures.ambientHarmonics = environment.harmonics;
         textures.environmentSpecular = environment.specular;
         textures.environmentBrdf = environment.brdf;
+        // Глубину непрозрачного вид рисует заранее: по ней - затенение
+        // окружением, а основной проход красит каждый пиксель один раз.
+        const ViewMotion* motion = velocityId ? &motions[i] : nullptr;
+        graph.addPass({
+            .name = "prepass " + std::to_string(i),
+            .color = velocityId ? RenderGraph::Target{*velocityId, i == 0 ? rhi::LoadOp::Clear : rhi::LoadOp::Load}
+                                : RenderGraph::Target{},
+            .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
+            .clearColor = Vec4(DepthPrepass::kNoVelocity, DepthPrepass::kNoVelocity, 0.0f, 0.0f),
+            .reads = textures.reads(),
+            .record = [this, &frame, &items = prepared[i], motion, base = viewResources[i], textures](
+                          rhi::CommandList& commands,
+                          const RenderGraph& passes
+                      ) {
+                const EngineResources resources = withTextures(base, passes, textures);
+                const std::span<const DrawItem* const> all(items.items);
+                m_prepass->draw(commands, frame, all.first(items.opaqueCount), motion, resources);
+            },
+        });
+        textures.ambientOcclusion = AmbientOcclusionPass::active(view.postProcess.ambientOcclusion)
+                                        ? m_ambientOcclusion->addTo(graph, sceneDepthId, view, motions[i], taa)
+                                        : m_ambientOcclusion->addNone(graph);
         graph.addPass({
             .name = "view " + std::to_string(i),
             .color = {hdrId, colorLoad(view.clear)},
-            .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
+            .depth = RenderGraph::Target{sceneDepthId, rhi::LoadOp::Load},
             .clearColor = view.clear == CameraClear::Sky ? kSkyClearColor : view.background,
             .reads = textures.reads(),
             .record = [this,
@@ -268,23 +293,6 @@ void SceneRenderer::draw(
                 m_debugLines->draw(commands, debugLines, base.view);
             },
         });
-        if (velocityId) {
-            graph.addPass({
-                .name = "velocity " + std::to_string(i),
-                .color = {*velocityId, i == 0 ? rhi::LoadOp::Clear : rhi::LoadOp::Load},
-                .depth = RenderGraph::Target{sceneDepthId, rhi::LoadOp::Load},
-                .clearColor = Vec4(VelocityPass::kNoVelocity, VelocityPass::kNoVelocity, 0.0f, 0.0f),
-                .reads = textures.reads(),
-                .record = [this, &frame, &items = prepared[i], &motion = motions[i], base = viewResources[i], textures](
-                              rhi::CommandList& commands,
-                              const RenderGraph& passes
-                          ) {
-                    const EngineResources resources = withTextures(base, passes, textures);
-                    const std::span<const DrawItem* const> all(items.items);
-                    m_velocity->draw(commands, frame, all.first(items.opaqueCount), motion, resources);
-                },
-            });
-        }
     }
     // Каждый эффект в HDR - дальше вместо кадра до него.
     RenderGraph::TextureId frameColor = hdrId;

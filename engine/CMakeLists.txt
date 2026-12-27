@@ -31,6 +31,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/vertex.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/velocity.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/post.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/occlusion.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -75,6 +76,9 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/look.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/flare.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/shafts.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/gtao.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/gtao.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/gtao_denoise.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -391,7 +395,9 @@ add_library(yqlora SHARED
     src/render/FullscreenProgram.cpp
     src/render/BloomPass.cpp
     src/render/MotionHistory.cpp
-    src/render/VelocityPass.cpp
+    src/render/DepthPrepass.cpp
+    src/render/ErrorMaterial.cpp
+    src/render/AmbientOcclusionPass.cpp
     src/render/TaaPass.cpp
     src/render/DofPass.cpp
     src/render/MotionBlurPass.cpp

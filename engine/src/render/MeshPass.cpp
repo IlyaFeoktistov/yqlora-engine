@@ -6,7 +6,6 @@
 #include "yqlora/render/GpuMesh.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/PipelineCache.hpp"
-#include "yqlora/resource/BuiltinResourceTable.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
 #include <optional>
@@ -15,14 +14,6 @@ namespace yqlora {
 
 MeshPass::MeshPass(const RenderContext& context)
     : m_context(context)
-    , m_errorShaderData(findBuiltinResource(builtin::kErrorShader)->make())
-    , m_errorMaterialData(findBuiltinResource(builtin::kErrorMaterial)->make())
-    , m_error{
-          .id = builtin::kErrorMaterial,
-          .data = static_cast<const MaterialData*>(m_errorMaterialData.get()),
-          .shaderId = builtin::kErrorShader,
-          .shader = static_cast<const ShaderData*>(m_errorShaderData.get()),
-      }
 {
 }
 
@@ -43,7 +34,7 @@ void MeshPass::draw(
         const MaterialPass pass = skinned ? MaterialPass::SkinnedSurface : MaterialPass::Surface;
         const rhi::Pipeline* pipeline = m_context.pipelines.get(*material, pass, kHdrColorFormat, kDepthFormat);
         if (!pipeline) {
-            material = &m_error;
+            material = &m_error.material();
             pipeline = m_context.pipelines.get(*material, pass, kHdrColorFormat, kDepthFormat);
         }
         if (!pipeline) {
@@ -55,7 +46,7 @@ void MeshPass::draw(
             bound = pipeline;
         }
 
-        const bool overridden = item->overrides != DrawItem::kNoOverrides && material != &m_error;
+        const bool overridden = item->overrides != DrawItem::kNoOverrides && material != &m_error.material();
         bindMaterial(
             commands,
             m_context,

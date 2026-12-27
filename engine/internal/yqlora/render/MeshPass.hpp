@@ -1,11 +1,11 @@
 #pragma once
 
 #include "yqlora/render/EngineBindings.hpp"
+#include "yqlora/render/ErrorMaterial.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/rhi/Device.hpp"
 
-#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -30,10 +30,7 @@ public:
 
 private:
     const RenderContext& m_context;
-    // Материал Error: им рисуется материал, чей шейдер бэкенд не собрал.
-    std::shared_ptr<const void> m_errorShaderData;
-    std::shared_ptr<const void> m_errorMaterialData;
-    FrameMaterial m_error;
+    ErrorMaterial m_error;
     // Замены, о которых уже сказано в логе: шейдер и имя поля.
     std::set<std::pair<ResourceId, std::string>> m_reportedOverrides;
 };

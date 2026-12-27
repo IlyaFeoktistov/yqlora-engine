@@ -38,8 +38,10 @@ inline constexpr std::uint32_t kParticleFrameLifeLocation = 7;
 inline constexpr std::uint32_t kJointsLocation = 8;
 inline constexpr std::uint32_t kWeightsLocation = 9;
 
-// Пределы OpenGL 3.3.
-inline constexpr std::size_t kMaxShaderTextures = 16;
+// Текстур на шейдер: столько дают на стадию все настольные видеокарты с
+// OpenGL 3.3 и новее (сам стандарт обещает 16, а освещению кадра их мало).
+inline constexpr std::size_t kMaxShaderTextures = 32;
+// Предел OpenGL 3.3.
 inline constexpr std::uint32_t kMaxUniformBlockSize = 16 * 1024;
 // Вариант шейдера для мешей со скином: вершина гнётся матрицами костей
 // блока Skin (standard.glsl, shadow/depth.vert).

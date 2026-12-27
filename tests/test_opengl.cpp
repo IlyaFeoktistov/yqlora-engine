@@ -21,6 +21,7 @@
 #include <yqlora/render/BloomPass.hpp>
 #include <yqlora/render/BuiltinTextures.hpp>
 #include <yqlora/render/ColorLut.hpp>
+#include <yqlora/render/DepthPrepass.hpp>
 #include <yqlora/render/DofPass.hpp>
 #include <yqlora/render/DownsamplePass.hpp>
 #include <yqlora/render/EngineUniforms.hpp>
@@ -39,7 +40,6 @@
 #include <yqlora/render/Renderer.hpp>
 #include <yqlora/render/TextureData.hpp>
 #include <yqlora/render/ToneMapping.hpp>
-#include <yqlora/render/VelocityPass.hpp>
 #include <yqlora/render/ViewPass.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
@@ -2519,7 +2519,7 @@ TEST_CASE("OpenGL: motion vectors follow the camera, a moving object and nothing
     CHECK(cameraMotion.x == doctest::Approx(expected.x).epsilon(0.02));
     CHECK(std::abs(cameraMotion.y) < kVelocityTolerance);
     // Где ничего не нарисовано (фон), вектора нет: его считает TAA по камере.
-    CHECK(sky.x == doctest::Approx(VelocityPass::kNoVelocity));
+    CHECK(sky.x == doctest::Approx(DepthPrepass::kNoVelocity));
 
     // Камера стоит, куб уехал вправо: вектор - его сдвиг на экране.
     frameOf(still, Mat4(1.0f));
@@ -3111,4 +3111,246 @@ TEST_CASE("OpenGL: own effects run at their point and in their order, mixed by t
         })
         == doctest::Approx(plain).epsilon(1e-6)
     );
+}
+
+namespace {
+
+constexpr int kOcclusionSize = 128;
+// Яркость ровного белого неба, нит.
+constexpr float kOcclusionSky = 1000.0f;
+// Альбедо обычного материала (бетон, дерево).
+constexpr float kOcclusionAlbedo = 0.3f;
+
+// Серые коробки под ровным белым небом: без затенения окружением любая
+// грань одной яркости, с какой стороны её ни освещай. Белая почти не
+// темнела бы: свет между белыми стенками складки отражается почти весь.
+struct OcclusionScene {
+    ResourceCache cache;
+    test::TestMaterials materials;
+    FrameData frame;
+    std::size_t grey = 0;
+
+    OcclusionScene(const Vec3& eye, const Vec3& target)
+    {
+        frame.views.push_back({
+            .camera =
+                {
+                    .view = glm::lookAt(eye, target, Vec3(0.0f, 1.0f, 0.0f)),
+                    .projection = math::perspective(glm::radians(60.0f), 1.0f, 0.1f, 100.0f),
+                    .position = eye,
+                },
+            .exposure = {.factor = 0.5f / (kOcclusionSky * kOcclusionAlbedo)},
+        });
+        setSky(kOcclusionSky);
+        grey = materials.add(
+            frame,
+            Vec4(kOcclusionAlbedo, kOcclusionAlbedo, kOcclusionAlbedo, 1.0f),
+            MaterialBlend::Opaque,
+            kRough
+        );
+    }
+
+    void setSky(float luminance)
+    {
+        FrameMaterials frameMaterials(cache, frame);
+        frame.environment.ambientSky = frameMaterials.sky(builtin::kGradientSkyMaterial);
+        MaterialOverrides colors;
+        colors.setColor("skyColor", kWhite);
+        colors.setColor("equatorColor", kWhite);
+        colors.setColor("groundColor", kWhite);
+        colors.setFloat("luminance", luminance);
+        frame.environment.ambientOverrides = frameMaterials.addOverrides(*frame.environment.ambientSky, colors);
+    }
+
+    // Только прямой свет: небо тёмное, солнце вдоль direction даёт
+    // повёрнутой к нему грани ту же яркость, что давало небо.
+    void lightOnly(const Vec3& direction)
+    {
+        setSky(0.0f);
+        frame.lights = {{
+            .kind = LightKind::Directional,
+            .direction = glm::normalize(direction),
+            .color = Vec3(glm::pi<float>() * kOcclusionSky),
+        }};
+    }
+
+    void addBox(const Vec3& center, const Vec3& size)
+    {
+        static const MeshData cube = makeCube();
+        const Mat4 world = glm::scale(glm::translate(Mat4(1.0f), center), size);
+        frame.drawItems.push_back({
+            .mesh = &cube,
+            .meshId = 1,
+            .indexCount = static_cast<std::uint32_t>(cube.indices.size()),
+            .world = world,
+            .bounds = transformBounds(cube.bounds, world),
+            .material = grey,
+        });
+    }
+
+    // Две стены, сходящиеся в угол по оси Y: задняя лицом к +Z (x от 0 до
+    // 4), боковая лицом к +X (z от 0 до 4).
+    void addCorner()
+    {
+        addBox(Vec3(2.0f, 0.0f, -0.05f), Vec3(4.0f, 4.0f, 0.1f));
+        addBox(Vec3(-0.05f, 0.0f, 2.0f), Vec3(0.1f, 4.0f, 4.0f));
+    }
+
+    std::vector<std::byte> draw(Renderer& renderer, const PostProcessEffects& effects)
+    {
+        frame.views.front().postProcess = effects;
+        auto target = renderer.createRenderTarget(kOcclusionSize, kOcclusionSize);
+        renderer.render(frame, *target);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    }
+
+    // Средняя линейная яркость 3 x 3 пикселей вокруг точки world.
+    float brightnessAt(const std::vector<std::byte>& pixels, const Vec3& world) const
+    {
+        const Vec2 uv = screenOf(frame.views.front().camera, world);
+        const int x = static_cast<int>(uv.x * kOcclusionSize);
+        // Строки снимка - сверху вниз.
+        const int y = static_cast<int>((1.0f - uv.y) * kOcclusionSize);
+        REQUIRE(x >= 1);
+        REQUIRE(y >= 1);
+        REQUIRE(x < kOcclusionSize - 1);
+        REQUIRE(y < kOcclusionSize - 1);
+        float sum = 0.0f;
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                sum += linearOf(pixelAt(pixels, x + dx, y + dy, kOcclusionSize)[0]);
+            }
+        }
+
+        return sum / 9.0f;
+    }
+};
+
+PostProcessEffects withOcclusion(const AmbientOcclusion& settings = {})
+{
+    PostProcessEffects effects = noPostProcess();
+    effects.ambientOcclusion = settings;
+
+    return effects;
+}
+
+// Серая стена в 15 см от другой, к ней поперёк, темнеет хотя бы настолько.
+constexpr float kCornerDarkening = 0.92f;
+// Точки задней стены угла: у самого угла и дальше радиуса затенения.
+const Vec3 kNearCorner(0.15f, 0.0f, 0.0f);
+const Vec3 kAwayFromCorner(1.6f, 0.0f, 0.0f);
+// Камера смотрит в угол по диагонали, на distance метров от него.
+const Vec3 kCornerTarget(0.75f, 0.0f, 0.75f);
+
+Vec3 cornerEye(float distance)
+{
+    return kCornerTarget + glm::normalize(Vec3(1.0f, 0.15f, 1.0f)) * distance;
+}
+
+// Во сколько раз у угла темнее, чем вдали от него.
+float cornerRatio(Renderer& renderer, float distance, const AmbientOcclusion& settings)
+{
+    OcclusionScene scene(cornerEye(distance), kCornerTarget);
+    scene.addCorner();
+    const std::vector<std::byte> pixels = scene.draw(renderer, withOcclusion(settings));
+
+    return scene.brightnessAt(pixels, kNearCorner) / scene.brightnessAt(pixels, kAwayFromCorner);
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: ambient occlusion leaves an open plane alone and darkens an inner corner by sky light only")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+
+    OcclusionScene plane(Vec3(0.0f, 3.0f, 3.0f), Vec3(0.0f));
+    plane.addBox(Vec3(0.0f, -0.05f, 0.0f), Vec3(8.0f, 0.1f, 8.0f));
+    const float open = plane.brightnessAt(plane.draw(renderer, noPostProcess()), Vec3(0.0f));
+    CHECK(plane.brightnessAt(plane.draw(renderer, withOcclusion()), Vec3(0.0f)) == doctest::Approx(open).epsilon(0.02));
+
+    OcclusionScene corner(cornerEye(3.0f), kCornerTarget);
+    corner.addCorner();
+    const std::vector<std::byte> flat = corner.draw(renderer, noPostProcess());
+    CHECK(
+        corner.brightnessAt(flat, kNearCorner)
+        == doctest::Approx(corner.brightnessAt(flat, kAwayFromCorner)).epsilon(0.03)
+    );
+    const std::vector<std::byte> occluded = corner.draw(renderer, withOcclusion());
+    const float near = corner.brightnessAt(occluded, kNearCorner);
+    const float away = corner.brightnessAt(occluded, kAwayFromCorner);
+    CAPTURE(near);
+    CAPTURE(away);
+    CHECK(near < kCornerDarkening * away);
+    CHECK(away == doctest::Approx(corner.brightnessAt(flat, kAwayFromCorner)).epsilon(0.03));
+
+    // Прямой свет на заднюю стену затенение не гасит.
+    corner.lightOnly(Vec3(0.0f, 0.0f, -1.0f));
+    const std::vector<std::byte> lit = corner.draw(renderer, withOcclusion());
+    CHECK(
+        corner.brightnessAt(lit, kNearCorner)
+        == doctest::Approx(corner.brightnessAt(lit, kAwayFromCorner)).epsilon(0.03)
+    );
+}
+
+TEST_CASE("OpenGL: a box on a plane darkens the plane near its base and not a radius away")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    OcclusionScene scene(Vec3(0.0f, 2.5f, 2.5f), Vec3(0.0f));
+    scene.addBox(Vec3(0.0f, -0.05f, 0.0f), Vec3(8.0f, 0.1f, 8.0f));
+    constexpr float kBox = 0.5f;
+    scene.addBox(Vec3(0.0f, kBox / 2.0f, 0.0f), Vec3(kBox));
+    const std::vector<std::byte> plain = scene.draw(renderer, noPostProcess());
+    const std::vector<std::byte> occluded = scene.draw(renderer, withOcclusion());
+
+    const Vec3 nearBase(kBox / 2.0f + 0.08f, 0.0f, 0.0f);
+    const Vec3 beyondRadius(kBox / 2.0f + kDefaultAmbientOcclusionRadius + 0.3f, 0.0f, 0.0f);
+    CHECK(scene.brightnessAt(occluded, nearBase) < 0.9f * scene.brightnessAt(plain, nearBase));
+    CHECK(
+        scene.brightnessAt(occluded, beyondRadius)
+        == doctest::Approx(scene.brightnessAt(plain, beyondRadius)).epsilon(0.02)
+    );
+}
+
+TEST_CASE("OpenGL: ambient occlusion switched off or at intensity 0 draws the picture without it")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    OcclusionScene scene(cornerEye(3.0f), kCornerTarget);
+    scene.addCorner();
+    const std::vector<std::byte> plain = scene.draw(renderer, noPostProcess());
+    CHECK(scene.draw(renderer, withOcclusion({.enabled = false})) == plain);
+    CHECK(scene.draw(renderer, withOcclusion({.intensity = 0.0f})) == plain);
+    CHECK(scene.draw(renderer, withOcclusion()) != plain);
+}
+
+TEST_CASE("OpenGL: ambient occlusion of a corner does not depend on the distance of the camera or the resolution")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    const float close = cornerRatio(renderer, 3.0f, {});
+    const float far = cornerRatio(renderer, 6.0f, {});
+    const float half = cornerRatio(renderer, 3.0f, {.halfResolution = true});
+    CAPTURE(close);
+    CAPTURE(far);
+    CAPTURE(half);
+    CHECK(close < kCornerDarkening);
+    CHECK(far == doctest::Approx(close).epsilon(0.08));
+    CHECK(half == doctest::Approx(close).epsilon(0.08));
 }

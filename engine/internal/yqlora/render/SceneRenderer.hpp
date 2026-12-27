@@ -24,7 +24,8 @@ class HistoryTextures;
 class MotionHistory;
 class FxaaPass;
 class TaaPass;
-class VelocityPass;
+class AmbientOcclusionPass;
+class DepthPrepass;
 class ExposurePass;
 class MeshPass;
 class ParticlePass;
@@ -40,7 +41,8 @@ class Texture;
 } // namespace rhi
 
 // Граф кадра сцены: таблицы атмосферы, карты теней, виды по очереди в линейную HDR-цель
-// (непрозрачное, небо, прозрачное, отладочные линии), проход вывода в итоговую цель, затем
+// (предпроход глубины, затенение окружением, непрозрачное, небо, прозрачное,
+// отладочные линии), проход вывода в итоговую цель, затем
 // проходы владельцев видов и интерфейс игрока. Устройство, показ кадра и
 // интерфейс - у Renderer; здесь только то, что и в каком порядке рисуется.
 class YQLORA_API SceneRenderer {
@@ -79,7 +81,8 @@ private:
     std::unique_ptr<DownsamplePass> m_downsample;
     std::unique_ptr<ExposurePass> m_exposure;
     std::unique_ptr<BloomPass> m_bloom;
-    std::unique_ptr<VelocityPass> m_velocity;
+    std::unique_ptr<DepthPrepass> m_prepass;
+    std::unique_ptr<AmbientOcclusionPass> m_ambientOcclusion;
     std::unique_ptr<TaaPass> m_taa;
     std::unique_ptr<FxaaPass> m_fxaa;
     std::unique_ptr<DofPass> m_dof;

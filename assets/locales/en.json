@@ -1842,6 +1842,10 @@
         "postProcess": "Post-processing",
         "settings": "Settings",
         "antialiasing": "Anti-aliasing",
+        "ambientOcclusion": "Ambient occlusion",
+        "falloff": "Falloff",
+        "directions": "Directions",
+        "halfResolution": "Half resolution",
         "depthOfField": "Depth of field",
         "focusDistance": "Focus distance",
         "focusNode": "Focus on node",
@@ -3296,6 +3300,7 @@
             "autoExposure": "The frame picks its exposure by the brightness of what is seen and gets used to it smoothly, like an eye.",
             "bloom": "Glow around bright places: a share of the light of each pixel spreads around it.",
             "antialiasing": "Smoothing of jagged edges: over frames (TAA, smooth and steady), in one frame (FXAA, cheap) or none.",
+            "ambientOcclusion": "Sky light and reflections are dimmer in creases, corners, gaps and where objects touch the ground, so objects stand on it instead of floating.",
             "depthOfField": "Only what is at the focus distance is sharp, nearer and farther is blurred as by a real lens.",
             "motionBlur": "Moving things and a turning camera leave a smear, as with a camera shutter.",
             "vignette": "The frame darkens towards its edges, as through a lens.",
@@ -3328,6 +3333,15 @@
         "Antialiasing": {
             "mode": "TAA smooths edges over several frames, without shimmer of small details, a little softer; FXAA smooths each frame alone, cheaply, small details shimmer in motion; None leaves the edges as drawn.",
             "sharpness": "How sharp TAA keeps the picture: 0 soft, 1 noticeably sharper."
+        },
+        "AmbientOcclusion": {
+            "enabled": "Darken sky light in creases and where objects touch.",
+            "intensity": "Power of the darkening: 1 is the visibility of the sky as it is, more is darker, 0 none.",
+            "radius": "How far, in metres, nearby surfaces still darken a point.",
+            "falloff": "Share of the radius at its edge over which the darkening fades out.",
+            "directions": "Directions searched around each pixel: more is less noise and costs more.",
+            "steps": "Steps along each direction: more finds thin occluders and costs more.",
+            "halfResolution": "Compute at half the resolution: four times cheaper, small details get softer."
         },
         "DepthOfField": {
             "enabled": "Blur what is out of focus.",

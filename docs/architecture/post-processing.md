@@ -36,7 +36,8 @@ code of a game.
   a drug effect by `weight` from code.
 - **Where they run.** In the render graph of a view:
   ```
-  opaque (+ motion vectors) -> sky -> transparent
+  depth prepass (+ motion vectors) -> ambient occlusion
+    -> opaque -> sky -> transparent
     -> [HDR, linear] the luminance measure of auto exposure, TAA,
        depth of field, motion blur, bloom, custom "BeforeToneMap"
     -> output: tone mapping, colour grading LUT, sRGB
@@ -47,15 +48,22 @@ code of a game.
   Effects in HDR work in linear light; the ones after are a look on the
   final picture.
 - **What the frame needs**, added to the renderer once for all effects:
-  sampling the depth target in a pass; motion vectors (an `Rg16Float`
-  target written right after the opaque part of each view by
-  `VelocityPass`: the opaque items once more with the `YQLORA_VELOCITY`
-  variant of their own material's shader, depth test `LessEqual` against
-  the depth they just drew, so only the visible surface writes and alpha
-  tests and skins work; it takes the current and previous world matrix of
-  each item, the previous bones of skins and the previous view projection,
-  all without jitter; where nothing is drawn (the sky) the target keeps
-  `kNoVelocity` and TAA reprojects by depth and the camera); a jitter of
+  sampling the depth target in a pass; a depth prepass of each view
+  (`DepthPrepass`): the opaque items draw their depth before the main
+  pass, which then draws them with depth test `LessEqual` and no depth
+  write, so each visible pixel is shaded once, and the ambient occlusion is
+  computed from that depth before them. All variants of a surface shader
+  place a vertex at the same depth (`invariant gl_Position`); a variant the
+  backend did not build is replaced by the Error material's, so no item is
+  left without depth. Motion vectors are written by the same prepass when
+  the frame needs them (TAA or motion blur): an `Rg16Float` target and the
+  `YQLORA_VELOCITY` variant of each material's own shader, so alpha tests
+  and skins work; it takes the current and previous world matrix of each
+  item, the previous bones of skins and the previous view projection, all
+  without jitter; where nothing is drawn (the sky) the target keeps
+  `kNoVelocity` and TAA reprojects by depth and the camera. Without motion
+  vectors the prepass uses the depth variant (`YQLORA_DEPTH`) and has no
+  colour target; a jitter of
   the projection for TAA (Halton 2, 3, eight phases; passes of a view's
   owner, drawn over the finished frame, get the view without it); history textures that live between frames of
   the same view (a persistent texture imported into each frame's
@@ -227,15 +235,30 @@ code of a game.
 - **`AmbientOcclusion`**: ambient light and reflections of the sky are
   dimmed in creases, corners, gaps and where objects touch the ground, so
   objects sit in the world instead of floating. GTAO (ground truth ambient
-  occlusion, Jimenez 2016): horizons searched in the depth along a few
-  directions per pixel, with the normals of a depth and normal prepass of
-  the opaque items; a bent normal for the sky light and specular
-  occlusion for reflections; denoised by a depth aware blur and by TAA.
-  It goes into `shade()` as the occlusion of ambient light and
-  reflections, multiplied with the occlusion of the material's map, never
-  on direct light. Fields: intensity, radius in metres, a falloff with
-  distance, quality (directions and steps), half resolution, a switch. On
-  by default.
+  occlusion, Jimenez 2016, laid out as XeGTAO) in `AmbientOcclusionPass`:
+  after the depth prepass of a view, horizons are searched in the depth
+  along a few directions per pixel (`post/gtao.frag`), with normals
+  reconstructed from the depth (on each axis the neighbour nearest in
+  depth, so an edge does not take the background); the cosine weighted
+  visibility of the sky and a bent normal (the mean open direction) come
+  out with noise that changes over the TAA jitter cycle. A depth aware 5 x 5
+  blur (`post/gtao_denoise.frag`) removes the noise and brings a half
+  resolution result up to the frame; TAA averages the rest. The texel
+  (`occlusion.glsl`, `Rgba16Float`) holds the visibility, the bent normal in
+  the world (octahedral) and the distance to the camera of the surface it
+  is for. `shade()` takes it only for that surface, so transparent
+  surfaces and particles, which are not in the depth, keep their sky
+  light. There it dims ambient light and reflections, multiplied with
+  the occlusion of the material's map, never direct light: the diffuse part
+  with the multi-bounce of Jimenez (a light surface in a crease darkens
+  less), reflections by specular occlusion of Lagarde (a smooth surface's
+  narrow lobe darkens less), and the sky light is taken along the bent
+  normal (its turn from the face normal is added to the surface normal, so
+  normal maps stay). Fields: `intensity` (the power of the visibility: 1 as
+  it is, 0 none), `radius` in metres, `falloff` (the share of the radius
+  over which it fades out), `directions` and `steps` (quality),
+  `halfResolution`, `enabled`. On by default; at intensity 0 its passes
+  are not added.
 - **Clouds**: a part of the sky, designed in
   [materials](materials.md#sky-shaders-done); they come in
   PP.8 with their own records in the `Physical` sky material.
@@ -358,12 +381,12 @@ flare, lens dirt and light shafts [done].
   runs at its point and in its order; its `intensity` blends in a
   volume and at 0 the pass is skipped.
 
-### PP.6 Ambient occlusion
+### PP.6 Ambient occlusion [done]
 
-- A depth and normal prepass of the opaque items (the main pass then
-  draws with depth test `Equal`, no overdraw), GTAO at full or half
-  resolution, the blur, occlusion in `shade()` and the particles' lit
-  shader.
+- The depth prepass of the opaque items (with motion vectors when the frame
+  needs them; the main pass then draws with depth test `LessEqual` without
+  writing, no overdraw), GTAO at full or half resolution, the blur,
+  occlusion in `shade()`; 32 textures per shader in the profile.
 - Tests: a plane in the open stays unoccluded; the inner corner of two
   walls is darker than the middle of a wall by ambient light, and not
   darker by a direct light alone; a box on a plane darkens the plane near

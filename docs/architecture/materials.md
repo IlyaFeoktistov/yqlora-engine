@@ -864,9 +864,12 @@ profiler, and static objects are what its occlusion culling uses.
   `alphaCutoff` field (any shader, by name) above 0, also from overrides,
   with the depth variant of its material and the material bound; the rest
   with the shared depth shader, solid. A leaf with `MASK` casts the shadow
-  of the leaf, not of its quad.
+  of the leaf, not of its quad. The depth prepass of a view (`DepthPrepass`)
+  draws the opaque items with the same variant when the frame needs no
+  motion vectors.
 - **Motion vectors**: a surface shader is also built with
-  `YQLORA_VELOCITY` (and with a skin), for `VelocityPass`:
+  `YQLORA_VELOCITY` (and with a skin), for the depth prepass
+  (`DepthPrepass`) of a frame with TAA or motion blur:
   `standardVertex()` also writes the place of the vertex on the screen now
   and last frame, `shade()` and `shadeUnlit()` return the difference
   instead of a colour. The varyings at locations 12 and 13 belong to this

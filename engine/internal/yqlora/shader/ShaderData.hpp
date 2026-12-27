@@ -101,7 +101,7 @@ struct ShaderData {
     std::optional<rhi::ShaderDesc> skinnedDesc{};
     std::optional<rhi::ShaderDesc> skinnedDepthDesc{};
     // У поверхностного шейдера: он же с определением YQLORA_VELOCITY (и со
-    // скином), для векторов движения (VelocityPass).
+    // скином), для векторов движения (DepthPrepass).
     std::optional<rhi::ShaderDesc> velocityDesc{};
     std::optional<rhi::ShaderDesc> skinnedVelocityDesc{};
     // Размер блока Material; 0 - блока нет.

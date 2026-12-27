@@ -344,6 +344,10 @@ inline constexpr rhi::BindingSlot kShadowAtlasDepthSlot{kViewSet, 7};
 // считает видеокарта, и её результат не возвращается на процессор.
 inline constexpr rhi::BindingSlot kExposureSlot{kViewSet, 8};
 
+// Затенение окружением вида (AmbientOcclusionPass, occlusion.glsl): тексель
+// на пиксель кадра, его берёт свет неба в shade().
+inline constexpr rhi::BindingSlot kAmbientOcclusionSlot{kViewSet, 13};
+
 // Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
 // векторы движения и блок Post.
 inline constexpr rhi::BindingSlot kPostColorSlot{kViewSet, 9};

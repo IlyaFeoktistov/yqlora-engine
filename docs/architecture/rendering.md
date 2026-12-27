@@ -330,8 +330,10 @@ profile below are checked on every target API when its backend arrives.
   - sets: 0 frame, 1 view, 2 material, 3 object;
   - vertex inputs by fixed location: 0 position, 1 normal, 2 `uv0`,
     3 tangent (`vec4`, `w` is the bitangent sign);
-  - limits of OpenGL 3.3: at most 16 textures per shader, a uniform block
-    at most 16 KB.
+  - limits: at most 32 textures per shader (what every desktop video card
+    with OpenGL 3.3 or later reads per stage; the standard itself promises
+    16, too few for the lighting of a frame, and the renderer warns when a
+    card reads fewer), a uniform block at most 16 KB (OpenGL 3.3).
 
   The profile has a version; a shader file records it in its
   `.meta`, and a new profile version is a migration (see
@@ -403,9 +405,12 @@ profile below are checked on every target API when its backend arrives.
   wrote. Not now: memory aliasing, async queues, parallel recording,
   automatic barrier analysis beyond the four states. They come with Vulkan
   and D3D12 when needed. **[done]**: `RenderGraph` lives for one
-  `Renderer::render` call. A reader goes after every pass that writes its
-  texture, passes into one texture keep the order they were added in (views
-  draw over each other). Imported textures (back buffer, render target)
+  `Renderer::render` call. Passes into one texture keep the order they were
+  added in (views draw over each other); a reader goes after the passes
+  that wrote its texture before it was added and before the next one that
+  writes it (the ambient occlusion reads the depth of the prepass, and the
+  main pass draws against that depth afterwards); a reader added before any
+  writer goes after all of them. Imported textures (back buffer, render target)
   count as written and end in the state asked for; transient ones come from
   `TransientTextures`, reused by the next frame and freed after 60 unused
   frames.

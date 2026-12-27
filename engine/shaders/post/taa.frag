@@ -28,7 +28,7 @@ layout(set = 2, binding = 5, std140) uniform Taa {
 
 layout(location = 0) out vec4 fragColor;
 
-// VelocityPass::kNoVelocity: пиксель без вектора.
+// DepthPrepass::kNoVelocity: пиксель без вектора.
 const float kNoVelocity = 64.0;
 // Доля этого кадра в смеси.
 const float kCurrentWeight = 0.1;

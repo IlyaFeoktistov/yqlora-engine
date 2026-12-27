@@ -71,6 +71,9 @@ GlDevice::GlDevice(Window& window)
     // которое есть почти у всех драйверов настольных видеокарт.
     m_limits.bc4bc5 = true;
     m_limits.bc7 = GLAD_GL_ARB_texture_compression_bptc != 0;
+    GLint textureUnits = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
+    m_limits.shaderTextures = static_cast<std::size_t>(textureUnits);
 
     const int width = window.widthInPixels();
     const int height = window.heightInPixels();

@@ -50,6 +50,7 @@ ViewMotion MotionHistory::advance(
     motion.fresh = !known;
     motion.previousViewProjection = known ? state.viewProjection : viewProjection;
     if (jitter && size.x > 0 && size.y > 0) {
+        motion.phase = state.phase;
         const Vec2 pixels = haltonJitter(state.phase);
         motion.jitter = Vec2(
             2.0f * pixels.x / static_cast<float>(size.x),

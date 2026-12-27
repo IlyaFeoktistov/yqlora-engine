@@ -57,6 +57,8 @@ inline constexpr std::string_view kMotionBlur = "post/motion_blur.frag";
 inline constexpr std::string_view kLook = "post/look.frag";
 inline constexpr std::string_view kFlare = "post/flare.frag";
 inline constexpr std::string_view kShafts = "post/shafts.frag";
+inline constexpr std::string_view kGtao = "post/gtao.frag";
+inline constexpr std::string_view kGtaoDenoise = "post/gtao_denoise.frag";
 
 // Вывод кадра с компрессией toneMapping: своя программа на каждую.
 YQLORA_API std::string output(ToneMapping toneMapping);

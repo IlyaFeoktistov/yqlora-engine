@@ -39,7 +39,7 @@ struct ViewPassInput {
     // Цвет и глубина, куда нарисован вид.
     RenderGraph::TextureId color = 0;
     RenderGraph::TextureId depth = 0;
-    // Векторы движения кадра (VelocityPass), если кадр сглаживается TAA.
+    // Векторы движения кадра (DepthPrepass), если кадр сглаживается TAA.
     std::optional<RenderGraph::TextureId> velocity{};
 };
 

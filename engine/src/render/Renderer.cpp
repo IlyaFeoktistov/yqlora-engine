@@ -1,5 +1,6 @@
 #include "yqlora/render/Renderer.hpp"
 
+#include "yqlora/core/Log.hpp"
 #include "yqlora/render/GpuMaterial.hpp"
 #include "yqlora/render/GpuMesh.hpp"
 #include "yqlora/render/GpuTexture.hpp"
@@ -13,6 +14,7 @@
 #include "yqlora/render/TextureSampler.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
+#include "yqlora/shader/ShaderProfile.hpp"
 
 #include <span>
 #include <stdexcept>
@@ -59,6 +61,13 @@ Renderer::Renderer(GraphicsApi api, std::unique_ptr<rhi::Device> device, std::un
       )
     , m_scene(std::make_unique<SceneRenderer>(*m_context, *m_transients, *m_history, *m_motion))
 {
+    if (m_device->limits().shaderTextures < kMaxShaderTextures) {
+        log::warn(
+            "The video card reads {} textures per shader, the engine needs {}: lit materials will not draw",
+            m_device->limits().shaderTextures,
+            kMaxShaderTextures
+        );
+    }
 }
 
 Renderer::~Renderer()

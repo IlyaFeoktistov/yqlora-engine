@@ -20,7 +20,7 @@ layout(set = 2, binding = 4, std140) uniform MotionBlur {
     int tileSize;
 } motionBlur;
 
-// VelocityPass::kNoVelocity: пиксель без вектора.
+// DepthPrepass::kNoVelocity: пиксель без вектора.
 const float YQLORA_NO_VELOCITY = 64.0;
 
 // Смаз пикселя pixel кадра размера size по его векторам и глубине.

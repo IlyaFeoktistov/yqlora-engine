@@ -1,9 +1,9 @@
 #include "yqlora/render/MotionBlurPass.hpp"
 
+#include "yqlora/render/DepthPrepass.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/UniformRing.hpp"
-#include "yqlora/render/VelocityPass.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
@@ -52,8 +52,8 @@ const UniformLayout* const kMotionBlurLayouts[] = {&kMotionBlurBlock};
 
 MotionBlurPass::MotionBlurPass(const RenderContext& context)
     : m_context(context)
-    , m_tiles(context, programs::kMotionTile, VelocityPass::kVelocityFormat, kMotionBlurLayouts)
-    , m_neighbors(context, programs::kMotionNeighbors, VelocityPass::kVelocityFormat)
+    , m_tiles(context, programs::kMotionTile, DepthPrepass::kVelocityFormat, kMotionBlurLayouts)
+    , m_neighbors(context, programs::kMotionNeighbors, DepthPrepass::kVelocityFormat)
     , m_blur(context, programs::kMotionBlur, kHdrColorFormat, kMotionBlurLayouts)
     , m_nearest(
           context.device.createSampler({.filter = rhi::Filter::Nearest, .wrap = rhi::Wrap::Clamp, .mipmaps = false})
@@ -88,7 +88,7 @@ RenderGraph::TextureId MotionBlurPass::addTo(
     const rhi::TextureDesc tileDesc{
         .width = (frame.width + kTileSize - 1) / kTileSize,
         .height = (frame.height + kTileSize - 1) / kTileSize,
-        .format = VelocityPass::kVelocityFormat,
+        .format = DepthPrepass::kVelocityFormat,
         .usage = rhi::kColorTarget | rhi::kSampled,
     };
     const RenderGraph::TextureId tiles = graph.create(tileDesc);

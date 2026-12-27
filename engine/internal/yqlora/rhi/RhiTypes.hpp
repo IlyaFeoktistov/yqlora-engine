@@ -117,6 +117,8 @@ struct DeviceLimits {
     bool bc7 = false;
     // Устройство читает Format::Bc5 и Bc4 (RGTC).
     bool bc4bc5 = false;
+    // Текстур, которые читает одна стадия шейдера.
+    std::size_t shaderTextures = 32;
 };
 
 // Ближайшее сверху кратное alignment (степень двойки не требуется).

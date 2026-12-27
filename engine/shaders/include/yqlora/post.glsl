@@ -67,7 +67,7 @@ vec2 postMotion(vec2 uv)
 {
     vec2 motion = texture(postVelocity, uv).rg;
 
-    // VelocityPass::kNoVelocity: вектора нет.
+    // DepthPrepass::kNoVelocity: вектора нет.
     return motion.x >= 32.0 ? vec2(0.0) : motion;
 }
 

@@ -91,7 +91,9 @@ std::vector<std::size_t> RenderGraph::order() const
             edge(list[i - 1], list[i]);
         }
     }
-    // Читающий - после всех, кто пишет.
+    // Читающий видит текстуру такой, какой её оставили пишущие, объявленные
+    // до него, и идёт после них; следующий пишущий ждёт, пока он прочитает.
+    // До читающего никто не писал - он после всех, кто пишет.
     for (std::size_t i = 0; i < count; ++i) {
         for (const TextureId read : m_passes[i].reads) {
             const std::vector<std::size_t>& list = writers.at(read);
@@ -100,13 +102,21 @@ std::vector<std::size_t> RenderGraph::order() const
                     "RenderGraph: pass '" + m_passes[i].name + "' reads a texture that no pass writes"
                 );
             }
-            for (const std::size_t writer : list) {
-                if (writer == i) {
-                    throw std::logic_error(
-                        "RenderGraph: pass '" + m_passes[i].name + "' reads a texture it draws into"
-                    );
+            if (std::ranges::find(list, i) != list.end()) {
+                throw std::logic_error("RenderGraph: pass '" + m_passes[i].name + "' reads a texture it draws into");
+            }
+            const auto later = std::ranges::upper_bound(list, i);
+            if (later == list.begin()) {
+                for (const std::size_t writer : list) {
+                    edge(writer, i);
                 }
-                edge(writer, i);
+                continue;
+            }
+            for (auto writer = list.begin(); writer != later; ++writer) {
+                edge(*writer, i);
+            }
+            if (later != list.end()) {
+                edge(i, *later);
             }
         }
     }
