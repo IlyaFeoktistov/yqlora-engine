@@ -620,6 +620,10 @@
             "name": "Post-processing volume",
             "description": "Changes the look of the picture for a camera inside its shape: exposure, glow and the other effects it overrides. Outside the shape it fades over the blend distance; volumes of a higher priority lie over lower ones. A cave darker and bluer, a dream blurred, a hit flashing red by its weight from code."
         },
+        "FogVolume": {
+            "name": "Fog volume",
+            "description": "Thickens the volumetric fog of the camera inside its shape with its own density and colour, in billows carried by the wind: smoke over a fire, mist in a hollow, steam over water. Outside the shape it fades over the blend distance."
+        },
         "PostProcessSystem": {
             "description": "Post-processing volumes of the scene and the settings of each camera frame: the project defaults, then the camera, then the volumes around it."
         }
@@ -1844,6 +1848,10 @@
         "antialiasing": "Anti-aliasing",
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
+        "noiseScale": "Noise scale",
+        "noiseStrength": "Noise strength",
+        "wind": "Wind",
+        "volumetric": "In fog",
         "density": "Density",
         "albedo": "Albedo",
         "anisotropy": "Anisotropy",
@@ -2172,7 +2180,8 @@
             "shadowStrength": "How much the shadow hides the light: 1 fully, 0.5 half, 0 no shadow.",
             "shadowSoftness": "The width of the soft penumbra: 1 as the size of the source gives, 0 sharp, bigger is softer than physical.",
             "shadowBias": "Shifts the shadow test toward the light, in texels of the shadow map: against stripes of self-shadowing on surfaces. Too big detaches the shadow from the object. 0.5 is usual.",
-            "shadowNormalBias": "Shifts the shadow test along the surface normal, in texels of the shadow map: against stripes on surfaces at a steep angle to the light. 1 is usual."
+            "shadowNormalBias": "Shifts the shadow test along the surface normal, in texels of the shadow map: against stripes on surfaces at a steep angle to the light. 1 is usual.",
+            "volumetric": "How much this light lights the volumetric fog: 0 none, 1 physically, more for brighter shafts than physical."
         },
         "DirectionalLight3D": {
             "sun": "This light is the sun of the scene: the sky and the atmosphere follow it. Without the flag on any light the brightest directional light is the sun.",
@@ -3299,6 +3308,14 @@
             "priority": "Volumes of a higher priority lie over lower ones where they overlap.",
             "weight": "How much of the volume is applied, 0..1: a game fades an effect in and out by changing it.",
             "settings": "The effects the volume changes; only the overridden fields count, and own effects, by the weight of the volume."
+        },
+        "FogVolume": {
+            "shape": "Where the fog is and how far outside it fades.",
+            "density": "How much light this fog takes per metre, on top of the fog of the camera: 0.05 a thick mist, 0.5 dense smoke.",
+            "albedo": "Share of the taken light that this fog scatters instead of absorbing, by channel: its colour. Dark for smoke.",
+            "noiseScale": "Size of the billows in metres.",
+            "noiseStrength": "How much the billows show: 0 an even fog, 1 from empty to twice the density.",
+            "wind": "Speed in metres per second at which the billows drift, in world axes."
         },
         "PostProcessSettings": {
             "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",

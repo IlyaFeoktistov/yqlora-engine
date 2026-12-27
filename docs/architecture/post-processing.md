@@ -215,8 +215,10 @@ code of a game.
   and a glow around lamps are seen, and their shadows cut them. A grid of
   cells along the view frustum (froxels, 3D textures, slices growing with
   distance): each cell gets the density of the air (global, thinning with
-  height, plus `FogVolume` components with a shape and a noise texture,
-  moved by the wind), and the light that reaches it from the sun (through
+  height, plus `FogVolume` components: a shape as zones have, their own
+  density and colour, billows of procedural noise carried by their own wind
+  velocity; a fog switched on with density 0 is thickened by the volumes
+  alone), and the light that reaches it from the sun (through
   its shadow cascades), point and spot lights (through the shadow atlas)
   and the sky (ambient harmonics), with an anisotropic phase function
   (forward scattering: the fog glows towards the sun). Then the cells are
@@ -239,7 +241,13 @@ code of a game.
   camera: the sun through the atmosphere with one comparison in its shadow
   cascade (`sunShadowInAir`, no penumbra: the fog is soft anyway), the
   other directional lights, the sky light as the mean of its harmonics,
-  all with the Henyey-Greenstein phase. With TAA the place of the cell in
+  point and spot lights with one comparison in their tile of the shadow
+  atlas (`punctualShadowInAir`), each light times its `volumetric`
+  multiplier, all with the Henyey-Greenstein phase. The density of a cell
+  adds the `FogVolume`s of the frame (up to 16, `FogVolumeData`, collected
+  by `PostProcessSystem`): their weight by the shape and blend distance as
+  `zoneWeight`, times two octaves of value noise moved by the wind; the
+  albedo is their mean by density. With TAA the place of the cell in
   its slice moves over the jitter cycle and the cell of the previous frame
   (the view's history volume, reprojected) is mixed in at 0.9.
   `post/fog_integrate.frag` sums the cells along the ray up to each slice
@@ -313,6 +321,8 @@ code of a game.
   field, read and set.
 - `PostProcessVolume`: `weight`, `priority`, shape, records; a game fades
   an effect by animating `weight`.
+- `FogVolume`: shape, `density`, `albedo`, `noiseScale`, `noiseStrength`,
+  `wind`; `Light3D::volumetric`.
 - `scene.system<PostProcessSystem>()->settingsAt(camera)` - the blended settings this
   frame (for a game's own effect that reads them).
 - A custom effect's material is changed like any material
@@ -323,8 +333,8 @@ code of a game.
 - The inspector of a camera and of a volume shows the records as folds,
   each field with its override checkbox (in a volume) and the record with
   its `enabled`.
-- A volume's gizmo is its shape and the blend distance as a second,
-  fainter outline.
+- A volume's gizmo (a post-processing or a fog volume) is its shape and
+  the blend distance as a second, fainter outline.
 - "Create > Post-processing volume" and "Create > Shader > Post effect"
   (a template with `post.glsl`).
 
@@ -411,15 +421,15 @@ flare, lens dirt and light shafts [done].
   picture without occlusion; the occlusion does not depend on the
   distance of the camera to the corner.
 
-### PP.7 Volumetric fog
+### PP.7 Volumetric fog [done]
 
 Two commits: PP.7a the grid, the sun and the sky [done], PP.7b
-`FogVolume` and the lights.
+`FogVolume` and the lights [done].
 
 - 3D render targets (a slice per pass), the density and lighting of the
   cells, integration, fogging in `shade()` and the sky, jitter and
-  reprojection [done]; `FogVolume`, point and spot lights in the fog, the
-  `volumetric` multiplier of lights.
+  reprojection, `FogVolume`, point and spot lights in the fog, the
+  `volumetric` multiplier of lights [done].
 - Tests: an object at distance x behind a fog of density d keeps
   exp(-d x) of its light; fog lit by the sun in front of a black wall
   glows, unlit fog does not; a box between the camera and the sun leaves a

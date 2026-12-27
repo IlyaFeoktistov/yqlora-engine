@@ -9,6 +9,7 @@
 #include "yqlora/rhi/Device.hpp"
 
 #include <memory>
+#include <span>
 
 namespace yqlora {
 
@@ -45,16 +46,22 @@ public:
         EngineTextureIds textures;
     };
 
-    RenderGraph::TextureId addTo(RenderGraph& graph, const ViewInputs& inputs) const;
+    // Туман вида; volumes - объёмы тумана кадра.
+    RenderGraph::TextureId addTo(
+        RenderGraph& graph,
+        const ViewInputs& inputs,
+        std::span<const FogVolumeData> volumes
+    ) const;
 
     // Текстура вида без тумана.
     RenderGraph::TextureId addNone(RenderGraph& graph) const;
 
-    // Есть ли туман у эффектов вида.
-    static bool active(const VolumetricFog& settings);
+    // Есть ли туман у эффектов вида в кадре, где объёмов тумана volumes:
+    // включённый туман без своей плотности сгущают одни объёмы.
+    static bool active(const VolumetricFog& settings, std::size_t volumes);
 
     // Срезов сетки у эффектов вида; 0 - тумана нет.
-    static int slicesOf(const VolumetricFog& settings);
+    static int slicesOf(const VolumetricFog& settings, std::size_t volumes);
 
     const rhi::Sampler& sampler() const
     {

@@ -262,18 +262,12 @@ float shadowLinearDepth(float depth, float far)
     return YQLORA_SHADOW_NEAR * far / (far - depth * (far - YQLORA_SHADOW_NEAR));
 }
 
-// Свет точечного или прожектора номер light (в punctualLights) в точке.
-float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
+// Плитка атласа, в которую смотрит точечный или прожектор номер light для
+// точки на fromLight от него: у точечного - грань куба по наибольшей оси, в
+// порядке +X, -X, +Y, -Y, +Z, -Z.
+int punctualTile(int light, vec3 fromLight)
 {
-    ivec4 info = shadows.punctualShadows[light];
-    if (info.x < 0 || object.receiveShadows == 0) {
-        return 1.0;
-    }
-    vec4 params = shadows.punctualShadowParams[light];
-    vec4 sizes = shadows.punctualShadowSizes[light];
-    vec3 fromLight = position - lightPosition;
-    int tile = info.x;
-    // Точечный: грань куба по наибольшей оси, в порядке +X, -X, +Y, -Y, +Z, -Z.
+    int tile = shadows.punctualShadows[light].x;
     if (frame.punctualLights[light].angleScale == 0.0) {
         vec3 axis = abs(fromLight);
         if (axis.x >= axis.y && axis.x >= axis.z) {
@@ -284,34 +278,79 @@ float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
             tile += fromLight.z > 0.0 ? 4 : 5;
         }
     }
-    float distanceToLight = length(fromLight);
-    vec3 toLight = -fromLight / max(distanceToLight, 0.0001);
-    // Тексель плитки в метрах на этом расстоянии.
-    float texelMeters = 2.0 * distanceToLight / (sizes.y * shadows.tileSize);
-    vec3 shifted = position + normal * (params.w * texelMeters) + toLight * (params.z * texelMeters);
-    vec4 clip = shadows.tileMatrices[tile] * vec4(shifted, 1.0);
+
+    return tile;
+}
+
+// Точка position в плитке tile атласа: её место в атласе, uv внутри плитки
+// и глубина; false - вне плитки.
+bool tileCoord(int tile, vec3 position, out ShadowRect rect, out vec2 uv, out float depth)
+{
+    vec4 clip = shadows.tileMatrices[tile] * vec4(position, 1.0);
     vec3 coord = clip.xyz / clip.w;
-    vec2 uv = coord.xy * 0.5 + 0.5;
-    if (clip.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) || coord.z > 1.0) {
-        return 1.0;
-    }
+    uv = coord.xy * 0.5 + 0.5;
+    depth = coord.z;
     float tileShare = 1.0 / float(YQLORA_SHADOW_ATLAS_COLUMNS);
-    ShadowRect rect;
     rect.origin = vec2(float(tile % YQLORA_SHADOW_ATLAS_COLUMNS), float(tile / YQLORA_SHADOW_ATLAS_COLUMNS))
                   * tileShare;
     rect.size = tileShare;
     rect.texel = tileShare / shadows.tileSize;
 
+    return clip.w > 0.0 && all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))
+           && coord.z <= 1.0;
+}
+
+// Свет точечного или прожектора номер light (в punctualLights) в точке
+// воздуха (объёмный туман): одно сравнение в его плитке, без смещений.
+float punctualShadowInAir(int light, vec3 position, vec3 lightPosition)
+{
+    if (shadows.punctualShadows[light].x < 0) {
+        return 1.0;
+    }
+    ShadowRect rect;
+    vec2 uv;
+    float depth;
+    if (!tileCoord(punctualTile(light, position - lightPosition), position, rect, uv, depth)) {
+        return 1.0;
+    }
+    float lit = texture(shadowAtlas, vec3(shadowUv(rect, uv), depth));
+
+    return mix(1.0, lit, shadows.punctualShadowParams[light].x);
+}
+
+// Свет точечного или прожектора номер light (в punctualLights) в точке.
+float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
+{
+    ivec4 info = shadows.punctualShadows[light];
+    if (info.x < 0 || object.receiveShadows == 0) {
+        return 1.0;
+    }
+    vec4 params = shadows.punctualShadowParams[light];
+    vec4 sizes = shadows.punctualShadowSizes[light];
+    vec3 fromLight = position - lightPosition;
+    int tile = punctualTile(light, fromLight);
+    float distanceToLight = length(fromLight);
+    vec3 toLight = -fromLight / max(distanceToLight, 0.0001);
+    // Тексель плитки в метрах на этом расстоянии.
+    float texelMeters = 2.0 * distanceToLight / (sizes.y * shadows.tileSize);
+    vec3 shifted = position + normal * (params.w * texelMeters) + toLight * (params.z * texelMeters);
+    ShadowRect rect;
+    vec2 uv;
+    float depth;
+    if (!tileCoord(tile, shifted, rect, uv, depth)) {
+        return 1.0;
+    }
+
     float lit;
     if (info.y != YQLORA_SHADOW_SOFT) {
-        lit = texture(shadowAtlas, vec3(shadowUv(rect, uv), coord.z));
+        lit = texture(shadowAtlas, vec3(shadowUv(rect, uv), depth));
     } else {
-        float receiverDistance = shadowLinearDepth(coord.z, sizes.z);
+        float receiverDistance = shadowLinearDepth(depth, sizes.z);
         // Доля плитки на метр на расстоянии точки.
         float perMeter = sizes.y / (2.0 * receiverDistance);
         float maxRadius = shadowMaxRadius(perMeter);
         float rotation = shadowRotation();
-        float blocker = findBlockers(shadowAtlasDepth, rect, uv, coord.z, maxRadius, rotation);
+        float blocker = findBlockers(shadowAtlasDepth, rect, uv, depth, maxRadius, rotation);
         if (blocker < 0.0) {
             return 1.0;
         }
@@ -319,7 +358,7 @@ float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
         // Полутень растёт с расстоянием от заслоняющего и с размером источника.
         float penumbraMeters = 2.0 * sizes.x * (receiverDistance - blockerDistance) / blockerDistance * params.y;
         float radius = clamp(penumbraMeters * perMeter * 0.5, 0.5 / shadows.tileSize, maxRadius);
-        lit = filterShadow(shadowAtlas, rect, uv, coord.z, radius, rotation);
+        lit = filterShadow(shadowAtlas, rect, uv, depth, radius, rotation);
     }
 
     return mix(1.0, lit, params.x);

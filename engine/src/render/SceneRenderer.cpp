@@ -203,7 +203,7 @@ void SceneRenderer::draw(
             .previousViewProjection = motions[i].previousViewProjection,
             .cameraPosition = view.camera.position,
             .fogDistance = std::clamp(view.postProcess.volumetricFog.distance, kMinFogDistance, kMaxFogDistance),
-            .fogSlices = VolumetricFogPass::slicesOf(view.postProcess.volumetricFog),
+            .fogSlices = VolumetricFogPass::slicesOf(view.postProcess.volumetricFog, frame.fogVolumes.size()),
         };
         viewUniforms[i] = m_context.uniforms.push(values);
         ViewUniforms owner = values;
@@ -248,7 +248,7 @@ void SceneRenderer::draw(
         textures.ambientHarmonics = environment.harmonics;
         textures.environmentSpecular = environment.specular;
         textures.environmentBrdf = environment.brdf;
-        textures.volumetricFog = VolumetricFogPass::active(view.postProcess.volumetricFog)
+        textures.volumetricFog = VolumetricFogPass::active(view.postProcess.volumetricFog, frame.fogVolumes.size())
                                      ? m_fog->addTo(
                                            graph,
                                            {
@@ -259,7 +259,8 @@ void SceneRenderer::draw(
                                                .temporal = taa,
                                                .resources = viewResources[i],
                                                .textures = textures,
-                                           }
+                                           },
+                                           frame.fogVolumes
                                        )
                                      : m_fog->addNone(graph);
         // Глубину непрозрачного вид рисует заранее: по ней - затенение

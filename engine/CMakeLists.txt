@@ -404,6 +404,7 @@ add_library(yqlora SHARED
     src/render/ErrorMaterial.cpp
     src/render/AmbientOcclusionPass.cpp
     src/render/VolumetricFogPass.cpp
+    src/render/ExtractFogVolumes.cpp
     src/render/TaaPass.cpp
     src/render/DofPass.cpp
     src/render/MotionBlurPass.cpp

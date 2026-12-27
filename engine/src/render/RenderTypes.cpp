@@ -7,6 +7,7 @@
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
+#include "yqlora/render/FogVolume.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/Light3D.hpp"
@@ -68,7 +69,9 @@ void registerRenderTypes(TypeRegistry& registry)
         .group("group.shadows")
         .property("shadowNormalBias", &Light3D::shadowNormalBias, &Light3D::setShadowNormalBias)
         .range(0.0f, kMaxShadowBias)
-        .group("group.shadows");
+        .group("group.shadows")
+        .property("volumetric", &Light3D::volumetric, &Light3D::setVolumetric)
+        .range(0.0f, kMaxLightVolumetric);
     registry.registerNode<DirectionalLight3D>()
         .property("sun", &DirectionalLight3D::sun, &DirectionalLight3D::setSun)
         .property(
@@ -151,6 +154,19 @@ void registerRenderTypes(TypeRegistry& registry)
         .property("weight", &PostProcessVolume::weight)
         .range(0.0f, 1.0f)
         .property("settings", &PostProcessVolume::settings);
+
+    registry.registerComponent<FogVolume>()
+        .category(std::string(categories::kRendering))
+        .requiresNode<Node3D>()
+        .property("shape", &FogVolume::shape)
+        .property("density", &FogVolume::density)
+        .range(0.0f, kMaxFogDensity)
+        .property("albedo", &FogVolume::albedo, PropertyHint::Color)
+        .property("noiseScale", &FogVolume::noiseScale)
+        .min(kMinFogNoiseScale)
+        .property("noiseStrength", &FogVolume::noiseStrength)
+        .range(0.0f, 1.0f)
+        .property("wind", &FogVolume::wind);
 
     registry.registerSystem<RenderSystem>();
     registry.registerSystem<PostProcessSystem>();

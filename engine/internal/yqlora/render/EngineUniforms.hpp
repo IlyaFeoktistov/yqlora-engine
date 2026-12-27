@@ -22,9 +22,10 @@ namespace yqlora {
 struct alignas(16) DirectionalLightUniforms {
     // Куда свет идёт.
     Vec3 direction{0.0f, -1.0f, 0.0f};
-    float padding0 = 0.0f;
+    // Множитель света в объёмном тумане.
+    float volumetric = 1.0f;
     Vec3 color{0.0f};
-    float padding1 = 0.0f;
+    float padding = 0.0f;
 };
 
 // Точечный и прожектор. Конус - множитель saturate(cos * angleScale +
@@ -37,6 +38,8 @@ struct alignas(16) PunctualLightUniforms {
     float angleScale = 0.0f;
     Vec3 direction{0.0f, 0.0f, -1.0f};
     float angleOffset = 1.0f;
+    // Множитель света в объёмном тумане.
+    float volumetric = 1.0f;
 };
 
 struct alignas(16) FrameUniforms {
@@ -174,6 +177,7 @@ struct alignas(16) ShadowUniforms {
 // Отступы (padding) в раскладках не перечислены: шейдер их не объявляет.
 inline const std::vector<UniformMember> kDirectionalLightMembers{
     YQLORA_UNIFORM_MEMBER(DirectionalLightUniforms, direction),
+    YQLORA_UNIFORM_MEMBER(DirectionalLightUniforms, volumetric),
     YQLORA_UNIFORM_MEMBER(DirectionalLightUniforms, color),
 };
 
@@ -184,6 +188,7 @@ inline const std::vector<UniformMember> kPunctualLightMembers{
     YQLORA_UNIFORM_MEMBER(PunctualLightUniforms, angleScale),
     YQLORA_UNIFORM_MEMBER(PunctualLightUniforms, direction),
     YQLORA_UNIFORM_MEMBER(PunctualLightUniforms, angleOffset),
+    YQLORA_UNIFORM_MEMBER(PunctualLightUniforms, volumetric),
 };
 
 inline const UniformLayout kFrameBlock{

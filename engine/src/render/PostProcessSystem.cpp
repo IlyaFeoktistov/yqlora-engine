@@ -1,6 +1,7 @@
 #include "yqlora/render/PostProcessSystem.hpp"
 
 #include "yqlora/render/Camera3D.hpp"
+#include "yqlora/render/FogVolume.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/PostProcessVolume.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -32,6 +33,32 @@ void PostProcessVolume::onExitScene()
     if (PostProcessSystem* system = systemOf(*this)) {
         system->remove(*this);
     }
+}
+
+void FogVolume::onEnterScene()
+{
+    if (PostProcessSystem* system = systemOf(*this)) {
+        system->add(*this);
+    }
+}
+
+void FogVolume::onExitScene()
+{
+    if (PostProcessSystem* system = systemOf(*this)) {
+        system->remove(*this);
+    }
+}
+
+void PostProcessSystem::add(FogVolume& volume)
+{
+    if (std::ranges::find(m_fogVolumes, &volume) == m_fogVolumes.end()) {
+        m_fogVolumes.push_back(&volume);
+    }
+}
+
+void PostProcessSystem::remove(const FogVolume& volume)
+{
+    std::erase(m_fogVolumes, &volume);
 }
 
 void PostProcessSystem::add(PostProcessVolume& volume)

@@ -11,6 +11,7 @@ namespace yqlora {
 
 class FrameMaterials;
 class GraphicsSettings;
+class PostProcessSystem;
 class RenderSystem;
 class ResourceCache;
 class Scene;
@@ -27,6 +28,10 @@ YQLORA_API std::vector<ViewData> extractViews(const RenderSystem& render, float 
 // ближайшие к camera. Если пришлось отбросить, об этом один раз на сцену
 // пишется в лог.
 YQLORA_API std::vector<LightData> extractLights(const RenderSystem& render, const Vec3& camera);
+
+// Объёмы тумана сцены с активным узлом, не больше kMaxFogVolumes; time -
+// время сцены, по нему ветер несёт клубы.
+YQLORA_API std::vector<FogVolumeData> extractFogVolumes(const PostProcessSystem& system, float time);
 
 // Включённые MeshRenderer на пространственных узлах с загруженным мешем: по
 // DrawItem на подмеш, материалы слотов и их замены - в frame.

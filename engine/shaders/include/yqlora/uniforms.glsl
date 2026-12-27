@@ -10,6 +10,8 @@
 struct DirectionalLight {
     // Куда свет идёт, единичный.
     vec3 direction;
+    // Множитель света в объёмном тумане.
+    float volumetric;
     // Освещённость в люксах по каналам.
     vec3 color;
 };
@@ -23,6 +25,8 @@ struct PunctualLight {
     float angleScale;
     vec3 direction;
     float angleOffset;
+    // Множитель света в объёмном тумане.
+    float volumetric;
 };
 
 layout(set = 0, binding = 0, std140) uniform Frame {

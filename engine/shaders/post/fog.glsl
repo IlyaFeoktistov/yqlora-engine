@@ -3,6 +3,31 @@
 #include <yqlora/fog_grid.glsl>
 #include <yqlora/uniforms.glsl>
 
+// Объёмов тумана в блоке, как kMaxFogVolumes.
+#define YQLORA_MAX_FOG_VOLUMES 16
+
+// Формы объёма, как ZoneShapeType.
+const int kFogShapeGlobal = 0;
+const int kFogShapeBox = 1;
+const int kFogShapeSphere = 2;
+
+// Объём тумана (FogVolume), повторяет FogVolumeUniforms в VolumetricFogPass.cpp.
+struct FogVolume {
+    mat4 worldToLocal;
+    mat4 localToWorld;
+    vec3 halfSize;
+    float radius;
+    // Линейный.
+    vec3 albedo;
+    float density;
+    vec3 noiseOffset;
+    float noiseScale;
+    int type;
+    // Метры мира.
+    float blendDistance;
+    float noiseStrength;
+};
+
 // Повторяет FogUniforms в VolumetricFogPass.cpp.
 layout(set = 2, binding = 1, std140) uniform Fog {
     // Из NDC в мир и из мира в NDC прошлого кадра, без дрожания TAA.
@@ -24,9 +49,15 @@ layout(set = 2, binding = 1, std140) uniform Fog {
     // Доля прошлого кадра в ячейке; 0 - прошлого нет.
     float historyWeight;
     int slices;
+    int volumeCount;
+    FogVolume volumes[YQLORA_MAX_FOG_VOLUMES];
+} fog;
+
+// Повторяет FogSliceUniforms в VolumetricFogPass.cpp.
+layout(set = 2, binding = 2, std140) uniform FogSlice {
     // Срез, который рисует этот проход.
     int slice;
-} fog;
+} fogSlice;
 
 // Направление луча через середину ячейки (пиксель сетки pixel).
 vec3 fogRay(vec2 pixel)

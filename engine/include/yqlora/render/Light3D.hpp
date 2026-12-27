@@ -9,6 +9,9 @@
 
 namespace yqlora {
 
+// Предел множителя света в тумане: дальше лучи слепят.
+inline constexpr float kMaxLightVolumetric = 16.0f;
+
 enum class LightKind : std::uint8_t {
     Directional,
     Point,
@@ -103,6 +106,15 @@ public:
 
     void setShadowNormalBias(float bias);
 
+    // Множитель света источника в объёмном тумане: 0 - туман он не освещает,
+    // больше 1 - лучи ярче, чем физически. Не меньше нуля.
+    float volumetric() const
+    {
+        return m_volumetric;
+    }
+
+    void setVolumetric(float volumetric);
+
 protected:
     Light3D(std::string name, LightKind kind, float intensity, ShadowMode shadows);
 
@@ -118,6 +130,7 @@ private:
     float m_shadowSoftness = 1.0f;
     float m_shadowBias = 0.5f;
     float m_shadowNormalBias = 1.0f;
+    float m_volumetric = 1.0f;
 };
 
 } // namespace yqlora

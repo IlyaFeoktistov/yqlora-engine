@@ -22,6 +22,7 @@ PunctualLightUniforms punctual(const LightData& light)
         .range = light.range,
         .color = light.color,
         .direction = light.direction,
+        .volumetric = light.volumetric,
     };
     if (light.kind == LightKind::Spot) {
         result.angleScale = 1.0f / std::max(light.cosInner - light.cosOuter, kMinConeWidth);
@@ -77,6 +78,7 @@ FrameUniforms frameUniforms(const FrameData& frame)
             if (static_cast<std::size_t>(result.directionalCount) < kMaxDirectionalLights) {
                 result.directionalLights[result.directionalCount++] = {
                     .direction = light.direction,
+                    .volumetric = light.volumetric,
                     .color = light.color,
                 };
             }

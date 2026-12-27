@@ -25,6 +25,7 @@ LightData lightData(const Light3D& light)
         .shadowSoftness = light.shadowSoftness(),
         .shadowBias = light.shadowBias(),
         .shadowNormalBias = light.shadowNormalBias(),
+        .volumetric = light.volumetric(),
     };
     switch (light.kind()) {
     case LightKind::Directional:

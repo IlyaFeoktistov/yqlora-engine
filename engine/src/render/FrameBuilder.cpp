@@ -5,6 +5,7 @@
 #include "yqlora/render/FrameExtract.hpp"
 #include "yqlora/render/FrameMaterials.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
+#include "yqlora/render/PostProcessSystem.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -69,6 +70,9 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
             const LoadedData<ColorLutData> loaded = scene.services().resources().get<ColorLutData>(lut);
             frame.postProcessTextures.colorLut = {lut, loaded.revision, loaded.data};
         }
+    }
+    if (const PostProcessSystem* post = scene.system<PostProcessSystem>()) {
+        frame.fogVolumes = extractFogVolumes(*post, frame.time);
     }
     extractDrawItems(scene, materials, frame);
     extractParticles(scene, materials, frame);

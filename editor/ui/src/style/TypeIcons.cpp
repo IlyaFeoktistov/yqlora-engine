@@ -56,6 +56,7 @@
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
+#include "yqlora/render/FogVolume.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/PointLight3D.hpp"
@@ -160,6 +161,7 @@ const IconRow kIcons[] = {
     {AudioListener::staticTypeName(), icons::kAudioListener},
     {ReverbZone::staticTypeName(), icons::kReverbZone},
     {PostProcessVolume::staticTypeName(), icons::kPostProcessVolume},
+    {FogVolume::staticTypeName(), icons::kFogVolume},
     {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {AcousticProbes::staticTypeName(), icons::kAcousticProbes},
     {ImpactSound::staticTypeName(), icons::kImpactSound},

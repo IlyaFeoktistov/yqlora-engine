@@ -3533,3 +3533,112 @@ TEST_CASE("OpenGL: volumetric fog switched off or of density 0 draws the picture
     CHECK(scene.draw(renderer, withFog(empty)) == plain);
     CHECK(scene.draw(renderer, withFog(kAbsorbingFog)) != plain);
 }
+
+namespace {
+
+// Ровный туман, который рассеивает весь забранный свет во все стороны.
+const VolumetricFog
+    kScatteringFog{.density = kThickFog, .albedo = Vec3(1.0f), .anisotropy = 0.0f, .heightFalloff = 0.0f};
+
+// Прожектор в (-5, 0, 5), светит вдоль +X поперёк взгляда камеры FogScene с
+// z = 10: его ось пересекает средний луч камеры в 5 м от неё.
+LightData fogSpot()
+{
+    LightData spot{
+        .kind = LightKind::Spot,
+        .position = Vec3(-5.0f, 0.0f, 5.0f),
+        .direction = Vec3(1.0f, 0.0f, 0.0f),
+        .color = Vec3(300.0f),
+        .range = 20.0f,
+        .cosInner = std::cos(glm::radians(10.0f)),
+        .cosOuter = std::cos(glm::radians(15.0f)),
+        .shadows = ShadowMode::Hard,
+        .firstShadowTile = 0,
+    };
+
+    return spot;
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: the cone of a spot light is seen in volumetric fog and a caster cuts it")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    FogScene scene(Vec3(0.0f, 0.0f, 10.0f), Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    const LightData spot = fogSpot();
+    scene.frame.lights = {spot};
+    scene.frame.shadowTiles.push_back({.viewProjection = shadowTileMatrix(spot, 0), .light = 0});
+    // Середина кадра - на оси конуса, верх - выше конуса.
+    const auto cone = [&](const std::vector<std::byte>& pixels) {
+        return fogPixel(pixels, kFogSize / 2, kFogSize / 2);
+    };
+    const auto above = [&](const std::vector<std::byte>& pixels) {
+        return fogPixel(pixels, kFogSize / 2, kFogSize / 8);
+    };
+    const std::vector<std::byte> open = scene.draw(renderer, withFog(kScatteringFog));
+    CAPTURE(cone(open));
+    CAPTURE(above(open));
+    CHECK(cone(open) > 0.03f);
+    CHECK(above(open) < 0.3f * cone(open));
+
+    // Коробка у прожектора на его оси: конус за ней в тени.
+    scene.addBox(Vec3(-4.0f, 0.0f, 5.0f), Vec3(0.3f, 1.0f, 1.0f), scene.materials.add(scene.frame));
+    const std::vector<std::byte> cut = scene.draw(renderer, withFog(kScatteringFog));
+    CAPTURE(cone(cut));
+    CHECK(cone(cut) < 0.3f * cone(open));
+}
+
+TEST_CASE("OpenGL: a light with volumetric 0 does not light the fog")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    FogScene scene(Vec3(0.0f, 0.0f, 10.0f), Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    LightData side = directional(Vec3(1.0f, 0.0f, 0.0f));
+    side.volumetric = 0.0f;
+    LightData spot = fogSpot();
+    spot.shadows = ShadowMode::None;
+    spot.firstShadowTile = -1;
+    spot.volumetric = 0.0f;
+    scene.frame.lights = {side, spot};
+    CHECK(fogPixel(scene.draw(renderer, withFog(kScatteringFog)), kFogSize / 2, kFogSize / 2) < 0.01f);
+}
+
+TEST_CASE("OpenGL: a fog volume thickens the fog only inside its shape")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    FogScene scene(Vec3(0.0f, 0.0f, 10.0f), Vec4(1.0f));
+    scene.frame.lights = {directional(Vec3(0.0f, 0.0f, -1.0f))};
+    scene.frame.views.front().exposure.factor = 0.5f;
+    // Коробка тумана над левой половиной пути, без своего тумана у камеры:
+    // включённый туман без плотности сгущают одни объёмы.
+    scene.frame.fogVolumes = {{
+        .worldToLocal = glm::translate(Mat4(1.0f), -Vec3(-5.0f, 0.0f, 5.0f)),
+        .localToWorld = glm::translate(Mat4(1.0f), Vec3(-5.0f, 0.0f, 5.0f)),
+        .shape = {.type = ZoneShapeType::Box, .size = Vec3(10.0f, 10.0f, 8.0f), .blendDistance = 0.0f},
+        .density = kThickFog,
+        .albedo = Vec3(0.0f),
+    }};
+    VolumetricFog volumesOnly = kAbsorbingFog;
+    volumesOnly.density = 0.0f;
+    const std::vector<std::byte> plain = scene.draw(renderer, noPostProcess());
+    const std::vector<std::byte> fogged = scene.draw(renderer, withFog(volumesOnly));
+    const int left = kFogSize / 8;
+    const int right = kFogSize * 7 / 8;
+    const float inside = fogPixel(fogged, left, kFogSize / 2) / fogPixel(plain, left, kFogSize / 2);
+    const float outside = fogPixel(fogged, right, kFogSize / 2) / fogPixel(plain, right, kFogSize / 2);
+    CAPTURE(inside);
+    CAPTURE(outside);
+    CHECK(inside < 0.85f);
+    CHECK(outside > 0.98f);
+}

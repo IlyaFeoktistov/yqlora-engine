@@ -20,6 +20,11 @@ void Light3D::setIntensity(float intensity)
     m_intensity = std::max(intensity, 0.0f);
 }
 
+void Light3D::setVolumetric(float volumetric)
+{
+    m_volumetric = std::clamp(volumetric, 0.0f, kMaxLightVolumetric);
+}
+
 void Light3D::setShadowStrength(float strength)
 {
     m_shadowStrength = std::clamp(strength, 0.0f, 1.0f);

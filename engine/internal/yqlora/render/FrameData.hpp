@@ -13,6 +13,7 @@
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/Layers.hpp"
 #include "yqlora/scene/NodeId.hpp"
+#include "yqlora/scene/ZoneShape.hpp"
 #include "yqlora/shader/ShaderData.hpp"
 #include "yqlora/ui/UiDrawList.hpp"
 
@@ -190,12 +191,33 @@ struct LightData {
     // В текселях карты (Light3D::shadowBias).
     float shadowBias = 0.0f;
     float shadowNormalBias = 0.0f;
+    // Множитель света в объёмном тумане (Light3D::volumetric).
+    float volumetric = 1.0f;
     // Размер источника: у направленного - угловой радиус в радианах, у
     // точечного и прожектора - радиус в метрах.
     float sourceSize = 0.0f;
     // Первая плитка в FrameData::shadowTiles; -1 - теней в атласе нет.
     int firstShadowTile = -1;
 };
+
+// Объём тумана кадра (FogVolume): где он и чем сгущает объёмный туман.
+struct FogVolumeData {
+    // Из мира в оси узла и обратно: форма задана в осях узла, а край - в
+    // метрах мира, как у zoneWeight.
+    Mat4 worldToLocal{1.0f};
+    Mat4 localToWorld{1.0f};
+    ZoneShape shape;
+    float density = 0.0f;
+    // Линейный.
+    Vec3 albedo{1.0f};
+    float noiseScale = 1.0f;
+    float noiseStrength = 0.0f;
+    // Насколько ветер унёс клубы к этому кадру, метры (мир).
+    Vec3 noiseOffset{0.0f};
+};
+
+// Объёмов тумана в кадре не больше: столько их берёт блок Fog.
+inline constexpr std::size_t kMaxFogVolumes = 16;
 
 // Каскадов у солнца не больше: их карта - 2 x 2 каскада.
 inline constexpr int kMaxShadowCascades = 4;
@@ -342,6 +364,8 @@ struct FrameData {
     // Не больше kMaxDirectionalLights направленных и kMaxPunctualLights
     // точечных и прожекторов вместе.
     std::vector<LightData> lights;
+    // Не больше kMaxFogVolumes, в порядке входа в сцену.
+    std::vector<FogVolumeData> fogVolumes;
     EnvironmentData environment;
     PostProcessTextures postProcessTextures;
     // Свои эффекты главного вида с долей больше 0, по порядку.
