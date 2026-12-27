@@ -4224,10 +4224,18 @@ TEST_CASE(
     REQUIRE(agent);
     REQUIRE(eyes);
 
-    // Обход: стражник уходит от первого поста.
+    // Обход: стражник уходит от первого поста. У поста он ждёт 1.5 с и ещё
+    // до 1 с наугад, поэтому проверяется не место в одну минуту, а самое
+    // дальнее за промежуток с запасом на ожидание.
     const Vec3 start = guard->worldPosition();
-    showcase.run(3.0f);
-    CHECK(glm::length(guard->worldPosition() - start) > 2.0f);
+    constexpr float kPatrolWindow = 6.0f;
+    constexpr float kPatrolStep = 0.25f;
+    float farthest = 0.0f;
+    for (float time = 0.0f; time < kPatrolWindow; time += kPatrolStep) {
+        showcase.run(kPatrolStep);
+        farthest = std::max(farthest, glm::length(guard->worldPosition() - start));
+    }
+    CHECK(farthest > 2.0f);
 
     // Стражник стоит у ящика лицом на север; игрок за ящиком.
     agent->setPaused(true);
