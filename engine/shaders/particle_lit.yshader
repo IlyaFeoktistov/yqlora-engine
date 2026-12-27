@@ -13,21 +13,37 @@ layout(set = 2, binding = 0, std140) uniform Material {
 // sRGB, альфа - прозрачность; кадры SpriteSheet - сеткой.
 layout(set = 2, binding = 1) uniform sampler2D baseColorMap; //@ default(white) label("shaderField.particle.baseColorMap") tooltip("help.shader.particle.baseColorMap")
 
+// Свет белой поверхности в вершинах частицы: у квадрата частицы он почти
+// ровный, а считать его в каждом пикселе слоёв дыма - дорого (тени, пробы
+// GI). В пикселе - цвет текстуры, туман и экспозиция.
 #ifdef YQLORA_VERTEX
+layout(location = 5) out vec3 vLight;
+
 void main()
 {
     particleVertex();
+#ifdef YQLORA_SHADES_COLOR
+    Surface surface = defaultSurface(vWorldPosition, normalize(vNormal));
+    surface.roughness = material.roughness;
+    vLight = surfaceLight(surface);
+#else
+    vLight = vec3(0.0);
+#endif
 }
 #endif
 
 #ifdef YQLORA_FRAGMENT
+layout(location = 5) in vec3 vLight;
+
 void main()
 {
     vec4 base = material.color * vColor * texture(baseColorMap, vUv0);
+#ifndef YQLORA_SHADES_COLOR
+    fragColor = uncoloredResult(base.a);
+#else
     Surface surface = defaultSurface(vWorldPosition, normalize(vNormal));
-    surface.baseColor = base.rgb;
     surface.alpha = base.a;
-    surface.roughness = material.roughness;
-    fragColor = shade(surface);
+    fragColor = finishShading(base.rgb * vLight, surface);
+#endif
 }
 #endif

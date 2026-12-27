@@ -27,9 +27,18 @@ const float kCornerDistance = 0.70710678;
 // Чем больше, тем сильнее блики гаснут к краям кадра.
 const float kEdgeFalloff = 10.0;
 
+// Призрак - малая доля света источника: стёкла объектива отражают доли
+// процента. Яркость выше порога сжата сверху, поэтому солнце (в тысячи раз
+// ярче белого) даёт заметный, но не сплошь белый блик, а огонь и лампы -
+// почти никакого.
+const float kGhostShare = 0.0005;
+const float kSourceSoftLimit = 2000.0;
+
 vec3 bright(vec2 uv)
 {
-    return max(texture(source, uv).rgb - flare.threshold, vec3(0.0));
+    vec3 above = max(texture(source, uv).rgb - flare.threshold, vec3(0.0));
+
+    return above / (1.0 + above / kSourceSoftLimit) * kGhostShare;
 }
 
 vec3 chromatic(vec2 uv, vec2 direction)

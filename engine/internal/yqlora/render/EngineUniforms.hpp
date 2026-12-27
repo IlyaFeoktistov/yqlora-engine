@@ -86,6 +86,9 @@ struct alignas(16) ViewUniforms {
     // Кадров вида подряд (ViewMotion::frame): шум, который усредняют прошлые
     // кадры.
     int frame = 0;
+    // Номер точки дрожания TAA (ViewMotion::phase), без TAA - 0: шум,
+    // который меняется с ним, TAA усредняет, а без TAA он стоит на месте.
+    int noisePhase = 0;
 };
 
 // Атмосфера в единицах шейдера (atmosphere.glsl): км и коэффициенты на км.
@@ -241,6 +244,7 @@ inline const UniformLayout kViewBlock{
         YQLORA_UNIFORM_MEMBER(ViewUniforms, fogDistance),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, fogSlices),
         YQLORA_UNIFORM_MEMBER(ViewUniforms, frame),
+        YQLORA_UNIFORM_MEMBER(ViewUniforms, noisePhase),
     },
 };
 

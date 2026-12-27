@@ -219,6 +219,7 @@ void SceneRenderer::draw(
             .fogDistance = std::clamp(view.postProcess.volumetricFog.distance, kMinFogDistance, kMaxFogDistance),
             .fogSlices = VolumetricFogPass::slicesOf(view.postProcess.volumetricFog, frame.fogVolumes.size()),
             .frame = static_cast<int>(motions[i].frame),
+            .noisePhase = taa ? static_cast<int>(motions[i].phase) : 0,
         };
         viewUniforms[i] = m_context.uniforms.push(values);
         ViewUniforms owner = values;

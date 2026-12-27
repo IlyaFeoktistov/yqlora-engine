@@ -73,11 +73,17 @@ vec2 vogelDisc(int index, int count, float rotation)
 }
 
 // Поворот диска по пикселю: шум с градиентом между соседями (Jimenez,
-// 2014). Освещение собирается и в вершинной стадии, где пикселя нет.
+// 2014), со сдвигом по фазе дрожания TAA - каждый кадр другой, и TAA
+// усредняет рябь полутени. Освещение собирается и в вершинной стадии, где
+// пикселя нет.
+const float YQLORA_NOISE_PHASE_OFFSET = 5.588238;
+
 float shadowRotation()
 {
 #ifdef YQLORA_FRAGMENT
-    return 6.28318531 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    vec2 pixel = gl_FragCoord.xy + YQLORA_NOISE_PHASE_OFFSET * float(view.noisePhase);
+
+    return 6.28318531 * fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 #else
     return 0.0;
 #endif

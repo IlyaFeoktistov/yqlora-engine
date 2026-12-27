@@ -300,14 +300,12 @@ vec4 finishShading(vec3 color, Surface surface)
     return vec4(exposed(color), surface.alpha);
 }
 
-// Освещённый цвет поверхности: свет неба, все источники кадра со своими
-// тенями (окружающий свет тени не гасят), свечение, дымка и туман по пути до
-// камеры; с экспозицией вида, готовый для HDR-цели. Альфа - из поверхности.
-vec4 shade(Surface surface)
+// Свет на поверхности: свет неба и все источники кадра со своими тенями
+// (окружающий свет тени не гасят), в нитах, без свечения, дымки и
+// экспозиции. Работает и в вершинной стадии (освещённые частицы считают
+// свет в вершинах, потом finishShading в пикселе).
+vec3 surfaceLight(Surface surface)
 {
-#ifndef YQLORA_SHADES_COLOR
-    return uncoloredResult(surface.alpha);
-#else
     vec3 toView = normalize(view.cameraPosition - surface.position);
     vec3 color = environmentContribution(surface, toView);
     for (int i = 0; i < frame.directionalCount; ++i) {
@@ -321,7 +319,18 @@ vec4 shade(Surface surface)
         }
     }
 
-    return finishShading(color, surface);
+    return color;
+}
+
+// Освещённый цвет поверхности: surfaceLight, свечение, дымка и туман по
+// пути до камеры; с экспозицией вида, готовый для HDR-цели. Альфа - из
+// поверхности.
+vec4 shade(Surface surface)
+{
+#ifndef YQLORA_SHADES_COLOR
+    return uncoloredResult(surface.alpha);
+#else
+    return finishShading(surfaceLight(surface), surface);
 #endif
 }
 

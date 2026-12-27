@@ -148,8 +148,12 @@ code of a game.
   the camera). Chapman's pseudo lens flare: the frame at half size is
   mirrored through the centre and what is above the threshold is gathered
   at the ghosts and on the halo ring, then softened by one more
-  downsample. Flares of the sun are the same effect: the sun in the frame
-  is the brightest source.
+  downsample. A ghost takes a small share of the light of its source, as
+  the glass of a lens reflects a fraction of a percent, and the brightness
+  above the threshold is compressed from above, so the sun gives a visible
+  flare that is not a white blot and fires and lamps give almost none.
+  Flares of the sun are the same effect: the sun in the frame is the
+  brightest source.
 - **`LensDirt`**: dirt on the lens - a texture of smudges and streaks seen
   only where bright light comes through the lens: bloom and flares light
   it up (the sun from behind, headlights). Intensity and texture (a
@@ -337,7 +341,9 @@ code of a game.
     visibility from the distances), so light does not leak through walls;
     a probe not captured yet does not count. This gives the light from
     what is off the screen. The atlases live between frames per volume
-    node; the box fades to the sky light over half a step outside it. A
+    node; the grid acts half a step beyond its outer probes (so the
+    walls of a room whose probes stand inside it are covered) and fades
+    to the sky light over the next half step. A
     probe capture picks the sun cascade by the camera the cascades were
     built for (`ShadowUniforms::cameraPosition`);
   - **screen-space GI** [done] over it (`ScreenGiPass`): at half the

@@ -55,9 +55,11 @@ vec4 giIrradianceAt(vec3 position, vec3 normal, vec3 toView)
     vec3 spacing = frame.giSpacing.xyz;
     vec3 counts = vec3(frame.giCounts.xyz);
     vec3 grid = (position - frame.giOrigin.xyz) / spacing;
-    // У края сетки - к свету неба за полшага.
+    // Сетка действует и на полшага за крайние пробы (стены и потолок
+    // комнаты, пробы которой стоят внутри неё), дальше за полшага - к свету
+    // неба.
     vec3 inside = min(grid, counts - 1.0 - grid);
-    float edge = clamp(min(inside.x, min(inside.y, inside.z)) * 2.0 + 1.0, 0.0, 1.0);
+    float edge = clamp(min(inside.x, min(inside.y, inside.z)) * 2.0 + 2.0, 0.0, 1.0);
     if (edge <= 0.0) {
         return vec4(0.0);
     }

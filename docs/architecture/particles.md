@@ -162,7 +162,10 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   the mesh vertices. Built in: `Particle Unlit` (colour, intensity, an
   exposure weight 0 by default, so an effect is seen at once whatever the
   camera exposure) and `Particle Lit` (lit by the lights and the sky with
-  shadows, the quad facing the camera); the materials `Particle` (alpha),
+  shadows, the quad facing the camera; the light is taken at the vertices
+  of a particle with `surfaceLight` and the pixel only multiplies it by
+  the colour and adds fog: over a quad it is nearly even, and in layers of
+  smoke a full light per pixel is costly); the materials `Particle` (alpha),
   `Particle Additive` and `Particle Lit` with the built-in texture `Default
   Particle`, a white circle with soft edges. An effect
   without a material uses `Particle`.

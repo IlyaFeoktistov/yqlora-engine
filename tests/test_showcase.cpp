@@ -149,6 +149,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -1421,14 +1422,35 @@ PostProcessSettings& sceneLook(const Generator& generator, Scene& scene)
 // Отражённый свет над всей площадкой сцены: сетка GI последним узлом.
 // Кадр берёт первый по порядку объём GI, где стоит камера, поэтому объёмы
 // домов (indoorLook), вошедшие в сцену раньше, внутри берут верх.
-constexpr Vec3 kSceneGiSize{64.0f, 12.0f, 64.0f};
+// Коробка - по всем мешам сцены с запасом; высота - от земли до крыш.
+constexpr float kSceneGiMargin = 4.0f;
+constexpr float kSceneGiHeight = 12.0f;
 constexpr float kSceneGiSpacing = 3.5f;
+
+void meshExtent(const Node& node, Vec3& low, Vec3& high)
+{
+    if (const auto* spatial = dynamic_cast<const Node3D*>(&node); spatial && node.getComponent<MeshRenderer>()) {
+        low = glm::min(low, spatial->worldPosition());
+        high = glm::max(high, spatial->worldPosition());
+    }
+    for (const auto& child : node.children()) {
+        meshExtent(*child, low, high);
+    }
+}
 
 void addBouncedLight(Scene& scene)
 {
-    auto& light = at(*scene.root(), "Bounced Light", {0.0f, kSceneGiSize.y * 0.5f - 1.0f, 0.0f})
+    scene.updateTransforms();
+    Vec3 low(std::numeric_limits<float>::max());
+    Vec3 high(std::numeric_limits<float>::lowest());
+    meshExtent(*scene.root(), low, high);
+    if (low.x > high.x) {
+        return;
+    }
+    const Vec3 center = (low + high) * 0.5f;
+    auto& light = at(*scene.root(), "Bounced Light", {center.x, kSceneGiHeight * 0.5f - 1.0f, center.z})
                       .addComponent<GiVolume>();
-    light.size = kSceneGiSize;
+    light.size = {high.x - low.x + 2.0f * kSceneGiMargin, kSceneGiHeight, high.z - low.z + 2.0f * kSceneGiMargin};
     light.spacing = kSceneGiSpacing;
 }
 
@@ -1443,6 +1465,24 @@ void softShadows(Node& node)
     }
 }
 
+// Отступ проб GI комнаты от стен, метры: пробы стоят внутри, а не за
+// стеной, и сетка на полшага за ними покрывает стены и потолок.
+constexpr float kRoomProbeInset = 0.45f;
+constexpr float kRoomGiSpacing = 1.0f;
+// Пробы комнаты снимаются за доли секунды: свет не собирается кусками.
+constexpr int kRoomProbesPerFrame = 32;
+
+// Сетка GI комнаты размера size (внутри стен) с серединой в узле node.
+GiVolume& roomGi(Node3D& node, const Vec3& size, float spacing = kRoomGiSpacing)
+{
+    auto& light = node.addComponent<GiVolume>();
+    light.size = glm::max(size - Vec3(2.0f * kRoomProbeInset), Vec3(spacing));
+    light.spacing = spacing;
+    light.probesPerFrame = kRoomProbesPerFrame;
+
+    return light;
+}
+
 // Дом размера size с полом в узле house: внутри темнее (глаз не привыкает до
 // конца) и свет из двери отражается от стен и пола сеткой GI.
 void indoorLook(Node3D& house, const Vec3& size)
@@ -1451,9 +1491,7 @@ void indoorLook(Node3D& house, const Vec3& size)
     auto& volume = inside.addComponent<PostProcessVolume>();
     volume.shape = {.type = ZoneShapeType::Box, .size = size, .blendDistance = 1.0f};
     volume.settings.set(&PostProcessEffects::autoExposure, &AutoExposure::compensation, -0.7f);
-    auto& light = inside.addComponent<GiVolume>();
-    light.size = size + Vec3(1.0f);
-    light.spacing = 1.0f;
+    roomGi(inside, size);
 }
 
 // Руки от первого лица: вторая камера у главной рисует только их слой поверх
@@ -2634,14 +2672,12 @@ void buildSunset(const Generator& generator, Scene& scene)
     // объективе и лучи.
     PostProcessSettings& frameLook = sceneLook(generator, scene);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
-    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, 18.0f);
-    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::contrast, 1.12f);
-    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.15f);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, 8.0f);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::contrast, 1.08f);
+    frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.1f);
     frameLook.set(&PostProcessEffects::vignette, &Vignette::enabled, true);
     frameLook.set(&PostProcessEffects::vignette, &Vignette::intensity, 0.3f);
-    // Вечер светлее, чем мерит глаз: видны облака и земля.
-    frameLook.set(&PostProcessEffects::autoExposure, &AutoExposure::compensation, 1.5f);
-    frameLook.set(&PostProcessEffects::volumetricFog, &VolumetricFog::density, 0.01f);
+    frameLook.set(&PostProcessEffects::volumetricFog, &VolumetricFog::density, 0.003f);
     frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::enabled, true);
     frameLook.set(&PostProcessEffects::lensFlare, &LensFlare::intensity, 0.8f);
     frameLook.set(&PostProcessEffects::lensDirt, &LensDirt::enabled, true);
@@ -2665,7 +2701,7 @@ void buildSunset(const Generator& generator, Scene& scene)
     // Дымка дождя у земли гуще: в ней виден свет факела и прожектора.
     auto& haze = at(root, "Ground Haze", {0.0f, 0.5f, 0.0f}).addComponent<FogVolume>();
     haze.shape = {.type = ZoneShapeType::Box, .size = {30.0f, 3.0f, 30.0f}, .blendDistance = 3.0f};
-    haze.density = 0.03f;
+    haze.density = 0.01f;
     haze.noiseStrength = 0.5f;
     haze.wind = {1.0f, 0.0f, 0.5f};
     Node3D& torch = at(root, "Torch", {3.0f, 0.0f, 0.0f});
@@ -2891,9 +2927,7 @@ void buildLooks(const Generator& generator, Scene& scene)
     block(fogRoom, "Table", BlockoutKind::Box, {1.2f, 0.8f, 0.8f}, {0.0f, 0.0f, -1.0f}, builtin::kBlockoutDarkMaterial);
     // Своя частая сетка GI: свет неба не затекает сквозь стены, комнату
     // светит только лампа.
-    auto& fogLight = at(fogRoom, "Bounced Light", {0.0f, kBoothHeight * 0.5f, 0.0f}).addComponent<GiVolume>();
-    fogLight.size = {kBoothWidth + 1.0f, kBoothHeight + 1.0f, kBoothDepth + 1.0f};
-    fogLight.spacing = 0.75f;
+    roomGi(at(fogRoom, "Bounced Light", {0.0f, kBoothHeight * 0.5f, 0.0f}), {kBoothWidth, kBoothHeight, kBoothDepth});
 
     // Отражённый свет: ламп нет, солнце через щель в крыше отражается от пола
     // и красной стены и освещает всю комнату, подкрашивая её красным.
@@ -2925,9 +2959,7 @@ void buildLooks(const Generator& generator, Scene& scene)
         {-kBoothWidth * 0.5f + 0.25f, 0.0f, 0.0f},
         builtin::kBlockoutRedMaterial
     );
-    auto& bounce = at(lightRoom, "Bounced Light", {0.0f, kBoothHeight * 0.5f, 0.0f}).addComponent<GiVolume>();
-    bounce.size = {kBoothWidth + 1.0f, kBoothHeight + 1.0f, kBoothDepth + 1.0f};
-    bounce.spacing = 0.75f;
+    roomGi(at(lightRoom, "Bounced Light", {0.0f, kBoothHeight * 0.5f, 0.0f}), {kBoothWidth, kBoothHeight, kBoothDepth});
 }
 
 // Блок блокаута, коллайдер которого из физического материала surface.
@@ -3149,6 +3181,8 @@ void buildGlade(const Generator& generator, Scene& scene)
     wall("Bend East", {0.4f, 3.0f, 6.5f}, {-12.9f, 0.0f, -2.25f});
     wall("Bend End", {2.9f, 3.0f, 0.4f}, {-14.35f, 0.0f, 1.2f});
     wall("Bend Roof", {3.3f, 0.4f, 6.9f}, {-14.35f, 3.0f, -2.25f});
+    // Своя сетка GI пещеры: свет неба не затекает сквозь камень.
+    roomGi(at(cave, "Bounced Light", {0.0f, 3.0f, 0.0f}), {14.0f, 6.0f, 18.0f}, 1.5f);
     auto& torch = at<PointLight3D>(cave, "Torch", {0.0f, 4.0f, 0.0f});
     torch.setColor({1.0f, 0.6f, 0.25f});
     torch.setIntensity(400.0f);
