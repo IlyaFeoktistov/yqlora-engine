@@ -12,6 +12,7 @@ namespace yqlora {
 
 class Camera3D;
 class Environment;
+class GiVolume;
 class Light3D;
 
 // О чём Extract пишет в лог один раз на сцену, а не каждый кадр.
@@ -51,6 +52,12 @@ public:
     // Первое активное окружение в порядке входа в сцену; nullptr - нет.
     Environment* environment() const;
 
+    // Объёмы GI в порядке входа в сцену.
+    const std::vector<GiVolume*>& giVolumes() const
+    {
+        return m_giVolumes;
+    }
+
     // true только при первом вызове для report: так Extract пишет о
     // повторяющейся беде один раз на сцену.
     bool takeReport(RenderReport report) const;
@@ -68,10 +75,14 @@ private:
     friend class Environment;
     void addEnvironment(Environment& environment);
     void removeEnvironment(const Environment& environment);
+    friend class GiVolume;
+    void addGiVolume(GiVolume& volume);
+    void removeGiVolume(const GiVolume& volume);
 
     std::vector<Camera3D*> m_cameras;
     std::vector<Light3D*> m_lights;
     std::vector<Environment*> m_environments;
+    std::vector<GiVolume*> m_giVolumes;
     // Снимок кадра читает сцену только для чтения, а сообщение - не состояние сцены.
     mutable std::bitset<static_cast<std::size_t>(RenderReport::Count)> m_reported;
 };

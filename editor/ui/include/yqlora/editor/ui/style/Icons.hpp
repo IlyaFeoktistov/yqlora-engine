@@ -82,6 +82,7 @@ inline constexpr const char* kAudioListener = "\uE0F1";      // headphones
 inline constexpr const char* kReverbZone = "\uE142";         // radio
 inline constexpr const char* kPostProcessVolume = "\uE040";  // aperture
 inline constexpr const char* kFogVolume = "\uE214";          // cloud-fog
+inline constexpr const char* kGiVolume = "\uE299";           // sun-dim
 inline constexpr const char* kAmbientZone = "\uE2F5";        // trees
 inline constexpr const char* kAcousticProbes = "\uE3B1";     // grip
 inline constexpr const char* kImpactSound = "\uE55D";        // drum

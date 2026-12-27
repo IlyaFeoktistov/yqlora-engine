@@ -23,6 +23,7 @@ class GradingLutTexture;
 class HistoryTextures;
 class MotionHistory;
 class FxaaPass;
+class GiPass;
 class TaaPass;
 class AmbientOcclusionPass;
 class CloudsPass;
@@ -101,6 +102,8 @@ private:
     std::unique_ptr<ShadowPass> m_shadowPass;
     std::unique_ptr<UiPass> m_uiPass;
     std::unique_ptr<UpscalePass> m_upscalePass;
+    // Пробы GI рисуют сцену предпроходом и основным проходом выше.
+    std::unique_ptr<GiPass> m_gi;
 };
 
 } // namespace yqlora

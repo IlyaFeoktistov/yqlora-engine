@@ -41,6 +41,8 @@ layout(set = 1, binding = 3, std140) uniform Shadows {
     ivec4 punctualShadows[YQLORA_MAX_PUNCTUAL_LIGHTS];
     vec4 punctualShadowParams[YQLORA_MAX_PUNCTUAL_LIGHTS];
     vec4 punctualShadowSizes[YQLORA_MAX_PUNCTUAL_LIGHTS];
+    // Камера, для которой построены каскады.
+    vec3 cameraPosition;
 } shadows;
 
 layout(set = 1, binding = 4) uniform sampler2DShadow shadowCascades;
@@ -190,7 +192,7 @@ float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
 // Каскад точки по глубине вида; cascadeCount - дальше теней.
 int shadowCascadeOf(vec3 position)
 {
-    float depth = dot(position - view.cameraPosition, shadows.cameraForward);
+    float depth = dot(position - shadows.cameraPosition, shadows.cameraForward);
     int cascade = 0;
     while (cascade < shadows.cascadeCount && depth > shadows.cascadeSplits[cascade]) {
         ++cascade;
@@ -217,7 +219,7 @@ float sunShadow(vec3 position, vec3 normal, vec3 toLight)
     if (shadows.sunShadows == 0 || shadows.cascadeCount == 0 || object.receiveShadows == 0) {
         return 1.0;
     }
-    float depth = dot(position - view.cameraPosition, shadows.cameraForward);
+    float depth = dot(position - shadows.cameraPosition, shadows.cameraForward);
     int cascade = shadowCascadeOf(position);
     if (cascade >= shadows.cascadeCount) {
         return 1.0;

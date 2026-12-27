@@ -9,6 +9,7 @@
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/FogVolume.hpp"
 #include "yqlora/render/FrameData.hpp"
+#include "yqlora/render/GiVolume.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/Light3D.hpp"
 #include "yqlora/render/MeshData.hpp"
@@ -154,6 +155,18 @@ void registerRenderTypes(TypeRegistry& registry)
         .property("weight", &PostProcessVolume::weight)
         .range(0.0f, 1.0f)
         .property("settings", &PostProcessVolume::settings);
+
+    registry.registerComponent<GiVolume>()
+        .category(std::string(categories::kRendering))
+        .requiresNode<Node3D>()
+        .property("size", &GiVolume::size)
+        .property("spacing", &GiVolume::spacing)
+        .min(kMinGiSpacing)
+        .property("intensity", &GiVolume::intensity)
+        .range(0.0f, kMaxGiIntensity)
+        .property("probesPerFrame", &GiVolume::probesPerFrame)
+        .range(1.0f, static_cast<float>(kMaxGiProbesPerFrame))
+        .property("multipleBounces", &GiVolume::multipleBounces);
 
     registry.registerComponent<FogVolume>()
         .category(std::string(categories::kRendering))

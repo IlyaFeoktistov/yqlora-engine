@@ -412,7 +412,10 @@ profile below are checked on every target API when its backend arrives.
   that wrote its texture before it was added and before the next one that
   writes it (the ambient occlusion reads the depth of the prepass, and the
   main pass draws against that depth afterwards); a reader added before any
-  writer goes after all of them. Imported textures (back buffer, render target)
+  writer goes after all of them, unless the texture is imported: then it
+  reads what the texture held before the frame and goes before its first
+  writer (the probe capture of GI reads the atlases that the same frame
+  then updates). Imported textures (back buffer, render target)
   count as written and end in the state asked for; transient ones come from
   `TransientTextures`, reused by the next frame and freed after 60 unused
   frames.

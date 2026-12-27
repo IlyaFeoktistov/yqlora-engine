@@ -57,6 +57,7 @@
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/FogVolume.hpp"
+#include "yqlora/render/GiVolume.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/PointLight3D.hpp"
@@ -162,6 +163,7 @@ const IconRow kIcons[] = {
     {ReverbZone::staticTypeName(), icons::kReverbZone},
     {PostProcessVolume::staticTypeName(), icons::kPostProcessVolume},
     {FogVolume::staticTypeName(), icons::kFogVolume},
+    {GiVolume::staticTypeName(), icons::kGiVolume},
     {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {AcousticProbes::staticTypeName(), icons::kAcousticProbes},
     {ImpactSound::staticTypeName(), icons::kImpactSound},

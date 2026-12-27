@@ -2,7 +2,9 @@
 
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/Environment.hpp"
+#include "yqlora/render/GiVolume.hpp"
 #include "yqlora/render/Light3D.hpp"
+#include "yqlora/scene/Scene.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -93,6 +95,34 @@ void RenderSystem::addEnvironment(Environment& environment)
 void RenderSystem::removeEnvironment(const Environment& environment)
 {
     std::erase(m_environments, &environment);
+}
+
+void RenderSystem::addGiVolume(GiVolume& volume)
+{
+    if (std::ranges::find(m_giVolumes, &volume) == m_giVolumes.end()) {
+        m_giVolumes.push_back(&volume);
+    }
+}
+
+void RenderSystem::removeGiVolume(const GiVolume& volume)
+{
+    std::erase(m_giVolumes, &volume);
+}
+
+void GiVolume::onEnterScene()
+{
+    Scene* scene = owner() ? owner()->scene() : nullptr;
+    if (RenderSystem* render = scene ? scene->system<RenderSystem>() : nullptr) {
+        render->addGiVolume(*this);
+    }
+}
+
+void GiVolume::onExitScene()
+{
+    Scene* scene = owner() ? owner()->scene() : nullptr;
+    if (RenderSystem* render = scene ? scene->system<RenderSystem>() : nullptr) {
+        render->removeGiVolume(*this);
+    }
 }
 
 } // namespace yqlora

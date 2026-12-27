@@ -13,6 +13,7 @@
 #include "yqlora/render/EnvironmentLighting.hpp"
 #include "yqlora/render/ExposurePass.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/GiPass.hpp"
 #include "yqlora/render/LensPass.hpp"
 #include "yqlora/render/LookPass.hpp"
 #include "yqlora/render/MeshPass.hpp"
@@ -107,6 +108,7 @@ SceneRenderer::SceneRenderer(
     , m_shadowPass(std::make_unique<ShadowPass>(context))
     , m_uiPass(std::make_unique<UiPass>(context))
     , m_upscalePass(std::make_unique<UpscalePass>(context))
+    , m_gi(std::make_unique<GiPass>(context, *m_prepass, *m_meshPass))
 {
 }
 
@@ -163,6 +165,7 @@ void SceneRenderer::draw(
     FrameUniforms uniforms = frameUniforms(frame);
     uniforms.environmentMaxMip = EnvironmentLighting::kMaxSpecularMip;
     uniforms.cloudShadow = CloudsPass::shadowArea(frame);
+    GiPass::fillUniforms(frame.gi, uniforms);
     const EngineResources frameResources{
         .frame = m_context.uniforms.push(uniforms),
         .atmosphere = m_context.uniforms.push(atmosphere),
@@ -175,6 +178,7 @@ void SceneRenderer::draw(
         .volumetricFogSampler = &m_fog->sampler(),
         .cloudNoiseSampler = &m_clouds->noiseSampler(),
         .cloudsSampler = &m_clouds->cloudsSampler(),
+        .giSampler = &m_gi->sampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -259,6 +263,23 @@ void SceneRenderer::draw(
     const RenderGraph::TextureId
         cloudShadow = clouds ? m_clouds->addShadow(graph, frame, viewResources.front(), viewTextures.front())
                              : m_clouds->addNoShadow(graph);
+    // Пробы GI - до видов: виды берут уже обновлённые.
+    GiPass::Textures gi;
+    if (GiPass::active(frame.gi)) {
+        EngineTextureIds capture = viewTextures.front();
+        capture.ambientHarmonics = environment.harmonics;
+        capture.environmentSpecular = environment.specular;
+        capture.environmentBrdf = environment.brdf;
+        capture.cloudShadow = cloudShadow;
+        capture.ambientOcclusion = m_ambientOcclusion->addNone(graph);
+        capture.volumetricFog = m_fog->addNone(graph);
+        gi = m_gi->addTo(
+            graph,
+            {.frame = frame, .frameValues = uniforms, .resources = viewResources.front(), .textures = capture}
+        );
+    } else {
+        gi = m_gi->addNone(graph);
+    }
     // Виды по очереди: следующая камера рисует поверх предыдущей.
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
@@ -267,6 +288,8 @@ void SceneRenderer::draw(
         textures.environmentSpecular = environment.specular;
         textures.environmentBrdf = environment.brdf;
         textures.cloudShadow = cloudShadow;
+        textures.giIrradiance = gi.irradiance;
+        textures.giDistance = gi.distance;
         if (clouds && view.clear == CameraClear::Sky) {
             textures.clouds = m_clouds->addTo(
                 graph,

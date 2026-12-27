@@ -52,6 +52,11 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     // Карта тени облаков (CloudsPass): xy - середина квадрата земли (x, z
     // мира), z - его сторона в метрах; w - 0, если карты нет.
     vec4 cloudShadow;
+    // Сетка GI (gi.glsl): xyz - проба (0, 0, 0), w - множитель света; шаг
+    // по осям; проб по осям (x = 0 - GI нет) и плиток в строке атласа.
+    vec4 giOrigin;
+    vec4 giSpacing;
+    ivec4 giCounts;
 } frame;
 
 layout(set = 1, binding = 0, std140) uniform View {

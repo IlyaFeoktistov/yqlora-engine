@@ -624,6 +624,10 @@
             "name": "Fog volume",
             "description": "Thickens the volumetric fog of the camera inside its shape with its own density and colour, in billows carried by the wind: smoke over a fire, mist in a hollow, steam over water. Outside the shape it fades over the blend distance."
         },
+        "GiVolume": {
+            "name": "GI volume",
+            "description": "Live global illumination inside a box: a grid of probes catches the light bounced by the scene, so a sunlit red wall tints the floor beside it and a room lit through a window is bright in its depth. Probes update a few per frame and follow the time of day and moved objects. Outside the box the sky light stays."
+        },
         "PostProcessSystem": {
             "description": "Post-processing volumes of the scene and the settings of each camera frame: the project defaults, then the camera, then the volumes around it."
         }
@@ -1848,6 +1852,8 @@
         "antialiasing": "Anti-aliasing",
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
+        "probesPerFrame": "Probes per frame",
+        "multipleBounces": "Multiple bounces",
         "noiseScale": "Noise scale",
         "noiseStrength": "Noise strength",
         "wind": "Wind",
@@ -3328,6 +3334,13 @@
             "noiseScale": "Size of the billows in metres.",
             "noiseStrength": "How much the billows show: 0 an even fog, 1 from empty to twice the density.",
             "wind": "Speed in metres per second at which the billows drift, in world axes."
+        },
+        "GiVolume": {
+            "size": "Size of the box along the world axes, metres, centred on the node; the rotation of the node is not used.",
+            "spacing": "Distance between probes in metres: smaller is finer and costs more.",
+            "intensity": "A multiplier of the bounced light; 0 turns it off.",
+            "probesPerFrame": "Probes updated each frame: those near the camera and not updated for long go first.",
+            "multipleBounces": "Light bounces many times through the probes of earlier frames, not once."
         },
         "PostProcessSettings": {
             "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",

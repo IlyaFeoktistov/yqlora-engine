@@ -64,6 +64,11 @@ struct alignas(16) FrameUniforms {
     // Карта тени облаков: xy - середина квадрата земли (x, z), z - сторона,
     // w - 1, если карта есть.
     Vec4 cloudShadow{0.0f};
+    // Сетка GI: xyz - проба (0, 0, 0), w - множитель света; шаг по осям;
+    // проб по осям (x = 0 - GI нет).
+    Vec4 giOrigin{0.0f};
+    Vec4 giSpacing{1.0f};
+    alignas(16) IVec4 giCounts{0};
 };
 
 struct alignas(16) ViewUniforms {
@@ -178,6 +183,9 @@ struct alignas(16) ShadowUniforms {
     // x - радиус источника в метрах, y - масштаб проекции плитки (1 /
     // тангенс половины угла), z - её дальняя плоскость.
     Vec4 punctualShadowSizes[kMaxPunctualLights]{};
+    // Камера, для которой построены каскады: по глубине от неё выбирается
+    // каскад, кто бы ни рисовал (захват проб GI смотрит из других точек).
+    Vec3 cameraPosition{0.0f};
 };
 
 // Отступы (padding) в раскладках не перечислены: шейдер их не объявляет.
@@ -214,6 +222,9 @@ inline const UniformLayout kFrameBlock{
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, directionalLights, kDirectionalLightMembers),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, punctualLights, kPunctualLightMembers),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, cloudShadow),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, giOrigin),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, giSpacing),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, giCounts),
     },
 };
 
@@ -347,6 +358,7 @@ inline const UniformLayout kShadowBlock{
         YQLORA_UNIFORM_MEMBER(ShadowUniforms, punctualShadows),
         YQLORA_UNIFORM_MEMBER(ShadowUniforms, punctualShadowParams),
         YQLORA_UNIFORM_MEMBER(ShadowUniforms, punctualShadowSizes),
+        YQLORA_UNIFORM_MEMBER(ShadowUniforms, cameraPosition),
     },
 };
 
@@ -378,6 +390,9 @@ inline constexpr rhi::BindingSlot kCloudDetailSlot{kFrameSet, 7};
 inline constexpr rhi::BindingSlot kCloudsSlot{kViewSet, 15};
 // Карта тени облаков на земле (cloud_shadow.glsl): доля света солнца.
 inline constexpr rhi::BindingSlot kCloudShadowSlot{kFrameSet, 8};
+// Атласы проб GI (GiPass, gi.glsl): освещённость и расстояния до стен.
+inline constexpr rhi::BindingSlot kGiIrradianceSlot{kFrameSet, 9};
+inline constexpr rhi::BindingSlot kGiDistanceSlot{kFrameSet, 10};
 
 // Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
 // векторы движения и блок Post.

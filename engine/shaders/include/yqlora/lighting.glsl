@@ -9,6 +9,7 @@
 #include <yqlora/cloud_shadow.glsl>
 #include <yqlora/exposure.glsl>
 #include <yqlora/fog.glsl>
+#include <yqlora/gi.glsl>
 #include <yqlora/velocity.glsl>
 #include <yqlora/harmonics.glsl>
 #include <yqlora/occlusion.glsl>
@@ -208,6 +209,11 @@ vec3 environmentContribution(Surface surface, vec3 toView)
     vec3 reflected = reflect(-toView, surface.normal);
     vec3 radiance = textureLod(environmentSpecular, reflected, roughness * frame.environmentMaxMip).rgb
                     * frame.ambientIntensity;
+    // Внутри сетки GI свет неба заменяет отражённый сценой; шероховатые
+    // отражения берут его же, гладкие - по-прежнему небо.
+    vec4 bounced = giIrradianceAt(surface.position, screen.ambientNormal, toView);
+    irradiance = mix(irradiance, bounced.rgb, bounced.a);
+    radiance = mix(radiance, bounced.rgb, bounced.a * roughness);
     vec3 specular = singleScatter * radiance + multiScatter * multiEnergy * irradiance;
     vec3 diffuseShare = (1.0 - singleScatter - multiScatter * multiEnergy) * (1.0 - surface.metallic);
     vec3 diffuse = diffuseShare * surface.baseColor * irradiance;

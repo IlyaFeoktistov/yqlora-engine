@@ -7,6 +7,7 @@
 #include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/render/Atmosphere.hpp"
 #include "yqlora/render/Camera3D.hpp"
+#include "yqlora/render/CubeFaces.hpp"
 #include "yqlora/render/Light3D.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/PostProcess.hpp"
@@ -216,6 +217,23 @@ struct FogVolumeData {
     Vec3 noiseOffset{0.0f};
 };
 
+// Сетка проб GI кадра (GiVolume): где пробы и как их обновлять.
+struct GiVolumeData {
+    // Узел объёма: по нему рендерер держит атлас проб между кадрами.
+    NodeId node = 0;
+    // Проба (0, 0, 0) и шаг между пробами по осям мира, метры.
+    Vec3 origin{0.0f};
+    Vec3 spacing{1.0f};
+    // Проб по осям, не меньше 2.
+    IVec3 counts{2};
+    float intensity = 1.0f;
+    int probesPerFrame = 1;
+    bool multipleBounces = true;
+};
+
+// Проб в сетке не больше: дальше шаг растёт.
+inline constexpr int kMaxGiProbes = 4096;
+
 // Объёмов тумана в кадре не больше: столько их берёт блок Fog.
 inline constexpr std::size_t kMaxFogVolumes = 16;
 
@@ -226,7 +244,7 @@ inline constexpr int kShadowCascadeColumns = 2;
 // шесть (грань куба на плитку), прожектор - одну.
 inline constexpr int kShadowAtlasColumns = 4;
 inline constexpr int kMaxShadowTiles = kShadowAtlasColumns * kShadowAtlasColumns;
-inline constexpr int kPointShadowFaces = 6;
+inline constexpr int kPointShadowFaces = kCubeFaceCount;
 // Ближняя плоскость карт теней точечных и прожекторов, в метрах.
 inline constexpr float kShadowNearPlane = 0.05f;
 // Пределы настроек теней: отсчётов фильтра и ширины полутени в метрах.
@@ -368,6 +386,9 @@ struct FrameData {
     std::vector<LightData> lights;
     // Не больше kMaxFogVolumes, в порядке входа в сцену.
     std::vector<FogVolumeData> fogVolumes;
+    // Сетка GI: объём, в котором камера первого вида, иначе первый; nullopt -
+    // GI нет.
+    std::optional<GiVolumeData> gi;
     EnvironmentData environment;
     PostProcessTextures postProcessTextures;
     // Свои эффекты главного вида с долей больше 0, по порядку.

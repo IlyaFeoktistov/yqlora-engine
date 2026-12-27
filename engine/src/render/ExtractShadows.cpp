@@ -1,6 +1,7 @@
 #include "yqlora/render/FrameExtract.hpp"
 
 #include "yqlora/core/Log.hpp"
+#include "yqlora/render/CubeFaces.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 
@@ -13,23 +14,6 @@ namespace yqlora {
 
 namespace {
 
-// Грани куба точечного: куда смотрит грань и её верх, в порядке +X, -X,
-// +Y, -Y, +Z, -Z. Шейдер выбирает грань по наибольшей оси в том же порядке.
-struct CubeFace {
-    Vec3 forward;
-    Vec3 up;
-};
-
-const std::array<CubeFace, kPointShadowFaces> kCubeFaces{{
-    {{1.0f, 0.0f, 0.0f}, {0.0f, -1.0f, 0.0f}},
-    {{-1.0f, 0.0f, 0.0f}, {0.0f, -1.0f, 0.0f}},
-    {{0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
-    {{0.0f, -1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}},
-    {{0.0f, 0.0f, 1.0f}, {0.0f, -1.0f, 0.0f}},
-    {{0.0f, 0.0f, -1.0f}, {0.0f, -1.0f, 0.0f}},
-}};
-
-constexpr float kCubeFaceFovDegrees = 90.0f;
 constexpr float kMinSpotHalfFovDegrees = 0.5f;
 // Почти вертикальный прожектор берёт другой верх, иначе lookAt вырождается.
 constexpr float kVerticalCosine = 0.99f;
@@ -101,9 +85,7 @@ Mat4 shadowTileMatrix(const LightData& light, int face)
     const Mat4
         projection = math::perspective(2.0f * shadowTileHalfFov(light), 1.0f, kShadowNearPlane, shadowTileFar(light));
     if (light.kind == LightKind::Point) {
-        const CubeFace& cube = kCubeFaces[static_cast<std::size_t>(face)];
-
-        return projection * glm::lookAt(light.position, light.position + cube.forward, cube.up);
+        return projection * cubeFaceView(light.position, face);
     }
     const Vec3 up = std::abs(light.direction.y) > kVerticalCosine ? Vec3(1.0f, 0.0f, 0.0f) : Vec3(0.0f, 1.0f, 0.0f);
 

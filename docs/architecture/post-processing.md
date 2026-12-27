@@ -294,23 +294,37 @@ code of a game.
   ([materials](materials.md#baked-lighting-planned)) stays for the
   cheapest static scenes and blends with it. Two parts, no compute
   shaders and no ray tracing hardware:
-  - **an irradiance probe grid** (`GiVolume`, a box with a spacing): each
-    probe renders a small cube of the scene around it (lit by the sun,
-    the lights and the previous bounce of the grid, so bounces add up over
-    frames) and keeps its irradiance as spherical harmonics and its
-    distances to the walls; a few probes are updated per frame, nearest
-    and recently changed first. Surfaces take the light of the eight
-    probes around them, weighted by the distance tests, so light does not
-    leak through walls. This gives the light from what is off the screen;
-  - **screen-space GI** over it: rays in the depth of the frame pick the
+  - **an irradiance probe grid** [done] (`GiVolume`, a box along the
+    world axes with a spacing; the volume that holds the camera, else the
+    first one): each probe renders a small cube of the scene around it
+    (`GiPass`: the six faces side by side in one target, 32 x 32 each, by
+    the depth prepass and the main pass of the opaque items, lit by the
+    sun, the lights, the sky light and, with `multipleBounces`, the
+    previous state of the grid, so bounces add up over frames; exposure 1,
+    so it keeps nits) and `post/gi_integrate.frag` folds the cube into the
+    probe's tiles of two atlases in octahedral layout: irradiance (8 x 8,
+    the cosine weighted sum over 256 Fibonacci directions, the luminance of
+    a white diffuse surface like `ambientLight()`) and distances to the
+    walls (16 x 16, mean and mean square); where nothing was drawn the sky
+    light is taken. A few probes are updated per frame (`probesPerFrame`):
+    never captured first, then the oldest, near the camera before far.
+    Surfaces take the light of the eight probes around them (`gi.glsl`,
+    as DDGI: trilinear weights, the side of the surface, Chebyshev
+    visibility from the distances), so light does not leak through walls;
+    a probe not captured yet does not count. This gives the light from
+    what is off the screen. The atlases live between frames per volume
+    node; the box fades to the sky light over half a step outside it. A
+    probe capture picks the sun cascade by the camera the cascades were
+    built for (`ShadowUniforms::cameraPosition`);
+  - **screen-space GI** [planned, PP.9b] over it: rays in the depth of the frame pick the
     colour of the previous frame (reprojected by motion vectors) for the
     near detail the grid is too coarse for; denoised in time and space.
   It replaces the sky's ambient light in `shade()` where a volume covers
   the point (outside the sky light stays) and goes into the reflections
-  as the light of rough metals. Fields: intensity, bounce count (through
-  the feedback of the grid), the screen part's intensity and radius,
-  probe update budget per frame, a switch. On by default where a
-  `GiVolume` is; without it the scene lights as now.
+  as the light of rough metals (by roughness). Fields of `GiVolume`:
+  `size`, `spacing`, `intensity` (0 is off), `probesPerFrame`,
+  `multipleBounces`; the screen part's intensity and radius come with it.
+  On where a `GiVolume` is; without it the scene lights as before.
 - Screen-space reflections belong to the lighting part of the
   photorealism stage, not here; they plug into the same stack of
   settings.
@@ -455,6 +469,8 @@ ground and in the fog, clouds in the sky light [done].
   sky is the same as before.
 
 ### PP.9 Global illumination
+
+Two commits: PP.9a the probe grid [done], PP.9b screen-space GI.
 
 - `GiVolume`, probe capture into small cubes with the lights and the
   previous bounce, harmonics and distances per probe, the update budget,

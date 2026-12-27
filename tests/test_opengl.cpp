@@ -3660,6 +3660,25 @@ TEST_CASE("OpenGL: a fog volume thickens the fog only inside its shape")
 
 namespace {
 
+// Снимок для глаз в temp/name.png (пропускаемые тесты-снимки).
+void writeSnapshot(const std::string& name, const std::vector<std::byte>& pixels, int size)
+{
+    std::vector<char> png;
+    const auto append = [](void* context, void* data, int count) {
+        auto& bytes = *static_cast<std::vector<char>*>(context);
+        bytes.insert(bytes.end(), static_cast<char*>(data), static_cast<char*>(data) + count);
+    };
+    constexpr int kRgba = 4;
+    REQUIRE(stbi_write_png_to_func(append, &png, size, size, kRgba, pixels.data(), size * kRgba) != 0);
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / (name + ".png");
+    std::ofstream(file, std::ios::binary).write(png.data(), static_cast<std::streamsize>(png.size()));
+    MESSAGE("written " << file.string());
+}
+
+} // namespace
+
+namespace {
+
 // Небо с облаками: камера смотрит в направлении look, у неба - облака с
 // покрытием coverage и замены extra.
 struct CloudFrame : SkyFrame {
@@ -3840,16 +3859,275 @@ TEST_CASE("OpenGL: cloud snapshots" * doctest::skip())
          }) {
         CloudFrame sky(sunAt(shot.elevation, kNorth), shot.look, shot.coverage, shot.exposure);
         const std::vector<std::byte> pixels = sky.render(*gl->renderer, kShot);
-        std::vector<char> png;
-        const auto append = [](void* context, void* data, int size) {
-            auto& bytes = *static_cast<std::vector<char>*>(context);
-            bytes.insert(bytes.end(), static_cast<char*>(data), static_cast<char*>(data) + size);
+        writeSnapshot(std::string("clouds-") + shot.name, pixels, kShot);
+    }
+}
+
+namespace {
+
+constexpr int kGiSize = 64;
+
+// Сцена для GI: без неба, солнце вдоль sunDirection (пи люкс: белая
+// поверхность к нему - 1 нит), камера в eye смотрит на target.
+struct GiScene {
+    test::TestMaterials materials;
+    FrameData frame;
+    std::size_t white = 0;
+
+    GiScene(const Vec3& eye, const Vec3& target, const Vec3& sunDirection)
+    {
+        frame.views.push_back({
+            .camera =
+                {
+                    .view = glm::lookAt(eye, target, Vec3(0.0f, 1.0f, 0.0f)),
+                    .projection = math::perspective(glm::radians(60.0f), 1.0f, 0.1f, 100.0f),
+                    .position = eye,
+                },
+            .exposure = {.factor = 0.5f},
+        });
+        setSun(sunDirection, ShadowMode::None);
+        white = materials.add(frame, Vec4(1.0f), MaterialBlend::Opaque, kRough);
+    }
+
+    void setSun(const Vec3& direction, ShadowMode shadows)
+    {
+        frame.lights = {{
+            .kind = LightKind::Directional,
+            .direction = glm::normalize(direction),
+            .color = Vec3(glm::pi<float>()),
+            .sun = true,
+            .shadows = shadows,
+        }};
+    }
+
+    void addBox(const Vec3& center, const Vec3& size, std::size_t material, int layer = 0)
+    {
+        static const MeshData cube = makeCube();
+        const Mat4 world = glm::scale(glm::translate(Mat4(1.0f), center), size);
+        frame.drawItems.push_back({
+            .mesh = &cube,
+            .meshId = 1,
+            .indexCount = static_cast<std::uint32_t>(cube.indices.size()),
+            .world = world,
+            .bounds = transformBounds(cube.bounds, world),
+            .material = material,
+            .layer = layer,
+        });
+    }
+
+    // Сетка GI над коробкой от low до high, шаг spacing.
+    void setGi(const Vec3& low, const Vec3& high, float spacing, int probesPerFrame, bool multipleBounces = true)
+    {
+        const IVec3 counts = glm::max(IVec3(glm::round((high - low) / spacing)) + 1, IVec3(2));
+        frame.gi = GiVolumeData{
+            .node = 1,
+            .origin = low,
+            .spacing = (high - low) / Vec3(counts - 1),
+            .counts = counts,
+            .probesPerFrame = probesPerFrame,
+            .multipleBounces = multipleBounces,
         };
-        constexpr int kRgba = 4;
-        REQUIRE(stbi_write_png_to_func(append, &png, kShot, kShot, kRgba, pixels.data(), kShot * kRgba) != 0);
-        const std::filesystem::path file = std::filesystem::temp_directory_path()
-                                           / (std::string("clouds-") + shot.name + ".png");
-        std::ofstream(file, std::ios::binary).write(png.data(), static_cast<std::streamsize>(png.size()));
-        MESSAGE("written " << file.string());
+    }
+
+    // Кадров frames подряд в одну цель; снимок последнего.
+    std::vector<std::byte> draw(Renderer& renderer, RenderTarget& target, int frames)
+    {
+        std::vector<std::byte> pixels;
+        for (int i = 0; i < frames; ++i) {
+            renderer.render(frame, target);
+            pixels = renderer.device().readPixels(target.color());
+            renderer.present();
+        }
+
+        return pixels;
+    }
+
+    Vec3 colorAt(const std::vector<std::byte>& pixels, const Vec3& world) const
+    {
+        const Vec2 uv = screenOf(frame.views.front().camera, world);
+
+        return averageColor(
+            pixels,
+            static_cast<int>(uv.x * kGiSize),
+            static_cast<int>((1.0f - uv.y) * kGiSize),
+            kGiSize,
+            1
+        );
+    }
+};
+
+// Белый пол и красная стена при x = 1 лицом к -X; солнце светит на стену и
+// пол сверху-слева. Камера смотрит на пол у основания стены.
+struct RedWall : GiScene {
+    RedWall()
+        : GiScene(Vec3(-3.0f, 3.0f, 0.0f), Vec3(0.0f), Vec3(1.0f, -1.0f, 0.0f))
+    {
+        addBox(Vec3(0.0f, -0.05f, 0.0f), Vec3(20.0f, 0.1f, 20.0f), white);
+        addBox(
+            Vec3(1.1f, 2.0f, 0.0f),
+            Vec3(0.2f, 4.0f, 10.0f),
+            materials.add(frame, Vec4(1.0f, 0.05f, 0.05f, 1.0f), MaterialBlend::Opaque, kRough)
+        );
+    }
+};
+
+const Vec3 kNearRedWall(0.6f, 0.0f, 0.0f);
+
+} // namespace
+
+TEST_CASE("OpenGL: GI tints a white floor beside a sunlit red wall")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    RedWall plain;
+    const Vec3 without = plain.colorAt(plain.draw(renderer, *target, 1), kNearRedWall);
+    RedWall bounced;
+    bounced.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 1.0f, 64);
+    const Vec3 with = bounced.colorAt(bounced.draw(renderer, *target, 8), kNearRedWall);
+    CAPTURE(without);
+    CAPTURE(with);
+    CHECK(without.r == doctest::Approx(without.g).epsilon(0.02));
+    CHECK(with.r > 1.1f * with.g);
+    CHECK(with.r > without.r);
+}
+
+TEST_CASE("OpenGL: GI switched off or of intensity 0 draws the picture without it")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    RedWall plain;
+    const std::vector<std::byte> without = plain.draw(renderer, *target, 1);
+    RedWall dark;
+    dark.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 1.0f, 64);
+    dark.frame.gi->intensity = 0.0f;
+    CHECK(dark.draw(renderer, *target, 3) == without);
+}
+
+TEST_CASE("OpenGL: GI with multiple bounces is brighter than one bounce and settles")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    const auto brightness = [&](bool multiple, int frames) {
+        RedWall scene;
+        // Белая стена напротив: свет ходит между стенами.
+        scene.addBox(Vec3(-1.1f, 2.0f, 0.0f), Vec3(0.2f, 4.0f, 10.0f), scene.white);
+        scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 1.0f, 512, multiple);
+        const Vec3 color = scene.colorAt(scene.draw(renderer, *target, frames), kNearRedWall);
+
+        return color.r + color.g + color.b;
+    };
+    const float single = brightness(false, 10);
+    const float multiple = brightness(true, 10);
+    CAPTURE(single);
+    CAPTURE(multiple);
+    CHECK(multiple > single * 1.01f);
+    CHECK(brightness(true, 20) == doctest::Approx(multiple).epsilon(0.02));
+}
+
+TEST_CASE("OpenGL: GI does not leak the light of the sunlit side through a thin wall")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    // Тонкая стена при x = 0, над правой стороной крыша; солнце почти сверху
+    // светит на левую. Стена и крыша - на слое, которого камера сверху не
+    // рисует: тени и пробы их видят, кадр - только пол.
+    constexpr int kHidden = 1;
+    const auto sides = [&](bool gi) {
+        const Vec3 sun(0.0f, -1.0f, 0.2f);
+        GiScene scene(Vec3(0.0f, 8.0f, 2.0f), Vec3(0.0f), sun);
+        scene.frame.views.front().mask = LayerMask{1} << 0;
+        scene.setSun(sun, ShadowMode::Hard);
+        scene.addBox(Vec3(0.0f, -0.05f, 0.0f), Vec3(20.0f, 0.1f, 20.0f), scene.white);
+        scene.addBox(Vec3(0.0f, 1.5f, 0.0f), Vec3(0.1f, 3.0f, 20.0f), scene.white, kHidden);
+        scene.addBox(Vec3(5.0f, 3.05f, 0.0f), Vec3(10.0f, 0.1f, 20.0f), scene.white, kHidden);
+        if (gi) {
+            // Пробы по обе стороны стены, ни одной в ней.
+            scene.setGi(Vec3(-3.0f, 0.0f, -3.0f), Vec3(3.0f, 2.0f, 3.0f), 2.0f, 512);
+        }
+        const std::vector<std::byte> pixels = scene.draw(renderer, *target, 3);
+
+        return std::pair{
+            scene.colorAt(pixels, Vec3(-0.6f, 0.0f, 0.0f)).r,
+            scene.colorAt(pixels, Vec3(0.6f, 0.0f, 0.0f)).r
+        };
+    };
+    const auto [litWithout, darkWithout] = sides(false);
+    const auto [litWith, darkWith] = sides(true);
+    CAPTURE(litWithout);
+    CAPTURE(darkWithout);
+    CAPTURE(litWith);
+    CAPTURE(darkWith);
+    // Под крышей прямого солнца нет; отражённый свет сквозь стену не идёт.
+    CHECK(darkWithout < 0.05f * litWithout);
+    CHECK(darkWith < 0.1f * litWith);
+}
+
+TEST_CASE("OpenGL: GI follows a moved sun within the frames of its update budget")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    RedWall scene;
+    constexpr int kBudget = 16;
+    scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 2.0f, kBudget);
+    const int probes = scene.frame.gi->counts.x * scene.frame.gi->counts.y * scene.frame.gi->counts.z;
+    const int cycle = (probes + kBudget - 1) / kBudget;
+    const std::vector<std::byte> before = scene.draw(renderer, *target, cycle * 2);
+    // Солнце светит на стену почти вдоль неё: красного отражения меньше.
+    scene.setSun(Vec3(0.2f, -1.0f, 0.0f), ShadowMode::None);
+    const std::vector<std::byte> settled = scene.draw(renderer, *target, cycle);
+    const std::vector<std::byte> later = scene.draw(renderer, *target, cycle);
+    const Vec3 was = scene.colorAt(before, kNearRedWall);
+    const Vec3 now = scene.colorAt(settled, kNearRedWall);
+    const Vec3 then = scene.colorAt(later, kNearRedWall);
+    CAPTURE(was);
+    CAPTURE(now);
+    CAPTURE(then);
+    // За круг бюджета пробы сняты заново, дальше свет почти не меняется.
+    CHECK(glm::length(now - was) > 0.02f);
+    CHECK(glm::length(then - now) < 0.01f);
+}
+
+// GI для глаз (по умолчанию пропущен): /tmp/gi-off.png и /tmp/gi-on.png -
+// белый пол и стены у красной стены на солнце.
+TEST_CASE("OpenGL: GI snapshots" * doctest::skip())
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    constexpr int kShot = 256;
+    auto target = renderer.createRenderTarget(kShot, kShot);
+    for (const bool gi : {false, true}) {
+        RedWall scene;
+        scene.addBox(Vec3(-1.1f, 2.0f, 0.0f), Vec3(0.2f, 4.0f, 10.0f), scene.white);
+        // Камера в коридоре между стенами смотрит вдоль него.
+        const Vec3 eye(0.0f, 1.6f, 4.5f);
+        scene.frame.views.front().camera.view = glm::lookAt(eye, Vec3(0.0f, 0.8f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+        scene.frame.views.front().camera.position = eye;
+        if (gi) {
+            scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 1.0f, 512);
+        }
+        writeSnapshot(gi ? "gi-on" : "gi-off", scene.draw(renderer, *target, 4), kShot);
     }
 }

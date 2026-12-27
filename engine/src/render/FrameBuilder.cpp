@@ -50,6 +50,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
             frame.lights.insert(frame.lights.begin(), lights.begin(), lights.end());
         }
         extractShadowTiles(*render, camera, frame);
+        frame.gi = extractGi(*render, camera);
         const bool own = render->environment() != nullptr;
         frame.environment = extractEnvironment(own || !fallback ? *render : *fallback, materials);
     }

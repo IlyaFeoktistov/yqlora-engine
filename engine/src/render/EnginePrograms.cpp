@@ -66,6 +66,7 @@ std::vector<EngineProgram> makePrograms()
         fullscreen(programs::kFogIntegrate),
         fullscreen(programs::kCloudNoise),
         fullscreen(programs::kCloudsResolve),
+        fullscreen(programs::kGiIntegrate),
     };
     for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
         const auto toneMapping = static_cast<ToneMapping>(i);

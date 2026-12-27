@@ -29,6 +29,10 @@ YQLORA_API std::vector<ViewData> extractViews(const RenderSystem& render, float 
 // пишется в лог.
 YQLORA_API std::vector<LightData> extractLights(const RenderSystem& render, const Vec3& camera);
 
+// Сетка GI кадра: объём GI с активным узлом, в котором camera, иначе
+// первый; nullopt - объёмов нет.
+YQLORA_API std::optional<GiVolumeData> extractGi(const RenderSystem& render, const Vec3& camera);
+
 // Объёмы тумана сцены с активным узлом, не больше kMaxFogVolumes; time -
 // время сцены, по нему ветер несёт клубы.
 YQLORA_API std::vector<FogVolumeData> extractFogVolumes(const PostProcessSystem& system, float time);

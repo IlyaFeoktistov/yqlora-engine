@@ -106,6 +106,14 @@ std::vector<std::size_t> RenderGraph::order() const
                 throw std::logic_error("RenderGraph: pass '" + m_passes[i].name + "' reads a texture it draws into");
             }
             const auto later = std::ranges::upper_bound(list, i);
+            // Внешняя текстура записана до кадра: читающий раньше всех, кто
+            // пишет, видит её прежней и идёт до первого из них.
+            if (later == list.begin() && m_textures[read].imported) {
+                if (later != list.end()) {
+                    edge(i, *later);
+                }
+                continue;
+            }
             if (later == list.begin()) {
                 for (const std::size_t writer : list) {
                     edge(writer, i);

@@ -151,6 +151,8 @@ ShadowUniforms shadowUniforms(const FrameData& frame, const ViewData& view, std:
         ++punctualIndex;
     }
 
+    result.cameraPosition = camera.position;
+
     return result;
 }
 
