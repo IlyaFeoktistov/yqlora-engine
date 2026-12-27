@@ -317,6 +317,69 @@ struct LightShafts {
     bool operator==(const LightShafts&) const = default;
 };
 
+// Стилизующие эффекты ниже по умолчанию выключены: мультяшный или
+// пиксельный вид, когда он нужен.
+
+inline constexpr int kMaxOutlineWidth = 8;
+inline constexpr float kDefaultOutlineFadeStart = 50.0f;
+inline constexpr float kDefaultOutlineFadeEnd = 100.0f;
+
+// Контур предметов: линии там, где за краем предмета глубина кадра
+// скачет, и там, где поверхность резко изгибается (рёбра), по нормалям из
+// глубины. Рисуется по кадру до сглаживания, поэтому линии сглажены вместе
+// с ним.
+struct Outline {
+    bool enabled = false;
+    float intensity = 1.0f;
+    // Цвет линий (sRGB); он проходит тональную компрессию, как сцена.
+    Vec3 color{0.0f};
+    // Толщина в пикселях.
+    int width = 1;
+    // Насколько поверхность за краем отстоит от плоскости ближней, в долях
+    // расстояния до камеры, чтобы край стал линией.
+    float depthThreshold = 0.05f;
+    // Угол между нормалями соседних пикселей, градусы, больше которого
+    // изгиб - ребро; 180 - рёбер нет, только края.
+    float normalThreshold = 45.0f;
+    // С какого расстояния, м, контур бледнеет и где пропадает совсем.
+    float fadeStart = kDefaultOutlineFadeStart;
+    float fadeEnd = kDefaultOutlineFadeEnd;
+
+    bool operator==(const Outline&) const = default;
+};
+
+// В каком виде цвета делятся на полосы.
+enum class PosterizeSpace : std::uint8_t {
+    // Как их видит экран (sRGB): полосы ровные на глаз.
+    Display,
+    // В линейном свете: в тенях полос меньше, в светлом больше.
+    LinearLight,
+};
+
+inline constexpr int kMinPosterizeBands = 2;
+inline constexpr int kMaxPosterizeBands = 64;
+
+// Полосы цвета: каждый канал готовой картинки - не больше bands значений.
+struct Posterize {
+    bool enabled = false;
+    float intensity = 1.0f;
+    int bands = 6;
+    PosterizeSpace colorSpace = PosterizeSpace::Display;
+
+    bool operator==(const Posterize&) const = default;
+};
+
+inline constexpr int kMaxPixelSize = 64;
+
+// Крупные пиксели: картинка по сетке из квадратов size x size пикселей
+// кадра, каждый одного цвета, без размытия.
+struct Pixelate {
+    bool enabled = false;
+    int size = 4;
+
+    bool operator==(const Pixelate&) const = default;
+};
+
 inline constexpr float kMaxColorBalance = 100.0f;
 inline constexpr float kMaxHueShift = 180.0f;
 
@@ -390,6 +453,9 @@ struct PostProcessEffects {
     LensDirt lensDirt;
     LightShafts lightShafts;
     ColorGrading colorGrading;
+    Outline outline;
+    Posterize posterize;
+    Pixelate pixelate;
     // Свои эффекты: из всех слоёв стека, у каждого материала - один, доля
     // по весам слоёв.
     std::vector<PostProcessEffect> custom;
@@ -448,6 +514,7 @@ blendPostProcess(const PostProcessEffects& defaults, std::span<const PostProcess
 YQLORA_ENUM_NAMES(yqlora::ExposureMetering, "Average", "CenterWeighted", "Spot")
 YQLORA_ENUM_NAMES(yqlora::AntialiasingMode, "None", "Fxaa", "Taa")
 YQLORA_ENUM_NAMES(yqlora::PostEffectPoint, "BeforeToneMap", "AfterToneMap")
+YQLORA_ENUM_NAMES(yqlora::PosterizeSpace, "Display", "LinearLight")
 
 YQLORA_RECORD(
     yqlora::AutoExposure,
@@ -604,6 +671,33 @@ YQLORA_RECORD(
 )
 
 YQLORA_RECORD(
+    yqlora::Outline,
+    field("enabled", &yqlora::Outline::enabled),
+    field("intensity", &yqlora::Outline::intensity).range(0.0f, 1.0f),
+    field("color", &yqlora::Outline::color, PropertyHint::Color),
+    field("width", &yqlora::Outline::width).range(1.0f, static_cast<float>(yqlora::kMaxOutlineWidth)),
+    field("depthThreshold", &yqlora::Outline::depthThreshold).range(0.001f, 1.0f),
+    field("normalThreshold", &yqlora::Outline::normalThreshold, PropertyHint::Angle).range(1.0f, 180.0f),
+    field("fadeStart", &yqlora::Outline::fadeStart).min(0.0f),
+    field("fadeEnd", &yqlora::Outline::fadeEnd).min(0.0f)
+)
+
+YQLORA_RECORD(
+    yqlora::Posterize,
+    field("enabled", &yqlora::Posterize::enabled),
+    field("intensity", &yqlora::Posterize::intensity).range(0.0f, 1.0f),
+    field("bands", &yqlora::Posterize::bands)
+        .range(static_cast<float>(yqlora::kMinPosterizeBands), static_cast<float>(yqlora::kMaxPosterizeBands)),
+    field("colorSpace", &yqlora::Posterize::colorSpace)
+)
+
+YQLORA_RECORD(
+    yqlora::Pixelate,
+    field("enabled", &yqlora::Pixelate::enabled),
+    field("size", &yqlora::Pixelate::size).range(1.0f, static_cast<float>(yqlora::kMaxPixelSize))
+)
+
+YQLORA_RECORD(
     yqlora::PostProcessEffect,
     field("material", &yqlora::PostProcessEffect::material)
         .resource(yqlora::kinds::kMaterial, yqlora::uses::kPostMaterial),
@@ -629,6 +723,9 @@ YQLORA_RECORD(
     field("lensDirt", &yqlora::PostProcessEffects::lensDirt),
     field("lightShafts", &yqlora::PostProcessEffects::lightShafts),
     field("colorGrading", &yqlora::PostProcessEffects::colorGrading),
+    field("outline", &yqlora::PostProcessEffects::outline),
+    field("posterize", &yqlora::PostProcessEffects::posterize),
+    field("pixelate", &yqlora::PostProcessEffects::pixelate),
     field("custom", &yqlora::PostProcessEffects::custom)
 )
 

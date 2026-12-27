@@ -1,0 +1,60 @@
+#version 450
+
+// Мультяшный освещённый шейдер: свет источников полосами (с тенями в тех же
+// полосах), ровный свет неба, подсветка края. Вместе с контуром (Outline) и
+// цветокоррекцией - рисованный вид.
+#include <yqlora/standard.glsl>
+#include <yqlora/toon.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 baseColor;          //@ color default(1, 1, 1, 1) label("shaderField.toon.baseColor") tooltip("help.shader.toon.baseColor")
+    // Уровней яркости от источника, считая тень.
+    int bands;               //@ range(2, 8) default(3) label("shaderField.toon.bands") tooltip("help.shader.toon.bands")
+    // Ширина перехода между полосами, доля полосы.
+    float bandSoftness;      //@ range(0, 1) default(0.05) label("shaderField.toon.bandSoftness") tooltip("help.shader.toon.bandSoftness")
+    vec3 rimColor;           //@ color default(1, 1, 1) label("shaderField.toon.rimColor") tooltip("help.shader.toon.rimColor")
+    // 1 - край яркий, как белая поверхность под тем же светом; 0 - без подсветки.
+    float rimIntensity;      //@ range(0, 4) default(0) label("shaderField.toon.rimIntensity") tooltip("help.shader.toon.rimIntensity")
+    float rimWidth;          //@ range(0, 1) default(0.3) label("shaderField.toon.rimWidth") tooltip("help.shader.toon.rimWidth")
+    vec3 emission;           //@ color default(1, 1, 1) label("shaderField.toon.emission") tooltip("help.shader.toon.emission")
+    float emissionIntensity; //@ default(0) label("shaderField.toon.emissionIntensity") tooltip("help.shader.toon.emissionIntensity")
+    float emissionExposureWeight; //@ range(0, 1) default(1) label("shaderField.toon.emissionExposureWeight") tooltip("help.shader.toon.emissionExposureWeight")
+    float normalScale;       //@ range(0, 2) default(1) label("shaderField.toon.normalScale") tooltip("help.shader.toon.normalScale")
+    float alphaCutoff;       //@ range(0, 1) default(0) label("shaderField.toon.alphaCutoff") tooltip("help.shader.toon.alphaCutoff")
+} material;
+
+// sRGB, альфа - прозрачность.
+layout(set = 2, binding = 1) uniform sampler2D baseColorMap; //@ default(white) label("shaderField.toon.baseColorMap") tooltip("help.shader.toon.baseColorMap")
+layout(set = 2, binding = 2) uniform sampler2D normalMap;    //@ default(normal) label("shaderField.toon.normalMap") tooltip("help.shader.toon.normalMap")
+// sRGB, множитель свечения.
+layout(set = 2, binding = 3) uniform sampler2D emissionMap;  //@ default(white) label("shaderField.toon.emissionMap") tooltip("help.shader.toon.emissionMap")
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    standardVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    vec4 base = material.baseColor * texture(baseColorMap, vUv0);
+    if (base.a < material.alphaCutoff) {
+        discard;
+    }
+    Surface surface = defaultSurface();
+    surface.normal = normalFromMap(texture(normalMap, vUv0).rgb, material.normalScale);
+    surface.baseColor = base.rgb;
+    surface.alpha = base.a;
+    surface.emission = material.emission * material.emissionIntensity * texture(emissionMap, vUv0).rgb;
+    surface.emissionExposureWeight = material.emissionExposureWeight;
+
+    ToonLighting toon;
+    toon.bands = material.bands;
+    toon.softness = material.bandSoftness;
+    toon.rim = material.rimColor * material.rimIntensity;
+    toon.rimWidth = material.rimWidth;
+    fragColor = shadeToon(surface, toon);
+}
+#endif

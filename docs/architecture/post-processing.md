@@ -200,16 +200,40 @@ code of a game.
   **`LensDistortion`** (barrel above 0, pincushion below, a zoom): one
   pass over the tone mapped picture (`LookPass`), added only when one of
   them is on; at intensity 0 each leaves the picture as it was.
-- **Stylised effects**, off by default: **`Outline`** (edges by depth and
-  by normals reconstructed from depth: colour, width in pixels, depth and
-  normal thresholds, fading with distance), **`Posterize`** (colour bands:
-  their count per channel, in linear light or after tone mapping),
-  **`Pixelate`** (pixel size, the picture snapped to a coarse grid without
-  blur). With them comes the built-in surface shader **`Toon`** beside
-  `Standard`: lighting in bands (count, softness of the edges), a rim
-  light, shadows of the lights in the same bands. A cartoon look is
-  `Toon` materials, `Outline` and grading; a realistic one is the
-  defaults.
+- **Stylised effects**, off by default. **`Outline`**: lines where the
+  depth of the frame steps behind an edge and where the surface bends
+  sharply, by normals reconstructed from depth (on each side the
+  neighbour nearer in depth is taken, so an edge does not take the
+  background). An edge is a neighbour farther away and off the plane of
+  the point by more than `depthThreshold` of the distance to the camera,
+  so a flat wall at any angle gets no lines; a crease is a neighbour on
+  the same surface whose normal turns by more than `normalThreshold`
+  degrees. The line lies on the near surface and a crease on one side, so
+  `width` (pixels) is the same everywhere; colour, intensity, and a fade
+  between `fadeStart` and `fadeEnd` metres. It is drawn over the HDR frame
+  before anti-aliasing (`OutlineEffectPass`, `post/outline.frag`), so TAA
+  smooths it with the frame and its colour goes through tone mapping like
+  the scene (black stays black). **`Posterize`**: each channel of the
+  finished picture keeps `bands` values, even to the eye (`Display`, in
+  sRGB) or even in light (`LinearLight`), mixed in by `intensity`.
+  **`Pixelate`**: the picture of `size` x `size` squares of frame pixels,
+  each taking everything (colour, vignette, grain) from one pixel near its
+  middle, without blur. Both are in the `LookPass`, pixels first, the
+  bands after the vignette and before the grain. With them comes the
+  built-in surface shader **`Toon`** beside `Standard` (`toon.yshader`,
+  lighting in `toon.glsl`): the light of each source together with its
+  shadow in `bands` levels counting the unlit one (0 only where there is
+  no light at all, so the shadow edge stays in place), `bandSoftness` of
+  the steps, the sky light flat (its average over all directions, the
+  zeroth harmonic, darkened by occlusion), a rim light along the edge of
+  the silhouette as bright as a white surface under the same light by
+  `rimIntensity`. The same physical units as `Standard`, so a toon
+  material sits in any lighting. `lighting.glsl` gives a shader its parts
+  for that: `directionalLightAt`/`punctualLightAt` (direction, illuminance
+  and shadow apart), `finishShading` (emission, haze, fog, exposure) and
+  the variants without colour (`YQLORA_SHADES_COLOR`, `uncoloredResult`).
+  A cartoon look is `Toon` materials, `Outline` and grading; a realistic
+  one is the defaults.
 - **`VolumetricFog`**: light scattered by the air itself, so shafts of
   the sun through trees and windows, the cone of a torch or a headlight
   and a glow around lamps are seen, and their shadows cut them. A grid of
@@ -495,7 +519,7 @@ Two commits: PP.9a the probe grid [done], PP.9b screen-space GI [done].
   and the sum converges); moving the sun changes the probes within the
   update budget's frames; with the switch off the picture is as before.
 
-### PP.10 Stylised looks
+### PP.10 Stylised looks [done]
 
 - `Outline`, `Posterize`, `Pixelate`, the `Toon` surface shader.
 - Tests: an outline is drawn on a depth step and not on a flat wall

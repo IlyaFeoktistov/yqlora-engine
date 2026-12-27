@@ -28,20 +28,37 @@ public:
         MaterialCull cull = MaterialCull::Back
     )
     {
-        MaterialData& material = m_data.emplace_back(
-            MaterialData{
-                .blend = blend,
-                .cull = cull,
-                .values = {{"baseColor", {color.r, color.g, color.b, color.a}}},
-            }
-        );
+        MaterialData material{
+            .blend = blend,
+            .cull = cull,
+            .values = {{"baseColor", {color.r, color.g, color.b, color.a}}},
+        };
         material.values.insert(values.begin(), values.end());
-        const LoadedData<ShaderData> shader = m_cache.get<ShaderData>(builtin::kStandardShader);
+
+        return push(frame, builtin::kStandardShader, std::move(material));
+    }
+
+    // Непрозрачный материал встроенного шейдера shader со значениями values
+    // поверх значений по умолчанию; его индекс в frame.materials.
+    std::size_t addWithShader(
+        FrameData& frame,
+        ResourceId shader,
+        const std::map<std::string, std::vector<float>>& values = {}
+    )
+    {
+        return push(frame, shader, MaterialData{.values = {values.begin(), values.end()}});
+    }
+
+private:
+    std::size_t push(FrameData& frame, ResourceId shaderId, MaterialData data)
+    {
+        const MaterialData& material = m_data.emplace_back(std::move(data));
+        const LoadedData<ShaderData> shader = m_cache.get<ShaderData>(shaderId);
         FrameMaterial frameMaterial{
             .id = nextId(),
             .revision = 1,
             .data = &material,
-            .shaderId = builtin::kStandardShader,
+            .shaderId = shaderId,
             .shaderRevision = shader.revision,
             .shader = shader.data,
         };
@@ -54,7 +71,6 @@ public:
         return frame.materials.size() - 1;
     }
 
-private:
     // ID материалов тестов: вне встроенных и разные на весь прогон, ведь
     // рендерер может пережить TestMaterials, а его кэш помнит материал по ID.
     static ResourceId nextId()

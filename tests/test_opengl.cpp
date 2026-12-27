@@ -64,6 +64,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -2801,6 +2802,187 @@ TEST_CASE("OpenGL: each look effect at intensity 0 changes nothing, and does its
     };
     CHECK(rightEdge(bent) < rightEdge(straight));
     CHECK(pixelAt(bent, kSize / 2, kSize / 2, kSize) == pixelAt(straight, kSize / 2, kSize / 2, kSize));
+}
+
+namespace {
+
+// Сколько разных значений красного канала в кадре pixels.
+std::size_t redLevels(const std::vector<std::byte>& pixels)
+{
+    std::set<std::byte> levels;
+    for (std::size_t i = 0; i < pixels.size(); i += 4) {
+        levels.insert(pixels[i]);
+    }
+
+    return levels.size();
+}
+
+// Сколько пикселей средней строки кадров a и b (сторона size) различаются.
+int changedInMiddleRow(const std::vector<std::byte>& a, const std::vector<std::byte>& b, int size)
+{
+    int changed = 0;
+    for (int x = 0; x < size; ++x) {
+        changed += pixelAt(a, x, size / 2, size) != pixelAt(b, x, size / 2, size) ? 1 : 0;
+    }
+
+    return changed;
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: an outline is drawn on a depth step and on a crease, not across a flat face")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto frameWith = [&](const PostProcessEffects& effects, const Mat4& world) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), world, effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    PostProcessEffects outlined = noPostProcess();
+    outlined.outline = {.enabled = true};
+
+    // Грань лицом к камере: линия только на краях, по одному пикселю с
+    // каждой стороны, середина грани та же.
+    const std::vector<std::byte> plain = frameWith(noPostProcess(), Mat4(1.0f));
+    const std::vector<std::byte> lined = frameWith(outlined, Mat4(1.0f));
+    const Pixel background = pixelAt(plain, 0, kSize / 2, kSize);
+    int lastFace = kSize / 2;
+    while (lastFace < kSize - 1 && pixelAt(plain, lastFace + 1, kSize / 2, kSize) != background) {
+        ++lastFace;
+    }
+    REQUIRE(lastFace < kSize - 1);
+    CHECK(pixelAt(lined, lastFace, kSize / 2, kSize)[0] < pixelAt(plain, lastFace, kSize / 2, kSize)[0] / 2);
+    CHECK(changedInMiddleRow(plain, lined, kSize) == 2);
+
+    // Сила 0 ничего не меняет.
+    PostProcessEffects zero = outlined;
+    zero.outline.intensity = 0.0f;
+    CHECK(frameWith(zero, Mat4(1.0f)) == plain);
+
+    // Повёрнутый куб: две грани под углом к камере и ребро между ними -
+    // линии на двух краях и на ребре, на самих гранях нет.
+    const Mat4 turned = glm::rotate(Mat4(1.0f), glm::radians(35.0f), Vec3(0.0f, 1.0f, 0.0f));
+    const std::vector<std::byte> turnedPlain = frameWith(noPostProcess(), turned);
+    const std::vector<std::byte> turnedLined = frameWith(outlined, turned);
+    const int changed = changedInMiddleRow(turnedPlain, turnedLined, kSize);
+    CHECK(changed >= 3);
+    CHECK(changed <= 5);
+}
+
+TEST_CASE("OpenGL: posterize leaves no more values per channel than its bands, in either colour space")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto frameWith = [&](const PostProcessEffects& effects) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    // Виньетка даёт плавный переход яркости по грани.
+    PostProcessEffects gradient = noPostProcess();
+    gradient.vignette = {.enabled = true, .intensity = 1.0f};
+    const std::vector<std::byte> smooth = frameWith(gradient);
+    REQUIRE(redLevels(smooth) > 8);
+
+    constexpr int kBands = 4;
+    for (const PosterizeSpace space : {PosterizeSpace::Display, PosterizeSpace::LinearLight}) {
+        CAPTURE(enumName(space));
+        PostProcessEffects banded = gradient;
+        banded.posterize = {.enabled = true, .bands = kBands, .colorSpace = space};
+        const std::size_t levels = redLevels(frameWith(banded));
+        CHECK(levels <= std::size_t{kBands});
+        CHECK(levels >= 2);
+    }
+    PostProcessEffects zero = gradient;
+    zero.posterize = {.enabled = true, .intensity = 0.0f, .bands = kBands};
+    CHECK(frameWith(zero) == smooth);
+}
+
+TEST_CASE("OpenGL: pixelate makes blocks of equal pixels of its size")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kSize, kSize);
+    const auto frameWith = [&](const PostProcessEffects& effects) {
+        drawCubeFrame(renderer, *target, cameraAtZ(3.0f), Mat4(1.0f), effects);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    const std::vector<std::byte> plain = frameWith(noPostProcess());
+    PostProcessEffects one = noPostProcess();
+    one.pixelate = {.enabled = true, .size = 1};
+    CHECK(frameWith(one) == plain);
+
+    constexpr int kBlock = 8;
+    PostProcessEffects coarse = noPostProcess();
+    coarse.pixelate = {.enabled = true, .size = kBlock};
+    const std::vector<std::byte> blocks = frameWith(coarse);
+    std::set<Pixel> colours;
+    int unequal = 0;
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+            const Pixel corner = pixelAt(blocks, x / kBlock * kBlock, y / kBlock * kBlock, kSize);
+            unequal += pixelAt(blocks, x, y, kSize) != corner ? 1 : 0;
+            colours.insert(corner);
+        }
+    }
+    CHECK(unequal == 0);
+    // Куб и фон - разные блоки.
+    CHECK(colours.size() >= 2);
+}
+
+TEST_CASE("OpenGL: a Toon sphere has no more levels of brightness from one light than its bands")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    constexpr int kLarge = 128;
+    auto target = renderer.createRenderTarget(kLarge, kLarge);
+    static const MeshData sphere = makeSphere();
+    test::TestMaterials materials;
+    const auto sphereFrame = [&](const std::optional<ResourceId> shader) {
+        const auto toSphere = [&](FrameData& frame) {
+            DrawItem& item = frame.drawItems.front();
+            item.mesh = &sphere;
+            item.meshId = 2;
+            item.indexCount = static_cast<std::uint32_t>(sphere.indices.size());
+            item.bounds = sphere.bounds;
+            if (shader) {
+                item.material = materials.addWithShader(frame, *shader, {{"bands", {3.0f}}, {"bandSoftness", {0.0f}}});
+            }
+            frame.lights.front().direction = glm::normalize(Vec3(1.0f, -1.0f, -1.0f));
+        };
+        drawCubeFrame(renderer, *target, cameraAtZ(1.5f), Mat4(1.0f), noPostProcess(), 0, nullptr, 3.0f, toSphere);
+        std::vector<std::byte> pixels = renderer.device().readPixels(target->color());
+        renderer.present();
+
+        return pixels;
+    };
+    // Тот же шар в Standard освещён плавно; фон - ещё один уровень.
+    CHECK(redLevels(sphereFrame(std::nullopt)) > 8);
+    const std::size_t levels = redLevels(sphereFrame(builtin::kToonShader));
+    CHECK(levels <= 3 + 1);
+    CHECK(levels >= 3);
 }
 
 namespace {

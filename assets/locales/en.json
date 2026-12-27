@@ -1909,6 +1909,15 @@
         "lut": "LUT",
         "lutIntensity": "LUT intensity",
         "colorGrading": "Colour grading",
+        "outline": "Outline",
+        "posterize": "Posterize",
+        "pixelate": "Pixelate",
+        "depthThreshold": "Depth threshold",
+        "normalThreshold": "Normal threshold",
+        "fadeStart": "Fade start",
+        "fadeEnd": "Fade end",
+        "bands": "Bands",
+        "colorSpace": "Colour space",
         "custom": "Own effects"
     },
     "enum": {
@@ -1955,6 +1964,8 @@
         "Custom": "Custom",
         "Cut": "Cut",
         "Linear": "Linear",
+        "Display": "Display",
+        "LinearLight": "Linear light",
         "Inverse": "Inverse",
         "Exponential": "Exponential",
         "EaseInOut": "Ease in and out",
@@ -2486,6 +2497,22 @@
                 "subdivisions": "Thin lines inside a cell: how many parts it is split into; 1 - none.",
                 "projection": "World: by the world position, the cells of neighbouring blocks line up. UV: by the UV of the mesh (in metres on blockout meshes), the grid moves with the block.",
                 "roughness": "0 - a mirror, 1 - matte."
+            },
+            "toon": {
+                "baseColor": "The colour of the surface; alpha is the opacity. Multiplied by the colour map.",
+                "bands": "How many levels of brightness a light gives, counting the shadow: 2 lit and shadowed, 3 adds a half tone.",
+                "bandSoftness": "Width of the step between bands, as a share of a band: 0 a hard edge, 0.05 just without jaggies.",
+                "rimColor": "The colour of the light along the edge of the silhouette.",
+                "rimIntensity": "Brightness of the rim: 1 as bright as a white surface under the same light, 0 no rim.",
+                "rimWidth": "How far the rim reaches from the edge of the silhouette towards its middle, 0..1.",
+                "emission": "The colour of the glow of the surface. Multiplied by the emission map.",
+                "emissionIntensity": "The brightness of the glow in nits: 0 does not glow, a screen about 200, a lamp under a shade thousands.",
+                "emissionExposureWeight": "1: the glow follows the exposure of the camera like light. 0: on screen it always has the set brightness.",
+                "normalScale": "The strength of the bumps of the normal map: 0 flat, 1 as made, 2 doubled.",
+                "alphaCutoff": "Pixels with alpha below this are not drawn at all: leaves, fences. 0 - off.",
+                "baseColorMap": "A texture of the colour of the surface in sRGB; alpha is the opacity.",
+                "normalMap": "A texture of small bumps of the surface: they bend the bands of light.",
+                "emissionMap": "A texture of the glow in sRGB, multiplied by the emission colour."
             },
             "particle": {
                 "color": "Multiplies the colour of each particle (sRGB); alpha is transparency.",
@@ -3366,6 +3393,9 @@
             "lensDirt": "Smudges on the lens, seen only where bright light comes through it.",
             "lightShafts": "Rays from the sun on the screen, cut by the objects in front of the sky.",
             "colorGrading": "White balance, contrast, colours and a .cube table over the finished picture.",
+            "outline": "Lines along the edges of objects and along sharp bends of their surfaces, as in a drawing.",
+            "posterize": "Colours in a few flat bands instead of smooth gradients, as in a poster.",
+            "pixelate": "The picture made of big square pixels.",
             "custom": "Effects of the game: materials of shaders with post.glsl, drawn over the whole frame."
         },
         "AutoExposure": {
@@ -3488,6 +3518,26 @@
             "lut": "A colour table from a .cube file over all the above.",
             "lutIntensity": "Share of the .cube table, 0..1."
         },
+        "Outline": {
+            "enabled": "Draw lines along the edges of objects.",
+            "intensity": "How strongly the lines show, 0..1; 0 changes nothing.",
+            "color": "Colour of the lines; it goes through tone mapping like the scene, so black stays black.",
+            "width": "Thickness of a line in pixels.",
+            "depthThreshold": "How far the surface behind an edge must be from the plane of the near one, as a share of the distance to the camera: smaller finds smaller steps.",
+            "normalThreshold": "Bend of the surface, in degrees, from which it gets a line: 30 marks the edges of a box and not a sphere; 180 - only outer edges.",
+            "fadeStart": "Distance in metres from which the lines fade.",
+            "fadeEnd": "Distance in metres where the lines are gone."
+        },
+        "Posterize": {
+            "enabled": "Split the colours into bands.",
+            "intensity": "Share of the effect, 0..1; 0 changes nothing.",
+            "bands": "How many values each colour channel keeps.",
+            "colorSpace": "Display: bands look even to the eye. Linear light: bands even in light, fewer of them in the shadows."
+        },
+        "Pixelate": {
+            "enabled": "Make the picture of big pixels.",
+            "size": "Side of a big pixel in pixels of the frame; 1 changes nothing."
+        },
         "PostProcessEffect": {
             "material": "Material of a shader with post.glsl.",
             "point": "Where in the frame it is drawn: over the linear HDR frame or over the picture after tone mapping.",
@@ -3592,6 +3642,22 @@
             "world": "World",
             "uv": "UV",
             "roughness": "Roughness"
+        },
+        "toon": {
+            "baseColor": "Base colour",
+            "bands": "Bands",
+            "bandSoftness": "Band softness",
+            "rimColor": "Rim colour",
+            "rimIntensity": "Rim brightness",
+            "rimWidth": "Rim width",
+            "emission": "Emission colour",
+            "emissionIntensity": "Emission, nits",
+            "emissionExposureWeight": "Emission follows exposure",
+            "normalScale": "Normal strength",
+            "alphaCutoff": "Alpha cutoff",
+            "baseColorMap": "Colour map",
+            "normalMap": "Normal map",
+            "emissionMap": "Emission map"
         },
         "particle": {
             "color": "Colour",

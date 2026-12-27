@@ -58,6 +58,9 @@ PostProcessEffects noPostProcess()
     effects.lensFlare.enabled = false;
     effects.lensDirt.enabled = false;
     effects.lightShafts.enabled = false;
+    effects.outline.enabled = false;
+    effects.posterize.enabled = false;
+    effects.pixelate.enabled = false;
 
     return effects;
 }

@@ -19,6 +19,7 @@
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/MotionBlurPass.hpp"
 #include "yqlora/render/MotionHistory.hpp"
+#include "yqlora/render/OutlineEffectPass.hpp"
 #include "yqlora/render/OutputPass.hpp"
 #include "yqlora/render/ParticlePass.hpp"
 #include "yqlora/render/PostEffectPass.hpp"
@@ -100,6 +101,7 @@ SceneRenderer::SceneRenderer(
     , m_dof(std::make_unique<DofPass>(context))
     , m_motionBlur(std::make_unique<MotionBlurPass>(context))
     , m_look(std::make_unique<LookPass>(context))
+    , m_outline(std::make_unique<OutlineEffectPass>(context))
     , m_lens(std::make_unique<LensPass>(context, *m_downsample))
     , m_gradingLut(std::make_unique<GradingLutTexture>(context.device))
     , m_postEffects(std::make_unique<PostEffectPass>(context))
@@ -396,10 +398,14 @@ void SceneRenderer::draw(
     }
     // Каждый эффект в HDR - дальше вместо кадра до него.
     RenderGraph::TextureId frameColor = hdrId;
+    // Контур - до сглаживания: TAA сглаживает его вместе с кадром.
+    if (OutlineEffectPass::active(effects.outline)) {
+        frameColor = m_outline->addTo(graph, frameColor, sceneDepthId, frame.views.front(), effects.outline);
+    }
     if (taa) {
         frameColor = m_taa->addTo(
             graph,
-            {.hdr = hdrId, .velocity = *velocityId, .depth = sceneDepthId, .exposure = exposures.front().drawn},
+            {.hdr = frameColor, .velocity = *velocityId, .depth = sceneDepthId, .exposure = exposures.front().drawn},
             frame.views.front(),
             motions.front(),
             &color,

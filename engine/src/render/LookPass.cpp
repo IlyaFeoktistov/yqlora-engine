@@ -29,6 +29,10 @@ struct alignas(16) LookUniforms {
     float distortionIntensity = 0.0f;
     float distortionScale = 1.0f;
     float aspect = 1.0f;
+    float posterizeIntensity = 0.0f;
+    float posterizeBands = 0.0f;
+    int posterizeLinear = 0;
+    int pixelSize = 1;
 };
 
 const UniformLayout kLookBlock{
@@ -48,6 +52,10 @@ const UniformLayout kLookBlock{
         YQLORA_UNIFORM_MEMBER(LookUniforms, distortionIntensity),
         YQLORA_UNIFORM_MEMBER(LookUniforms, distortionScale),
         YQLORA_UNIFORM_MEMBER(LookUniforms, aspect),
+        YQLORA_UNIFORM_MEMBER(LookUniforms, posterizeIntensity),
+        YQLORA_UNIFORM_MEMBER(LookUniforms, posterizeBands),
+        YQLORA_UNIFORM_MEMBER(LookUniforms, posterizeLinear),
+        YQLORA_UNIFORM_MEMBER(LookUniforms, pixelSize),
     },
 };
 
@@ -73,7 +81,7 @@ LookPass::~LookPass() = default;
 bool LookPass::needed(const PostProcessEffects& effects)
 {
     return effects.vignette.enabled || effects.filmGrain.enabled || effects.chromaticAberration.enabled
-           || effects.lensDistortion.enabled;
+           || effects.lensDistortion.enabled || effects.posterize.enabled || effects.pixelate.enabled;
 }
 
 void LookPass::addTo(
@@ -104,6 +112,16 @@ void LookPass::addTo(
     if (effects.lensDistortion.enabled) {
         values.distortionIntensity = std::clamp(effects.lensDistortion.intensity, -1.0f, 1.0f);
         values.distortionScale = std::max(effects.lensDistortion.scale, kMinDistortionScale);
+    }
+    if (effects.posterize.enabled) {
+        values.posterizeIntensity = std::clamp(effects.posterize.intensity, 0.0f, 1.0f);
+        values.posterizeBands = static_cast<float>(
+            std::clamp(effects.posterize.bands, kMinPosterizeBands, kMaxPosterizeBands)
+        );
+        values.posterizeLinear = effects.posterize.colorSpace == PosterizeSpace::LinearLight ? 1 : 0;
+    }
+    if (effects.pixelate.enabled) {
+        values.pixelSize = std::clamp(effects.pixelate.size, 1, kMaxPixelSize);
     }
     const UniformSlice uniforms = m_context.uniforms.push(values);
     graph.addPass({

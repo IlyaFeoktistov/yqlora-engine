@@ -55,6 +55,7 @@ inline constexpr std::string_view kMotionTile = "post/motion_tile.frag";
 inline constexpr std::string_view kMotionNeighbors = "post/motion_neighbors.frag";
 inline constexpr std::string_view kMotionBlur = "post/motion_blur.frag";
 inline constexpr std::string_view kLook = "post/look.frag";
+inline constexpr std::string_view kOutline = "post/outline.frag";
 inline constexpr std::string_view kFlare = "post/flare.frag";
 inline constexpr std::string_view kShafts = "post/shafts.frag";
 inline constexpr std::string_view kGtao = "post/gtao.frag";

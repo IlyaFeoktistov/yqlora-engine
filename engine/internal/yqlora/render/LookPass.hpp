@@ -12,8 +12,9 @@ namespace yqlora {
 
 struct RenderContext;
 
-// Вид картинки после тональной компрессии (post/look.frag): изгиб объектива,
-// цветная кайма, виньетка, зерно - одним проходом, kOutputColorFormat.
+// Вид картинки после тональной компрессии (post/look.frag): крупные
+// пиксели, изгиб объектива, цветная кайма, виньетка, полосы цвета, зерно -
+// одним проходом, kOutputColorFormat.
 class YQLORA_API LookPass {
 public:
     explicit LookPass(const RenderContext& context);

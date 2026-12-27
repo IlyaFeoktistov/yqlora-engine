@@ -13,6 +13,7 @@ std::span<const BuiltinShader> builtinShaders()
         {builtin::kPanoramicSkyShader, "Panoramic", "panoramic_sky.yshader"},
         {builtin::kGradientSkyShader, "Gradient", "gradient_sky.yshader"},
         {builtin::kBlockoutShader, "Blockout", "blockout.yshader"},
+        {builtin::kToonShader, "Toon", "toon.yshader"},
         {builtin::kParticleUnlitShader, "Particle Unlit", "particle_unlit.yshader"},
         {builtin::kParticleLitShader, "Particle Lit", "particle_lit.yshader"},
     };

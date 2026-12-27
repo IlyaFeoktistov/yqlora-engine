@@ -58,6 +58,7 @@ std::vector<EngineProgram> makePrograms()
         fullscreen(programs::kMotionNeighbors),
         fullscreen(programs::kMotionBlur),
         fullscreen(programs::kLook),
+        fullscreen(programs::kOutline),
         fullscreen(programs::kFlare),
         fullscreen(programs::kShafts),
         fullscreen(programs::kGtao),

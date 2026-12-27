@@ -196,6 +196,7 @@ TEST_CASE("ResourceCache: every visible field of a built-in shader has a label a
              builtin::kPanoramicSkyShader,
              builtin::kGradientSkyShader,
              builtin::kBlockoutShader,
+             builtin::kToonShader,
          }) {
         const ShaderData* shader = cache.find<ShaderData>(id);
         REQUIRE(shader);

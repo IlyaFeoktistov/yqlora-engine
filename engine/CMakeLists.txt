@@ -38,12 +38,14 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/cloud_shadow.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/gi.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/screen_gi.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/toon.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/panoramic_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/gradient_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blockout.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/toon.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_unlit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_lit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/march.glsl
@@ -80,6 +82,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_neighbors.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/motion_blur.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/look.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/outline.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/flare.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/shafts.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/gtao.glsl
@@ -425,6 +428,7 @@ add_library(yqlora SHARED
     src/render/DofPass.cpp
     src/render/MotionBlurPass.cpp
     src/render/LookPass.cpp
+    src/render/OutlineEffectPass.cpp
     src/render/LensPass.cpp
     src/render/PostEffectPass.cpp
     src/render/HistoryTextures.cpp

@@ -50,6 +50,27 @@ struct Surface {
     float emissionExposureWeight;
 };
 
+// Варианты без цвета: векторы движения (сдвиг пикселя вместо цвета) и
+// глубина (карты теней, предпроход: света и цвета нет, поэтому всё, что шло
+// только в цвет, компилятор выбрасывает; остаётся то, что фрагмент отбросил
+// до освещения - альфа-тест). Любое освещение начинается с них:
+//     #ifndef YQLORA_SHADES_COLOR
+//         return uncoloredResult(surface.alpha);
+//     #else
+#if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
+vec4 uncoloredResult(float alpha)
+{
+    return vec4(screenVelocity(), 0.0, alpha);
+}
+#elif defined(YQLORA_DEPTH)
+vec4 uncoloredResult(float alpha)
+{
+    return vec4(0.0, 0.0, 0.0, alpha);
+}
+#else
+#define YQLORA_SHADES_COLOR
+#endif
+
 // Множитель свечения: с весом 0 оно делится на экспозицию, которую потом
 // получит всё, и на экране остаётся его заданная яркость.
 float emissionScale(float exposureWeight)
@@ -61,8 +82,8 @@ float emissionScale(float exposureWeight)
 // камеры и экспозиция вида, как у свечения в shade().
 vec4 shadeUnlit(vec3 position, vec3 emission, float exposureWeight, float alpha)
 {
-#if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
-    return vec4(screenVelocity(), 0.0, alpha);
+#ifndef YQLORA_SHADES_COLOR
+    return uncoloredResult(alpha);
 #else
     vec3 color = applyAerialPerspective(emission * emissionScale(exposureWeight), position);
 
@@ -223,51 +244,81 @@ vec3 environmentContribution(Surface surface, vec3 toView)
            + specular * specularOcclusion(cosNormalView, visibility, roughness);
 }
 
-// Освещённый цвет поверхности: свет неба, все источники кадра (солнце -
-// сквозь атмосферу) со своими тенями (окружающий свет тени не гасят),
-// свечение, дымка и туман по пути до камеры; с экспозицией вида,
-// готовый для HDR-цели. Альфа - из поверхности.
-vec4 shade(Surface surface)
+// Свет одного источника в точке: направление к нему, освещённость в люксах
+// с затуханием, но без тени, и тень отдельно (1 - не затенено).
+struct LightSample {
+    vec3 toLight;
+    vec3 illuminance;
+    float shadow;
+};
+
+// Направленный источник i кадра; первый при солнце - сквозь атмосферу и
+// облака, со своими каскадами теней.
+LightSample directionalLightAt(int i, Surface surface)
 {
-#if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
-    // Вариант векторов движения: вместо цвета - сдвиг пикселя.
-    return vec4(screenVelocity(), 0.0, surface.alpha);
-#elif defined(YQLORA_DEPTH)
-    // Вариант глубины (карты теней, предпроход): света и цвета нет, поэтому всё, что шло
-    // только в цвет, компилятор выбрасывает. Остаётся то, что фрагмент
-    // отбросил до shade() (альфа-тест).
-    return vec4(0.0, 0.0, 0.0, surface.alpha);
-#else
-    vec3 toView = normalize(view.cameraPosition - surface.position);
-    vec3 color = environmentContribution(surface, toView);
-    for (int i = 0; i < frame.directionalCount; ++i) {
-        DirectionalLight light = frame.directionalLights[i];
-        vec3 illuminance = light.color;
-        if (i == 0 && frame.hasSun != 0) {
-            illuminance *= atmosphereTransmittance(surface.position, -light.direction)
-                           * sunShadow(surface.position, surface.normal, -light.direction)
-                           * cloudShadow(surface.position);
-        }
-        color += lightContribution(surface, toView, -light.direction, illuminance);
-    }
-    for (int i = 0; i < frame.punctualCount; ++i) {
-        PunctualLight light = frame.punctualLights[i];
-        vec3 offset = light.position - surface.position;
-        float distanceSquared = max(dot(offset, offset), YQLORA_MIN_DISTANCE_SQUARED);
-        vec3 toLight = offset * inversesqrt(distanceSquared);
-        float cone = clamp(dot(light.direction, -toLight) * light.angleScale + light.angleOffset, 0.0, 1.0);
-        float attenuation = rangeWindow(sqrt(distanceSquared), light.range) * cone * cone / distanceSquared;
-        if (attenuation > 0.0) {
-            attenuation *= punctualShadow(i, surface.position, surface.normal, light.position);
-            color += lightContribution(surface, toView, toLight, light.color * attenuation);
-        }
+    DirectionalLight light = frame.directionalLights[i];
+    LightSample result;
+    result.toLight = -light.direction;
+    result.illuminance = light.color;
+    result.shadow = 1.0;
+    if (i == 0 && frame.hasSun != 0) {
+        result.illuminance *= atmosphereTransmittance(surface.position, result.toLight) * cloudShadow(surface.position);
+        result.shadow = sunShadow(surface.position, surface.normal, result.toLight);
     }
 
+    return result;
+}
+
+// Точечный или прожектор i кадра; вне дальности и конуса освещённость 0, и
+// тень тогда не считается.
+LightSample punctualLightAt(int i, Surface surface)
+{
+    PunctualLight light = frame.punctualLights[i];
+    vec3 offset = light.position - surface.position;
+    float distanceSquared = max(dot(offset, offset), YQLORA_MIN_DISTANCE_SQUARED);
+    LightSample result;
+    result.toLight = offset * inversesqrt(distanceSquared);
+    float cone = clamp(dot(light.direction, -result.toLight) * light.angleScale + light.angleOffset, 0.0, 1.0);
+    float attenuation = rangeWindow(sqrt(distanceSquared), light.range) * cone * cone / distanceSquared;
+    result.illuminance = light.color * attenuation;
+    result.shadow = attenuation > 0.0 ? punctualShadow(i, surface.position, surface.normal, light.position) : 1.0;
+
+    return result;
+}
+
+// Конец любого освещения: свечение, дымка и туман по пути до камеры, цвет
+// каскадов в отладке и экспозиция вида - готово для HDR-цели.
+vec4 finishShading(vec3 color, Surface surface)
+{
     color = applyAerialPerspective(color + surface.emission * emissionScale(surface.emissionExposureWeight), surface.position);
     color = applyVolumetricFog(color, surface.position);
     color *= shadowCascadeTint(surface.position);
 
     return vec4(exposed(color), surface.alpha);
+}
+
+// Освещённый цвет поверхности: свет неба, все источники кадра со своими
+// тенями (окружающий свет тени не гасят), свечение, дымка и туман по пути до
+// камеры; с экспозицией вида, готовый для HDR-цели. Альфа - из поверхности.
+vec4 shade(Surface surface)
+{
+#ifndef YQLORA_SHADES_COLOR
+    return uncoloredResult(surface.alpha);
+#else
+    vec3 toView = normalize(view.cameraPosition - surface.position);
+    vec3 color = environmentContribution(surface, toView);
+    for (int i = 0; i < frame.directionalCount; ++i) {
+        LightSample light = directionalLightAt(i, surface);
+        color += lightContribution(surface, toView, light.toLight, light.illuminance * light.shadow);
+    }
+    for (int i = 0; i < frame.punctualCount; ++i) {
+        LightSample light = punctualLightAt(i, surface);
+        if (any(greaterThan(light.illuminance, vec3(0.0)))) {
+            color += lightContribution(surface, toView, light.toLight, light.illuminance * light.shadow);
+        }
+    }
+
+    return finishShading(color, surface);
 #endif
 }
 
