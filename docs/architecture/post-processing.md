@@ -316,14 +316,25 @@ code of a game.
     node; the box fades to the sky light over half a step outside it. A
     probe capture picks the sun cascade by the camera the cascades were
     built for (`ShadowUniforms::cameraPosition`);
-  - **screen-space GI** [planned, PP.9b] over it: rays in the depth of the frame pick the
-    colour of the previous frame (reprojected by motion vectors) for the
-    near detail the grid is too coarse for; denoised in time and space.
+  - **screen-space GI** [done] over it (`ScreenGiPass`): at half the
+    resolution four rays per pixel go over the hemisphere of its normal
+    (cosine weighted, normal from the depth) in twelve steps up to
+    `screenRadius` metres against the depth of the frame; a ray that hits
+    takes the light of the previous frame of the view at the hit point
+    (moved to the previous frame by the camera; a copy of the view's HDR
+    target after its main pass, without exposure). `post/ssgi_denoise.frag`
+    blurs it 5 x 5 over the same surface, brings it up to the frame and
+    mixes it with the previous frames clamped to this frame's neighbours.
+    `shade()` takes the light of the rays that hit plus the light of the
+    grid (or the sky) for the share that missed, only for the surface the
+    texel is for (`post/surface_distance.frag` keeps the distance to it),
+    so transparent surfaces and particles keep the grid. This is the near
+    detail the grid is too coarse for.
   It replaces the sky's ambient light in `shade()` where a volume covers
   the point (outside the sky light stays) and goes into the reflections
   as the light of rough metals (by roughness). Fields of `GiVolume`:
   `size`, `spacing`, `intensity` (0 is off), `probesPerFrame`,
-  `multipleBounces`; the screen part's intensity and radius come with it.
+  `multipleBounces`, `screenIntensity` (0 is off), `screenRadius`.
   On where a `GiVolume` is; without it the scene lights as before.
 - Screen-space reflections belong to the lighting part of the
   photorealism stage, not here; they plug into the same stack of
@@ -468,9 +479,9 @@ ground and in the fog, clouds in the sky light [done].
   between the sun and a plane shades the plane; with the switch off the
   sky is the same as before.
 
-### PP.9 Global illumination
+### PP.9 Global illumination [done]
 
-Two commits: PP.9a the probe grid [done], PP.9b screen-space GI.
+Two commits: PP.9a the probe grid [done], PP.9b screen-space GI [done].
 
 - `GiVolume`, probe capture into small cubes with the lights and the
   previous bounce, harmonics and distances per probe, the update budget,

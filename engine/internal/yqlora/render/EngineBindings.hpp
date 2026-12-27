@@ -57,6 +57,10 @@ struct EngineResources {
     const rhi::Texture* giIrradiance = nullptr;
     const rhi::Texture* giDistance = nullptr;
     const rhi::Sampler* giSampler = nullptr;
+    // Экранное GI вида и расстояния до поверхностей (по текселям).
+    const rhi::Texture* screenGi = nullptr;
+    const rhi::Texture* surfaceDistance = nullptr;
+    const rhi::Sampler* screenGiSampler = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -78,6 +82,8 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> cloudShadow{};
     std::optional<RenderGraph::TextureId> giIrradiance{};
     std::optional<RenderGraph::TextureId> giDistance{};
+    std::optional<RenderGraph::TextureId> screenGi{};
+    std::optional<RenderGraph::TextureId> surfaceDistance{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

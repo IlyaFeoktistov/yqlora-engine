@@ -166,7 +166,11 @@ void registerRenderTypes(TypeRegistry& registry)
         .range(0.0f, kMaxGiIntensity)
         .property("probesPerFrame", &GiVolume::probesPerFrame)
         .range(1.0f, static_cast<float>(kMaxGiProbesPerFrame))
-        .property("multipleBounces", &GiVolume::multipleBounces);
+        .property("multipleBounces", &GiVolume::multipleBounces)
+        .property("screenIntensity", &GiVolume::screenIntensity)
+        .range(0.0f, kMaxGiIntensity)
+        .property("screenRadius", &GiVolume::screenRadius)
+        .range(0.0f, kMaxScreenGiRadius);
 
     registry.registerComponent<FogVolume>()
         .category(std::string(categories::kRendering))

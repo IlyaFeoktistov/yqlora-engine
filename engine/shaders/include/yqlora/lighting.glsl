@@ -13,6 +13,7 @@
 #include <yqlora/velocity.glsl>
 #include <yqlora/harmonics.glsl>
 #include <yqlora/occlusion.glsl>
+#include <yqlora/screen_gi.glsl>
 #include <yqlora/shadows.glsl>
 #include <yqlora/uniforms.glsl>
 
@@ -212,7 +213,7 @@ vec3 environmentContribution(Surface surface, vec3 toView)
     // Внутри сетки GI свет неба заменяет отражённый сценой; шероховатые
     // отражения берут его же, гладкие - по-прежнему небо.
     vec4 bounced = giIrradianceAt(surface.position, screen.ambientNormal, toView);
-    irradiance = mix(irradiance, bounced.rgb, bounced.a);
+    irradiance = withScreenGi(mix(irradiance, bounced.rgb, bounced.a), surface.position);
     radiance = mix(radiance, bounced.rgb, bounced.a * roughness);
     vec3 specular = singleScatter * radiance + multiScatter * multiEnergy * irradiance;
     vec3 diffuseShare = (1.0 - singleScatter - multiScatter * multiEnergy) * (1.0 - surface.metallic);

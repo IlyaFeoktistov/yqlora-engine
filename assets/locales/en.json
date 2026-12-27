@@ -1854,6 +1854,8 @@
         "volumetricFog": "Volumetric fog",
         "probesPerFrame": "Probes per frame",
         "multipleBounces": "Multiple bounces",
+        "screenIntensity": "Screen part",
+        "screenRadius": "Screen radius",
         "noiseScale": "Noise scale",
         "noiseStrength": "Noise strength",
         "wind": "Wind",
@@ -3340,7 +3342,9 @@
             "spacing": "Distance between probes in metres: smaller is finer and costs more.",
             "intensity": "A multiplier of the bounced light; 0 turns it off.",
             "probesPerFrame": "Probes updated each frame: those near the camera and not updated for long go first.",
-            "multipleBounces": "Light bounces many times through the probes of earlier frames, not once."
+            "multipleBounces": "Light bounces many times through the probes of earlier frames, not once.",
+            "screenIntensity": "A multiplier of the screen part over the probes: the light of what is seen near in the frame, for small details the grid misses; 0 turns it off.",
+            "screenRadius": "How far the rays of the screen part go, metres."
         },
         "PostProcessSettings": {
             "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",

@@ -28,6 +28,7 @@
 #include <yqlora/render/FrameExtract.hpp>
 #include <yqlora/render/FrameFormats.hpp>
 #include <yqlora/render/FrameMaterials.hpp>
+#include <yqlora/render/GiVolume.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
 #include <yqlora/render/LensPass.hpp>
@@ -4107,8 +4108,33 @@ TEST_CASE("OpenGL: GI follows a moved sun within the frames of its update budget
     CHECK(glm::length(then - now) < 0.01f);
 }
 
-// GI для глаз (по умолчанию пропущен): /tmp/gi-off.png и /tmp/gi-on.png -
-// белый пол и стены у красной стены на солнце.
+TEST_CASE("OpenGL: screen-space GI adds the light of a near sunlit wall that the coarse probe grid misses")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    const auto redness = [&](float screen) {
+        RedWall scene;
+        // Крупная сетка: проба на два метра.
+        scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 4.0f, 4.0f), 4.0f, 64);
+        scene.frame.gi->screenIntensity = screen;
+        scene.frame.gi->screenRadius = kDefaultScreenGiRadius;
+        const Vec3 color = scene.colorAt(scene.draw(renderer, *target, 12), kNearRedWall);
+
+        return std::pair{color.r / std::max(color.g, 1e-4f), color};
+    };
+    const auto [probesOnly, probesColor] = redness(0.0f);
+    const auto [withScreen, screenColor] = redness(1.0f);
+    CAPTURE(probesOnly);
+    CAPTURE(withScreen);
+    CHECK(withScreen > probesOnly * 1.05f);
+}
+
+// GI для глаз (по умолчанию пропущен): /tmp/gi-off.png, gi-probes.png и
+// gi-screen.png - белый пол и стены у красной стены на солнце.
 TEST_CASE("OpenGL: GI snapshots" * doctest::skip())
 {
     const auto gl = openGl();
@@ -4118,16 +4144,19 @@ TEST_CASE("OpenGL: GI snapshots" * doctest::skip())
     Renderer& renderer = *gl->renderer;
     constexpr int kShot = 256;
     auto target = renderer.createRenderTarget(kShot, kShot);
-    for (const bool gi : {false, true}) {
+    for (const int gi : {0, 1, 2}) {
         RedWall scene;
         scene.addBox(Vec3(-1.1f, 2.0f, 0.0f), Vec3(0.2f, 4.0f, 10.0f), scene.white);
         // Камера в коридоре между стенами смотрит вдоль него.
         const Vec3 eye(0.0f, 1.6f, 4.5f);
         scene.frame.views.front().camera.view = glm::lookAt(eye, Vec3(0.0f, 0.8f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
         scene.frame.views.front().camera.position = eye;
-        if (gi) {
+        if (gi > 0) {
             scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 1.0f, 512);
+            scene.frame.gi->screenIntensity = gi == 2 ? 1.0f : 0.0f;
+            scene.frame.gi->screenRadius = kDefaultScreenGiRadius;
         }
-        writeSnapshot(gi ? "gi-on" : "gi-off", scene.draw(renderer, *target, 4), kShot);
+        constexpr std::array<const char*, 3> kNames{"gi-off", "gi-probes", "gi-screen"};
+        writeSnapshot(kNames[static_cast<std::size_t>(gi)], scene.draw(renderer, *target, 12), kShot);
     }
 }

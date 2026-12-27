@@ -24,6 +24,7 @@
 #include "yqlora/render/PostEffectPass.hpp"
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/render/RenderGraph.hpp"
+#include "yqlora/render/ScreenGiPass.hpp"
 #include "yqlora/render/ShadowPass.hpp"
 #include "yqlora/render/SkyPass.hpp"
 #include "yqlora/render/TaaPass.hpp"
@@ -109,6 +110,7 @@ SceneRenderer::SceneRenderer(
     , m_uiPass(std::make_unique<UiPass>(context))
     , m_upscalePass(std::make_unique<UpscalePass>(context))
     , m_gi(std::make_unique<GiPass>(context, *m_prepass, *m_meshPass))
+    , m_screenGi(std::make_unique<ScreenGiPass>(context, history))
 {
 }
 
@@ -179,6 +181,7 @@ void SceneRenderer::draw(
         .cloudNoiseSampler = &m_clouds->noiseSampler(),
         .cloudsSampler = &m_clouds->cloudsSampler(),
         .giSampler = &m_gi->sampler(),
+        .screenGiSampler = &m_screenGi->sampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -343,6 +346,22 @@ void SceneRenderer::draw(
         textures.ambientOcclusion = AmbientOcclusionPass::active(view.postProcess.ambientOcclusion)
                                         ? m_ambientOcclusion->addTo(graph, sceneDepthId, view, motions[i], taa)
                                         : m_ambientOcclusion->addNone(graph);
+        const ScreenGiPass::Textures screenGi = ScreenGiPass::active(frame.gi)
+                                                    ? m_screenGi->addTo(
+                                                          graph,
+                                                          {
+                                                              .view = view,
+                                                              .motion = motions[i],
+                                                              .target = &color,
+                                                              .depth = sceneDepthId,
+                                                              .exposure = exposures[i].drawn,
+                                                              .radius = frame.gi->screenRadius,
+                                                              .intensity = frame.gi->screenIntensity,
+                                                          }
+                                                      )
+                                                    : m_screenGi->addNone(graph);
+        textures.screenGi = screenGi.screenGi;
+        textures.surfaceDistance = screenGi.surfaceDistance;
         graph.addPass({
             .name = "view " + std::to_string(i),
             .color = {hdrId, colorLoad(view.clear)},
@@ -371,6 +390,9 @@ void SceneRenderer::draw(
                 m_debugLines->draw(commands, debugLines, base.view);
             },
         });
+        if (screenGi.colorHistory) {
+            m_screenGi->addColorCopy(graph, hdrId, *screenGi.colorHistory);
+        }
     }
     // Каждый эффект в HDR - дальше вместо кадра до него.
     RenderGraph::TextureId frameColor = hdrId;

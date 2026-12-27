@@ -229,6 +229,9 @@ struct GiVolumeData {
     float intensity = 1.0f;
     int probesPerFrame = 1;
     bool multipleBounces = true;
+    // Экранная часть (GiVolume::screenIntensity, screenRadius).
+    float screenIntensity = 0.0f;
+    float screenRadius = 0.0f;
 };
 
 // Проб в сетке не больше: дальше шаг растёт.

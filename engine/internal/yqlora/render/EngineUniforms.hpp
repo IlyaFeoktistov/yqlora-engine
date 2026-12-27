@@ -393,6 +393,10 @@ inline constexpr rhi::BindingSlot kCloudShadowSlot{kFrameSet, 8};
 // Атласы проб GI (GiPass, gi.glsl): освещённость и расстояния до стен.
 inline constexpr rhi::BindingSlot kGiIrradianceSlot{kFrameSet, 9};
 inline constexpr rhi::BindingSlot kGiDistanceSlot{kFrameSet, 10};
+// Экранное GI вида (ScreenGiPass, screen_gi.glsl) и расстояние до
+// поверхности в каждом пикселе.
+inline constexpr rhi::BindingSlot kScreenGiSlot{kViewSet, 16};
+inline constexpr rhi::BindingSlot kSurfaceDistanceSlot{kViewSet, 17};
 
 // Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
 // векторы движения и блок Post.

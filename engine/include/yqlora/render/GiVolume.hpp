@@ -11,6 +11,8 @@ inline constexpr float kMinGiSpacing = 0.25f;
 inline constexpr int kDefaultGiProbesPerFrame = 8;
 inline constexpr int kMaxGiProbesPerFrame = 64;
 inline constexpr float kMaxGiIntensity = 4.0f;
+inline constexpr float kDefaultScreenGiRadius = 2.0f;
+inline constexpr float kMaxScreenGiRadius = 20.0f;
 
 // Живое глобальное освещение на узле: внутри коробки size (оси мира, с
 // серединой в узле; поворот узла не учитывается) сетка проб через spacing
@@ -33,6 +35,11 @@ public:
     int probesPerFrame = kDefaultGiProbesPerFrame;
     // Свет отражается многократно (через прошлые пробы), а не один раз.
     bool multipleBounces = true;
+    // Экранная часть поверх проб: свет того, что видно в кадре рядом, для
+    // мелочей, которых сетка не различает. Множитель (0 - выключена) и
+    // дальность её лучей в метрах.
+    float screenIntensity = 1.0f;
+    float screenRadius = kDefaultScreenGiRadius;
 
 protected:
     void onEnterScene() override;

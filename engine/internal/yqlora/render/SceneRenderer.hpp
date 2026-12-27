@@ -32,6 +32,7 @@ class ExposurePass;
 class MeshPass;
 class ParticlePass;
 class OutputPass;
+class ScreenGiPass;
 class ShadowPass;
 class UiPass;
 class UpscalePass;
@@ -104,6 +105,7 @@ private:
     std::unique_ptr<UpscalePass> m_upscalePass;
     // Пробы GI рисуют сцену предпроходом и основным проходом выше.
     std::unique_ptr<GiPass> m_gi;
+    std::unique_ptr<ScreenGiPass> m_screenGi;
 };
 
 } // namespace yqlora
