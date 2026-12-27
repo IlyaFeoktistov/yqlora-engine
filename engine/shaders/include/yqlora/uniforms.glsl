@@ -49,6 +49,9 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     float time;
     DirectionalLight directionalLights[YQLORA_MAX_DIRECTIONAL_LIGHTS];
     PunctualLight punctualLights[YQLORA_MAX_PUNCTUAL_LIGHTS];
+    // Карта тени облаков (CloudsPass): xy - середина квадрата земли (x, z
+    // мира), z - его сторона в метрах; w - 0, если карты нет.
+    vec4 cloudShadow;
 } frame;
 
 layout(set = 1, binding = 0, std140) uniform View {

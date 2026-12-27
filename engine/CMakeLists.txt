@@ -35,6 +35,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/fog_grid.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/fog.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/clouds.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/cloud_shadow.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader

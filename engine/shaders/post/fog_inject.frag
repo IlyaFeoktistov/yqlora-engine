@@ -120,7 +120,8 @@ void main()
         DirectionalLight directional = frame.directionalLights[i];
         vec3 illuminance = directional.color * directional.volumetric;
         if (i == 0 && frame.hasSun != 0) {
-            illuminance *= atmosphereTransmittance(position, -directional.direction) * sunShadowInAir(position);
+            illuminance *= atmosphereTransmittance(position, -directional.direction) * sunShadowInAir(position)
+                           * cloudShadow(position);
         }
         light += illuminance * henyeyGreenstein(dot(directional.direction, -ray), fog.anisotropy);
     }

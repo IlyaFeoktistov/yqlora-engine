@@ -438,10 +438,10 @@ Two commits: PP.7a the grid, the sun and the sky [done], PP.7b
   thickens the fog only inside its shape; a light with `volumetric` 0
   does not light the fog; fog turned off removes its passes.
 
-### PP.8 Clouds
+### PP.8 Clouds [done]
 
 Two commits: PP.8a clouds in the sky [done], PP.8b cloud shadows on the
-ground and in the fog, clouds in the sky light.
+ground and in the fog, clouds in the sky light [done].
 
 - Volumetric clouds of the `Physical` sky
   ([materials](materials.md#sky-shaders-done)): 3D noise

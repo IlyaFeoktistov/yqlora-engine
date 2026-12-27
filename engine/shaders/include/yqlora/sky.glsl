@@ -25,8 +25,10 @@
 
 vec3 sky(vec3 direction);
 #ifdef YQLORA_SKY_CLOUDS
-// Облака вдоль луча (clouds.glsl): у шейдера неба, который их рисует.
-vec4 skyClouds(vec3 direction);
+#include <yqlora/clouds.glsl>
+
+// Слой облаков (clouds.glsl): у шейдера неба, который их рисует.
+CloudLayer skyCloudLayer();
 #endif
 
 // Ступеней яркости (раз по 2), за которые край гаснет от белого на экране:
@@ -82,8 +84,15 @@ layout(location = 0) out vec4 fragColor;
 
 void main()
 {
+    CloudLayer layer = skyCloudLayer();
+    if (cloudPass.mode == YQLORA_CLOUD_PASS_SHADOW) {
+        // Карта тени: тексель - точка земли в квадрате frame.cloudShadow.
+        vec2 ground = frame.cloudShadow.xy + (vClip * 0.5) * frame.cloudShadow.z;
+        fragColor = vec4(cloudShadowAt(layer, vec3(ground.x, 0.0, ground.y)));
+        return;
+    }
     vec4 far = view.inverseViewProjection * vec4(vClip, 1.0, 1.0);
-    fragColor = skyClouds(normalize(far.xyz / far.w - view.cameraPosition));
+    fragColor = marchClouds(layer, normalize(far.xyz / far.w - view.cameraPosition), cloudStepNoise());
 }
 
 #elif defined(YQLORA_SKY_CAPTURE)

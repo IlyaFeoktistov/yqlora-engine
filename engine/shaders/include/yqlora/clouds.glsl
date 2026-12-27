@@ -1,12 +1,12 @@
 // Объёмные облака для шейдера неба. Шейдер неба, подключивший этот файл,
 // пишет ещё одну функцию,
-//     vec4 skyClouds(vec3 direction)
-// - облака вдоль луча direction (rgb - их свет в нитах с воздухом перед ними,
-// a - доля неба за ними, которая проходит сквозь них), обычно
-// marchClouds() со своими настройками. Движок собирает шейдер ещё раз с
-// YQLORA_SKY_CLOUDS и рисует ими облака в своей цели в половине разрешения
-// (CloudsPass, с прошлыми кадрами); сам sky() кладёт их поверх неба через
-// cloudsOver().
+//     CloudLayer skyCloudLayer()
+// - настройки своего слоя облаков (покрытие 0 - облаков нет). Движок
+// собирает шейдер ещё раз с YQLORA_SKY_CLOUDS: им CloudsPass рисует облака
+// вида в половине разрешения (с прошлыми кадрами) и карту тени облаков на
+// земле (режим блока CloudPass). Сам sky() кладёт облака поверх неба через
+// cloudsOver(), а в захвате неба (YQLORA_SKY_CAPTURE) - через
+// capturedCloudsOver(), прямо по лучу.
 //
 // Слой облаков - оболочка вокруг планеты между двумя высотами; плотность -
 // шум формы (Perlin-Worley) и шум деталей (Worley), размытые по краям
@@ -25,6 +25,15 @@ layout(set = 0, binding = 6) uniform sampler3D cloudShapeNoise;
 layout(set = 0, binding = 7) uniform sampler3D cloudDetailNoise;
 // Облака вида после прохода облаков: rgb - свет, a - пропускание.
 layout(set = 1, binding = 15) uniform sampler2D viewClouds;
+
+// Что рисует вариант облаков (CloudsPass): облака вида или карту тени.
+const int YQLORA_CLOUD_PASS_VIEW = 0;
+const int YQLORA_CLOUD_PASS_SHADOW = 1;
+
+// Повторяет CloudPassUniforms в CloudsPass.cpp.
+layout(set = 3, binding = 5, std140) uniform CloudPass {
+    int mode;
+} cloudPass;
 
 // Настройки слоя облаков.
 struct CloudLayer {
@@ -290,7 +299,9 @@ vec4 marchClouds(CloudLayer layer, vec3 direction, float noise)
         return vec4(0.0, 0.0, 0.0, 1.0);
     }
     // Воздух между камерой и облаком: его пропускание и свет, как у
-    // поверхности на этом расстоянии.
+    // поверхности на этом расстоянии. Таблица воздушной перспективы - по
+    // экрану вида, у грани куба захвата её нет.
+#ifndef YQLORA_SKY_CAPTURE
     if (atmosphere.enabled != 0 && atmosphere.aerialPerspective > 0.0) {
         float distanceKm = min(weightedDistance / covered, YQLORA_AERIAL_DISTANCE);
         vec4 clip = view.viewProjection * vec4(direction, 0.0);
@@ -300,8 +311,44 @@ vec4 marchClouds(CloudLayer layer, vec3 direction, float noise)
         vec4 air = aerialSlice(floor(slice), uv);
         light = light * air.a + air.rgb * frame.sunColor * covered;
     }
+#endif
 
     return vec4(light, transmittance);
+}
+
+// Шагов к солнцу через слой у карты тени: плотность та же, что на небе
+// (с деталями), иначе тень шире видимых облаков.
+const int YQLORA_CLOUD_SHADOW_STEPS = 16;
+
+// Доля света солнца, которая проходит слой облаков до точки ground (мир,
+// метры) на земле. Без солнца - 1.
+float cloudShadowAt(CloudLayer layer, vec3 ground)
+{
+    if (frame.hasSun == 0 || layer.coverage <= 0.0 || layer.density <= 0.0) {
+        return 1.0;
+    }
+    vec3 origin = atmospherePosition(ground);
+    vec3 toSun = atmosphereToSun();
+    vec2 segment = cloudSegment(layer, origin, toSun);
+    if (segment.x >= segment.y) {
+        return 1.0;
+    }
+    float stepLength = (segment.y - segment.x) / float(YQLORA_CLOUD_SHADOW_STEPS);
+    float depth = 0.0;
+    for (int i = 0; i < YQLORA_CLOUD_SHADOW_STEPS; ++i) {
+        depth += cloudDensity(layer, origin + toSun * (segment.x + (float(i) + 0.5) * stepLength), true) * stepLength;
+    }
+
+    return exp(-depth);
+}
+
+// Облака прямо по лучу direction поверх неба color: для захвата неба в
+// освещение, где своего прохода облаков нет.
+vec3 capturedCloudsOver(CloudLayer layer, vec3 color, vec3 direction)
+{
+    vec4 clouds = marchClouds(layer, direction, 0.5);
+
+    return color * clouds.a + clouds.rgb;
 }
 
 // Облака вида (CloudsPass) поверх неба color в направлении direction.

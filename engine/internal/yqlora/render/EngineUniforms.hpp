@@ -61,6 +61,9 @@ struct alignas(16) FrameUniforms {
     float time = 0.0f;
     DirectionalLightUniforms directionalLights[kMaxDirectionalLights]{};
     PunctualLightUniforms punctualLights[kMaxPunctualLights]{};
+    // Карта тени облаков: xy - середина квадрата земли (x, z), z - сторона,
+    // w - 1, если карта есть.
+    Vec4 cloudShadow{0.0f};
 };
 
 struct alignas(16) ViewUniforms {
@@ -210,6 +213,7 @@ inline const UniformLayout kFrameBlock{
         YQLORA_UNIFORM_MEMBER(FrameUniforms, time),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, directionalLights, kDirectionalLightMembers),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, punctualLights, kPunctualLightMembers),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, cloudShadow),
     },
 };
 
@@ -372,6 +376,8 @@ inline constexpr rhi::BindingSlot kVolumetricFogSlot{kViewSet, 14};
 inline constexpr rhi::BindingSlot kCloudShapeSlot{kFrameSet, 6};
 inline constexpr rhi::BindingSlot kCloudDetailSlot{kFrameSet, 7};
 inline constexpr rhi::BindingSlot kCloudsSlot{kViewSet, 15};
+// Карта тени облаков на земле (cloud_shadow.glsl): доля света солнца.
+inline constexpr rhi::BindingSlot kCloudShadowSlot{kFrameSet, 8};
 
 // Входы своего эффекта постобработки (post.glsl): кадр до эффекта, глубина,
 // векторы движения и блок Post.
@@ -412,6 +418,25 @@ YQLORA_API UniformSlice pushSkinUniforms(UniformRing& uniforms, std::span<const 
 // Данные блока Atmosphere из настроек атмосферы окружения.
 YQLORA_API AtmosphereUniforms atmosphereUniforms(const Atmosphere& atmosphere);
 
+// Что рисует вариант облаков шейдера неба (clouds.glsl, CloudPass).
+enum class CloudPassMode : int {
+    View = 0,
+    Shadow = 1,
+};
+
+struct alignas(16) CloudPassUniforms {
+    int mode = static_cast<int>(CloudPassMode::View);
+};
+
+inline const UniformLayout kCloudPassBlock{
+    "CloudPass",
+    {kObjectSet, 5},
+    sizeof(CloudPassUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(CloudPassUniforms, mode),
+    },
+};
+
 // Все блоки движка: их сверяют все шейдеры.
 inline const UniformLayout* const kEngineBlocks[] = {
     &kFrameBlock,
@@ -424,6 +449,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kSkinBlock,
     &kPreviousSkinBlock,
     &kPostBlock,
+    &kCloudPassBlock,
 };
 
 } // namespace yqlora

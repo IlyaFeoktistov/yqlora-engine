@@ -6,6 +6,7 @@
 
 #include <yqlora/atmosphere.glsl>
 #include <yqlora/brdf.glsl>
+#include <yqlora/cloud_shadow.glsl>
 #include <yqlora/exposure.glsl>
 #include <yqlora/fog.glsl>
 #include <yqlora/velocity.glsl>
@@ -237,7 +238,8 @@ vec4 shade(Surface surface)
         vec3 illuminance = light.color;
         if (i == 0 && frame.hasSun != 0) {
             illuminance *= atmosphereTransmittance(surface.position, -light.direction)
-                           * sunShadow(surface.position, surface.normal, -light.direction);
+                           * sunShadow(surface.position, surface.normal, -light.direction)
+                           * cloudShadow(surface.position);
         }
         color += lightContribution(surface, toView, -light.direction, illuminance);
     }

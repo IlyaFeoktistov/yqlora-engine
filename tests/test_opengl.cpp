@@ -3786,6 +3786,34 @@ TEST_CASE("OpenGL: clouds move with the wind by its speed and direction")
     CHECK(at(0.0f, 90.0f, 50.0f) == at(0.0f, 90.0f, 0.0f));
 }
 
+TEST_CASE("OpenGL: a cloud between the sun and a plane shades the plane")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Солнце высоко; камера смотрит на землю - белую плиту под собой.
+    const auto ground = [&](float coverage) {
+        CloudFrame sky(sunAt(70.0f, kNorth), Vec3(0.0f, -1.0f, -0.3f), coverage);
+        sky.addCube(
+            glm::scale(glm::translate(Mat4(1.0f), Vec3(0.0f, -0.05f, 0.0f)), Vec3(40.0f, 0.1f, 40.0f)),
+            sky.materials.add(sky.frame, Vec4(1.0f), MaterialBlend::Opaque, kRough)
+        );
+        if (coverage <= 0.0f) {
+            MaterialOverrides clear;
+            clear.setFloat("clouds", 0.0f);
+            sky.setSky(clear);
+        }
+
+        return averageColor(sky.render(*gl->renderer), kSize / 2, kSize / 2, kSize, 4).r;
+    };
+    const float sunlit = ground(0.0f);
+    const float overcast = ground(1.0f);
+    CAPTURE(sunlit);
+    CAPTURE(overcast);
+    CHECK(overcast < 0.3f * sunlit);
+}
+
 // Небо с облаками для глаз (по умолчанию пропущен): /tmp/clouds-*.png - день
 // и закат к солнцу и от него, ясно и пасмурно.
 TEST_CASE("OpenGL: cloud snapshots" * doctest::skip())

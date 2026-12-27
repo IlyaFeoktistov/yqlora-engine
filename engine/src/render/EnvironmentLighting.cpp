@@ -1,5 +1,6 @@
 #include "yqlora/render/EnvironmentLighting.hpp"
 
+#include "yqlora/render/CloudsPass.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/FullscreenProgram.hpp"
@@ -121,6 +122,10 @@ std::optional<EnvironmentLighting::Key> EnvironmentLighting::keyOf(const FrameDa
     key.sunColor = uniforms.sunColor;
     const float height = frame.views.empty() ? 0.0f : frame.views.front().camera.position.y;
     key.heightStep = static_cast<int>(std::floor(height / kHeightStep));
+    if (CloudsPass::drawsClouds(material, overrides)
+        && materialNumber(material, overrides, CloudsPass::kWindSpeedField).value_or(0.0f) > 0.0f) {
+        key.cloudStep = static_cast<std::int64_t>(std::floor(frame.time / kCloudRecaptureSeconds));
+    }
 
     return key;
 }

@@ -162,6 +162,7 @@ void SceneRenderer::draw(
     const AtmosphereUniforms atmosphere = atmosphereUniforms(frame.environment.atmosphere);
     FrameUniforms uniforms = frameUniforms(frame);
     uniforms.environmentMaxMip = EnvironmentLighting::kMaxSpecularMip;
+    uniforms.cloudShadow = CloudsPass::shadowArea(frame);
     const EngineResources frameResources{
         .frame = m_context.uniforms.push(uniforms),
         .atmosphere = m_context.uniforms.push(atmosphere),
@@ -230,6 +231,14 @@ void SceneRenderer::draw(
             .exposure = exposures[i].drawn,
         };
     }
+    // Шум облаков нужен и небу видов, и захвату неба в освещение.
+    if (CloudsPass::needsNoise(frame)) {
+        const CloudsPass::Noise noise = m_clouds->addNoise(graph);
+        for (EngineTextureIds& textures : viewTextures) {
+            textures.cloudShape = noise.shape;
+            textures.cloudDetail = noise.detail;
+        }
+    }
     // Небо для освещения - из камеры первого вида, обычно главной.
     const EnvironmentLighting::Textures
         environment = m_environment->addTo(graph, frame, viewResources.front(), viewTextures.front());
@@ -247,7 +256,9 @@ void SceneRenderer::draw(
                                                                    }))
                                                                  : std::nullopt;
     const bool clouds = CloudsPass::active(frame);
-    const CloudsPass::Noise cloudNoise = clouds ? m_clouds->addNoise(graph) : CloudsPass::Noise{};
+    const RenderGraph::TextureId
+        cloudShadow = clouds ? m_clouds->addShadow(graph, frame, viewResources.front(), viewTextures.front())
+                             : m_clouds->addNoShadow(graph);
     // Виды по очереди: следующая камера рисует поверх предыдущей.
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
@@ -255,9 +266,8 @@ void SceneRenderer::draw(
         textures.ambientHarmonics = environment.harmonics;
         textures.environmentSpecular = environment.specular;
         textures.environmentBrdf = environment.brdf;
+        textures.cloudShadow = cloudShadow;
         if (clouds && view.clear == CameraClear::Sky) {
-            textures.cloudShape = cloudNoise.shape;
-            textures.cloudDetail = cloudNoise.detail;
             textures.clouds = m_clouds->addTo(
                 graph,
                 {

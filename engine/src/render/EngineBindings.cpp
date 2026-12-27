@@ -50,7 +50,8 @@ std::vector<RenderGraph::TextureId> EngineTextureIds::reads() const
           volumetricFog,
           cloudShape,
           cloudDetail,
-          clouds}) {
+          clouds,
+          cloudShadow}) {
         if (id) {
             result.push_back(*id);
         }
@@ -78,6 +79,7 @@ EngineResources withTextures(EngineResources resources, const RenderGraph& graph
     resources.cloudShape = texture(ids.cloudShape);
     resources.cloudDetail = texture(ids.cloudDetail);
     resources.clouds = texture(ids.clouds);
+    resources.cloudShadow = texture(ids.cloudShadow);
 
     return resources;
 }
@@ -110,6 +112,7 @@ void bindEngineResources(rhi::CommandList& commands, const rhi::Shader& shader, 
     bindTexture(commands, shader, kCloudShapeSlot, resources.cloudShape, resources.cloudNoiseSampler);
     bindTexture(commands, shader, kCloudDetailSlot, resources.cloudDetail, resources.cloudNoiseSampler);
     bindTexture(commands, shader, kCloudsSlot, resources.clouds, resources.cloudsSampler);
+    bindTexture(commands, shader, kCloudShadowSlot, resources.cloudShadow, resources.cloudsSampler);
 }
 
 } // namespace yqlora

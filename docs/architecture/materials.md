@@ -388,7 +388,7 @@ are undone like any other.
 - **Exposure**: `<yqlora/exposure.glsl>` gives `exposed(luminance)`, used by
   `shade()` and the sky: the exposure of the view, clamped below the
   largest half float so a bright sun never becomes infinity.
-- **Clouds** [done in the sky; shadows and the sky light planned] come in phase PP.8 of
+- **Clouds** [done] come in phase PP.8 of
   [post-processing](post-processing.md). They are part of the built-in
   `Physical`, with their own switch and
   parameters; your own clouds are still written in your own sky shader.
@@ -409,14 +409,25 @@ are undone like any other.
   at a low resolution with temporal reprojection (history textures) and
   brought up to the frame.
 
-  How it is built (PP.8a): a sky shader that includes `clouds.glsl` gets a
-  third variant, `YQLORA_SKY_CLOUDS` (`ShaderData::cloudsDesc`), with its
-  own `vec4 skyClouds(vec3 direction)` (usually `marchClouds()` with its
-  `CloudLayer`); `CloudsPass` draws it into a target at half the
-  resolution, mixes it with the view's previous frames
+  How it is built: a sky shader that includes `clouds.glsl` gets a third
+  variant, `YQLORA_SKY_CLOUDS` (`ShaderData::cloudsDesc`), and writes
+  `CloudLayer skyCloudLayer()`, the settings of its layer; the engine does
+  the rest with them. `CloudsPass` draws the variant into a target at half
+  the resolution (block `CloudPass`, mode view), mixes it with the view's previous frames
   (`post/clouds_resolve.frag`: reprojected by the turn of the camera,
   clamped to the neighbours of this frame) and `sky()` lays it over itself
-  with `cloudsOver()`. The noise is two volumes drawn once by
+  with `cloudsOver()`. The same variant in the shadow mode draws the cloud
+  shadow map: 256 x 256 texels over 8 km of ground around the camera
+  (snapped to its texels so the shadow does not crawl), each the share of
+  the sun that passes the layer towards it with the same density as in the
+  sky; `cloud_shadow.glsl` gives `cloudShadow(position)` (along the ray to
+  the sun down to the ground), which dims the sun in `shade()` and in the
+  volumetric fog (`frame.cloudShadow` holds the square). The capture
+  variant marches the clouds along each direction of the cube
+  (`capturedCloudsOver()`), so they are in the sky light and reflections;
+  while they drift in the wind the capture key takes the time in steps of
+  `EnvironmentLighting::kCloudRecaptureSeconds` (2 s), so the sky light
+  follows them without a capture every frame. The noise is two volumes drawn once by
   `post/cloud_noise.frag`, tiling on every axis: shape 128^3 (Perlin-Worley
   and Worley of three frequencies) and detail 64^3. The layer is a shell
   around the planet; density is the shape noise times the height profile

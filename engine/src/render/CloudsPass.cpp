@@ -2,6 +2,7 @@
 
 #include "yqlora/math/Half.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
+#include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/HistoryTextures.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/PipelineCache.hpp"
@@ -18,9 +19,6 @@ namespace yqlora {
 namespace {
 
 constexpr std::string_view kHistoryName = "clouds";
-// Поле материала неба, которое включает облака.
-constexpr std::string_view kCloudsField = "clouds";
-constexpr std::string_view kCoverageField = "cloudCoverage";
 constexpr rhi::BindingSlot kCurrentSlot{kMaterialSet, 0};
 constexpr rhi::BindingSlot kHistorySlot{kMaterialSet, 1};
 // Доля прошлых кадров: шум шагов марша сходится за десяток кадров.
@@ -76,6 +74,21 @@ std::unique_ptr<rhi::Texture> makeVolume(rhi::Device& device, int size)
     });
 }
 
+std::unique_ptr<rhi::Texture> makeNoShadow(rhi::Device& device)
+{
+    constexpr std::array<std::uint8_t, 1> kLit{0xFF};
+
+    return device.createTexture(
+        {.format = CloudsPass::kShadowFormat, .usage = rhi::kSampled},
+        std::as_bytes(std::span(kLit))
+    );
+}
+
+const FrameOverrides* overridesAt(const FrameData& frame, std::size_t index)
+{
+    return index == DrawItem::kNoOverrides ? nullptr : &frame.overrides[index];
+}
+
 std::unique_ptr<rhi::Texture> makeNoClouds(rhi::Device& device)
 {
     const std::array<std::uint16_t, 4>
@@ -89,8 +102,7 @@ std::unique_ptr<rhi::Texture> makeNoClouds(rhi::Device& device)
 
 const FrameOverrides* skyOverrides(const FrameData& frame)
 {
-    return frame.environment.skyOverrides == DrawItem::kNoOverrides ? nullptr
-                                                                    : &frame.overrides[frame.environment.skyOverrides];
+    return overridesAt(frame, frame.environment.skyOverrides);
 }
 
 // Из NDC этого кадра в NDC прошлого для направлений: сдвиг камеры облакам,
@@ -122,25 +134,97 @@ CloudsPass::CloudsPass(const RenderContext& context, HistoryTextures& history)
     , m_shape(makeVolume(context.device, kShapeSize))
     , m_detail(makeVolume(context.device, kDetailSize))
     , m_none(makeNoClouds(context.device))
+    , m_noShadow(makeNoShadow(context.device))
 {
 }
 
 CloudsPass::~CloudsPass() = default;
 
-bool CloudsPass::active(const FrameData& frame)
+bool CloudsPass::drawsClouds(const FrameMaterial& material, const FrameOverrides* overrides)
 {
-    if (!frame.environment.sky) {
-        return false;
-    }
-    const FrameMaterial& material = frame.materials[*frame.environment.sky];
     if (!material.shader || !material.shader->cloudsDesc) {
         return false;
     }
-    const FrameOverrides* overrides = skyOverrides(frame);
-    const std::optional<float> clouds = materialNumber(material, overrides, kCloudsField);
-    const std::optional<float> coverage = materialNumber(material, overrides, kCoverageField);
 
-    return clouds.value_or(1.0f) > 0.0f && coverage.value_or(1.0f) > 0.0f;
+    return materialNumber(material, overrides, kCloudsField).value_or(1.0f) > 0.0f
+           && materialNumber(material, overrides, kCoverageField).value_or(1.0f) > 0.0f;
+}
+
+bool CloudsPass::active(const FrameData& frame)
+{
+    return frame.environment.sky && drawsClouds(frame.materials[*frame.environment.sky], skyOverrides(frame));
+}
+
+bool CloudsPass::needsNoise(const FrameData& frame)
+{
+    const EnvironmentData& environment = frame.environment;
+
+    return active(frame)
+           || (environment.ambientSky
+               && drawsClouds(
+                   frame.materials[*environment.ambientSky],
+                   overridesAt(frame, environment.ambientOverrides)
+               ));
+}
+
+Vec4 CloudsPass::shadowArea(const FrameData& frame)
+{
+    if (!active(frame) || frame.views.empty()) {
+        return Vec4(0.0f);
+    }
+    const Vec3& camera = frame.views.front().camera.position;
+    const float texel = kShadowArea / static_cast<float>(kShadowSize);
+    const Vec2 center = glm::floor(Vec2(camera.x, camera.z) / texel) * texel;
+
+    return {center.x, center.y, kShadowArea, 1.0f};
+}
+
+RenderGraph::TextureId CloudsPass::addNoShadow(RenderGraph& graph) const
+{
+    return graph.import(*m_noShadow);
+}
+
+RenderGraph::TextureId CloudsPass::addShadow(
+    RenderGraph& graph,
+    const FrameData& frame,
+    const EngineResources& resources,
+    const EngineTextureIds& textures
+) const
+{
+    const FrameMaterial& material = frame.materials[*frame.environment.sky];
+    const FrameOverrides* overrides = skyOverrides(frame);
+    const RenderGraph::TextureId shadow = graph.create({
+        .width = kShadowSize,
+        .height = kShadowSize,
+        .format = kShadowFormat,
+        .usage = rhi::kColorTarget | rhi::kSampled,
+    });
+    const UniformSlice mode = m_context.uniforms.push(
+        CloudPassUniforms{.mode = static_cast<int>(CloudPassMode::Shadow)}
+    );
+    graph.addPass({
+        .name = "cloud shadow",
+        .color = {shadow, rhi::LoadOp::Clear},
+        .clearColor = Vec4(1.0f),
+        .reads = textures.reads(),
+        .record = [this, &material, overrides, mode, resources, textures](
+                      rhi::CommandList& commands,
+                      const RenderGraph& passes
+                  ) {
+            const rhi::Pipeline*
+                pipeline = m_context.pipelines.get(material, MaterialPass::SkyClouds, kShadowFormat, rhi::Format::None);
+            if (!pipeline) {
+                return;
+            }
+            commands.bindPipeline(*pipeline);
+            bindEngineResources(commands, *pipeline->desc().shader, withTextures(resources, passes, textures));
+            bindMaterial(commands, m_context, *pipeline->desc().shader, material, overrides);
+            setUniforms(commands, kCloudPassBlock, mode);
+            commands.draw(kFullscreenTriangleVertices);
+        },
+    });
+
+    return shadow;
 }
 
 CloudsPass::Noise CloudsPass::addNoise(RenderGraph& graph)
@@ -189,11 +273,12 @@ RenderGraph::TextureId CloudsPass::addTo(RenderGraph& graph, const ViewInputs& i
         .usage = rhi::kColorTarget | rhi::kSampled,
     };
     const RenderGraph::TextureId current = graph.create(desc);
+    const UniformSlice mode = m_context.uniforms.push(CloudPassUniforms{.mode = static_cast<int>(CloudPassMode::View)});
     graph.addPass({
         .name = "clouds",
         .color = {current, rhi::LoadOp::Load},
         .reads = inputs.textures.reads(),
-        .record = [this, &material, overrides, resources = inputs.resources, textures = inputs.textures](
+        .record = [this, &material, overrides, mode, resources = inputs.resources, textures = inputs.textures](
                       rhi::CommandList& commands,
                       const RenderGraph& passes
                   ) {
@@ -205,6 +290,7 @@ RenderGraph::TextureId CloudsPass::addTo(RenderGraph& graph, const ViewInputs& i
             commands.bindPipeline(*pipeline);
             bindEngineResources(commands, *pipeline->desc().shader, withTextures(resources, passes, textures));
             bindMaterial(commands, m_context, *pipeline->desc().shader, material, overrides);
+            setUniforms(commands, kCloudPassBlock, mode);
             commands.draw(kFullscreenTriangleVertices);
         },
     });

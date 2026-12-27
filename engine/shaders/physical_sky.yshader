@@ -65,7 +65,7 @@ vec3 sunDiscLuminance(vec3 direction)
     return disc * limb * softDiscEdge(fromCenter, material.sunDiscSoftness, peak);
 }
 
-CloudLayer cloudLayer()
+CloudLayer skyCloudLayer()
 {
     CloudLayer layer;
     layer.coverage = material.clouds != 0 ? material.cloudCoverage : 0.0;
@@ -83,17 +83,14 @@ CloudLayer cloudLayer()
     return layer;
 }
 
-#if defined(YQLORA_SKY_CLOUDS) && defined(YQLORA_FRAGMENT)
-vec4 skyClouds(vec3 direction)
-{
-    return marchClouds(cloudLayer(), direction, cloudStepNoise());
-}
-#endif
-
 vec3 sky(vec3 direction)
 {
     vec3 color = atmosphereSky(direction);
-#ifndef YQLORA_SKY_CAPTURE
+#ifdef YQLORA_SKY_CAPTURE
+    if (material.clouds != 0) {
+        color = capturedCloudsOver(skyCloudLayer(), color, direction);
+    }
+#else
     if (material.sunDisc != 0 && frame.hasSun != 0) {
         color += sunDiscLuminance(direction);
     }

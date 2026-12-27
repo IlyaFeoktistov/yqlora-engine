@@ -40,6 +40,8 @@ public:
     static constexpr int kBrdfSize = 128;
     // Камера поднимается выше этого шага - небо захватывается заново.
     static constexpr float kHeightStep = 100.0f;
+    // Секунд между захватами неба, пока облака плывут по ветру.
+    static constexpr float kCloudRecaptureSeconds = 2.0f;
     // Сколько разных небес держится без нового захвата.
     static constexpr std::size_t kSets = 4;
 
@@ -77,13 +79,6 @@ public:
         return m_captures;
     }
 
-private:
-    struct Pass {
-        std::unique_ptr<rhi::Shader> shader;
-        std::unique_ptr<rhi::Pipeline> pipeline;
-    };
-
-    Pass makePass(std::string_view program);
     // То, от чего зависит свет неба.
     struct Key {
         ResourceId material = 0;
@@ -99,9 +94,25 @@ private:
         AtmosphereUniforms atmosphere{};
         // Высота камеры шагами kHeightStep.
         int heightStep = 0;
+        // Время шагами kCloudRecaptureSeconds, если облака неба плывут по
+        // ветру, иначе 0: облака меняют свет неба, но захват повторяется
+        // не каждый кадр.
+        std::int64_t cloudStep = 0;
 
         bool operator==(const Key&) const = default;
     };
+
+    // От чего зависит свет неба кадра: тот же ключ - тот же захват.
+    // nullopt - света неба нет.
+    static std::optional<Key> keyOf(const FrameData& frame);
+
+private:
+    struct Pass {
+        std::unique_ptr<rhi::Shader> shader;
+        std::unique_ptr<rhi::Pipeline> pipeline;
+    };
+
+    Pass makePass(std::string_view program);
 
     // Таблицы одного неба.
     struct Set {
@@ -113,8 +124,6 @@ private:
         std::uint64_t lastUsed = 0;
     };
 
-    // nullopt - света неба нет.
-    static std::optional<Key> keyOf(const FrameData& frame);
     void addCapture(
         RenderGraph& graph,
         const FrameData& frame,

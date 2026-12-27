@@ -51,6 +51,8 @@ struct EngineResources {
     const rhi::Sampler* cloudNoiseSampler = nullptr;
     const rhi::Texture* clouds = nullptr;
     const rhi::Sampler* cloudsSampler = nullptr;
+    // Карта тени облаков (сэмплер по краю, линейный - как у облаков вида).
+    const rhi::Texture* cloudShadow = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -69,6 +71,7 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> cloudShape{};
     std::optional<RenderGraph::TextureId> cloudDetail{};
     std::optional<RenderGraph::TextureId> clouds{};
+    std::optional<RenderGraph::TextureId> cloudShadow{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

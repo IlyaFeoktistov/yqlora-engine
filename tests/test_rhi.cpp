@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/material/MaterialOverrides.hpp>
+#include <yqlora/render/CloudsPass.hpp>
 #include <yqlora/render/EngineUniforms.hpp>
 #include <yqlora/render/EnvironmentLighting.hpp>
 #include <yqlora/render/FrameData.hpp>
@@ -462,6 +463,31 @@ TEST_CASE("EnvironmentLighting: the sky is captured again only when it changes")
     frame.environment.ambientSky.reset();
     build();
     CHECK(lighting.captures() == 3);
+}
+
+TEST_CASE("EnvironmentLighting: a sky with clouds in the wind is captured again only every few seconds")
+{
+    ResourceCache cache;
+    FrameData frame;
+    frame.views.push_back({.camera = kTestCamera});
+    FrameMaterials materials(cache, frame);
+    frame.environment.ambientSky = materials.sky(builtin::kDefaultSkyMaterial);
+    const auto keyAt = [&](float time) {
+        frame.time = time;
+
+        return EnvironmentLighting::keyOf(frame);
+    };
+    constexpr float kStep = EnvironmentLighting::kCloudRecaptureSeconds;
+
+    // Облака по умолчанию плывут: в пределах шага - тот же захват.
+    CHECK(keyAt(0.0f) == keyAt(kStep * 0.5f));
+    CHECK(keyAt(0.0f) != keyAt(kStep * 1.5f));
+
+    // Без ветра время небо не меняет.
+    MaterialOverrides still;
+    still.setFloat(CloudsPass::kWindSpeedField, 0.0f);
+    frame.environment.ambientOverrides = materials.addOverrides(*frame.environment.ambientSky, still);
+    CHECK(keyAt(0.0f) == keyAt(kStep * 10.0f));
 }
 
 TEST_CASE("EnvironmentLighting: frames with different skies in turn keep their own tables")
