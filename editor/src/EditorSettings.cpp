@@ -14,6 +14,7 @@ namespace {
 constexpr const char* kCameraPreviewKey = "cameraPreview";
 constexpr const char* kPlayMutedKey = "playMuted";
 constexpr const char* kViewportSkyKey = "viewportSky";
+constexpr const char* kViewportPostProcessKey = "viewportPostProcess";
 constexpr const char* kViewportShadowCascadesKey = "viewportShadowCascades";
 constexpr const char* kViewportPreviewLightingKey = "viewportPreviewLighting";
 constexpr const char* kSceneDebugChannelsKey = "sceneDebugChannels";
@@ -80,6 +81,9 @@ void EditorSettings::load()
     }
     if (const auto it = json->find(kViewportSkyKey); it != json->end() && it->is_boolean()) {
         viewportSky = it->get<bool>();
+    }
+    if (const auto it = json->find(kViewportPostProcessKey); it != json->end() && it->is_boolean()) {
+        viewportPostProcess = it->get<bool>();
     }
     if (const auto it = json->find(kViewportPreviewLightingKey); it != json->end() && it->is_boolean()) {
         viewportPreviewLighting = it->get<bool>();
@@ -157,6 +161,7 @@ bool EditorSettings::save() const
         {kCameraPreviewKey, cameraPreview},
         {kPlayMutedKey, playMuted},
         {kViewportSkyKey, viewportSky},
+        {kViewportPostProcessKey, viewportPostProcess},
         {kViewportPreviewLightingKey, viewportPreviewLighting},
         {kViewportShadowCascadesKey, viewportShadowCascades},
         {kSceneDebugChannelsKey, sceneDebugChannels},

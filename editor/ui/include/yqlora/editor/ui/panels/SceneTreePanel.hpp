@@ -4,6 +4,7 @@
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "yqlora/editor/ui/core/EditorPanel.hpp"
@@ -73,6 +74,8 @@ private:
     std::optional<Drop> m_drop;
     // Вид фигуры блокаута, выбранный в меню "Создать": создаётся после окна.
     std::optional<BlockoutKind> m_blockout;
+    // Тип объёма из "Создать > Объём": создаётся после окна, как фигура.
+    std::optional<std::string> m_volume;
     // Узел, отпущенный над другим узлом: перенос к нему. Alt при отпускании
     // один раз делает наоборот запомненному выбору.
     struct Move {

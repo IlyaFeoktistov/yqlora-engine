@@ -1,5 +1,7 @@
 #include "yqlora/editor/CurveEditing.hpp"
 
+#include "yqlora/editor/PropertyValues.hpp"
+
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
@@ -48,15 +50,6 @@ void removeAt(std::vector<Key>& keys, std::size_t index)
     if (index < keys.size()) {
         keys.erase(keys.begin() + static_cast<std::ptrdiff_t>(index));
     }
-}
-
-template <Record T>
-bool isRecordOf(const Property& property)
-{
-    const auto& fields = property.fields();
-
-    return property.type() == PropertyType::Record && !fields.empty()
-           && fields.front().ownerName() == RecordFields<T>::name();
 }
 
 } // namespace

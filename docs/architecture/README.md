@@ -101,11 +101,11 @@ The rest of the MVP, in this order; each stage has its plan with phases
    [AI](ai.md); AI walks the navigation map, so they come together. The
    guides [characters that walk around obstacles](../guide/navigation.md)
    and [an enemy that patrols and chases](../guide/enemy-ai.md).
-13. **Post-processing** **[next]**: [post-processing](post-processing.md), realistic
+13. **Post-processing** **[done]**: [post-processing](post-processing.md), the guide [post-processing](../guide/post-processing.md); realistic
    by default, stylised (cartoon, pixels) by its parameters; ambient occlusion,
    volumetric fog with light shafts, clouds, live global illumination, lens flares
    and dirt.
-14. **Decals**: [decals](decals.md).
+14. **Decals** **[next]**: [decals](decals.md).
 15. **Splines**: [splines](splines.md).
 16. **Terrain**: [terrain](terrain.md) (TR.1 to TR.4): heights, level of detail, collisions,
    brushes.

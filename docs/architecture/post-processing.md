@@ -122,7 +122,7 @@ code of a game.
   effect at intensity 0 is not drawn.
 - **Editor and game the same.** The scene view uses the post-processing
   of the main camera, with the volumes taken where the editor camera is
-  (a toggle in the view's menu, on by default); the game view and a built
+  (a button of the view, on by default); the game view and a built
   game use their camera's.
 
 ## The effects
@@ -379,13 +379,23 @@ code of a game.
 
 ## Editor
 
-- The inspector of a camera and of a volume shows the records as folds,
-  each field with its override checkbox (in a volume) and the record with
-  its `enabled`.
-- A volume's gizmo (a post-processing or a fog volume) is its shape and
-  the blend distance as a second, fainter outline.
-- "Create > Post-processing volume" and "Create > Shader > Post effect"
-  (a template with `post.glsl`).
+- The inspector of a camera and of a volume shows the effects as folds,
+  each field with its override checkbox; own effects are a plain list,
+  always taken. Ticking a field starts it from the value below
+  (`PostProcessSettings::overrideFrom`): under a camera the project
+  settings, under a volume also the main camera
+  (`editor::postProcessBelow`), so the picture does not jump. Editing a
+  field without the tick ticks it; a field without it is drawn pale.
+- A volume's gizmo (`VolumeGizmo`): the shape of a post-processing or a
+  fog volume with its blend edge as a second, fainter outline (the zone
+  lines of reverb and ambience zones are the same, `zoneShapeLines`), the
+  box of a GI volume along the world axes.
+- "Create > Volume" in the scene tree: a post-processing, a fog or a GI
+  volume as a node named by its type, where the scene view looks;
+  "Create > Post Effect" in Files (a template with `post.glsl`).
+- The scene view has a button that turns post-processing off there
+  (`EditorSettings::viewportPostProcess`): the frame with the camera's
+  exposure and no effects.
 
 ## Where the engine ends and the game begins
 
@@ -528,7 +538,7 @@ Two commits: PP.9a the probe grid [done], PP.9b screen-space GI [done].
   `Toon` with 3 bands lights a sphere with no more than 3 levels of
   brightness from one light.
 
-### PP.11 Editor and documents
+### PP.11 Editor and documents [done]
 
 - Inspectors with override checkboxes, the volume gizmo, post-processing
   in the scene view, "Create" items; a "Post-processing" guide, this

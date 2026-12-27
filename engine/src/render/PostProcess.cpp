@@ -82,6 +82,21 @@ void PostProcessSettings::setOverridden(std::string_view path, bool on)
     }
 }
 
+void PostProcessSettings::overrideFrom(std::string_view path, const PostProcessEffects& below)
+{
+    const std::optional<FieldIndex> index = fieldIndex(path);
+    if (!index || overridden(path)) {
+        return;
+    }
+    using Storage = PropertyStorage<PostProcessEffects>;
+    RecordValue values = Storage::store(effects);
+    const RecordValue source = Storage::store(below);
+    std::get<RecordValue>(values.fields[index->effect])
+        .fields[index->field] = std::get<RecordValue>(source.fields[index->effect]).fields[index->field];
+    effects = Storage::load(values);
+    setOverridden(path, true);
+}
+
 namespace {
 
 // Свои эффекты слоя поверх тех, что под ним: того же материала - доля

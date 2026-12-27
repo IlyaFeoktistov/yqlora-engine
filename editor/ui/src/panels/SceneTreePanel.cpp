@@ -11,11 +11,13 @@
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/ModelExport.hpp"
+#include "yqlora/editor/PostProcessEditing.hpp"
 #include "yqlora/editor/PrefabEditing.hpp"
 #include "yqlora/editor/ProjectFiles.hpp"
 #include "yqlora/editor/ProjectSetup.hpp"
 #include "yqlora/editor/SceneCommands.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
+#include "yqlora/editor/TypeTexts.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/scene/NodeTree.hpp"
@@ -105,6 +107,14 @@ void SceneTreePanel::draw(EditorContext& context)
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::BeginMenu(tr("editor.tree.createVolume").c_str())) {
+                    for (const std::string_view type : volumeTypes()) {
+                        if (ImGui::MenuItem(typeDisplayName(scene.services().registry(), std::string(type)).c_str())) {
+                            m_volume = std::string(type);
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
                 ImGui::EndMenu();
             }
             ImGui::EndPopup();
@@ -131,6 +141,9 @@ void SceneTreePanel::draw(EditorContext& context)
     // После окна: создание меняет дерево, которое панель только что обходила.
     if (const auto kind = std::exchange(m_blockout, std::nullopt)) {
         createBlockoutShape(session, *kind, context.settings.snap);
+    }
+    if (const auto type = std::exchange(m_volume, std::nullopt)) {
+        createVolume(session, *type, context.settings.snap);
     }
     if (m_deleteRequested) {
         // Копия: удаление меняет сам выбор.

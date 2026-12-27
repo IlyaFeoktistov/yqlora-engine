@@ -15,6 +15,7 @@
 #include <yqlora/editor/AudioGizmoLines.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
+#include <yqlora/editor/ShapeGizmoLines.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
@@ -162,6 +163,12 @@ TEST_CASE("Audio editor: the gizmo of a zone draws its shape and the blend edge 
     CHECK(reach(zoneShapeLines(sphere, Vec3(1.0f))) == doctest::Approx(5.0f));
     // Узел вдвое больше: в его осях край вдвое короче, в мире - те же 2 м.
     CHECK(reach(zoneShapeLines(sphere, Vec3(2.0f))) == doctest::Approx(4.0f));
+    // Край бледнее формы.
+    const DebugLines lines = zoneShapeLines(sphere, Vec3(1.0f));
+    for (const DebugVertex& vertex : lines.tested()) {
+        const bool edge = glm::length(vertex.position) > 3.0f + 1e-3f;
+        CHECK(vertex.color.a == doctest::Approx(edge ? kZoneBlendEdgeAlpha : 1.0f));
+    }
 
     const ZoneShape box{.type = ZoneShapeType::Box, .size = Vec3(4.0f), .blendDistance = 0.0f};
     CHECK(reach(zoneShapeLines(box, Vec3(1.0f))) == doctest::Approx(std::sqrt(12.0f)));

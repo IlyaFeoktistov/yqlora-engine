@@ -54,6 +54,7 @@ add_library(yqlora_editor STATIC
     src/TypeCatalog.cpp
     src/TypeTexts.cpp
     src/PropertyValues.cpp
+    src/PostProcessEditing.cpp
     src/CurveEditing.cpp
     src/ParticleEffectEditing.cpp
     src/ParticlePreview.cpp
@@ -70,6 +71,7 @@ add_library(yqlora_editor STATIC
     src/ProbeBaking.cpp
     src/AudioClipInspection.cpp
     src/AudioGizmoLines.cpp
+    src/ShapeGizmoLines.cpp
     src/AudioBusTree.cpp
     src/MaterialPreview.cpp
     src/PlayMode.cpp
@@ -149,6 +151,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/JointGizmo.cpp
     ui/src/gizmos/LightGizmo.cpp
     ui/src/gizmos/AudioGizmo.cpp
+    ui/src/gizmos/VolumeGizmo.cpp
     ui/src/gizmos/BlockoutGizmo.cpp
     ui/src/gizmos/BlockoutToolGizmo.cpp
     ui/src/gizmos/InteractionGizmo.cpp

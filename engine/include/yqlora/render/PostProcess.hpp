@@ -472,6 +472,10 @@ struct YQLORA_API PostProcessSettings {
 
     bool overridden(std::string_view path) const;
     void setOverridden(std::string_view path, bool on);
+    // Отмечает поле path заменённым со значением из below - того, что под
+    // этими настройками сейчас, поэтому картинка не прыгает. Уже заменённое
+    // поле и путь, которого нет у эффектов, не трогает.
+    void overrideFrom(std::string_view path, const PostProcessEffects& below);
 
     // Задаёт поле field эффекта effect и отмечает его заменённым:
     // settings.set(&PostProcessEffects::bloom, &Bloom::intensity, 0.1f).

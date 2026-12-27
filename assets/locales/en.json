@@ -780,6 +780,7 @@
         "viewport": {
             "cameraPreview": "Preview of the selected camera",
             "sky": "Scene sky behind objects",
+            "postProcess": "Post-processing of the main camera and of the volumes where the editor camera is",
             "shadowCascades": "Sun shadow cascades in colour",
             "previewLighting": "Preview lighting: a prefab without its own sky and sun is lit by the sun and sky of a new scene",
             "showColliders": "Show all colliders (the same as Gizmos > Physics: colliders)"
@@ -826,6 +827,7 @@
                 "no": "Keep local values"
             },
             "createBlockout": "Blockout",
+            "createVolume": "Volume",
             "saveAsModel": "Save as model...",
             "saveAsModelTitle": "Save as model (glTF)"
         },
@@ -1175,6 +1177,9 @@
             "delete": "Delete",
             "other": "Other",
             "selectNode": "Select a node to edit its fields."
+        },
+        "postProcess": {
+            "override": "Override: this field replaces the value below it (the project settings, the camera). Turned on, it starts from the value below, so the picture does not jump; editing a field turns it on."
         }
     },
     "projects": {

@@ -102,6 +102,31 @@ TEST_CASE("PostProcess: set() changes the field and marks it overridden by its p
     CHECK(settings.overrides.empty());
 }
 
+TEST_CASE("PostProcess: turning an override on takes the value below as the starting one")
+{
+    PostProcessEffects below;
+    below.bloom.intensity = 0.3f;
+    below.vignette.color = Vec3(0.2f, 0.1f, 0.0f);
+    PostProcessSettings settings;
+    settings.overrideFrom("bloom.intensity", below);
+    settings.overrideFrom("vignette.color", below);
+    CHECK(settings.overridden("bloom.intensity"));
+    CHECK(settings.effects.bloom.intensity == doctest::Approx(0.3f));
+    CHECK(settings.effects.vignette.color == below.vignette.color);
+    // Других полей это не касается, и картинка с этим слоем та же.
+    CHECK(settings.effects.bloom.scatter == Bloom{}.scatter);
+    const std::array layers{PostProcessLayer{&settings}};
+    CHECK(blendPostProcess(below, layers) == below);
+
+    // Уже заменённое поле своё значение не теряет.
+    settings.effects.bloom.intensity = 0.9f;
+    settings.overrideFrom("bloom.intensity", below);
+    CHECK(settings.effects.bloom.intensity == doctest::Approx(0.9f));
+    // Пути, которого нет у эффектов, в замены не попадают.
+    settings.overrideFrom("bloom.nothing", below);
+    CHECK_FALSE(settings.overridden("bloom.nothing"));
+}
+
 TEST_CASE_FIXTURE(Fixture, "PostProcess: the settings of a view without volumes equal the camera's")
 {
     camera->postProcess().set(&PostProcessEffects::bloom, &Bloom::intensity, 0.2f);

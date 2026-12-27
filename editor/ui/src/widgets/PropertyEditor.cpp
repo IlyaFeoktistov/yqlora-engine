@@ -18,6 +18,7 @@
 #include "yqlora/editor/ReferenceFields.hpp"
 
 #include "yqlora/editor/CurveEditing.hpp"
+#include "yqlora/editor/PostProcessEditing.hpp"
 #include "yqlora/editor/PropertyHelp.hpp"
 #include "yqlora/editor/PropertyValues.hpp"
 #include "yqlora/editor/ResourceLabel.hpp"
@@ -26,6 +27,7 @@
 #include "yqlora/project/SettingsSection.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/render/PostProcess.hpp"
 #include "yqlora/resource/ResourceDatabase.hpp"
 #include "yqlora/scene/Scene.hpp"
 
@@ -34,6 +36,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -44,6 +47,9 @@
 namespace yqlora::editor {
 
 namespace {
+
+// Яркость поля постобработки без флажка замены: его значение не действует.
+constexpr float kNotOverriddenAlpha = 0.5f;
 
 // Высота поля многострочного текста в строках.
 constexpr float kMultilineRows = 4.0f;
@@ -654,6 +660,116 @@ void recordRows(
     ImGui::TreePop();
 }
 
+// Настройки постобработки (камера, объём): эффект - раскрываемый узел, у
+// каждого поля флажок замены. Включённый флажок начинает поле со значения
+// слоя ниже (below), правка поля без флажка его включает; поле без флажка
+// бледнее. Свои эффекты берутся всегда, без флажков.
+void postProcessRows(
+    const Property& property,
+    RecordValue& record,
+    const PropertyEditorContext& context,
+    const std::function<PostProcessEffects()>& below,
+    PropertyResult& result
+)
+{
+    const bool
+        open = ImGui::TreeNodeEx("##record", ImGuiTreeNodeFlags_SpanAllColumns, "%s", propertyLabel(property).c_str());
+    labelTooltip(property, propertyLabel(property), false);
+    if (!open) {
+        return;
+    }
+    using EffectsStorage = PropertyStorage<PostProcessEffects>;
+    PostProcessSettings settings = PropertyStorage<PostProcessSettings>::load(record);
+    RecordValue effects = EffectsStorage::store(settings.effects);
+    const std::vector<Property>& effectFields = recordProperty<PostProcessEffects>().fields();
+    bool changed = false;
+    for (std::size_t i = 0; i < effectFields.size(); ++i) {
+        const Property& effect = effectFields[i];
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        if (effect.type() != PropertyType::Record) {
+            PropertyResult own;
+            rowLabel(effect, effects.fields[i], own);
+            ImGui::TableNextColumn();
+            valueField(effect, effect.type(), effects.fields[i], context, own);
+            changed = own.changed || changed;
+            ImGui::PopID();
+            continue;
+        }
+        const std::string effectLabel = propertyLabel(effect);
+        const bool
+            effectOpen = ImGui::TreeNodeEx("##effect", ImGuiTreeNodeFlags_SpanAllColumns, "%s", effectLabel.c_str());
+        labelTooltip(effect, effectLabel, false);
+        const std::vector<Property>& fields = effect.fields();
+        for (std::size_t j = 0; effectOpen && j < fields.size(); ++j) {
+            const Property& field = fields[j];
+            const std::string path = effect.name() + PostProcessSettings::kPathSeparator + field.name();
+            bool on = settings.overridden(path);
+            ImGui::PushID(static_cast<int>(j));
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            if (checkbox("##override", &on, context.metrics.checkboxPadding)) {
+                settings.effects = EffectsStorage::load(effects);
+                if (on) {
+                    settings.overrideFrom(path, below());
+                } else {
+                    settings.setOverridden(path, false);
+                }
+                effects = EffectsStorage::store(settings.effects);
+                changed = true;
+            }
+            ImGui::SetItemTooltip("%s", tr("editor.postProcess.override").c_str());
+            ImGui::SameLine();
+            if (!on) {
+                ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * kNotOverriddenAlpha);
+            }
+            PropertyValue& value = std::get<RecordValue>(effects.fields[i]).fields[j];
+            PropertyResult fieldResult;
+            rowLabel(field, value, fieldResult);
+            ImGui::TableNextColumn();
+            valueField(field, field.type(), value, context, fieldResult);
+            if (!on) {
+                ImGui::PopStyleVar();
+            }
+            if (fieldResult.changed) {
+                clampToRange(field, value);
+                settings.setOverridden(path, true);
+                changed = true;
+            }
+            ImGui::PopID();
+        }
+        if (effectOpen) {
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
+    ImGui::TreePop();
+    if (changed) {
+        settings.effects = EffectsStorage::load(effects);
+        record = PropertyStorage<PostProcessSettings>::store(settings);
+        result.changed = true;
+    }
+}
+
+// Эффекты под настройками постобработки объекта: камера - узел, объём -
+// компонент.
+template <typename Object>
+PostProcessEffects postProcessBelowOf(const Object& object)
+{
+    if constexpr (std::is_same_v<Object, Node>) {
+        if (const Scene* scene = object.scene()) {
+            return postProcessBelow(*scene, PostProcessLayerOwner::Camera);
+        }
+    } else if constexpr (std::is_same_v<Object, Component>) {
+        if (const Scene* scene = object.owner() ? object.owner()->scene() : nullptr) {
+            return postProcessBelow(*scene, PostProcessLayerOwner::Volume);
+        }
+    }
+
+    return {};
+}
+
 template <typename Object>
 PropertyResult drawPropertyRow(
     const Property& property,
@@ -672,7 +788,14 @@ PropertyResult drawPropertyRow(
     const float rowTop = ImGui::GetCursorScreenPos().y;
     OverrideMark mark(property, overrides, context);
     if (property.type() == PropertyType::Record) {
-        recordRows(property, std::get<RecordValue>(value), context, result);
+        if (isRecordOf<PostProcessSettings>(property)) {
+            const auto below = [&] {
+                return postProcessBelowOf(object);
+            };
+            postProcessRows(property, std::get<RecordValue>(value), context, below, result);
+        } else {
+            recordRows(property, std::get<RecordValue>(value), context, result);
+        }
         mark.end();
         rowMenu(
             property,

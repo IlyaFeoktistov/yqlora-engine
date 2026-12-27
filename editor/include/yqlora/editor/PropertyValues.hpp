@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/reflection/Property.hpp"
+#include "yqlora/reflection/Record.hpp"
 
 #include <optional>
 #include <span>
@@ -82,6 +83,17 @@ std::optional<PropertyValue> valueFromText(const Property& property, std::string
 // Одно число вектора (X, Y, Z, W) текстом и обратно: меню одного поля.
 std::string numberToText(float value);
 std::optional<float> numberFromText(std::string_view text);
+
+// Свойство - запись типа T (кривая, градиент, настройки постобработки):
+// у такой записи свой виджет.
+template <Record T>
+bool isRecordOf(const Property& property)
+{
+    const auto& fields = property.fields();
+
+    return property.type() == PropertyType::Record && !fields.empty()
+           && fields.front().ownerName() == RecordFields<T>::name();
+}
 
 // Числа вектора внутри значения: X, Y, Z, W. Пусто, если значение не вектор.
 std::span<float> vectorComponents(PropertyValue& value);

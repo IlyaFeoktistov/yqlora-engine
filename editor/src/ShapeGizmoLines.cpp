@@ -1,0 +1,58 @@
+#include "yqlora/editor/ShapeGizmoLines.hpp"
+
+#include "yqlora/scene/ZoneShape.hpp"
+
+#include <glm/common.hpp>
+
+#include <algorithm>
+
+namespace yqlora::editor {
+
+namespace {
+
+const Quat kIdentity(1.0f, 0.0f, 0.0f, 0.0f);
+// Без масштаба по оси край не делится на ноль.
+constexpr float kMinScale = 1e-4f;
+
+} // namespace
+
+DebugLines zoneShapeLines(const ZoneShape& shape, const Vec3& scale)
+{
+    DebugLines lines;
+    const DebugPen pen;
+    const DebugPen edgePen{.color = Vec4(1.0f, 1.0f, 1.0f, kZoneBlendEdgeAlpha)};
+    const Vec3 edge = Vec3(std::max(shape.blendDistance, 0.0f)) / glm::max(glm::abs(scale), Vec3(kMinScale));
+    switch (shape.type) {
+    case ZoneShapeType::Global: break;
+    case ZoneShapeType::Box: {
+        const Vec3 half = glm::max(shape.size, Vec3(0.0f)) * 0.5f;
+        lines.box(Vec3(0.0f), half, kIdentity, pen);
+        if (shape.blendDistance > 0.0f) {
+            lines.box(Vec3(0.0f), half + edge, kIdentity, edgePen);
+        }
+        break;
+    }
+    case ZoneShapeType::Sphere: {
+        const float radius = std::max(shape.radius, 0.0f);
+        lines.sphere(Vec3(0.0f), radius, pen);
+        if (shape.blendDistance > 0.0f) {
+            // Неравномерный масштаб растягивает шар в эллипсоид: край - по
+            // самой длинной оси.
+            lines.sphere(Vec3(0.0f), radius + std::min({edge.x, edge.y, edge.z}), edgePen);
+        }
+        break;
+    }
+    }
+
+    return lines;
+}
+
+DebugLines boxLines(const Vec3& size)
+{
+    DebugLines lines;
+    lines.box(Vec3(0.0f), glm::max(size, Vec3(0.0f)) * 0.5f, kIdentity, DebugPen{});
+
+    return lines;
+}
+
+} // namespace yqlora::editor

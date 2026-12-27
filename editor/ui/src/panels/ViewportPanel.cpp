@@ -16,6 +16,7 @@
 #include "yqlora/editor/ui/gizmos/ParticleGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/PointPickGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SelectionGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/VolumeGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
 #include "yqlora/editor/ui/widgets/DebugChannelsMenu.hpp"
@@ -162,6 +163,7 @@ ViewportPanel::ViewportPanel()
     m_gizmos.add(std::make_unique<CameraGizmo>());
     m_gizmos.add(std::make_unique<LightGizmo>());
     m_gizmos.add(std::make_unique<AudioGizmo>());
+    m_gizmos.add(std::make_unique<VolumeGizmo>());
     m_gizmos.add(std::make_unique<GridGizmo>());
     m_gizmos.add(std::make_unique<SelectionGizmo>());
 }
@@ -265,7 +267,8 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
     frame.views = {{
         .camera = camera,
         .exposure = viewExposure(main),
-        .postProcess = viewPostProcess(&scene, main, camera.position),
+        .postProcess = context.settings.viewportPostProcess ? viewPostProcess(&scene, main, camera.position)
+                                                            : noPostProcess(),
         .cameraNode = main ? main->id() : 0,
         .showShadowCascades = context.settings.viewportShadowCascades,
     }};
@@ -327,6 +330,14 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
     );
     const bool
         overSky = drawToggle(context, icons::kEnvironment, settings.viewportSky, "editor.viewport.sky", right, top);
+    const bool overPostProcess = drawToggle(
+        context,
+        icons::kPostProcessVolume,
+        settings.viewportPostProcess,
+        "editor.viewport.postProcess",
+        right,
+        top
+    );
     // Кнопка света предпросмотра - только у открытого префаба: у сцены свой свет.
     const bool overLighting = context.session.editingPrefab()
                               && drawToggle(
@@ -357,7 +368,7 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
     );
     const bool overDebug = drawDebugMenu(context, settings.sceneDebugChannels, right, top);
 
-    return overPreview || overSky || overLighting || overCascades || overColliders || overDebug;
+    return overPreview || overSky || overPostProcess || overLighting || overCascades || overColliders || overDebug;
 }
 
 bool ViewportPanel::drawParticlePanel(EditorContext& context, const ImVec2& origin, const ImVec2& size)

@@ -9,6 +9,7 @@
 #include "yqlora/audio/ReverbZone.hpp"
 #include "yqlora/editor/AudioGizmoLines.hpp"
 #include "yqlora/editor/EditorSession.hpp"
+#include "yqlora/editor/ShapeGizmoLines.hpp"
 #include "yqlora/scene/Node3D.hpp"
 
 #include <glm/geometric.hpp>
@@ -33,13 +34,6 @@ Mat4 unscaled(const Node3D& node)
     return result;
 }
 
-Vec3 scaleOf(const Node3D& node)
-{
-    const Mat4& world = node.worldMatrix();
-
-    return {glm::length(Vec3(world[0])), glm::length(Vec3(world[1])), glm::length(Vec3(world[2]))};
-}
-
 } // namespace
 
 bool AudioGizmo::draw(GizmoContext& context)
@@ -57,11 +51,17 @@ bool AudioGizmo::draw(GizmoContext& context)
         if (const auto* source = dynamic_cast<const AudioSource*>(component.get())) {
             drawDebugLines(list, context, spatialSoundLines(source->spatialSound()), unscaled(*node), color);
         } else if (const auto* reverb = dynamic_cast<const ReverbZone*>(component.get())) {
-            drawDebugLines(list, context, zoneShapeLines(reverb->shape, scaleOf(*node)), node->worldMatrix(), color);
+            drawDebugLines(list, context, zoneShapeLines(reverb->shape, worldScale(*node)), node->worldMatrix(), color);
         } else if (const auto* ambient = dynamic_cast<const AmbientZone*>(component.get())) {
-            drawDebugLines(list, context, zoneShapeLines(ambient->shape, scaleOf(*node)), node->worldMatrix(), color);
+            drawDebugLines(
+                list,
+                context,
+                zoneShapeLines(ambient->shape, worldScale(*node)),
+                node->worldMatrix(),
+                color
+            );
         } else if (const auto* probes = dynamic_cast<const AcousticProbes*>(component.get())) {
-            drawDebugLines(list, context, probeBoxLines(probes->size), node->worldMatrix(), color);
+            drawDebugLines(list, context, boxLines(probes->size), node->worldMatrix(), color);
         }
     }
 

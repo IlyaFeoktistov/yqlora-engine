@@ -8,6 +8,7 @@
 
 namespace yqlora {
 class DebugLines;
+class Node3D;
 } // namespace yqlora
 
 #include <optional>
@@ -30,6 +31,9 @@ float mouseDistance(const ImVec2& screen);
 // Ручка-кружок в точке экрана screen.
 void drawHandle(ImDrawList& list, const ImVec2& screen, ImU32 color);
 
+// Масштаб мировой матрицы узла по его осям.
+Vec3 worldScale(const Node3D& node);
+
 // Точка мира на экране окна сцены. nullopt, если она за камерой: деление на
 // почти ноль, такую точку не рисуют.
 std::optional<ImVec2> worldToScreen(const GizmoContext& context, const Vec3& point);
@@ -38,7 +42,8 @@ std::optional<ImVec2> worldToScreen(const GizmoContext& context, const Vec3& poi
 void drawWorldLine(ImDrawList& list, const GizmoContext& context, const Vec3& a, const Vec3& b, ImU32 color);
 
 // Отрезки lines (оба набора, с тестом глубины и без), переведённые в мир
-// матрицей transform, одним цветом: фигуры гизмо строятся теми же
+// матрицей transform, цветом color, умноженным на цвет пера отрезка (у
+// пера по умолчанию белый - тот же color): фигуры гизмо строятся теми же
 // построителями, что и отладочная отрисовка.
 void drawDebugLines(
     ImDrawList& list,
