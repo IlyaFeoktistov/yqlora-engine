@@ -1899,6 +1899,7 @@
         "lensFlare": "Lens flare",
         "ghosts": "Ghosts",
         "haloWidth": "Halo width",
+        "haloIntensity": "Halo intensity",
         "chromaticShift": "Colour shift",
         "starburst": "Starburst",
         "lensDirt": "Lens dirt",
@@ -3492,6 +3493,7 @@
             "ghosts": "How many reflections lie along the line through the middle of the frame.",
             "spacing": "Distance between the reflections along the line.",
             "haloWidth": "Radius of the ring of light around the middle of the frame, as a share of the frame.",
+            "haloIntensity": "Brightness of the ring of light as a share of the brightness of the flares; 0 - no ring.",
             "chromaticShift": "How far apart the colours of a flare drift.",
             "starburst": "Picture of rays laid over the flares; it turns with the camera."
         },

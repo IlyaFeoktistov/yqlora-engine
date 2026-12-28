@@ -131,7 +131,8 @@ code of a game.
 - **`Bloom`**: the glare of bright light in the eye and the lens. By
   default physical: no threshold, a small share of the energy of every
   pixel (`intensity`, 0.04 by default) is spread over a wide, soft kernel
-  (`scatter`), so only what is far brighter than white visibly glows: the
+  (`scatter`, 0.85 by default: the glare of the sun spills over the edge
+  that hides it), so only what is far brighter than white visibly glows: the
   sun turns into a blinding glow without a visible disc, a lamp has a soft
   halo, a white wall has none. The energy is kept (the spread share is
   taken from the pixel), so the exposure does not change. An optional
@@ -143,7 +144,8 @@ code of a game.
 - **`LensFlare`**: ghosts and a halo of bright sources along the line
   through the centre of the frame, as a camera lens makes them: a look,
   not what an eye sees, so it is off by default; intensity, count and
-  spacing of the ghosts, halo width, chromatic shift, a brightness
+  spacing of the ghosts, halo width and its share of the brightness,
+  chromatic shift, a brightness
   threshold, a starburst texture (a built-in one by default, turning with
   the camera). Chapman's pseudo lens flare: the frame at half size is
   mirrored through the centre and what is above the threshold is gathered
@@ -151,7 +153,12 @@ code of a game.
   downsample. A ghost takes a small share of the light of its source, as
   the glass of a lens reflects a fraction of a percent, and the brightness
   above the threshold is compressed from above, so the sun gives a visible
-  flare that is not a white blot and fires and lamps give almost none.
+  flare that is not a white blot and fires and lamps give almost none. A
+  ghost is the frame shrunk towards the centre, so the source in it is
+  magnified; its light is divided by the square of the magnification (it
+  spreads over a larger area), otherwise a ghost with a scale near zero
+  would blow a source in the centre up into a disc over the whole frame.
+  The halo drifts apart in colour four times less than the ghosts.
   Flares of the sun are the same effect: the sun in the frame is the
   brightest source.
 - **`LensDirt`**: dirt on the lens - a texture of smudges and streaks seen

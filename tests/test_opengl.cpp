@@ -3090,6 +3090,44 @@ TEST_CASE("OpenGL: a lens flare of a bright point lies on the line through the c
     CHECK(below.x == doctest::Approx(0.5f).epsilon(0.1));
 }
 
+// Блик со сжатием кадра около нуля увеличивает источник в середине во
+// много раз; его свет растекается по большей площади, поэтому такой блик
+// несёт не больше света, чем остальные, а не сплошной диск на полкадра.
+TEST_CASE("OpenGL: a ghost that magnifies a bright point in the centre is no brighter in total than the others")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    std::vector<Vec4> pixels(kBloomSize * kBloomSize, Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    for (int dy = 0; dy < 2; ++dy) {
+        for (int dx = 0; dx < 2; ++dx) {
+            const int at = (kBloomSize / 2 - 1 + dy) * kBloomSize + kBloomSize / 2 - 1 + dx;
+            pixels[static_cast<std::size_t>(at)] = Vec4(Vec3(100.0f), 1.0f);
+        }
+    }
+    const auto totalLight = [&](int ghosts) {
+        // Шаг 0.3: у четвёртого блика сжатие 0.1 - источник в нём вдесятеро больше.
+        const LensFlare settings{
+            .enabled = true,
+            .ghosts = ghosts,
+            .spacing = 0.3f,
+            .haloIntensity = 0.0f,
+            .chromaticShift = 0.0f,
+        };
+        float total = 0.0f;
+        for (const Vec4& pixel : flareOf(*gl->renderer, pixels, settings)) {
+            total += pixel.g;
+        }
+
+        return total;
+    };
+    const float three = totalLight(3);
+    const float four = totalLight(4);
+    REQUIRE(three > 0.0f);
+    CHECK(four - three < three / 3.0f * 1.5f);
+}
+
 TEST_CASE("OpenGL: lens dirt shows where bright light comes through and not on a dark frame")
 {
     const auto gl = openGl();

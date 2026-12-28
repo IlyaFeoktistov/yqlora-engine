@@ -29,6 +29,7 @@ struct alignas(16) FlareUniforms {
     float intensity = 0.0f;
     float aspect = 1.0f;
     int ghosts = 0;
+    float haloIntensity = 0.0f;
 };
 
 const UniformLayout kFlareBlock{
@@ -43,6 +44,7 @@ const UniformLayout kFlareBlock{
         YQLORA_UNIFORM_MEMBER(FlareUniforms, intensity),
         YQLORA_UNIFORM_MEMBER(FlareUniforms, aspect),
         YQLORA_UNIFORM_MEMBER(FlareUniforms, ghosts),
+        YQLORA_UNIFORM_MEMBER(FlareUniforms, haloIntensity),
     },
 };
 
@@ -149,6 +151,7 @@ RenderGraph::TextureId LensPass::addFlare(
             .intensity = std::max(settings.intensity, 0.0f),
             .aspect = static_cast<float>(size.width) / static_cast<float>(std::max(size.height, 1)),
             .ghosts = std::clamp(settings.ghosts, 0, kMaxFlareGhosts),
+            .haloIntensity = std::clamp(settings.haloIntensity, 0.0f, 1.0f),
         }
     );
     graph.addPass({

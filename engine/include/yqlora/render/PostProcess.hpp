@@ -57,7 +57,7 @@ struct Bloom {
     // Доля энергии пикселя, которая расходится вокруг.
     float intensity = 0.04f;
     // Ширина свечения: 0 - узкое, 1 - на весь кадр.
-    float scatter = 0.7f;
+    float scatter = 0.85f;
     // Яркость, ниже которой пиксель не светится (после экспозиции); 0 -
     // без порога, светится всё по своей энергии.
     float threshold = 0.0f;
@@ -280,6 +280,8 @@ struct LensFlare {
     float spacing = 0.3f;
     // Радиус ореола в долях кадра.
     float haloWidth = 0.45f;
+    // Яркость ореола как доля яркости бликов.
+    float haloIntensity = 0.3f;
     // Расхождение цветов в бликах.
     float chromaticShift = 0.01f;
     // Лучи поверх бликов (картинка по середине кадра), вертятся с камерой.
@@ -636,6 +638,7 @@ YQLORA_RECORD(
     field("ghosts", &yqlora::LensFlare::ghosts).range(0.0f, static_cast<float>(yqlora::kMaxFlareGhosts)),
     field("spacing", &yqlora::LensFlare::spacing).range(0.0f, 1.0f),
     field("haloWidth", &yqlora::LensFlare::haloWidth).range(0.0f, 1.0f),
+    field("haloIntensity", &yqlora::LensFlare::haloIntensity).range(0.0f, 1.0f),
     field("chromaticShift", &yqlora::LensFlare::chromaticShift).range(0.0f, 0.1f),
     field("starburst", &yqlora::LensFlare::starburst)
 )

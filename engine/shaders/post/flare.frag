@@ -18,6 +18,7 @@ layout(set = 2, binding = 1, std140) uniform Flare {
     float intensity;
     float aspect;
     int ghosts;
+    float haloIntensity;
 } flare;
 
 layout(location = 0) out vec4 fragColor;
@@ -33,6 +34,9 @@ const float kEdgeFalloff = 10.0;
 // почти никакого.
 const float kGhostShare = 0.0005;
 const float kSourceSoftLimit = 2000.0;
+// Ореол расходится цветами слабее бликов: радужное кольцо вокруг яркого
+// источника не перебивает сам источник.
+const float kHaloChromaticShare = 0.25;
 
 vec3 bright(vec2 uv)
 {
@@ -41,9 +45,9 @@ vec3 bright(vec2 uv)
     return above / (1.0 + above / kSourceSoftLimit) * kGhostShare;
 }
 
-vec3 chromatic(vec2 uv, vec2 direction)
+vec3 chromatic(vec2 uv, vec2 direction, float colorShift)
 {
-    vec2 shift = direction * flare.chromaticShift;
+    vec2 shift = direction * colorShift;
 
     return vec3(bright(uv + shift).r, bright(uv).g, bright(uv - shift).b);
 }
@@ -60,14 +64,20 @@ void main()
     vec2 direction = length(toCenter) > 1e-6 ? normalize(toCenter) : vec2(0.0);
     vec3 result = vec3(0.0);
     for (int i = 0; i < flare.ghosts; ++i) {
+        // Блик i - кадр, сжатый к середине в scale раз: источник в нём
+        // увеличен в 1 / scale раз, и его свет растекается по площади в
+        // 1 / scale^2 больше. Иначе блик со scale около нуля раздувает
+        // источник в середине кадра на весь кадр сплошным диском.
+        float scale = 1.0 - flare.spacing * float(i);
         vec2 at = fract(uv + toCenter * float(i));
-        result += chromatic(at, direction) * edgeWeight(at);
+        result += chromatic(at, direction, flare.chromaticShift) * edgeWeight(at) * min(scale * scale, 1.0);
     }
     // Ореол - кольцо радиуса haloWidth (круглое и на широком кадре).
     vec2 squared = toCenter * vec2(flare.aspect, 1.0);
     vec2 halo = (length(squared) > 1e-6 ? normalize(squared) : vec2(0.0)) * flare.haloWidth / vec2(flare.aspect, 1.0);
     vec2 haloAt = fract(uv + halo);
     float ring = length(vec2(0.5) - haloAt) / kCornerDistance;
-    result += chromatic(haloAt, direction) * pow(max(1.0 - ring, 0.0), kEdgeFalloff * 0.5);
+    result += chromatic(haloAt, direction, flare.chromaticShift * kHaloChromaticShare)
+              * pow(max(1.0 - ring, 0.0), kEdgeFalloff * 0.5) * flare.haloIntensity;
     fragColor = vec4(result * flare.intensity, 1.0);
 }
