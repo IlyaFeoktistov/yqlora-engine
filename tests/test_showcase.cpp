@@ -4049,9 +4049,9 @@ void buildRange(const Generator& generator, Scene& scene)
     Node3D& puddleNode = at(root, "Puddle", {5.0f, 0.1f, 4.0f});
     puddleNode.transform().setRotation(Quat(glm::radians(Vec3(-90.0f, 0.0f, 0.0f))));
     auto& puddle = puddleNode.addComponent<Decal>();
-    puddle.size = {3.0f, 2.0f, 0.4f};
+    puddle.size = {5.0f, 5.0f, 0.4f};
     puddle.material = {assets.puddleMaterial};
-    hint(generator, root, "Puddle Hint", {5.0f, 0.0f, 4.0f}, {3.5f, 3.0f, 3.0f}, "showcase.hint.rangePuddle");
+    hint(generator, root, "Puddle Hint", {5.0f, 0.0f, 4.0f}, {5.0f, 3.0f, 5.0f}, "showcase.hint.rangePuddle");
 }
 
 // Рельсы: поезд едет по замкнутому сплайну и стоит на станции, полотно под
