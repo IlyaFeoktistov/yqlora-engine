@@ -1602,6 +1602,35 @@ TEST_CASE("OpenGL: a soft shadow keeps its width with any cascade map size, the 
     CHECK(widthWith(4096, 0.2f) < small * 0.5f);
 }
 
+TEST_CASE("OpenGL: a soft shadow on a surface almost along the rays keeps a close caster and no stripes")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Солнце около 18 градусов над плоскостью: коробка 1 м на полу
+    // отбрасывает тень на 3 м влево, до x = -1.5. Плоскость почти вдоль
+    // лучей, заслоняющий рядом - как стена под крышей.
+    ShadowScene scene;
+    scene.add(Vec3(2.0f, 0.5f, 0.0f), Vec3(1.0f));
+    scene.frame.lights = {shadowSun(Vec3(-1.0f, -0.33f, 0.0f), ShadowMode::Soft)};
+    const auto pixels = scene.render(*gl->renderer);
+
+    const float lit = scene.at(pixels, 0.0f, 2.5f);
+    CHECK(lit > 0.01f);
+    for (const float x : {1.2f, 0.5f, -0.5f, -1.2f}) {
+        CAPTURE(x);
+        CHECK(scene.at(pixels, x, 0.0f) < lit * 0.1f);
+    }
+    CHECK(scene.at(pixels, -2.0f, 0.0f) == doctest::Approx(lit).epsilon(0.05));
+    // Освещённая плоскость ровная: широкий диск не затеняет её саму.
+    for (const float x : {-3.0f, -1.0f, 1.0f, 3.0f}) {
+        CAPTURE(x);
+        CHECK(scene.at(pixels, x, 2.5f) == doctest::Approx(lit).epsilon(0.05));
+        CHECK(scene.at(pixels, 3.0f, x) == doctest::Approx(lit).epsilon(0.05));
+    }
+}
+
 TEST_CASE("OpenGL: a material with alphaCutoff casts the shadow of its cut-out, without it the whole quad")
 {
     const auto gl = openGl();

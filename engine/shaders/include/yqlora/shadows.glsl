@@ -99,17 +99,27 @@ vec2 shadowUv(ShadowRect rect, vec2 uv)
     return clamp(inside, rect.origin + margin, rect.origin + rect.size - margin);
 }
 
-// Средняя глубина заслоняющих (ближе depth) в радиусе radius (доля карты)
-// вокруг uv; отрицательная - заслоняющих нет.
-float findBlockers(sampler2D depthMap, ShadowRect rect, vec2 uv, float depth, float radius, float rotation)
+// Средняя глубина заслоняющих в радиусе radius (доля карты) вокруг uv,
+// приведённая к точке uv; отрицательная - заслоняющих нет. Каждый отсчёт
+// сравнивается с глубиной плоскости поверхности под ним (receiverSlope).
+float findBlockers(
+    sampler2D depthMap,
+    ShadowRect rect,
+    vec2 uv,
+    float depth,
+    vec2 receiverSlope,
+    float radius,
+    float rotation
+)
 {
     float sum = 0.0;
     int found = 0;
     for (int i = 0; i < shadows.blockerSamples; ++i) {
-        vec2 at = uv + vogelDisc(i, shadows.blockerSamples, rotation) * radius;
-        float stored = texture(depthMap, shadowUv(rect, at)).r;
-        if (stored < depth) {
-            sum += stored;
+        vec2 offset = vogelDisc(i, shadows.blockerSamples, rotation) * radius;
+        float planeShift = dot(receiverSlope, offset);
+        float stored = texture(depthMap, shadowUv(rect, uv + offset)).r;
+        if (stored < depth + planeShift) {
+            sum += stored - planeShift;
             ++found;
         }
     }
@@ -117,30 +127,74 @@ float findBlockers(sampler2D depthMap, ShadowRect rect, vec2 uv, float depth, fl
     return found > 0 ? sum / float(found) : -1.0;
 }
 
-// Доля света, дошедшего до точки: среднее сравнений на диске радиуса radius.
-float filterShadow(sampler2DShadow map, ShadowRect rect, vec2 uv, float depth, float radius, float rotation)
+// Доля света, дошедшего до точки: среднее сравнений на диске радиуса radius,
+// каждое - с глубиной плоскости поверхности под отсчётом.
+float filterShadow(
+    sampler2DShadow map,
+    ShadowRect rect,
+    vec2 uv,
+    float depth,
+    vec2 receiverSlope,
+    float radius,
+    float rotation
+)
 {
     float lit = 0.0;
     for (int i = 0; i < shadows.filterSamples; ++i) {
-        vec2 at = uv + vogelDisc(i, shadows.filterSamples, rotation) * radius;
-        lit += texture(map, vec3(shadowUv(rect, at), depth));
+        vec2 offset = vogelDisc(i, shadows.filterSamples, rotation) * radius;
+        lit += texture(map, vec3(shadowUv(rect, uv + offset), depth + dot(receiverSlope, offset)));
     }
 
     return lit / float(shadows.filterSamples);
 }
 
-// Наклон поверхности к свету: на диске фильтра радиуса r её плоскость уходит
-// по глубине на r * tan(угла). На столько точку сравнения сдвигают к свету,
-// иначе диск затеняет саму поверхность полосами, когда она почти вдоль
-// лучей. Лицом к свету сдвига нет, контактные тени не страдают.
-const float YQLORA_SHADOW_MIN_COSINE = 0.1;
+// Наклон плоскости поверхности в карте (receiver plane depth bias): на
+// сколько меняется глубина карты на единицу uv вдоль каждой оси. Без него
+// широкий диск на поверхности почти вдоль лучей затеняет её саму полосами;
+// общий сдвиг всего диска к свету вместо наклона теряет близкие
+// заслоняющие (крыша над стеной, ноги на полу) - тень течёт шумом. Наклон
+// ограничен YQLORA_SHADOW_MAX_SLOPE метров глубины на метр карты: вдоль
+// самих лучей плоскость вырождается.
 const float YQLORA_SHADOW_MAX_SLOPE = 4.0;
+const float YQLORA_SHADOW_MIN_DETERMINANT = 1e-12;
+// Квадрат длины cross(normal, toLight), ниже которого поверхность лицом к
+// свету и наклона нет.
+const float YQLORA_SHADOW_FACING_EPSILON = 1e-8;
+const float YQLORA_SHADOW_MIN_UV_PER_METER = 1e-6;
 
-float shadowSlope(vec3 normal, vec3 toLight)
+vec2 receiverPlaneSlope(mat4 matrix, vec3 position, vec3 normal, vec3 toLight)
 {
-    float cosine = max(dot(normal, toLight), YQLORA_SHADOW_MIN_COSINE);
+    vec4 clip = matrix * vec4(position, 1.0);
+    vec3 rowW = vec3(matrix[0][3], matrix[1][3], matrix[2][3]);
+    // Производные u, v и глубины карты по точке мира (u = x / w * 0.5 + 0.5).
+    float invW = 1.0 / clip.w;
+    vec3 rowU = 0.5 * (vec3(matrix[0][0], matrix[1][0], matrix[2][0]) - clip.x * invW * rowW) * invW;
+    vec3 rowV = 0.5 * (vec3(matrix[0][1], matrix[1][1], matrix[2][1]) - clip.y * invW * rowW) * invW;
+    vec3 rowZ = (vec3(matrix[0][2], matrix[1][2], matrix[2][2]) - clip.z * invW * rowW) * invW;
 
-    return min(sqrt(max(1.0 - cosine * cosine, 0.0)) / cosine, YQLORA_SHADOW_MAX_SLOPE);
+    // Две оси плоскости: поперёк лучей (по ней глубина почти не меняется) и
+    // вдоль склона.
+    vec3 across = cross(normal, toLight);
+    if (dot(across, across) < YQLORA_SHADOW_FACING_EPSILON) {
+        return vec2(0.0);
+    }
+    across = normalize(across);
+    vec3 downhill = cross(normal, across);
+    vec3 a = vec3(dot(rowU, across), dot(rowV, across), dot(rowZ, across));
+    vec3 b = vec3(dot(rowU, downhill), dot(rowV, downhill), dot(rowZ, downhill));
+    float determinant = a.x * b.y - a.y * b.x;
+    if (abs(determinant) < YQLORA_SHADOW_MIN_DETERMINANT) {
+        determinant = determinant < 0.0 ? -YQLORA_SHADOW_MIN_DETERMINANT : YQLORA_SHADOW_MIN_DETERMINANT;
+    }
+    vec2 slope = vec2(b.y * a.z - a.y * b.z, a.x * b.z - b.x * a.z) / determinant;
+
+    // Предел: метры к свету на метр карты в единицах глубины и uv.
+    float depthPerMeter = abs(dot(rowZ, toLight));
+    float uvPerMeter = length(a.xy);
+    float limit = YQLORA_SHADOW_MAX_SLOPE * depthPerMeter / max(uvPerMeter, YQLORA_SHADOW_MIN_UV_PER_METER);
+    float length2 = dot(slope, slope);
+
+    return length2 > limit * limit ? slope * (limit * inversesqrt(length2)) : slope;
 }
 
 // Предел радиуса полутени в долях карты, где на метр приходится perMeter
@@ -197,9 +251,8 @@ float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
     float perMeter = 1.0 / width;
     float maxRadius = shadowMaxRadius(perMeter);
     float rotation = shadowRotation();
-    // Глубина карты линейна: метры к свету - глубина на глубину коробки.
-    float slopeDepth = shadowSlope(normal, toLight) / (perMeter * shadows.cascadeDepthRanges[cascade]);
-    float blocker = findBlockers(shadowCascadesDepth, rect, uv, depth - maxRadius * slopeDepth, maxRadius, rotation);
+    vec2 receiverSlope = receiverPlaneSlope(shadows.cascadeMatrices[cascade], shifted, normal, toLight);
+    float blocker = findBlockers(shadowCascadesDepth, rect, uv, depth, receiverSlope, maxRadius, rotation);
     if (blocker < 0.0) {
         return 1.0;
     }
@@ -207,7 +260,7 @@ float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
     float penumbra = 2.0 * shadows.sunSourceTangent * gap * shadows.sunShadowSoftness * perMeter;
     float radius = clamp(penumbra * 0.5, 0.5 / shadows.cascadeSize, maxRadius);
 
-    return filterShadow(shadowCascades, rect, uv, depth - radius * slopeDepth, radius, rotation);
+    return filterShadow(shadowCascades, rect, uv, depth, receiverSlope, radius, rotation);
 }
 
 // Каскад точки по глубине вида; cascadeCount - дальше теней.
@@ -373,14 +426,8 @@ float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
         float perMeter = sizes.y / (2.0 * receiverDistance);
         float maxRadius = shadowMaxRadius(perMeter);
         float rotation = shadowRotation();
-        // Сдвиг к свету по наклону (shadowSlope): по лучу место на карте то
-        // же, меняется только глубина.
-        float slope = shadowSlope(normal, toLight) / perMeter;
-        ShadowRect unused;
-        vec2 sameUv;
-        float blockerDepth = depth;
-        tileCoord(tile, shifted + toLight * (maxRadius * slope), unused, sameUv, blockerDepth);
-        float blocker = findBlockers(shadowAtlasDepth, rect, uv, blockerDepth, maxRadius, rotation);
+        vec2 receiverSlope = receiverPlaneSlope(shadows.tileMatrices[tile], shifted, normal, toLight);
+        float blocker = findBlockers(shadowAtlasDepth, rect, uv, depth, receiverSlope, maxRadius, rotation);
         if (blocker < 0.0) {
             return 1.0;
         }
@@ -388,9 +435,7 @@ float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
         // Полутень растёт с расстоянием от заслоняющего и с размером источника.
         float penumbraMeters = 2.0 * sizes.x * (receiverDistance - blockerDistance) / blockerDistance * params.y;
         float radius = clamp(penumbraMeters * perMeter * 0.5, 0.5 / shadows.tileSize, maxRadius);
-        float filterDepth = depth;
-        tileCoord(tile, shifted + toLight * (radius * slope), unused, sameUv, filterDepth);
-        lit = filterShadow(shadowAtlas, rect, uv, filterDepth, radius, rotation);
+        lit = filterShadow(shadowAtlas, rect, uv, depth, receiverSlope, radius, rotation);
     }
 
     return mix(1.0, lit, params.x);
