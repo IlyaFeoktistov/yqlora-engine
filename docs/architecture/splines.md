@@ -38,12 +38,21 @@ Status marks: see [README](README.md).
   animation timeline is its rig with a `track`. The particle shape
   `Spline` spawns along the spline on the emitter's node, evenly by length,
   along the up of its frame.
-- **Built along a spline** **[planned]**: `SplineMesh` repeats or stretches a mesh along
-  the curve (a road, a rail, a pipe; the mesh bends in the vertex data of
-  a run-time mesh, see blockout), `SplineScatter` places prefabs at a
-  spacing (fence posts, lamps, trees along a road), each with optional
-  random offset; both rebuild when the spline or their settings change and
-  can feed a `MeshCollider` (source `Renderer`).
+- **Built along a spline** **[done]**: `SplineMesh` (on the node of the
+  spline, with a `MeshRenderer`) lays a source mesh along the curve - a
+  road, a rail, a pipe: the mesh runs along its -Z axis (X sideways, Y up)
+  and its vertices bend with the frame of the spline and its roll
+  (`bendAlongSpline`, normals and tangents follow the stretch); `Repeat`
+  lays a whole number of copies, each squeezed or stretched to fit,
+  `Stretch` one copy over the whole length. The result is a run-time mesh
+  drawn instead of the renderer's mesh, as a blockout shape, and a
+  `MeshCollider` with source `Renderer` collides with it. `SplineScatter`
+  places a prefab at a `spacing` from `startOffset` (fence posts, lamps,
+  trees along a road), turned along the curve or upright, with a random
+  offset in the curve's axes and a random yaw from a `seed`; its instances
+  are generated nodes (`Node::generated`), not saved. Both rebuild when the
+  spline changes (`Spline::onChanged`) or their settings do, in the editor
+  too.
 - **Editing in the viewport** **[planned]**: points as handles, tangents as handles at
   their ends, insert a point by a click on the curve with Ctrl, delete
   with Delete, snap to the ground by a ray; the curve and its frames are
@@ -80,7 +89,7 @@ what moves along them is the game.
 - Tests: a mover keeps its speed along a curved spline; a particle shape
   on a spline puts particles on the curve.
 
-### SP.3 Meshes and prefabs along a spline
+### SP.3 Meshes and prefabs along a spline [done]
 
 - `SplineMesh` (repeat, stretch) and `SplineScatter`, the collider source.
 - Tests: a straight unit mesh repeated along a 10 m spline makes 10

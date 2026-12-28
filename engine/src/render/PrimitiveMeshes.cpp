@@ -2,6 +2,7 @@
 
 #include <glm/gtc/constants.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace yqlora {
@@ -103,8 +104,33 @@ MeshData makeCube()
 
 MeshData makePlane()
 {
+    return makePlaneGrid(1);
+}
+
+MeshData makePlaneGrid(std::uint32_t segments)
+{
+    const std::uint32_t cells = std::max(segments, 1U);
+    const std::uint32_t row = cells + 1;
+    const float step = 1.0f / static_cast<float>(cells);
+    // uv0 как у грани куба: u вдоль +X, v вдоль +Z (верх картинки - к -Z).
+    const Vec3 up(0.0f, 1.0f, 0.0f);
+    const Vec4 tangent(1.0f, 0.0f, 0.0f, 1.0f);
     MeshData mesh;
-    addQuad(mesh, Vec3(0.0f), Vec3(1.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, -1.0f));
+    mesh.vertices.reserve(static_cast<std::size_t>(row) * row);
+    for (std::uint32_t v = 0; v < row; ++v) {
+        for (std::uint32_t u = 0; u < row; ++u) {
+            const Vec2 uv(static_cast<float>(u) * step, static_cast<float>(v) * step);
+            mesh.vertices.push_back({Vec3(uv.x - 0.5f, 0.0f, uv.y - 0.5f), up, uv, tangent});
+        }
+    }
+    // Против часовой стрелки, если смотреть сверху.
+    for (std::uint32_t v = 0; v < cells; ++v) {
+        for (std::uint32_t u = 0; u < cells; ++u) {
+            const std::uint32_t near = (v + 1) * row + u;
+            const std::uint32_t far = v * row + u;
+            mesh.indices.insert(mesh.indices.end(), {near, near + 1, far + 1, near, far + 1, far});
+        }
+    }
     finishSingleMaterial(mesh);
 
     return mesh;

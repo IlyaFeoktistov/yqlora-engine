@@ -69,6 +69,8 @@
 #include "yqlora/scene/Timer.hpp"
 #include "yqlora/scripting/Script.hpp"
 #include "yqlora/splines/Spline.hpp"
+#include "yqlora/splines/SplineMesh.hpp"
+#include "yqlora/splines/SplineScatter.hpp"
 #include "yqlora/ui/BoxContainer.hpp"
 #include "yqlora/ui/Button.hpp"
 #include "yqlora/ui/Center.hpp"
@@ -168,6 +170,8 @@ const IconRow kIcons[] = {
     {GiVolume::staticTypeName(), icons::kGiVolume},
     {Decal::staticTypeName(), icons::kDecal},
     {Spline::staticTypeName(), icons::kSpline},
+    {SplineMesh::staticTypeName(), icons::kMesh},
+    {SplineScatter::staticTypeName(), icons::kPrefab},
     {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {AcousticProbes::staticTypeName(), icons::kAcousticProbes},
     {ImpactSound::staticTypeName(), icons::kImpactSound},

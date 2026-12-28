@@ -1,21 +1,41 @@
 #include "EngineRegistry.hpp"
+#include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
 
 #include <yqlora/camera/FollowCamera.hpp>
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/MeshCreation.hpp>
+#include <yqlora/editor/Picking.hpp>
+#include <yqlora/editor/SceneEditing.hpp>
+#include <yqlora/editor/Snapping.hpp>
 #include <yqlora/gameplay/PathMover.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/platform/Files.hpp>
+#include <yqlora/project/Project.hpp>
+#include <yqlora/render/MeshRenderer.hpp>
+#include <yqlora/render/PrimitiveMeshes.hpp>
+#include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneSerializer.hpp>
 #include <yqlora/scene/Transform3D.hpp>
+#include <yqlora/scripting/GameModule.hpp>
 #include <yqlora/splines/Spline.hpp>
+#include <yqlora/splines/SplineMesh.hpp>
+#include <yqlora/splines/SplineScatter.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 using namespace yqlora;
+namespace fs = std::filesystem;
 
 namespace {
 
@@ -302,4 +322,196 @@ TEST_CASE("Spline: a follow camera on a track stands at the point of the track n
     // Место со сдвигом - (4, 2, 6); ближайшая точка рельса - (4, 3, 5).
     CHECK(glm::length(rig.worldPosition() - Vec3(4.0f, 3.0f, 5.0f)) < 1e-2f);
     CHECK(glm::dot(rig.worldForward(), glm::normalize(target.worldPosition() - rig.worldPosition())) > 0.99f);
+}
+
+namespace {
+
+// Проект с префабом столба Post.yprefab (куб) и сцена со сплайном.
+struct ProjectFixture {
+    ProjectFixture()
+        : directory(test::freshDirectory("splines"))
+    {
+        REQUIRE(Project::create(directory, "Game", registry));
+        project = Project::open(directory, registry);
+        REQUIRE(project);
+        {
+            Scene prefab{services};
+            prefab.createRoot<Node3D>("Post").addComponent<MeshRenderer>().setMesh({builtin::kCubeMesh});
+            REQUIRE(serializer.save(prefab, directory / "Post.yprefab"));
+        }
+        post = project->resources().add("Post.yprefab");
+        addImportLoaders(services.resources());
+        services.setProject(&*project);
+        scene = std::make_unique<Scene>(services);
+        scene->createRoot<Node3D>("Root");
+        node = &scene->root()->addChild<Node3D>("Road");
+        spline = &node->addComponent<Spline>();
+    }
+
+    ~ProjectFixture()
+    {
+        scene.reset();
+        services.setProject(nullptr);
+    }
+
+    fs::path directory;
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    std::optional<Project> project;
+    Input input;
+    EngineServices services{input, registry};
+    ResourceId post = 0;
+    std::unique_ptr<Scene> scene;
+    Node3D* node = nullptr;
+    Spline* spline = nullptr;
+};
+
+std::vector<SplinePoint> straight(float length)
+{
+    return {
+        {.position = {0.0f, 0.0f, 0.0f}, .tangent = SplineTangent::Linear},
+        {.position = {0.0f, 0.0f, -length}, .tangent = SplineTangent::Linear},
+    };
+}
+
+} // namespace
+
+TEST_CASE("Spline mesh: a straight 1 m mesh repeated along a 10 m spline gives 10 copies, Stretch gives one")
+{
+    const MeshData cube = makeCube();
+    Fixture fixture;
+    fixture.spline->setPoints(straight(10.0f));
+    int copies = 0;
+    const MeshData road = bendAlongSpline(cube, *fixture.spline, SplineMeshMode::Repeat, &copies);
+    CHECK(copies == 10);
+    CHECK(road.vertices.size() == cube.vertices.size() * 10);
+    CHECK(road.indices.size() == cube.indices.size() * 10);
+    REQUIRE(road.submeshes.size() == cube.submeshes.size());
+    CHECK(road.bounds.min.z == doctest::Approx(-10.0f));
+    CHECK(road.bounds.max.z == doctest::Approx(0.0f));
+    // Поперёк - тот же размер, что у куба.
+    CHECK(road.bounds.max.x - road.bounds.min.x == doctest::Approx(1.0f));
+
+    const MeshData stretched = bendAlongSpline(cube, *fixture.spline, SplineMeshMode::Stretch, &copies);
+    CHECK(copies == 1);
+    CHECK(stretched.bounds.min.z == doctest::Approx(-10.0f));
+}
+
+TEST_CASE("Spline mesh: bent vertices stay on the side of the curve where they were")
+{
+    const MeshData cube = makeCube();
+    Fixture fixture;
+    // Поворот налево по дуге.
+    fixture.spline->setPoints({
+        {.position = {0.0f, 0.0f, 0.0f}},
+        {.position = {0.0f, 0.0f, -6.0f}},
+        {.position = {-6.0f, 0.0f, -12.0f}},
+    });
+    const MeshData road = bendAlongSpline(cube, *fixture.spline, SplineMeshMode::Repeat);
+    REQUIRE_FALSE(road.vertices.empty());
+    const std::size_t perCopy = cube.vertices.size();
+    for (std::size_t i = 0; i < road.vertices.size(); ++i) {
+        const Vec3& source = cube.vertices[i % perCopy].position;
+        const Vec3& bent = road.vertices[i].position;
+        const float distance = fixture.spline->nearestDistance(bent);
+        const Vec3 right = glm::cross(fixture.spline->tangentAt(distance), fixture.spline->upAt(distance));
+        const Vec3 offset = bent - fixture.spline->pointAt(distance);
+        CAPTURE(i);
+        CHECK(glm::dot(offset, right) * source.x > 0.0f);
+        CHECK(glm::dot(offset, fixture.spline->upAt(distance)) * source.y > 0.0f);
+    }
+}
+
+TEST_CASE("Spline mesh: the component draws the bent mesh and rebuilds when the spline changes")
+{
+    Fixture fixture;
+    fixture.node->addComponent<MeshRenderer>();
+    fixture.spline->setPoints(straight(4.0f));
+    auto& mesh = fixture.node->addComponent<SplineMesh>();
+    mesh.setSourceMesh({builtin::kCubeMesh});
+    CHECK(mesh.copies() == 4);
+    CHECK(fixture.node->getComponent<MeshRenderer>()->runtimeMesh().id != 0);
+    fixture.spline->setPoints(straight(7.0f));
+    CHECK(mesh.copies() == 7);
+}
+
+TEST_CASE("Spline scatter: prefabs stand a step apart along the curve, are not saved and follow the spline")
+{
+    ProjectFixture fixture;
+    fixture.spline->setPoints(straight(10.0f));
+    auto& scatter = fixture.node->addComponent<SplineScatter>();
+    scatter.setSpacing(2.5f);
+    scatter.setPrefab({fixture.post});
+    REQUIRE(scatter.instances().size() == 5);
+    fixture.scene->updateTransforms();
+    std::vector<Vec3> placed;
+    for (const NodeId id : scatter.instances()) {
+        auto* post = dynamic_cast<Node3D*>(fixture.scene->find(id));
+        REQUIRE(post);
+        CHECK(post->generated());
+        CHECK(post->parent() == fixture.node);
+        placed.push_back(post->worldPosition());
+    }
+    for (std::size_t i = 1; i < placed.size(); ++i) {
+        CHECK(glm::length(placed[i] - placed[i - 1]) == doctest::Approx(2.5f).epsilon(1e-3));
+    }
+    // В файл сцены расставленное не пишется.
+    REQUIRE(fixture.serializer.save(*fixture.scene, fixture.directory / "Level.yscene"));
+    const std::string text = *platform::readFile(fixture.directory / "Level.yscene");
+    CHECK(text.find("\"Post\"") == std::string::npos);
+    // Сплайн длиннее - экземпляров больше, прежние убраны.
+    fixture.spline->setPoints(straight(20.0f));
+    CHECK(scatter.instances().size() == 9);
+    std::size_t children = 0;
+    for (const auto& child : fixture.node->children()) {
+        children += child->generated() ? 1 : 0;
+    }
+    CHECK(children == 9);
+}
+
+TEST_CASE("Plane grid: a 1 x 1 plane of cells facing up, Create > Mesh puts a built-in mesh where the view looks")
+{
+    const MeshData grid = makePlaneGrid(4);
+    CHECK(grid.vertices.size() == 25);
+    CHECK(grid.indices.size() == 4 * 4 * 6);
+    CHECK(grid.bounds.max.x - grid.bounds.min.x == doctest::Approx(1.0f));
+    for (std::size_t i = 0; i < grid.indices.size(); i += 3) {
+        const Vec3& a = grid.vertices[grid.indices[i]].position;
+        const Vec3& b = grid.vertices[grid.indices[i + 1]].position;
+        const Vec3& c = grid.vertices[grid.indices[i + 2]].position;
+        CHECK(glm::cross(b - a, c - a).y > 0.0f);
+    }
+    // Плоскость - та же сетка из одной клетки.
+    CHECK(makePlane().vertices.size() == 4);
+
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    Input input;
+    EngineServices services{input, registry};
+    GameModule gameModule{registry};
+    editor::EditorSession session{services, serializer, gameModule};
+    REQUIRE(session.editing().createNode(*registry.find("Node3D"), nullptr));
+    session.setViewRay({Vec3(2.0f, 5.0f, -3.0f), Vec3(0.0f, -1.0f, 0.0f)});
+    auto* water = dynamic_cast<Node3D*>(
+        editor::createBuiltinMesh(session, builtin::kPlaneGridMesh, editor::SnapSettings{})
+    );
+    REQUIRE(water);
+    CHECK(water->name() == "Plane Grid");
+    CHECK(water->getComponent<MeshRenderer>()->mesh().id == builtin::kPlaneGridMesh);
+    session.scene().updateTransforms();
+    CHECK(glm::length(water->worldPosition() - Vec3(2.0f, 0.0f, -3.0f)) < 1e-4f);
+}
+
+TEST_CASE("Generated nodes: a click on one selects the owner")
+{
+    ProjectFixture fixture;
+    fixture.spline->setPoints(straight(4.0f));
+    auto& scatter = fixture.node->addComponent<SplineScatter>();
+    scatter.setPrefab({fixture.post});
+    REQUIRE_FALSE(scatter.instances().empty());
+    fixture.scene->updateTransforms();
+    auto* post = dynamic_cast<Node3D*>(fixture.scene->find(scatter.instances().front()));
+    REQUIRE(post);
+    const Vec3 above = post->worldPosition() + Vec3(0.0f, 5.0f, 0.0f);
+    CHECK(editor::pickNode(*fixture.scene, {above, Vec3(0.0f, -1.0f, 0.0f)}) == fixture.node->id());
 }

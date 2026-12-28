@@ -1,4 +1,5 @@
 #include "yqlora/editor/ui/panels/SceneTreePanel.hpp"
+#include "yqlora/render/BuiltinMeshes.hpp"
 
 #include "yqlora/editor/ui/core/EditorContext.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
@@ -11,6 +12,7 @@
 #include "yqlora/editor/DecalEditing.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
+#include "yqlora/editor/MeshCreation.hpp"
 #include "yqlora/editor/ModelExport.hpp"
 #include "yqlora/editor/PostProcessEditing.hpp"
 #include "yqlora/editor/PrefabEditing.hpp"
@@ -108,6 +110,14 @@ void SceneTreePanel::draw(EditorContext& context)
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::BeginMenu(tr("editor.tree.createMesh").c_str())) {
+                    for (const BuiltinMesh& mesh : builtinMeshes()) {
+                        if (ImGui::MenuItem(trOr(builtinMeshLabelKey(mesh.name), mesh.name).c_str())) {
+                            m_mesh = mesh.id;
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
                 if (ImGui::MenuItem(tr("editor.tree.createDecal").c_str())) {
                     m_decal = true;
                 }
@@ -149,6 +159,9 @@ void SceneTreePanel::draw(EditorContext& context)
     if (const auto type = std::exchange(m_volume, std::nullopt)) {
         createVolume(session, *type, context.settings.snap);
     }
+    if (const auto mesh = std::exchange(m_mesh, std::nullopt)) {
+        createBuiltinMesh(session, *mesh, context.settings.snap);
+    }
     if (std::exchange(m_decal, false)) {
         createDecal(session, context.settings.snap);
     }
@@ -167,7 +180,9 @@ void SceneTreePanel::drawNode(const Node& node, Selection& selection, const Edit
 
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick
                                | ImGuiTreeNodeFlags_DefaultOpen;
-    if (node.children().empty()) {
+    if (std::ranges::all_of(node.children(), [](const auto& child) {
+            return child->generated();
+        })) {
         flags |= ImGuiTreeNodeFlags_Leaf;
     }
     if (selected) {
@@ -265,7 +280,9 @@ void SceneTreePanel::drawNode(const Node& node, Selection& selection, const Edit
 
     if (open) {
         for (const auto& child : node.children()) {
-            drawNode(*child, selection, colors);
+            if (!child->generated()) {
+                drawNode(*child, selection, colors);
+            }
         }
         ImGui::TreePop();
     }

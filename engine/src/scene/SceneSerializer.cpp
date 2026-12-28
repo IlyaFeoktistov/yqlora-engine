@@ -107,6 +107,9 @@ Json plainNodeToJson(const TypeRegistry& registry, const Node& node, NodeId inst
 
     Json children = Json::array();
     for (const auto& child : node.children()) {
+        if (child->generated()) {
+            continue;
+        }
         const bool inside = instance != 0 && child->prefabLink().instance == instance;
         Json childJson = inside ? plainNodeToJson(registry, *child, instance) : nodeToJson(registry, *child);
         if (!childJson.is_null()) {

@@ -427,6 +427,8 @@ add_library(yqlora SHARED
     src/render/ExtractGi.cpp
     src/render/ExtractDecals.cpp
     src/splines/Spline.cpp
+    src/splines/SplineMesh.cpp
+    src/splines/SplineScatter.cpp
     src/splines/SplineTypes.cpp
     src/render/DecalAtlas.cpp
     src/render/DecalListCache.cpp

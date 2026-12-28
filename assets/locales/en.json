@@ -636,6 +636,14 @@
             "name": "Spline",
             "description": "A smooth curve through points: a path for objects and cameras, a road, a rail, a river, a fence. From code - the point, direction and frame at any distance along it and the nearest place to any point."
         },
+        "SplineMesh": {
+            "name": "Spline mesh",
+            "description": "A mesh along the spline of its node: a road, a rail, a pipe, a kerb. The source mesh runs along its -Z axis and bends with the curve and its roll; copies lie one after another or one stretches over the whole length."
+        },
+        "SplineScatter": {
+            "name": "Spline scatter",
+            "description": "Instances of a prefab along the spline of its node at a spacing: fence posts, lamps, trees along a road. What is placed is made by code: it is not saved into the scene file and is rebuilt when the spline changes."
+        },
         "DecalSystem": {
             "description": "Short-lived decals without nodes - bullet holes, blood, splashes: placed from code on a surface point, they live a given time and fade; beyond the limit of the Graphics section the oldest fade first."
         },
@@ -840,6 +848,7 @@
             "createBlockout": "Blockout",
             "createVolume": "Volume",
             "createDecal": "Decal",
+            "createMesh": "Mesh",
             "saveAsModel": "Save as model...",
             "saveAsModelTitle": "Save as model (glTF)"
         },
@@ -1878,6 +1887,11 @@
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
         "probesPerFrame": "Probes per frame",
+        "sourceMesh": "Source mesh",
+        "startOffset": "Start offset",
+        "alignToCurve": "Align to curve",
+        "randomOffset": "Random offset",
+        "randomYawDegrees": "Random yaw",
         "spline": "Spline",
         "track": "Track",
         "inTangent": "In tangent",
@@ -1954,6 +1968,7 @@
         "custom": "Own effects"
     },
     "enum": {
+        "Repeat": "Repeat",
         "Jump": "Jump",
         "Climb": "Climb",
         "Point": "Point",
@@ -3450,6 +3465,19 @@
             "outTangent": "Where and how far the curve leaves the point: the change of position over the whole segment.",
             "roll": "Roll of the frame around the curve at this point, degrees: a banked road, tilted rails."
         },
+        "SplineMesh": {
+            "sourceMesh": "The mesh laid along the curve: it runs along its -Z axis, X is sideways, Y is up.",
+            "mode": "Repeat - copies one after another, each slightly squeezed or stretched to fit. Stretch - one copy over the whole length."
+        },
+        "SplineScatter": {
+            "prefab": "What to place: a prefab or a model.",
+            "spacing": "The step between instances along the curve, metres.",
+            "startOffset": "Where the first instance stands: the distance from the start of the spline, metres.",
+            "alignToCurve": "Turn the instances along the curve (facing along it); off - they stand upright.",
+            "randomOffset": "The largest random offset in the curve's axes: x - sideways, y - up, z - along, metres.",
+            "randomYawDegrees": "The largest random turn around the up, degrees.",
+            "seed": "The seed of randomness: with the same seed the placement is the same every build."
+        },
         "PostProcessSettings": {
             "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",
             "overrides": "Fields that replace the value below, as effect.field: bloom.intensity. A field not in the list is left as it is below."
@@ -3622,6 +3650,14 @@
             "order": "Effects of one point are drawn by order: smaller first.",
             "intensity": "Share of the effect, 0..1: it blends in volumes by their weight; 0 - the effect is not drawn."
         }
+    },
+    "builtinMesh": {
+        "cube": "Cube",
+        "sphere": "Sphere",
+        "plane": "Plane",
+        "capsule": "Capsule",
+        "cylinder": "Cylinder",
+        "plane_grid": "Plane grid (water)"
     },
     "category": {
         "Logic": "Logic",

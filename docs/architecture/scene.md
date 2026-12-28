@@ -137,7 +137,11 @@ is in [materials](materials.md).
   material slots, one per submesh: an empty slot draws with the default
   material. `castShadows` and `receiveShadows` are its own. Per-object
   overrides of slot values (`MeshRenderer::overrides`) are run-time state
-  and are not saved; the slots are properties and are.
+  and are not saved; the slots are properties and are. Built-in meshes:
+  `cube`, `sphere`, `plane`, `capsule`, `cylinder` and `plane grid` (a 1 x
+  1 plane of 64 x 64 cells, whose vertices a vertex shader can move:
+  water, a flag); the scene tree's "Create > Mesh" puts any of them where
+  the viewport looks.
 
 ### Physics components [done]
 
@@ -289,6 +293,12 @@ the scene it is components:
   before `onStop`. Re-enabling does not repeat `onStart`.
 - A builtin component (`Transform3D`) cannot be disabled, as it cannot be
   removed: it has no `enabled` property.
+- A node can be **generated** (`Node::generated`): made by the code of a
+  component (instances of `SplineScatter`). Its branch is not written into
+  scene and prefab files (so neither into the overrides of a prefab
+  instance), the scene tree of the editor does not show it, and a click on
+  it in the viewport selects the nearest ancestor that is not generated.
+  The component builds such nodes again when it enters the scene.
 
 ### Deferred tree changes [done]
 

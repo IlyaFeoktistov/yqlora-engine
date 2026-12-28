@@ -56,6 +56,7 @@ add_library(yqlora_editor STATIC
     src/PropertyValues.cpp
     src/PostProcessEditing.cpp
     src/DecalEditing.cpp
+    src/MeshCreation.cpp
     src/CurveEditing.cpp
     src/ParticleEffectEditing.cpp
     src/ParticlePreview.cpp

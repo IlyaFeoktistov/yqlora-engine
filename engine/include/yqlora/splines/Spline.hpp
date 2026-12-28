@@ -6,6 +6,7 @@
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Record.hpp"
 #include "yqlora/scene/Component.hpp"
+#include "yqlora/scene/Event.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -97,6 +98,10 @@ public:
     Pose frameAt(float distance) const;
     // Расстояние вдоль кривой до её точки, ближайшей к point (мир).
     float nearestDistance(const Vec3& point) const;
+
+    // Точки или замкнутость сменились: то, что построено вдоль сплайна,
+    // перестраивается (и в редакторе).
+    Event<> onChanged;
 
 private:
     struct Sample {

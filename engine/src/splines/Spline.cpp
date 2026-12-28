@@ -48,18 +48,21 @@ void Spline::setPoints(std::vector<SplinePoint> points)
 {
     m_points = std::move(points);
     ++m_revision;
+    onChanged.emit();
 }
 
 void Spline::setClosed(bool closed)
 {
     m_closed = closed;
     ++m_revision;
+    onChanged.emit();
 }
 
 void Spline::insertPoint(std::size_t index, const SplinePoint& point)
 {
     m_points.insert(m_points.begin() + static_cast<std::ptrdiff_t>(std::min(index, m_points.size())), point);
     ++m_revision;
+    onChanged.emit();
 }
 
 void Spline::removePoint(std::size_t index)
@@ -67,6 +70,7 @@ void Spline::removePoint(std::size_t index)
     if (index < m_points.size()) {
         m_points.erase(m_points.begin() + static_cast<std::ptrdiff_t>(index));
         ++m_revision;
+        onChanged.emit();
     }
 }
 

@@ -203,8 +203,16 @@ NodeId pickNode(const Scene& scene, const Ray& ray)
     forEachMesh(scene, [&](const Node3D& node, const MeshData& mesh) {
         pickMesh(node, mesh, ray, best);
     });
+    if (!best) {
+        return 0;
+    }
+    // Созданное кодом выбирается через своего владельца.
+    const Node* picked = scene.find(best->node);
+    while (picked && picked->generated() && picked->parent()) {
+        picked = picked->parent();
+    }
 
-    return best ? best->node : 0;
+    return picked ? picked->id() : best->node;
 }
 
 std::optional<SurfaceHit> raycastSurfaces(const Scene& scene, const Ray& ray, const Node* skip)

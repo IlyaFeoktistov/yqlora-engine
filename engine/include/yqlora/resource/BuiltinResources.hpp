@@ -13,6 +13,8 @@ inline constexpr ResourceId kSphereMesh = 2;
 inline constexpr ResourceId kPlaneMesh = 3;
 inline constexpr ResourceId kCapsuleMesh = 4;
 inline constexpr ResourceId kCylinderMesh = 5;
+// Плоскость 1 x 1 из частой сетки клеток: вода, флаг - вершины двигает шейдер.
+inline constexpr ResourceId kPlaneGridMesh = 6;
 
 // Освещённый шейдер PBR, с которого начинается каждый новый материал.
 inline constexpr ResourceId kStandardShader = 0x101;

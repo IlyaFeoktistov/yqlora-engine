@@ -102,6 +102,21 @@ public:
 
     void setActive(bool active);
 
+    // Узел создан кодом компонента (расставленное вдоль сплайна и
+    // подобное): его ветка не пишется в файлы сцен и префабов и не видна в
+    // дереве редактора, а щелчок по ней выбирает ближайшего предка, который
+    // не создан кодом. Компонент сам строит такие узлы заново при входе в
+    // сцену.
+    bool generated() const
+    {
+        return m_generated;
+    }
+
+    void setGenerated(bool generated)
+    {
+        m_generated = generated;
+    }
+
     // Узел и все его предки активны.
     bool activeInHierarchy() const
     {
@@ -318,6 +333,7 @@ private:
     Node* m_parent = nullptr;
     Scene* m_scene = nullptr;
     bool m_active = true;
+    bool m_generated = false;
     bool m_activeInHierarchy = true;
     int m_layer = 0;
     std::vector<std::string> m_groups;
