@@ -15,15 +15,14 @@
 
 namespace yqlora {
 
-class DepthPrepass;
 class MeshPass;
 struct RenderContext;
 
 // Живое глобальное освещение (gi.glsl): сетка проб объёма GI кадра. Атласы
 // проб живут между кадрами, по объёму. За кадр обновляются
 // GiVolumeData::probesPerFrame проб, ближние к камере и давно не
-// обновлённые первыми: проба снимает куб сцены вокруг себя (предпроход и
-// основной проход по граням, рядом в одной текстуре), освещённой светом
+// обновлённые первыми: проба снимает куб сцены вокруг себя (грани рядом в
+// одной текстуре, одним проходом без предпрохода), освещённой светом
 // кадра и, при многократном отражении, прошлыми пробами; потом
 // post/gi_integrate.frag сворачивает куб в её плитки освещённости и
 // расстояний.
@@ -36,7 +35,7 @@ public:
     static constexpr rhi::Format kIrradianceFormat = rhi::Format::Rgba16Float;
     static constexpr rhi::Format kDistanceFormat = rhi::Format::Rg16Float;
 
-    GiPass(const RenderContext& context, DepthPrepass& prepass, MeshPass& meshes);
+    GiPass(const RenderContext& context, MeshPass& meshes);
     ~GiPass();
 
     struct Textures {
@@ -91,7 +90,6 @@ private:
     std::vector<int> pickProbes(const GiVolumeData& gi, Volume& volume, const Vec3& camera) const;
 
     const RenderContext& m_context;
-    DepthPrepass& m_prepass;
     MeshPass& m_meshes;
     // Свёртка в плитки освещённости и в плитки расстояний (свой формат).
     FullscreenProgram m_integrate;

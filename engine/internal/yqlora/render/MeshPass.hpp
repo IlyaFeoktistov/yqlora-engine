@@ -6,6 +6,7 @@
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/rhi/Device.hpp"
 
+#include <cstdint>
 #include <set>
 #include <span>
 #include <string>
@@ -16,6 +17,13 @@ namespace yqlora {
 // Подмеши вида их материалами, в HDR-цель кадра.
 class MeshPass {
 public:
+    // Откуда глубина непрозрачного: от предпрохода (DepthPrepass) или
+    // проход пишет её сам.
+    enum class Depth : std::uint8_t {
+        Prepassed,
+        Written,
+    };
+
     explicit MeshPass(const RenderContext& context);
     ~MeshPass();
 
@@ -25,7 +33,8 @@ public:
         rhi::CommandList& commands,
         const FrameData& frame,
         std::span<const DrawItem* const> visible,
-        const EngineResources& resources
+        const EngineResources& resources,
+        Depth depth = Depth::Prepassed
     );
 
 private:

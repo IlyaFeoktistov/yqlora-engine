@@ -2,6 +2,7 @@
 
 #include <glad/gl.h>
 
+#include <cstring>
 #include <stdexcept>
 
 namespace yqlora::opengl {
@@ -32,13 +33,20 @@ void GlBuffer::write(std::size_t offset, std::span<const std::byte> data)
     if (!desc().dynamic) {
         throw std::logic_error("Writing into a buffer that is not dynamic");
     }
+    if (data.empty()) {
+        return;
+    }
+    // Без синхронизации: glBufferSubData в буфер, который читают
+    // записанные команды, ждал бы видеокарту на каждой записи.
     glBindBuffer(GL_COPY_WRITE_BUFFER, m_buffer);
-    glBufferSubData(
+    void* mapped = glMapBufferRange(
         GL_COPY_WRITE_BUFFER,
         static_cast<GLintptr>(offset),
         static_cast<GLsizeiptr>(data.size()),
-        data.data()
+        GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT | GL_MAP_INVALIDATE_RANGE_BIT
     );
+    std::memcpy(mapped, data.data(), data.size());
+    glUnmapBuffer(GL_COPY_WRITE_BUFFER);
     glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
 }
 

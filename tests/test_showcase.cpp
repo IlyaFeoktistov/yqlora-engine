@@ -1469,8 +1469,9 @@ void softShadows(Node& node)
 // стеной, и сетка на полшага за ними покрывает стены и потолок.
 constexpr float kRoomProbeInset = 0.45f;
 constexpr float kRoomGiSpacing = 1.0f;
-// Пробы комнаты снимаются за доли секунды: свет не собирается кусками.
-constexpr int kRoomProbesPerFrame = 32;
+// Пробы комнаты (будка - 7 x 4 x 7) переснимаются за пятую долю секунды:
+// свет не собирается кусками, а кадр не тратит на них больше, чем на сцену.
+constexpr int kRoomProbesPerFrame = 16;
 
 // Сетка GI комнаты размера size (внутри стен) с серединой в узле node.
 GiVolume& roomGi(Node3D& node, const Vec3& size, float spacing = kRoomGiSpacing)

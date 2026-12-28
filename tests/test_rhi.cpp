@@ -260,7 +260,7 @@ TEST_CASE("RHI: only a dynamic buffer is written after creation")
     CHECK_THROWS_AS(dynamic->write(1, data), std::logic_error);
 }
 
-TEST_CASE("UniformRing: slices are aligned and survive growth until reset")
+TEST_CASE("UniformRing: slices are aligned, survive growth, and each frame in flight writes its own buffer")
 {
     RecordingDevice device;
     const std::size_t alignment = device.limits().uniformOffsetAlignment;
@@ -285,8 +285,21 @@ TEST_CASE("UniformRing: slices are aligned and survive growth until reset")
     std::memcpy(&stored, static_cast<const RecordingBuffer*>(first.buffer)->bytes.data(), sizeof(stored));
     CHECK(stored.model == moved);
 
+    // Запись не ждёт видеокарту: следующий кадр пишет свой буфер, а не
+    // тот, который, может быть, ещё читает прошлый.
     ring.reset();
-    CHECK(ring.push(ObjectUniforms{}).offset == 0);
+    const UniformSlice next = ring.push(ObjectUniforms{});
+    CHECK(next.offset == 0);
+    CHECK(next.buffer != third.buffer);
+    CHECK(next.buffer->desc().size == ring.capacity());
+    std::memcpy(&stored, static_cast<const RecordingBuffer*>(first.buffer)->bytes.data(), sizeof(stored));
+    CHECK(stored.model == moved);
+
+    // Через кадры в полёте кадр снова пишет свой буфер.
+    for (int frame = 1; frame < rhi::kFramesInFlight; ++frame) {
+        ring.reset();
+    }
+    CHECK(ring.push(ObjectUniforms{}).buffer == third.buffer);
 }
 
 TEST_CASE("GpuMesh: a mesh goes to buffers and draws all its indices")

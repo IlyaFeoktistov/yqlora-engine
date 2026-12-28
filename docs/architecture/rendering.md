@@ -265,6 +265,15 @@ Vulkan itself.
   the end of the frame. GPU copies of resources are keyed by resource ID and
   revision (`GpuResourceCache`), never by the address of CPU data: a new
   revision replaces the copy, the old one is freed by the same rule.
+- **Frames in flight.** The GPU draws a frame while the next ones are being
+  prepared: `Device::present` returns when at most
+  `rhi::kFramesInFlight - 1` frames are unfinished (OpenGL waits for a
+  `glFenceSync` fence at the end of the frame). A write into a dynamic
+  buffer does not wait for the GPU (in OpenGL, an unsynchronized mapping),
+  so a range that already recorded commands read must not be written: the
+  ring of frame data (`BufferRing`) has a buffer per frame in flight, and a
+  frame writes it again only `kFramesInFlight` frames later. Otherwise the
+  driver would wait for the GPU on every write of an object's uniform block.
 - **Resource states.** A texture is in one state at a time: colour target,
   depth target, shader read, present. A change is an explicit command
   (`transition`); the graph inserts them between passes. OpenGL ignores

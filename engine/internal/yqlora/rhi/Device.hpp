@@ -51,7 +51,8 @@ public:
     virtual std::vector<std::byte> readPixels(Texture& texture) = 0;
 
     // Показывает задний буфер и начинает следующий кадр. Задний буфер
-    // перед этим - в состоянии Present.
+    // перед этим - в состоянии Present. Возвращается, когда недорисованных
+    // кадров не больше kFramesInFlight - 1 (см. kFramesInFlight).
     virtual void present() = 0;
 
     // false, если система не даёт переключить.

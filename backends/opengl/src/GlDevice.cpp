@@ -21,6 +21,9 @@ namespace {
 
 constexpr int kDepthBits = 24;
 constexpr int kStencilBits = 8;
+// glClientWaitSync ждёт не дольше заданного; кадр в полёте ждут такими
+// отрезками, пока он не дорисуется.
+constexpr GLuint64 kFenceWaitNanoseconds = 100'000'000;
 
 } // namespace
 
@@ -92,6 +95,9 @@ GlDevice::GlDevice(Window& window)
 
 GlDevice::~GlDevice()
 {
+    for (GLsync fence : m_frameFences) {
+        glDeleteSync(fence);
+    }
     for (const auto& [attachments, framebuffer] : m_framebuffers) {
         glDeleteFramebuffers(1, &framebuffer);
     }
@@ -156,6 +162,14 @@ rhi::CommandList& GlDevice::commands()
 void GlDevice::present()
 {
     SDL_GL_SwapWindow(m_window.sdlWindow());
+    m_frameFences.push_back(glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0));
+    while (m_frameFences.size() > static_cast<std::size_t>(rhi::kFramesInFlight - 1)) {
+        GLsync fence = m_frameFences.front();
+        while (glClientWaitSync(fence, GL_SYNC_FLUSH_COMMANDS_BIT, kFenceWaitNanoseconds) == GL_TIMEOUT_EXPIRED) {
+        }
+        glDeleteSync(fence);
+        m_frameFences.pop_front();
+    }
 }
 
 std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)

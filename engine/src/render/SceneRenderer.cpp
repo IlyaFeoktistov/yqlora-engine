@@ -111,7 +111,7 @@ SceneRenderer::SceneRenderer(
     , m_shadowPass(std::make_unique<ShadowPass>(context))
     , m_uiPass(std::make_unique<UiPass>(context))
     , m_upscalePass(std::make_unique<UpscalePass>(context))
-    , m_gi(std::make_unique<GiPass>(context, *m_prepass, *m_meshPass))
+    , m_gi(std::make_unique<GiPass>(context, *m_meshPass))
     , m_screenGi(std::make_unique<ScreenGiPass>(context, history))
 {
 }

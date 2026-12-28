@@ -10,7 +10,7 @@ BufferRing::BufferRing(rhi::Device& device, rhi::BufferUsage usage, std::size_t 
     , m_alignment(alignment)
     , m_capacity(capacity)
 {
-    m_buffer = createBuffer();
+    m_frames[m_frame].buffer = createBuffer();
 }
 
 std::unique_ptr<rhi::Buffer> BufferRing::createBuffer() const
@@ -25,23 +25,31 @@ BufferSlice BufferRing::push(std::span<const std::byte> data)
         grow(data.size());
         offset = 0;
     }
-    m_buffer->write(offset, data);
+    rhi::Buffer& buffer = *m_frames[m_frame].buffer;
+    buffer.write(offset, data);
     m_cursor = offset + data.size();
 
-    return {m_buffer.get(), offset, data.size()};
+    return {&buffer, offset, data.size()};
 }
 
 void BufferRing::reset()
 {
-    m_retired.clear();
+    m_frame = (m_frame + 1) % m_frames.size();
+    Frame& frame = m_frames[m_frame];
+    frame.retired.clear();
+    // Кольцо выросло в другом кадре: буфер этого кадра догоняет его.
+    if (!frame.buffer || frame.buffer->desc().size < m_capacity) {
+        frame.buffer = createBuffer();
+    }
     m_cursor = 0;
 }
 
 void BufferRing::grow(std::size_t needed)
 {
     m_capacity = std::max(m_capacity * 2, needed);
-    m_retired.push_back(std::move(m_buffer));
-    m_buffer = createBuffer();
+    Frame& frame = m_frames[m_frame];
+    frame.retired.push_back(std::move(frame.buffer));
+    frame.buffer = createBuffer();
     m_cursor = 0;
 }
 

@@ -2,7 +2,6 @@
 
 #include "yqlora/math/Half.hpp"
 #include "yqlora/render/CubeFaces.hpp"
-#include "yqlora/render/DepthPrepass.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/MeshPass.hpp"
@@ -131,9 +130,8 @@ std::unique_ptr<rhi::Texture> makeUnitExposure(rhi::Device& device)
 
 } // namespace
 
-GiPass::GiPass(const RenderContext& context, DepthPrepass& prepass, MeshPass& meshes)
+GiPass::GiPass(const RenderContext& context, MeshPass& meshes)
     : m_context(context)
-    , m_prepass(prepass)
     , m_meshes(meshes)
     , m_integrate(context, programs::kGiIntegrate, kIrradianceFormat, kIntegrateLayouts)
     , m_integrateDistances(context, programs::kGiIntegrate, kDistanceFormat, kIntegrateLayouts)
@@ -275,14 +273,25 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             .faceSize = kFaceSize,
             .samples = kSamples,
         };
+        // Грани рядом в одной цели, одним проходом: у каждой свой вид и свои
+        // видимые подмеши. Предпрохода нет - грань мала, и непрозрачное само
+        // пишет глубину.
+        struct Face {
+            rhi::Viewport viewport;
+            EngineResources resources;
+            std::vector<const DrawItem*> items;
+        };
+        auto faces = std::make_shared<std::array<Face, kCubeFaceCount>>();
         for (int face = 0; face < kCubeFaceCount; ++face) {
             const Mat4 view = cubeFaceView(probe, face);
             const Mat4 viewProjection = projection * view;
             integrate.faceViewProjection[face] = viewProjection;
             integrate.inverseFaceViewProjection[face] = glm::inverse(viewProjection);
             const ViewData faceView{.camera = {.view = view, .projection = projection, .position = probe}};
-            EngineResources faceResources = resources;
-            faceResources.view = m_context.uniforms.push(
+            Face& target = (*faces)[static_cast<std::size_t>(face)];
+            target.viewport = {.x = face * kFaceSize, .y = 0, .width = kFaceSize, .height = kFaceSize};
+            target.resources = resources;
+            target.resources.view = m_context.uniforms.push(
                 ViewUniforms{
                     .viewProjection = viewProjection,
                     .inverseViewProjection = glm::inverse(viewProjection),
@@ -293,36 +302,30 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             );
             PreparedView prepared = prepareView(inputs.frame.drawItems, inputs.frame.materials, faceView);
             prepared.items.resize(prepared.opaqueCount);
-            const rhi::Viewport viewport{.x = face * kFaceSize, .y = 0, .width = kFaceSize, .height = kFaceSize};
-            const rhi::LoadOp load = face == 0 ? rhi::LoadOp::Clear : rhi::LoadOp::Load;
-            const auto items = std::make_shared<const std::vector<const DrawItem*>>(std::move(prepared.items));
-            graph.addPass({
-                .name = "gi capture depth",
-                .depth = RenderGraph::Target{captureDepth, load},
-                .reads = textures.reads(),
-                .record = [this, &frame = inputs.frame, items, viewport, faceResources, textures, faceResourcesOf](
-                              rhi::CommandList& commands,
-                              const RenderGraph& passes
-                          ) {
-                    commands.setViewport(viewport);
-                    m_prepass.draw(commands, frame, *items, nullptr, faceResourcesOf(faceResources, passes, textures));
-                },
-            });
-            graph.addPass({
-                .name = "gi capture",
-                .color = {captureColor, load},
-                .depth = RenderGraph::Target{captureDepth, rhi::LoadOp::Load},
-                .clearColor = Vec4(0.0f),
-                .reads = textures.reads(),
-                .record = [this, &frame = inputs.frame, items, viewport, faceResources, textures, faceResourcesOf](
-                              rhi::CommandList& commands,
-                              const RenderGraph& passes
-                          ) {
-                    commands.setViewport(viewport);
-                    m_meshes.draw(commands, frame, *items, faceResourcesOf(faceResources, passes, textures));
-                },
-            });
+            target.items = std::move(prepared.items);
         }
+        graph.addPass({
+            .name = "gi capture",
+            .color = {captureColor, rhi::LoadOp::Clear},
+            .depth = RenderGraph::Target{captureDepth, rhi::LoadOp::Clear},
+            .clearColor = Vec4(0.0f),
+            .reads = textures.reads(),
+            .record = [this, &frame = inputs.frame, faces, textures, faceResourcesOf](
+                          rhi::CommandList& commands,
+                          const RenderGraph& passes
+                      ) {
+                for (const Face& face : *faces) {
+                    commands.setViewport(face.viewport);
+                    m_meshes.draw(
+                        commands,
+                        frame,
+                        face.items,
+                        faceResourcesOf(face.resources, passes, textures),
+                        MeshPass::Depth::Written
+                    );
+                }
+            },
+        });
         for (const bool distances : {false, true}) {
             const int tile = distances ? kDistanceTile : kIrradianceTile;
             integrate.tileCorner = tileCorner(index, gi.counts, tile);

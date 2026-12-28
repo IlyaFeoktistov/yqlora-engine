@@ -326,7 +326,9 @@ code of a game.
     world axes with a spacing; the volume that holds the camera, else the
     first one): each probe renders a small cube of the scene around it
     (`GiPass`: the six faces side by side in one target, 32 x 32 each, by
-    the depth prepass and the main pass of the opaque items, lit by the
+    one pass of the opaque items without a prepass - they write depth
+    themselves, on a small face overdraw is cheaper than drawing the scene
+    twice - lit by the
     sun, the lights, the sky light and, with `multipleBounces`, the
     previous state of the grid, so bounces add up over frames; exposure 1,
     so it keeps nits) and `post/gi_integrate.frag` folds the cube into the

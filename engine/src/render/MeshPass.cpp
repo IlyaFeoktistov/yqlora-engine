@@ -19,11 +19,25 @@ MeshPass::MeshPass(const RenderContext& context)
 
 MeshPass::~MeshPass() = default;
 
+namespace {
+
+MaterialPass surfacePass(bool skinned, MeshPass::Depth depth)
+{
+    if (depth == MeshPass::Depth::Written) {
+        return skinned ? MaterialPass::SkinnedDepthWritingSurface : MaterialPass::DepthWritingSurface;
+    }
+
+    return skinned ? MaterialPass::SkinnedSurface : MaterialPass::Surface;
+}
+
+} // namespace
+
 void MeshPass::draw(
     rhi::CommandList& commands,
     const FrameData& frame,
     std::span<const DrawItem* const> visible,
-    const EngineResources& resources
+    const EngineResources& resources,
+    Depth depth
 )
 {
     const rhi::Pipeline* bound = nullptr;
@@ -31,7 +45,7 @@ void MeshPass::draw(
     for (const DrawItem* item : visible) {
         const FrameMaterial* material = &frame.materials[item->material];
         const bool skinned = item->skinCount > 0;
-        const MaterialPass pass = skinned ? MaterialPass::SkinnedSurface : MaterialPass::Surface;
+        const MaterialPass pass = surfacePass(skinned, depth);
         const rhi::Pipeline* pipeline = m_context.pipelines.get(*material, pass, kHdrColorFormat, kDepthFormat);
         if (!pipeline) {
             material = &m_error.material();

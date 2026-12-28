@@ -36,6 +36,11 @@ enum class MaterialPass : std::uint8_t {
     SkinnedVelocity,
     DepthPrepass,
     SkinnedDepthPrepass,
+    // Как Surface, но без предпрохода: непрозрачное само пишет глубину
+    // (грани захвата проб GI - малы, лишняя закраска дешевле второй
+    // отрисовки сцены).
+    DepthWritingSurface,
+    SkinnedDepthWritingSurface,
     // Свой эффект постобработки: по всему кадру, без глубины.
     Post,
     // Облака неба (вариант YQLORA_SKY_CLOUDS) в цель облаков: по всему кадру,

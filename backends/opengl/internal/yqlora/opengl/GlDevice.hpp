@@ -2,12 +2,15 @@
 
 #include "yqlora/rhi/Device.hpp"
 
+#include <deque>
 #include <map>
 #include <memory>
 #include <utility>
 
 // Намеренно без glad/SDL: заголовок включают части бэкенда без них.
 struct SDL_GLContextState;
+// GLsync из glad.
+struct __GLsync;
 
 namespace yqlora {
 class Window;
@@ -89,6 +92,8 @@ private:
     };
 
     std::map<FramebufferKey, unsigned int> m_framebuffers;
+    // Метки конца показанных кадров, которые видеокарта, может быть, ещё рисует.
+    std::deque<__GLsync*> m_frameFences;
 };
 
 } // namespace yqlora::opengl

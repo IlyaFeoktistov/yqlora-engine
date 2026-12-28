@@ -106,14 +106,18 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
     }
     // Глубину непрозрачного уже нарисовал предпроход тем же положением
     // вершин (invariant gl_Position): проходит только видимая поверхность.
+    // Без предпрохода непрозрачное пишет глубину само.
     const bool transparent = blendsOver(material.data->blend);
+    const bool writesDepth = pass == MaterialPass::DepthWritingSurface
+                             || pass == MaterialPass::SkinnedDepthWritingSurface;
+    const bool skinned = pass == MaterialPass::SkinnedSurface || pass == MaterialPass::SkinnedDepthWritingSurface;
 
     return {
         .vertexLayout = meshVertexLayout(),
-        .secondVertexLayout = pass == MaterialPass::SkinnedSurface ? skinVertexLayout() : rhi::VertexLayout{},
+        .secondVertexLayout = skinned ? skinVertexLayout() : rhi::VertexLayout{},
         .depthTest = true,
-        .depthWrite = false,
-        .depthCompare = transparent ? rhi::CompareOp::Less : rhi::CompareOp::LessEqual,
+        .depthWrite = writesDepth && !transparent,
+        .depthCompare = transparent || writesDepth ? rhi::CompareOp::Less : rhi::CompareOp::LessEqual,
         .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
         .blend = rhiBlend(material.data->blend),
     };
@@ -174,6 +178,7 @@ const rhi::Pipeline* PipelineCache::get(
     const rhi::Shader* shader = nullptr;
     switch (pass) {
     case MaterialPass::Surface:
+    case MaterialPass::DepthWritingSurface:
     case MaterialPass::Sky:
     case MaterialPass::Particle:
     case MaterialPass::ParticleMesh:
@@ -182,7 +187,8 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::SkyClouds: shader = shaders.clouds.get(); break;
     case MaterialPass::ShadowDepth:
     case MaterialPass::DepthPrepass: shader = shaders.depth.get(); break;
-    case MaterialPass::SkinnedSurface: shader = shaders.skinned.get(); break;
+    case MaterialPass::SkinnedSurface:
+    case MaterialPass::SkinnedDepthWritingSurface: shader = shaders.skinned.get(); break;
     case MaterialPass::SkinnedShadowDepth:
     case MaterialPass::SkinnedDepthPrepass: shader = shaders.skinnedDepth.get(); break;
     case MaterialPass::Velocity: shader = shaders.velocity.get(); break;
