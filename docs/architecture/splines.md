@@ -53,10 +53,19 @@ Status marks: see [README](README.md).
   are generated nodes (`Node::generated`), not saved. Both rebuild when the
   spline changes (`Spline::onChanged`) or their settings do, in the editor
   too.
-- **Editing in the viewport** **[planned]**: points as handles, tangents as handles at
-  their ends, insert a point by a click on the curve with Ctrl, delete
-  with Delete, snap to the ground by a ray; the curve and its frames are
-  drawn as a gizmo; all edits in the history.
+- **Editing in the viewport** **[done]**: `SplineGizmo` draws the curve
+  of the selected node and handles of its points and, at `Free` points,
+  of their tangents (at a third of the tangent, where a Bezier control
+  point would be). A point is dragged along the surface under the cursor
+  (snapping to the ground by a ray), past surfaces horizontally at its
+  height, by the grid with Ctrl; a tangent handle makes the point `Free`,
+  the in tangent mirrors the out one unless Alt. Ctrl and a click on the
+  curve inserts a point without changing the shape
+  (`editor::insertPointOnCurve`: the Hermite segment is split exactly, the
+  tangents around become `Free` with the same values), Delete removes the
+  selected point; every edit is one step of the history. "Create > Spline"
+  in the scene tree puts a spline of three points where the viewport
+  looks.
 
 ## Where the engine ends and the game begins
 
@@ -96,7 +105,7 @@ what moves along them is the game.
   copies; bent vertices stay on the side of the curve they were on;
   scattered prefabs are a spacing apart.
 
-### SP.4 Editor and documents
+### SP.4 Editor and documents [done]
 
 - Handles, inserting and deleting points, ground snap, the gizmo; this
   file (marks [done]), the guide "A road and a train", README.

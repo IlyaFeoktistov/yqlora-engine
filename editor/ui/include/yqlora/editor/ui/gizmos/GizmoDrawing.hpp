@@ -31,6 +31,10 @@ float mouseDistance(const ImVec2& screen);
 // Ручка-кружок в точке экрана screen.
 void drawHandle(ImDrawList& list, const ImVec2& screen, ImU32 color);
 
+// Шаг сетки для ручек: при включённой сетке или с Ctrl - шаг перемещения
+// из привязки, иначе 0 (без сетки).
+float snapStep(const GizmoContext& context);
+
 // Масштаб мировой матрицы узла по его осям.
 Vec3 worldScale(const Node3D& node);
 

@@ -21,17 +21,6 @@
 
 namespace yqlora::editor {
 
-namespace {
-
-float snapStep(const GizmoContext& context)
-{
-    const SnapSettings& snap = context.settings.snap;
-
-    return snap.grid || ImGui::GetIO().KeyCtrl ? snap.moveStep : 0.0f;
-}
-
-} // namespace
-
 bool BlockoutGizmo::draw(GizmoContext& context)
 {
     auto* node = dynamic_cast<Node3D*>(context.session.selectedNode());

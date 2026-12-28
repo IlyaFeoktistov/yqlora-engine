@@ -176,6 +176,7 @@ void registerRenderTypes(TypeRegistry& registry)
 
     registry.registerComponent<Decal>()
         .category(std::string(categories::kRendering))
+        .guide(std::string(guides::kDecals))
         .requiresNode<Node3D>()
         .property("size", &Decal::size)
         .property("material", &Decal::material)

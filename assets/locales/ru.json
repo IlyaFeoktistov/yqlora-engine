@@ -848,6 +848,7 @@
             "createBlockout": "Блокаут",
             "createVolume": "Объём",
             "createDecal": "Декаль",
+            "createSpline": "Сплайн",
             "createMesh": "Меш",
             "saveAsModel": "Сохранить как модель...",
             "saveAsModelTitle": "Сохранить как модель (glTF)"

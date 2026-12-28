@@ -2,6 +2,8 @@
 
 #include "yqlora/debug/DebugLines.hpp"
 #include "yqlora/editor/EditorCamera.hpp"
+#include "yqlora/editor/EditorSettings.hpp"
+#include "yqlora/editor/Snapping.hpp"
 #include "yqlora/editor/ViewportProjection.hpp"
 #include "yqlora/scene/Node3D.hpp"
 
@@ -23,6 +25,13 @@ std::optional<ImVec2> worldToScreen(const GizmoContext& context, const Vec3& poi
     }
 
     return ImVec2(context.origin.x + inViewport->x, context.origin.y + inViewport->y);
+}
+
+float snapStep(const GizmoContext& context)
+{
+    const SnapSettings& snap = context.settings.snap;
+
+    return snap.grid || ImGui::GetIO().KeyCtrl ? snap.moveStep : 0.0f;
 }
 
 Vec3 worldScale(const Node3D& node)

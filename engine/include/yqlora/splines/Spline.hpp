@@ -27,6 +27,12 @@ enum class SplineTangent : std::uint8_t {
     Free,
 };
 
+// Место на кривой: отрезок (от точки segment к следующей) и доля s на нём.
+struct SplineLocation {
+    std::size_t segment = 0;
+    float s = 0.0f;
+};
+
 // Опорная точка сплайна в осях его узла.
 struct SplinePoint {
     Vec3 position{0.0f};
@@ -98,6 +104,8 @@ public:
     Pose frameAt(float distance) const;
     // Расстояние вдоль кривой до её точки, ближайшей к point (мир).
     float nearestDistance(const Vec3& point) const;
+    // Отрезок и доля на нём на расстоянии distance (правка кривой в редакторе).
+    SplineLocation locationAt(float distance) const;
 
     // Точки или замкнутость сменились: то, что построено вдоль сплайна,
     // перестраивается (и в редакторе).

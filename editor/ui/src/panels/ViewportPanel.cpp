@@ -16,6 +16,7 @@
 #include "yqlora/editor/ui/gizmos/ParticleGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/PointPickGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SelectionGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/SplineGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/VolumeGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
@@ -153,6 +154,7 @@ ViewportPanel::ViewportPanel()
     // фигуры - раньше манипулятора, как ручки коллайдеров.
     m_gizmos.add(std::make_unique<BlockoutToolGizmo>());
     m_gizmos.add(std::make_unique<BlockoutGizmo>());
+    m_gizmos.add(std::make_unique<SplineGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());
     m_gizmos.add(std::make_unique<MotionGizmo>());
     m_gizmos.add(std::make_unique<InteractionGizmo>());

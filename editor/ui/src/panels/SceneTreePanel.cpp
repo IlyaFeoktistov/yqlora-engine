@@ -20,6 +20,7 @@
 #include "yqlora/editor/ProjectSetup.hpp"
 #include "yqlora/editor/SceneCommands.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
+#include "yqlora/editor/SplineEditing.hpp"
 #include "yqlora/editor/TypeTexts.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/reflection/Property.hpp"
@@ -118,6 +119,9 @@ void SceneTreePanel::draw(EditorContext& context)
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::MenuItem(tr("editor.tree.createSpline").c_str())) {
+                    m_spline = true;
+                }
                 if (ImGui::MenuItem(tr("editor.tree.createDecal").c_str())) {
                     m_decal = true;
                 }
@@ -161,6 +165,9 @@ void SceneTreePanel::draw(EditorContext& context)
     }
     if (const auto mesh = std::exchange(m_mesh, std::nullopt)) {
         createBuiltinMesh(session, *mesh, context.settings.snap);
+    }
+    if (std::exchange(m_spline, false)) {
+        createSpline(session, context.settings.snap);
     }
     if (std::exchange(m_decal, false)) {
         createDecal(session, context.settings.snap);

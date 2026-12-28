@@ -47,13 +47,6 @@ std::optional<SurfacePoint> surfaceUnderMouse(const GizmoContext& context)
     return std::nullopt;
 }
 
-float gridStep(const GizmoContext& context)
-{
-    const SnapSettings& snap = context.settings.snap;
-
-    return snap.grid || ImGui::GetIO().KeyCtrl ? snap.moveStep : 0.0f;
-}
-
 } // namespace
 
 bool BlockoutToolGizmo::draw(GizmoContext& context)
@@ -104,7 +97,7 @@ bool BlockoutToolGizmo::drawToolbar(const GizmoContext& context)
 
 bool BlockoutToolGizmo::drawBlock(GizmoContext& context)
 {
-    const float step = gridStep(context);
+    const float step = snapStep(context);
     const Ray ray = mouseRay(context);
     switch (m_phase) {
     case Phase::Idle:
@@ -163,7 +156,7 @@ bool BlockoutToolGizmo::drawBlock(GizmoContext& context)
 
 bool BlockoutToolGizmo::drawWall(GizmoContext& context)
 {
-    const float step = gridStep(context);
+    const float step = snapStep(context);
     std::optional<Vec3> cursor;
     if (const auto surface = surfaceUnderMouse(context)) {
         cursor = step > 0.0f ? snapToGrid(surface->point, step) : surface->point;

@@ -315,6 +315,16 @@ Spline::Place Spline::placeAt(float distance) const
     };
 }
 
+SplineLocation Spline::locationAt(float distance) const
+{
+    if (segmentCount() == 0) {
+        return {};
+    }
+    const Place place = placeAt(distance);
+
+    return {.segment = place.segment, .s = place.s};
+}
+
 Vec3 Spline::pointAt(float distance) const
 {
     if (segmentCount() == 0) {

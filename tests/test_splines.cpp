@@ -5,11 +5,13 @@
 
 #include <yqlora/camera/FollowCamera.hpp>
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/ComponentSnapshot.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/MeshCreation.hpp>
 #include <yqlora/editor/Picking.hpp>
 #include <yqlora/editor/SceneEditing.hpp>
 #include <yqlora/editor/Snapping.hpp>
+#include <yqlora/editor/SplineEditing.hpp>
 #include <yqlora/gameplay/PathMover.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
@@ -514,4 +516,69 @@ TEST_CASE("Generated nodes: a click on one selects the owner")
     REQUIRE(post);
     const Vec3 above = post->worldPosition() + Vec3(0.0f, 5.0f, 0.0f);
     CHECK(editor::pickNode(*fixture.scene, {above, Vec3(0.0f, -1.0f, 0.0f)}) == fixture.node->id());
+}
+
+TEST_CASE("Spline editing: a point inserted on the curve keeps its shape")
+{
+    Fixture fixture;
+    fixture.spline->setPoints(snake());
+    const float length = fixture.spline->length();
+    std::vector<Vec3> before;
+    constexpr int kSamples = 60;
+    for (int i = 0; i <= kSamples; ++i) {
+        before.push_back(fixture.spline->pointAt(length * static_cast<float>(i) / static_cast<float>(kSamples)));
+    }
+    const std::size_t index = editor::insertPointOnCurve(*fixture.spline, length * 0.3f);
+    REQUIRE(fixture.spline->points().size() == 5);
+    CHECK(glm::length(fixture.spline->points()[index].position - before[18]) < 1e-2f);
+    CHECK(fixture.spline->length() == doctest::Approx(length).epsilon(1e-3));
+    for (std::size_t i = 0; i < before.size(); ++i) {
+        CAPTURE(i);
+        const Vec3 on = fixture.spline->pointAt(fixture.spline->nearestDistance(before[i]));
+        CHECK(glm::length(on - before[i]) < 1e-3f);
+    }
+}
+
+TEST_CASE("Spline editing: a tangent handle makes the point Free and smooth, Alt keeps in and out apart")
+{
+    Fixture fixture;
+    fixture.spline->setPoints(snake());
+    const Vec3 in = fixture.spline->inTangentOf(1);
+    editor::setPointTangent(*fixture.spline, 1, Vec3(0.0f, 5.0f, 0.0f));
+    CHECK(fixture.spline->points()[1].tangent == SplineTangent::Free);
+    CHECK(fixture.spline->inTangentOf(1) == Vec3(0.0f, 5.0f, 0.0f));
+    fixture.spline->setPoints(snake());
+    editor::setPointTangent(*fixture.spline, 1, Vec3(0.0f, 5.0f, 0.0f), true);
+    CHECK(fixture.spline->outTangentOf(1) == Vec3(0.0f, 5.0f, 0.0f));
+    CHECK(glm::length(fixture.spline->inTangentOf(1) - in) < 1e-5f);
+}
+
+TEST_CASE("Spline editing: Create > Spline puts a spline where the view looks, a moved point is undone in one step")
+{
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    Input input;
+    EngineServices services{input, registry};
+    GameModule gameModule{registry};
+    editor::EditorSession session{services, serializer, gameModule};
+    REQUIRE(session.editing().createNode(*registry.find("Node3D"), nullptr));
+    session.setViewRay({Vec3(1.0f, 5.0f, 2.0f), Vec3(0.0f, -1.0f, 0.0f)});
+    Node3D* node = editor::createSpline(session, editor::SnapSettings{});
+    REQUIRE(node);
+    auto* spline = node->getComponent<Spline>();
+    REQUIRE(spline);
+    CHECK(spline->points().size() == 3);
+    session.scene().updateTransforms();
+    CHECK(glm::length(spline->pointAt(0.0f) - Vec3(1.0f, 0.0f, 2.0f)) < 1e-4f);
+
+    // Как гизмо: снимок, точка сдвинута, одна правка в историю.
+    const editor::ComponentSnapshot before(registry, *spline);
+    std::vector<SplinePoint> moved = spline->points();
+    moved[1].position = {3.0f, 1.0f, -2.0f};
+    spline->setPoints(moved);
+    REQUIRE(session.editing().commitComponentEdit(*spline, before));
+    REQUIRE(session.undo());
+    CHECK(spline->points()[1].position == Vec3(0.0f, 0.0f, -4.0f));
+    REQUIRE(session.redo());
+    CHECK(spline->points()[1].position == Vec3(3.0f, 1.0f, -2.0f));
 }

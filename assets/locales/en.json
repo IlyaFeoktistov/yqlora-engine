@@ -848,6 +848,7 @@
             "createBlockout": "Blockout",
             "createVolume": "Volume",
             "createDecal": "Decal",
+            "createSpline": "Spline",
             "createMesh": "Mesh",
             "saveAsModel": "Save as model...",
             "saveAsModelTitle": "Save as model (glTF)"
@@ -3460,7 +3461,7 @@
         },
         "SplinePoint": {
             "position": "Where the point is, in the node's axes, metres.",
-            "tangent": "Smooth - the curve passes smoothly through the neighbours. Straight - straight to the next point. Own - tangents are set by hand.",
+            "tangent": "Auto - the curve passes smoothly through the neighbours. Linear - straight to the next point. Free - tangents are set by hand.",
             "inTangent": "Where and how far the curve comes into the point: the change of position over the whole segment.",
             "outTangent": "Where and how far the curve leaves the point: the change of position over the whole segment.",
             "roll": "Roll of the frame around the curve at this point, degrees: a banked road, tilted rails."

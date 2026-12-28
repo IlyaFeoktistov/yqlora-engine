@@ -57,6 +57,7 @@ add_library(yqlora_editor STATIC
     src/PostProcessEditing.cpp
     src/DecalEditing.cpp
     src/MeshCreation.cpp
+    src/SplineEditing.cpp
     src/CurveEditing.cpp
     src/ParticleEffectEditing.cpp
     src/ParticlePreview.cpp
@@ -155,6 +156,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/AudioGizmo.cpp
     ui/src/gizmos/VolumeGizmo.cpp
     ui/src/gizmos/BlockoutGizmo.cpp
+    ui/src/gizmos/SplineGizmo.cpp
     ui/src/gizmos/BlockoutToolGizmo.cpp
     ui/src/gizmos/InteractionGizmo.cpp
     ui/src/gizmos/MotionGizmo.cpp

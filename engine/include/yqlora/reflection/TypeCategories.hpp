@@ -39,6 +39,7 @@ inline constexpr std::string_view kAnimation = "animation";
 inline constexpr std::string_view kBlockout = "blockout";
 inline constexpr std::string_view kCameras = "cameras";
 inline constexpr std::string_view kCharacterIk = "character-ik";
+inline constexpr std::string_view kDecals = "decals";
 inline constexpr std::string_view kEnemyAi = "enemy-ai";
 inline constexpr std::string_view kFireAndSmoke = "fire-and-smoke";
 inline constexpr std::string_view kFirstScript = "first-script";
@@ -48,6 +49,7 @@ inline constexpr std::string_view kNavigation = "navigation";
 inline constexpr std::string_view kPhysics = "physics";
 inline constexpr std::string_view kPrefabs = "prefabs";
 inline constexpr std::string_view kShaderMaterialSky = "shader-material-sky";
+inline constexpr std::string_view kSplines = "splines";
 inline constexpr std::string_view kUi = "ui";
 
 } // namespace yqlora::guides
