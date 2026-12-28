@@ -18,6 +18,7 @@
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/editor/Selection.hpp"
 #include "yqlora/editor/SettingsEditing.hpp"
+#include "yqlora/editor/TerrainEditing.hpp"
 #include "yqlora/math/Ray.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/reflection/Property.hpp"
@@ -153,6 +154,12 @@ public:
     ResourceEditing& resourceEditing()
     {
         return m_resourceEditing;
+    }
+
+    // Кисти панели "Ландшафт": штрихи с отменой и настройки ресурса.
+    TerrainEditing& terrainEditing()
+    {
+        return m_terrainEditing;
     }
 
     // Панель "Анимация": правка анимаций с отменой, запись и предпросмотр.
@@ -359,6 +366,7 @@ private:
     friend class PrefabEditing;
     friend class AnimationEditing;
     friend class BehaviorEditing;
+    friend class TerrainEditing;
 
     // Во время игры правка сцены в историю не попадает: по Stop сцена вернётся
     // как была. Правка настроек попадает всегда, она переживает Stop.
@@ -386,6 +394,7 @@ private:
     PrefabEditing m_prefabEditing{*this};
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
+    TerrainEditing m_terrainEditing{*this};
     AnimationEditing m_animationEditing{*this};
     BehaviorEditing m_behaviorEditing{*this};
     ProbeBaking m_probeBaking{*this};

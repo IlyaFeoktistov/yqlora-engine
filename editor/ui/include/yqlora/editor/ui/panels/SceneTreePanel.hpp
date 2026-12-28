@@ -77,6 +77,7 @@ private:
     // Тип объёма из "Создать > Объём": создаётся после окна, как фигура.
     std::optional<std::string> m_volume;
     bool m_decal = false;
+    bool m_terrain = false;
     bool m_spline = false;
     std::optional<ResourceId> m_mesh;
     // Узел, отпущенный над другим узлом: перенос к нему. Alt при отпускании

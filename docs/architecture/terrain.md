@@ -192,13 +192,25 @@ tools are there to make that join clean and reversible.
 
 ## Brushes in the scene view
 
-The Terrain panel shows the tools when a terrain is selected; one stroke
-is one undo step (the tiles before the stroke are kept). Strokes change the
-`.yterrain` in the cache; it is written to its file with the scene's Save,
-through `ResourceEditing`, as edited materials are.
+The Terrain panel shows the tools when a terrain whose data is a project
+file is selected **[done]**; a tool button turns the brushes on (the
+button of the current tool turns them off, Esc too), and then the left
+mouse button in the scene view draws with the brush, `[` and `]` change
+its size. A stroke edits the terrain's own copy (`Terrain::setHeights`
+and the like), so the picture and the collision follow it by regions;
+before the first change of every tile the stroke keeps the tile as it
+was. The end of a stroke is one undo step: the data go into the cache and
+the `.yterrain` is written at once (`TerrainEditing`; the writer
+recompresses only the changed tiles), undo puts the kept tiles back and
+writes the file again. A `.yterrain` in the inspector shows its settings
+(size, grid, height range, layers); they change on Apply, because a new
+grid resamples every map (`resizeTerrain`: heights linearly, holes and
+weights by the nearest sample, a new layer empty, a removed layer gives
+its weight to the others).
 
-- A brush has `size`, `strength`, `falloff` (a curve) and an optional
-  stamp texture (a mask: rocks, craters).
+- A brush has a radius in metres, `strength`, `falloff` (the share of the
+  radius where it fades smoothly) **[done]** and an optional stamp texture
+  (a mask: rocks, craters).
 - **Sculpt**: raise and lower, smooth, flatten (to the height under the
   start of the stroke or a set one), set height, terrace, noise (from
   [noise](noise.md)), erosion: thermal (loose ground slides down until
@@ -329,20 +341,41 @@ crater under an explosion and digging are the game, built on
   the one built anew; an edit writes its region into video memory without
   new maps.
 
-### TR.4 Brushes
+### TR.4a Brushes: strokes, the panel, Create > Terrain [done]
 
-- The Terrain panel, sculpt (with erosion) and paint brushes, hole tools,
-  stamps, placement rules, edges of neighbouring terrains, import and
-  export, "Create > Terrain".
-- Tests (logic without the interface): raising by a brush of strength 1
-  for one second raises the centre by its rate and leaves the outside of
-  `size` untouched; smoothing lowers the variance; flatten levels to the
-  height under the start; a stroke is one undo step that restores the
-  tiles; a stroke over an edge keeps the edge heights of both terrains
-  equal; painting keeps weights normalized; cut by mesh makes holes only
-  where the mesh passes through the surface, and fill all undoes it;
-  thermal erosion leaves no slope steeper than its angle of repose;
-  hydraulic erosion moves ground downhill without changing its total.
+- `TerrainBrushes` (raise, lower, smooth, flatten to the height under the
+  start, set height, paint a layer, cut and fill holes), `TerrainEditing`
+  (strokes with the tiles before, one undo step, writing the file, the
+  settings of the resource), the Terrain panel and the brush circle in
+  the scene view, the `.yterrain` inspector, "Create > Terrain" and
+  "Terrain" in Files, terrains in the picking of the scene view
+  (`Terrain::raycast`, a ray over the data without physics).
+- Tests (logic without the interface): the brush is full inside and fades
+  smoothly to nothing at the radius; raising with strength 1 for one
+  second lifts the middle by its rate and leaves the outside alone;
+  smoothing lowers the variance; flatten levels to the height under the
+  start; a stroke is one undo step, written to the file, undone and
+  redone; painting keeps weights whole; holes cut and fill; a new grid
+  keeps the relief, layers keep or give up their weights; "Create >
+  Terrain" makes a node with a new file centred under the view.
+
+### TR.4b Brushes: terraces, noise, erosion, stamps, rules
+
+- Terrace and noise brushes, thermal and hydraulic erosion, stamps,
+  placement rules.
+- Tests: thermal erosion leaves no slope steeper than its angle of
+  repose; hydraulic erosion moves ground downhill without changing its
+  total; a stamp raises by its mask; a rule keeps a layer off slopes
+  steeper than its limit.
+
+### TR.4c Brushes: edges, holes by mesh, import and export
+
+- Edges of neighbouring terrains, cut by mesh and fill all, import and
+  export of height and weight maps.
+- Tests: a stroke over an edge keeps the edge heights of both terrains
+  equal; cut by mesh makes holes only where the mesh passes through the
+  surface, and fill all undoes it; a 16-bit PNG exported and imported
+  gives the same heights.
 
 ### FO.1 Details
 

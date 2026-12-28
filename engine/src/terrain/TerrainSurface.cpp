@@ -9,6 +9,10 @@ namespace yqlora {
 
 namespace {
 
+constexpr float kRayParallelEpsilon = 1e-8f;
+// Делений пополам после шага, нашедшего землю: полклетки / 2^16.
+constexpr int kRayRefineSteps = 16;
+
 // Клетка сетки высот под точкой и доли внутри неё.
 struct Cell {
     int x = 0;
@@ -95,6 +99,68 @@ std::optional<TerrainSurfacePoint> terrainSurfaceAt(const TerrainData& data, con
     }
 
     return point;
+}
+
+std::optional<float> terrainRaycast(
+    const TerrainData& data,
+    const Vec3& origin,
+    const Vec3& direction,
+    float maxDistance
+)
+{
+    const TerrainSettings& settings = data.settings;
+    // Отрезок луча внутри коробки ландшафта.
+    const Vec3 low(0.0f, settings.minHeight, 0.0f);
+    const Vec3 high(settings.size, settings.maxHeight, settings.size);
+    float enter = 0.0f;
+    float exit = maxDistance;
+    for (int axis = 0; axis < 3; ++axis) {
+        if (std::abs(direction[axis]) < kRayParallelEpsilon) {
+            if (origin[axis] < low[axis] || origin[axis] > high[axis]) {
+                return std::nullopt;
+            }
+            continue;
+        }
+        float near = (low[axis] - origin[axis]) / direction[axis];
+        float far = (high[axis] - origin[axis]) / direction[axis];
+        if (near > far) {
+            std::swap(near, far);
+        }
+        enter = std::max(enter, near);
+        exit = std::min(exit, far);
+    }
+    if (enter > exit) {
+        return std::nullopt;
+    }
+    // Над поверхностью (или в дыре) - false; вне карты - тоже.
+    const auto below = [&](float t) {
+        const Vec3 point = origin + direction * t;
+        const Vec2 local(point.x, point.z);
+        const std::optional<TerrainSurfacePoint> surface = terrainSurfaceAt(data, local);
+
+        return surface && point.y <= surface->height && !terrainHoleAt(data, local);
+    };
+    const float step = 0.5f * settings.size / static_cast<float>(settings.resolution);
+    float previous = enter;
+    if (below(previous)) {
+        return previous;
+    }
+    for (float t = enter + step; previous < exit; t += step) {
+        const float current = std::min(t, exit);
+        if (below(current)) {
+            float outside = previous;
+            float inside = current;
+            for (int i = 0; i < kRayRefineSteps; ++i) {
+                const float middle = 0.5f * (outside + inside);
+                (below(middle) ? inside : outside) = middle;
+            }
+
+            return inside;
+        }
+        previous = current;
+    }
+
+    return std::nullopt;
 }
 
 bool terrainHoleAt(const TerrainData& data, const Vec2& local)

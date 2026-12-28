@@ -1,0 +1,354 @@
+#include "EngineRegistry.hpp"
+#include "TestFiles.hpp"
+
+#include <doctest/doctest.h>
+
+#include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/ProjectSetup.hpp>
+#include <yqlora/editor/Snapping.hpp>
+#include <yqlora/editor/TerrainBrushes.hpp>
+#include <yqlora/editor/TerrainEditing.hpp>
+#include <yqlora/import/TerrainFileWriter.hpp>
+#include <yqlora/input/Input.hpp>
+#include <yqlora/project/Project.hpp>
+#include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/scene/Node3D.hpp>
+#include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/scene/Transform3D.hpp>
+#include <yqlora/scripting/GameModule.hpp>
+#include <yqlora/terrain/Terrain.hpp>
+#include <yqlora/terrain/TerrainCollider.hpp>
+#include <yqlora/terrain/TerrainData.hpp>
+#include <yqlora/terrain/TerrainLayerFile.hpp>
+
+#include <cmath>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace yqlora;
+using namespace yqlora::editor;
+
+namespace {
+
+constexpr float kSize = 64.0f;
+constexpr float kGround = 10.0f;
+
+TerrainSettings smallSettings(std::vector<Ref<TerrainLayerData>> layers = {})
+{
+    TerrainSettings settings;
+    settings.size = kSize;
+    settings.resolution = kMinTerrainResolution;
+    settings.weightResolution = kMinTerrainWeightResolution;
+    settings.minHeight = 0.0f;
+    settings.maxHeight = 100.0f;
+    settings.layers = std::move(layers);
+
+    return settings;
+}
+
+float heightOf(const TerrainData& data, int x, int z)
+{
+    return terrainHeight(data.settings, data.heights[static_cast<std::size_t>(z * terrainSamples(data.settings) + x)]);
+}
+
+// Отсчёт под точкой (метры) ландшафта smallSettings.
+int sampleAt(float metres)
+{
+    return static_cast<int>(std::round(metres / kSize * static_cast<float>(kMinTerrainResolution)));
+}
+
+// Проект с ландшафтом ground.yterrain (два слоя, ровно на kGround) и
+// сценой с узлом Ground: Terrain с ним и TerrainCollider; узел выбран.
+struct Fixture {
+    Fixture()
+    {
+        std::string error;
+        const auto created = createProject(test::freshDirectory("terrain_editing"), "Game", serializer, error);
+        REQUIRE_MESSAGE(created, error);
+        directory = created->directory();
+        REQUIRE(writeTerrainLayerFile(directory / "grass.yterrainlayer", {}));
+        REQUIRE(writeTerrainLayerFile(directory / "rock.yterrainlayer", {}));
+        REQUIRE(session.open(*Project::open(directory, registry)));
+        grass = session.project()->resources().id("grass.yterrainlayer");
+        rock = session.project()->resources().id("rock.yterrainlayer");
+        REQUIRE(
+            TerrainFileWriter()
+                .write(directory / "ground.yterrain", makeTerrain(smallSettings({{grass}, {rock}}), kGround))
+        );
+        ground = session.project()->resources().add("ground.yterrain");
+        auto& node = session.scene().root()->addChild<Node3D>("Ground");
+        terrain = &node.addComponent<Terrain>();
+        terrain->data = {ground};
+        node.addComponent<TerrainCollider>();
+        session.scene().updateTransforms();
+        session.selection().select(node.id());
+    }
+
+    TerrainEditing& editing()
+    {
+        return session.terrainEditing();
+    }
+
+    const TerrainData& cached()
+    {
+        const auto* data = session.resources().find<TerrainData>(ground);
+        REQUIRE(data);
+
+        return *data;
+    }
+
+    // Штрих в точке (x, z) метров длиной seconds, мазками по кадру 60 к/с.
+    void stroke(float x, float z, float seconds)
+    {
+        const Vec3 at(x, kGround, z);
+        REQUIRE(editing().beginStroke(at));
+        constexpr float kFrame = 1.0f / 60.0f;
+        for (float time = 0.0f; time < seconds - 1e-4f; time += kFrame) {
+            editing().continueStroke(at, kFrame);
+        }
+        editing().endStroke();
+    }
+
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    Input input;
+    EngineServices services{input, registry};
+    GameModule gameModule{registry};
+    EditorSession session{services, serializer, gameModule};
+    std::filesystem::path directory;
+    ResourceId grass = 0;
+    ResourceId rock = 0;
+    ResourceId ground = 0;
+    Terrain* terrain = nullptr;
+};
+
+} // namespace
+
+TEST_CASE("Terrain brush: full strength inside, a smooth falloff to nothing at the radius")
+{
+    const TerrainBrush brush{.radius = 10.0f, .strength = 1.0f, .falloff = 0.5f};
+    CHECK(terrainBrushWeight(brush, 0.0f) == 1.0f);
+    CHECK(terrainBrushWeight(brush, 5.0f) == 1.0f);
+    CHECK(terrainBrushWeight(brush, 7.5f) == doctest::Approx(0.5f));
+    CHECK(terrainBrushWeight(brush, 10.0f) == 0.0f);
+    CHECK(terrainBrushWeight(brush, 12.0f) == 0.0f);
+    float previous = 1.0f;
+    for (float distance = 5.0f; distance <= 10.0f; distance += 0.25f) {
+        const float weight = terrainBrushWeight(brush, distance);
+        CHECK(weight <= previous);
+        previous = weight;
+    }
+}
+
+TEST_CASE("Terrain brush: raising for a second lifts the centre by its rate, smoothing and flattening level it")
+{
+    TerrainData data = makeTerrain(smallSettings(), kGround);
+    const TerrainBrush brush{.radius = 6.0f, .strength = 1.0f, .falloff = 0.5f};
+    const Vec2 center(32.0f, 32.0f);
+    const auto raised = sculptTerrain(data, TerrainTool::Raise, brush, center, 1.0f);
+    REQUIRE(raised);
+    const TerrainRegion& region = raised->region;
+    // Область - квадрат вокруг круга.
+    CHECK(region.width == region.height);
+    CHECK(
+        static_cast<float>(region.width) * kSize / static_cast<float>(kMinTerrainResolution)
+        == doctest::Approx(2.0f * brush.radius).epsilon(0.1)
+    );
+    const std::size_t middle = static_cast<std::size_t>((region.height / 2) * region.width + region.width / 2);
+    CHECK(raised->heights[middle] == doctest::Approx(kGround + kTerrainRaiseRate).epsilon(0.001));
+    // Угол квадрата - вне круга: не тронут.
+    CHECK(raised->heights.front() == doctest::Approx(kGround).epsilon(0.001));
+    CHECK(sculptTerrain(data, TerrainTool::Raise, brush, {-50.0f, 10.0f}, 1.0f) == std::nullopt);
+    CHECK(sculptTerrain(data, TerrainTool::Paint, brush, center, 1.0f) == std::nullopt);
+
+    // Пила: сглаживание уменьшает разброс высот.
+    const int samples = terrainSamples(data.settings);
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 0; x < samples; ++x) {
+            data.heights[static_cast<std::size_t>(z * samples + x)] = terrainHeightValue(
+                data.settings,
+                kGround + ((x + z) % 2 == 0 ? 2.0f : -2.0f)
+            );
+        }
+    }
+    const auto variance = [](const std::vector<float>& heights) {
+        float mean = 0.0f;
+        for (const float height : heights) {
+            mean += height;
+        }
+        mean /= static_cast<float>(heights.size());
+        float sum = 0.0f;
+        for (const float height : heights) {
+            sum += (height - mean) * (height - mean);
+        }
+
+        return sum / static_cast<float>(heights.size());
+    };
+    const TerrainBrush wide{.radius = 6.0f, .strength = 1.0f, .falloff = 0.0f};
+    const auto smoothed = sculptTerrain(data, TerrainTool::Smooth, wide, center, 0.1f);
+    REQUIRE(smoothed);
+    std::vector<float> before;
+    for (int row = 0; row < smoothed->region.height; ++row) {
+        for (int column = 0; column < smoothed->region.width; ++column) {
+            before.push_back(heightOf(data, smoothed->region.x + column, smoothed->region.z + row));
+        }
+    }
+    CHECK(variance(smoothed->heights) < variance(before) * 0.5f);
+
+    // Выравнивание и высота кисти тянут к своей цели.
+    const auto flattened = sculptTerrain(data, TerrainTool::Flatten, wide, center, 2.0f, 30.0f);
+    REQUIRE(flattened);
+    CHECK(flattened->heights[middle] == doctest::Approx(30.0f).epsilon(0.001));
+    TerrainBrush high = wide;
+    high.height = 50.0f;
+    const auto set = sculptTerrain(data, TerrainTool::SetHeight, high, center, 2.0f);
+    REQUIRE(set);
+    CHECK(set->heights[middle] == doctest::Approx(50.0f).epsilon(0.001));
+}
+
+TEST_CASE("Terrain settings: a new resolution keeps the relief, layers keep or give up their weights")
+{
+    TerrainData data = makeTerrain(smallSettings({{1}, {2}}), kGround);
+    const int samples = terrainSamples(data.settings);
+    // Склон вдоль x от 0 до 64 м и камень на половине z >= 32.
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 0; x < samples; ++x) {
+            data.heights[static_cast<std::size_t>(z * samples + x)] = terrainHeightValue(
+                data.settings,
+                static_cast<float>(x) / static_cast<float>(samples - 1) * 64.0f
+            );
+        }
+    }
+    const int texels = data.settings.weightResolution;
+    for (int texel = texels * texels / 2; texel < texels * texels; ++texel) {
+        data.weights[0][static_cast<std::size_t>(texel)] = 0;
+        data.weights[1][static_cast<std::size_t>(texel)] = kFullTerrainWeight;
+    }
+
+    TerrainSettings finer = data.settings;
+    finer.resolution = kMinTerrainResolution * 2;
+    finer.weightResolution = kMinTerrainWeightResolution * 2;
+    finer.maxHeight = 200.0f;
+    std::string error;
+    REQUIRE(resizeTerrain(data, finer, error));
+    REQUIRE(data.heights.size() == static_cast<std::size_t>(terrainSamples(finer) * terrainSamples(finer)));
+    CHECK(heightOf(data, 256, 100) == doctest::Approx(32.0f).epsilon(0.01));
+    CHECK(heightOf(data, 512, 0) == doctest::Approx(64.0f).epsilon(0.01));
+    const int finerTexels = finer.weightResolution;
+    CHECK(data.weights[1][static_cast<std::size_t>((finerTexels - 1) * finerTexels)] == kFullTerrainWeight);
+    CHECK(data.weights[0][0] == kFullTerrainWeight);
+
+    // Третий слой - пуст; убрали первый - его вес достаётся оставшимся.
+    TerrainSettings three = finer;
+    three.layers.push_back({3});
+    REQUIRE(resizeTerrain(data, three, error));
+    REQUIRE(data.weights.size() == 3);
+    CHECK(data.weights[2][0] == 0);
+    TerrainSettings withoutFirst = three;
+    withoutFirst.layers.erase(withoutFirst.layers.begin());
+    REQUIRE(resizeTerrain(data, withoutFirst, error));
+    REQUIRE(data.weights.size() == 2);
+    // Был только первый слой: вес уходит в новый первый (бывший второй).
+    CHECK(data.weights[0][0] == kFullTerrainWeight);
+    CHECK(data.weights[0][static_cast<std::size_t>((finerTexels - 1) * finerTexels)] == kFullTerrainWeight);
+
+    TerrainSettings broken = withoutFirst;
+    broken.resolution = 300;
+    CHECK_FALSE(resizeTerrain(data, broken, error));
+    CHECK_FALSE(error.empty());
+}
+
+TEST_CASE_FIXTURE(Fixture, "Terrain editing: a stroke is one undo step, written to the file, undone and redone")
+{
+    REQUIRE(editing().target() == terrain);
+    editing().tool = TerrainTool::Raise;
+    editing().brush = {.radius = 4.0f, .strength = 1.0f, .falloff = 0.25f};
+    stroke(20.0f, 20.0f, 0.5f);
+    const float raised = heightOf(cached(), sampleAt(20.0f), sampleAt(20.0f));
+    CHECK(raised == doctest::Approx(kGround + 0.5f * kTerrainRaiseRate).epsilon(0.01));
+    CHECK(heightOf(cached(), sampleAt(40.0f), sampleAt(40.0f)) == doctest::Approx(kGround).epsilon(0.001));
+    CHECK(*terrain->heightAt(20.0f, 20.0f) == doctest::Approx(raised).epsilon(0.001));
+    // В файле - то же.
+    {
+        std::ifstream file(directory / "ground.yterrain", std::ios::binary);
+        const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+        std::string error;
+        const std::optional<TerrainData> written = terrainFromBytes(bytes, error);
+        REQUIRE(written);
+        CHECK(heightOf(*written, sampleAt(20.0f), sampleAt(20.0f)) == doctest::Approx(raised).epsilon(0.001));
+    }
+
+    REQUIRE(session.undo());
+    CHECK(heightOf(cached(), sampleAt(20.0f), sampleAt(20.0f)) == doctest::Approx(kGround).epsilon(0.001));
+    CHECK(*terrain->heightAt(20.0f, 20.0f) == doctest::Approx(kGround).epsilon(0.001));
+    REQUIRE(session.redo());
+    CHECK(heightOf(cached(), sampleAt(20.0f), sampleAt(20.0f)) == doctest::Approx(raised).epsilon(0.001));
+
+    // Выравнивание - к высоте под началом штриха.
+    editing().tool = TerrainTool::Flatten;
+    editing().brush = {.radius = 12.0f, .strength = 1.0f, .falloff = 0.0f};
+    REQUIRE(editing().beginStroke({20.0f, raised, 20.0f}));
+    for (int frame = 0; frame < 120; ++frame) {
+        editing().continueStroke({24.0f, raised, 20.0f}, 1.0f / 60.0f);
+    }
+    REQUIRE(editing().endStroke());
+    CHECK(heightOf(cached(), sampleAt(30.0f), sampleAt(20.0f)) == doctest::Approx(raised).epsilon(0.01));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Terrain editing: painting keeps weights whole, holes cut and fill, a play session has no brushes"
+)
+{
+    editing().tool = TerrainTool::Paint;
+    editing().brush = {.radius = 6.0f, .strength = 1.0f, .falloff = 0.25f, .layer = 1};
+    stroke(32.0f, 32.0f, 1.0f);
+    CHECK(terrain->layerAt(32.0f, 32.0f) == 1);
+    CHECK(terrain->layerAt(5.0f, 5.0f) == 0);
+    const TerrainData& painted = cached();
+    for (std::size_t texel = 0; texel < painted.weights[0].size(); ++texel) {
+        CHECK(painted.weights[0][texel] + painted.weights[1][texel] == kFullTerrainWeight);
+    }
+
+    editing().tool = TerrainTool::CutHoles;
+    editing().brush = {.radius = 3.0f, .strength = 0.2f, .falloff = 0.5f};
+    stroke(10.0f, 50.0f, 0.1f);
+    CHECK(terrain->holeAt(10.0f, 50.0f));
+    CHECK_FALSE(terrain->holeAt(10.0f, 45.0f));
+    editing().tool = TerrainTool::FillHoles;
+    stroke(10.0f, 50.0f, 0.1f);
+    CHECK_FALSE(terrain->holeAt(10.0f, 50.0f));
+
+    // Узел без ландшафта - кистям нечего править.
+    session.selection().clear();
+    CHECK(editing().target() == nullptr);
+    CHECK_FALSE(editing().beginStroke({1.0f, kGround, 1.0f}));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Terrain editing: Create > Terrain makes a node with a new file, centred under the view")
+{
+    session.setViewRay({Vec3(100.0f, 50.0f, 100.0f), glm::normalize(Vec3(0.0f, -1.0f, 0.0f))});
+    Node3D* node = createTerrain(session, SnapSettings{});
+    REQUIRE(node);
+    const auto* made = node->getComponent<Terrain>();
+    REQUIRE(made);
+    CHECK(node->getComponent<TerrainCollider>());
+    REQUIRE(session.project()->resources().path(made->data.id));
+    CHECK(session.project()->resources().path(made->data.id)->filename() == "Terrain.yterrain");
+    session.scene().updateTransforms();
+    const float half = TerrainSettings{}.size * 0.5f;
+    CHECK(node->worldPosition().x == doctest::Approx(100.0f - half));
+    CHECK(node->worldPosition().z == doctest::Approx(100.0f - half));
+    // Второй - в свой файл.
+    Node3D* second = createTerrain(session, SnapSettings{});
+    REQUIRE(second);
+    CHECK(
+        session.project()->resources().path(second->getComponent<Terrain>()->data.id)->filename()
+        == "Terrain 2.yterrain"
+    );
+}

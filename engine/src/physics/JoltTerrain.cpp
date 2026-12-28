@@ -114,6 +114,8 @@ JPH::Ref<JPH::HeightFieldShape> joltTerrainShape(
     // Отсчётов на сторону - кратно блоку: Jolt 5.7 при подсчёте точности
     // читает целые блоки. Добавленный ряд и столбец - за краем ландшафта и
     // без столкновений.
+    // TODO: в Jolt это исправлено после 5.7.0 (jrouwe/JoltPhysics#2249) -
+    // с его выходом добивку убрать.
     const int padded = roundUp(samples, kTerrainShapeBlockSize);
     std::vector<float> heights(
         static_cast<std::size_t>(padded) * static_cast<std::size_t>(padded),

@@ -58,6 +58,8 @@ add_library(yqlora_editor STATIC
     src/DecalEditing.cpp
     src/MeshCreation.cpp
     src/SplineEditing.cpp
+    src/TerrainBrushes.cpp
+    src/TerrainEditing.cpp
     src/CurveEditing.cpp
     src/ParticleEffectEditing.cpp
     src/ParticlePreview.cpp
@@ -158,6 +160,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/BlockoutGizmo.cpp
     ui/src/gizmos/SplineGizmo.cpp
     ui/src/gizmos/BlockoutToolGizmo.cpp
+    ui/src/gizmos/TerrainBrushGizmo.cpp
     ui/src/gizmos/InteractionGizmo.cpp
     ui/src/gizmos/MotionGizmo.cpp
     ui/src/gizmos/ParticleGizmo.cpp
@@ -171,6 +174,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/inspectors/ThemeInspector.cpp
     ui/src/inspectors/ModelInspector.cpp
     ui/src/inspectors/RecordResourceInspector.cpp
+    ui/src/inspectors/TerrainInspector.cpp
     ui/src/inspectors/ResourceKindInspector.cpp
     ui/src/inspectors/ShaderInspector.cpp
     ui/src/inspectors/TextureInspector.cpp
@@ -183,6 +187,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/panels/AnimationPanel.cpp
     ui/src/panels/BehaviorTreePanel.cpp
     ui/src/panels/LogPanel.cpp
+    ui/src/panels/TerrainPanel.cpp
     ui/src/panels/ProjectManagerPanel.cpp
     ui/src/panels/ProjectSettingsPanel.cpp
     ui/src/panels/AudioBusTreeView.cpp

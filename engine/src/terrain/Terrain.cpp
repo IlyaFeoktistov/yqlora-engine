@@ -161,6 +161,38 @@ bool Terrain::holeAt(float x, float z) const
     return terrain && local && terrainHoleAt(*terrain, *local);
 }
 
+std::optional<Terrain::Hit> Terrain::raycast(const Vec3& origin, const Vec3& direction, float maxDistance) const
+{
+    const TerrainData* terrain = terrainData();
+    const auto* node = dynamic_cast<const Node3D*>(owner());
+    if (!terrain || !node || glm::length(direction) <= 0.0f) {
+        return std::nullopt;
+    }
+    // В осях ландшафта расстояния другие при масштабе: ищем по отрезку луча.
+    const Mat4& world = node->worldMatrix();
+    const Mat4 toLocal = glm::inverse(world);
+    const Vec3 localOrigin(toLocal * Vec4(origin, 1.0f));
+    const Vec3 localEnd(toLocal * Vec4(origin + glm::normalize(direction) * maxDistance, 1.0f));
+    const float localLength = glm::length(localEnd - localOrigin);
+    if (localLength <= 0.0f) {
+        return std::nullopt;
+    }
+    const Vec3 localDirection = (localEnd - localOrigin) / localLength;
+    const std::optional<float> t = terrainRaycast(*terrain, localOrigin, localDirection, localLength);
+    if (!t) {
+        return std::nullopt;
+    }
+    const Vec3 local = localOrigin + localDirection * *t;
+    const Vec3 point(world * Vec4(local, 1.0f));
+    const std::optional<Vec3> normal = normalAt(point.x, point.z);
+
+    return Hit{
+        .point = point,
+        .normal = normal.value_or(math::kWorldUp),
+        .distance = glm::length(point - origin),
+    };
+}
+
 bool Terrain::setHeights(const TerrainRegion& region, std::span<const float> heights)
 {
     TerrainData* terrain = editableData();

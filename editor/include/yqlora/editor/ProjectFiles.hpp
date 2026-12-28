@@ -25,6 +25,7 @@ class Project;
 class SceneSerializer;
 struct MaterialData;
 struct PhysicsMaterialData;
+struct TerrainData;
 struct TerrainLayerData;
 enum class ShaderKind : std::uint8_t;
 
@@ -226,6 +227,11 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const PhysicsMaterialData& data
+    );
+    std::optional<std::filesystem::path> createTerrain(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const TerrainData& data
     );
 
     // Слой ландшафта name.yterrainlayer в папке folder со значениями data.

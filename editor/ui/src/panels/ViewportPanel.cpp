@@ -17,6 +17,7 @@
 #include "yqlora/editor/ui/gizmos/PointPickGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SelectionGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SplineGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/TerrainBrushGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/VolumeGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
@@ -153,6 +154,8 @@ ViewportPanel::ViewportPanel()
     // Включённый инструмент рисования забирает щелчки по сцене, ручки
     // фигуры - раньше манипулятора, как ручки коллайдеров.
     m_gizmos.add(std::make_unique<BlockoutToolGizmo>());
+    // Включённые кисти ландшафта забирают щелчки по его земле.
+    m_gizmos.add(std::make_unique<TerrainBrushGizmo>());
     m_gizmos.add(std::make_unique<BlockoutGizmo>());
     m_gizmos.add(std::make_unique<SplineGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());

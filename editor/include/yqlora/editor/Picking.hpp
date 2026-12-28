@@ -35,8 +35,8 @@ struct SurfaceHit {
     std::size_t submesh = 0;
 };
 
-// Ближайшее попадание луча в меши сцены, кроме ветки skip (её узел ставят и
-// сам в себя ставить не должен). nullopt - мимо всех мешей.
+// Ближайшее попадание луча в меши и ландшафты сцены, кроме ветки skip (её узел ставят и
+// сам в себя ставить не должен). nullopt - мимо всего.
 std::optional<SurfaceHit> raycastSurfaces(const Scene& scene, const Ray& ray, const Node* skip = nullptr);
 
 // Вершина меша в мире и её расстояние до точки на экране в пикселях.

@@ -12,6 +12,7 @@
 #include "yqlora/editor/ui/panels/GamePanel.hpp"
 #include "yqlora/editor/ui/panels/InspectorPanel.hpp"
 #include "yqlora/editor/ui/panels/SceneTreePanel.hpp"
+#include "yqlora/editor/ui/panels/TerrainPanel.hpp"
 #include "yqlora/editor/ui/panels/ViewportPanel.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
@@ -75,6 +76,7 @@ EditorApp::EditorApp()
     m_panels.push_back(std::move(logPanel));
     m_panels.push_back(std::make_unique<AnimationPanel>());
     m_panels.push_back(std::make_unique<BehaviorTreePanel>());
+    m_panels.push_back(std::make_unique<TerrainPanel>());
     m_panels.push_back(std::make_unique<ViewportPanel>());
     m_panels.push_back(std::make_unique<GamePanel>());
     auto projectSettings = std::make_unique<ProjectSettingsPanel>();

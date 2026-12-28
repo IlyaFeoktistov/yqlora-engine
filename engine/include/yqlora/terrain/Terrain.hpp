@@ -59,6 +59,17 @@ public:
     // В дыре ли точка: там нет ни земли, ни столкновений.
     bool holeAt(float x, float z) const;
 
+    // Попадание луча мира в землю (мимо дыр): точка, нормаль и расстояние.
+    struct Hit {
+        Vec3 point{0.0f};
+        Vec3 normal{0.0f, 1.0f, 0.0f};
+        float distance = 0.0f;
+    };
+
+    // Луч origin + direction * t до maxDistance; без физики, по данным,
+    // поэтому годится и в редакторе. nullopt - мимо.
+    std::optional<Hit> raycast(const Vec3& origin, const Vec3& direction, float maxDistance) const;
+
     // Правки из кода (воронки, копание, выжженная трава); строки области
     // вдоль +X осей ландшафта. false - области нет в карте или значений не
     // width * height, тогда ничего не меняется. Высоты в метрах -

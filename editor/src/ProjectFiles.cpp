@@ -15,6 +15,7 @@
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/editor/NewScene.hpp"
 #include "yqlora/editor/ProjectSetup.hpp"
+#include "yqlora/import/TerrainFileWriter.hpp"
 #include "yqlora/material/MaterialFile.hpp"
 #include "yqlora/physics/PhysicsMaterialFile.hpp"
 #include "yqlora/platform/Files.hpp"
@@ -30,6 +31,7 @@
 #include "yqlora/scene/SceneFileKeys.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
 #include "yqlora/shader/ShaderData.hpp"
+#include "yqlora/terrain/TerrainData.hpp"
 #include "yqlora/terrain/TerrainLayerFile.hpp"
 
 #include <algorithm>
@@ -223,6 +225,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createTerrainLayer(folder, name, TerrainLayerData{});
+     }},
+    {TerrainData::kResourceKind,
+     "editor.files.newTerrain",
+     "New Terrain",
+     kTerrainFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createTerrain(folder, name, makeTerrain(TerrainSettings{}));
      }},
     {ThemeData::kResourceKind,
      "editor.files.newTheme",
@@ -636,6 +646,17 @@ std::optional<fs::path> ProjectFiles::createTerrainLayer(
 {
     return createFile(TerrainLayerData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writeTerrainLayerFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createTerrain(
+    const fs::path& folder,
+    std::string_view name,
+    const TerrainData& data
+)
+{
+    return createFile(TerrainData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return TerrainFileWriter().write(file, data);
     });
 }
 

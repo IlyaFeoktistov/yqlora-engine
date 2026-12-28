@@ -8,6 +8,7 @@
 #include "yqlora/editor/ui/inspectors/ParticleEffectInspector.hpp"
 #include "yqlora/editor/ui/inspectors/RecordResourceInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ShaderInspector.hpp"
+#include "yqlora/editor/ui/inspectors/TerrainInspector.hpp"
 #include "yqlora/editor/ui/inspectors/TextureInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ThemeInspector.hpp"
 #include "yqlora/editor/ui/inspectors/TranslationInspector.hpp"
@@ -48,6 +49,7 @@ ResourceInspector::ResourceInspector()
         TerrainLayerData::kResourceKind,
         std::make_unique<RecordResourceInspector<TerrainLayerData>>()
     );
+    m_inspectors.emplace(TerrainData::kResourceKind, std::make_unique<TerrainInspector>());
     m_inspectors.emplace(FontData::kResourceKind, std::make_unique<FontInspector>());
     m_inspectors.emplace(ThemeData::kResourceKind, std::make_unique<ThemeInspector>());
     m_inspectors.emplace(TranslationData::kResourceKind, std::make_unique<TranslationInspector>());

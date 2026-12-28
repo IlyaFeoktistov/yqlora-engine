@@ -21,6 +21,7 @@
 #include "yqlora/editor/SceneCommands.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/editor/SplineEditing.hpp"
+#include "yqlora/editor/TerrainEditing.hpp"
 #include "yqlora/editor/TypeTexts.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/reflection/Property.hpp"
@@ -125,6 +126,9 @@ void SceneTreePanel::draw(EditorContext& context)
                 if (ImGui::MenuItem(tr("editor.tree.createDecal").c_str())) {
                     m_decal = true;
                 }
+                if (ImGui::MenuItem(tr("editor.tree.createTerrain").c_str())) {
+                    m_terrain = true;
+                }
                 if (ImGui::BeginMenu(tr("editor.tree.createVolume").c_str())) {
                     for (const std::string_view type : volumeTypes()) {
                         if (ImGui::MenuItem(typeDisplayName(scene.services().registry(), std::string(type)).c_str())) {
@@ -171,6 +175,9 @@ void SceneTreePanel::draw(EditorContext& context)
     }
     if (std::exchange(m_decal, false)) {
         createDecal(session, context.settings.snap);
+    }
+    if (std::exchange(m_terrain, false)) {
+        createTerrain(session, context.settings.snap);
     }
     if (m_deleteRequested) {
         // Копия: удаление меняет сам выбор.

@@ -9,6 +9,7 @@
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/NodeTree.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/terrain/Terrain.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -191,6 +192,25 @@ void forEachMesh(const Scene& scene, Visit&& visit)
     }
 }
 
+// Ландшафты сцены: луч по их земле (мимо дыр), без физики.
+constexpr float kTerrainPickDistance = 20000.0f;
+
+void pickTerrains(const Scene& scene, const Ray& ray, const Node* skip, std::optional<Hit>& best)
+{
+    const float length = glm::length(ray.direction);
+    if (length <= 0.0f) {
+        return;
+    }
+    for (const Terrain* terrain : scene.components<Terrain>()) {
+        if (!terrain->activeAndEnabled() || (skip && isInBranch(*skip, *terrain->owner()))) {
+            continue;
+        }
+        if (const auto hit = terrain->raycast(ray.origin, ray.direction, kTerrainPickDistance)) {
+            keepNearest(best, terrain->owner()->id(), hit->distance / length, hit->normal);
+        }
+    }
+}
+
 } // namespace
 
 NodeId pickNode(const Scene& scene, const Ray& ray)
@@ -203,6 +223,7 @@ NodeId pickNode(const Scene& scene, const Ray& ray)
     forEachMesh(scene, [&](const Node3D& node, const MeshData& mesh) {
         pickMesh(node, mesh, ray, best);
     });
+    pickTerrains(scene, ray, nullptr, best);
     if (!best) {
         return 0;
     }
@@ -223,6 +244,7 @@ std::optional<SurfaceHit> raycastSurfaces(const Scene& scene, const Ray& ray, co
             pickMesh(node, mesh, ray, best);
         }
     });
+    pickTerrains(scene, ray, skip, best);
     if (!best) {
         return std::nullopt;
     }

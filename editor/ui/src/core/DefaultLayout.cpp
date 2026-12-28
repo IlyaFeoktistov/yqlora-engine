@@ -24,6 +24,7 @@ constexpr NewWindow kNewWindows[] = {
     {"Log", "FileSystem"},
     {"Animation", "FileSystem"},
     {"BehaviorTree", "FileSystem"},
+    {"Terrain", "Inspector"},
 };
 
 // Доля окна под дерево слева, инспектор справа и файлы снизу.
@@ -55,6 +56,8 @@ void buildDefaultLayout(unsigned int dockspace)
         ImGui::DockBuilderDockWindow(windowName(id).c_str(), target);
     };
     dock("Scene", left);
+    // Ландшафт раньше инспектора: впереди остаётся инспектор.
+    dock("Terrain", right);
     dock("Inspector", right);
     // Лог и анимация раньше файлов: впереди остаются файлы.
     dock("Log", bottom);

@@ -93,6 +93,7 @@
         "particleGizmo": "#7DD3FC",
         "audioGizmo": "#F599D1",
         "volumeGizmo": "#9EDBC7",
+        "terrainBrush": "#FDD973",
         "animationKey": "#D9DEE6",
         "animationTime": "#61A8FA",
         "animationRecord": "#ED4D4D",

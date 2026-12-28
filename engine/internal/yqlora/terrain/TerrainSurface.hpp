@@ -26,6 +26,17 @@ struct TerrainSurfacePoint {
 // хранятся); вне ландшафта - nullopt.
 YQLORA_API std::optional<TerrainSurfacePoint> terrainSurfaceAt(const TerrainData& data, const Vec2& local);
 
+// Первое пересечение луча origin + direction * t (оси ландшафта, direction
+// единичный, t от 0 до maxDistance) с поверхностью, мимо дыр: t или nullopt.
+// Шаг поиска - полклетки, затем уточнение делением пополам; гребень уже
+// полуклетки луч может проскочить.
+YQLORA_API std::optional<float> terrainRaycast(
+    const TerrainData& data,
+    const Vec3& origin,
+    const Vec3& direction,
+    float maxDistance
+);
+
 // В дыре ли точка: как у столкновений, у её треугольника есть отсчёт-дыра.
 // Вне ландшафта - false.
 YQLORA_API bool terrainHoleAt(const TerrainData& data, const Vec2& local);
