@@ -15,5 +15,7 @@
 // Второй поток вершин меша со скином: номера четырёх костей (числами) и веса.
 #define YQLORA_JOINTS_LOCATION 8
 #define YQLORA_WEIGHTS_LOCATION 9
+// Вход экземпляра ландшафта (terrain.glsl): четверть узла.
+#define YQLORA_TERRAIN_QUADRANT_LOCATION 10
 
 #endif

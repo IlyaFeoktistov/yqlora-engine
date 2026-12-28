@@ -51,6 +51,7 @@ constexpr const char* kSkyShaderTemplate = "sky/Sky.yshader";
 constexpr const char* kParticleShaderTemplate = "particle/Particle.yshader";
 constexpr const char* kPostShaderTemplate = "post/PostEffect.yshader";
 constexpr const char* kDecalShaderTemplate = "decal/Decal.yshader";
+constexpr const char* kTerrainShaderTemplate = "terrain/Terrain.yshader";
 // Шаблоны меню по значениям UiTemplate.
 constexpr std::array<const char*, 3> kUiTemplates{
     "ui/Main Menu.yprefab",
@@ -145,6 +146,14 @@ const NewResourceType kNewResourceTypes[] = {
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
          return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Decal));
      }},
+    {kTerrainShaderKind,
+     "editor.files.newTerrainShader",
+     "New Terrain Shader",
+     kShaderFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext& context) {
+         return files.createShader(folder, name, shaderTemplateFile(context.assets, ShaderKind::Terrain));
+     }},
     {kMainMenuKind,
      "editor.files.newMainMenu",
      "Main Menu",
@@ -185,6 +194,17 @@ const NewResourceType kNewResourceTypes[] = {
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          const BuiltinResourceEntry* decal = findBuiltinResource(builtin::kDefaultDecalMaterial);
          const auto data = std::static_pointer_cast<const MaterialData>(decal->make());
+
+         return files.createMaterial(folder, name, *data);
+     }},
+    {kTerrainMaterialKind,
+     "editor.files.newTerrainMaterial",
+     "New Terrain Material",
+     kMaterialFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         const BuiltinResourceEntry* terrain = findBuiltinResource(builtin::kDefaultTerrainMaterial);
+         const auto data = std::static_pointer_cast<const MaterialData>(terrain->make());
 
          return files.createMaterial(folder, name, *data);
      }},
@@ -304,6 +324,7 @@ fs::path shaderTemplateFile(const fs::path& assets, ShaderKind kind)
     case ShaderKind::Particle: return assets / kTemplatesFolder / kParticleShaderTemplate;
     case ShaderKind::Post: return assets / kTemplatesFolder / kPostShaderTemplate;
     case ShaderKind::Decal: return assets / kTemplatesFolder / kDecalShaderTemplate;
+    case ShaderKind::Terrain: return assets / kTemplatesFolder / kTerrainShaderTemplate;
     case ShaderKind::Surface: break;
     }
 

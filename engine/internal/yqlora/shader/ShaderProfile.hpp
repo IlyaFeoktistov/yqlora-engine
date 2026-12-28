@@ -37,6 +37,8 @@ inline constexpr std::uint32_t kParticleFrameLifeLocation = 7;
 // Второй поток вершин меша со скином (VertexSkin): номера костей и веса.
 inline constexpr std::uint32_t kJointsLocation = 8;
 inline constexpr std::uint32_t kWeightsLocation = 9;
+// Вход экземпляра ландшафта (terrain.glsl, TerrainInstance): четверть узла.
+inline constexpr std::uint32_t kTerrainQuadrantLocation = 10;
 
 // Текстур на шейдер: столько дают на стадию все настольные видеокарты с
 // OpenGL 3.3 и новее (сам стандарт обещает 16, а освещению кадра их мало).

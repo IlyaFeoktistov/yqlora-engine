@@ -7,6 +7,7 @@
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/PipelineCache.hpp"
 #include "yqlora/render/Prepare.hpp"
+#include "yqlora/render/TerrainPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/EngineShaderPack.hpp"
@@ -39,8 +40,9 @@ bool alphaTested(const FrameMaterial& material, const FrameOverrides* overrides)
 
 } // namespace
 
-ShadowPass::ShadowPass(const RenderContext& context)
+ShadowPass::ShadowPass(const RenderContext& context, TerrainPass& terrains)
     : m_context(context)
+    , m_terrains(terrains)
     , m_shader(context.device.createShader(engineProgram(programs::kShadowDepth, kEngineBlocks)))
     , m_pipeline(context.device.createPipeline({
           .shader = m_shader.get(),
@@ -97,7 +99,13 @@ RenderGraph::TextureId ShadowPass::addCascades(
         return light.sun && light.shadows != ShadowMode::None;
     });
     if (frame.shadows.enabled && sun != frame.lights.end()) {
-        cascades = fitShadowCascades(view.camera, -sun->direction, frame.shadows, frame.drawItems);
+        std::vector<Bounds> terrains;
+        for (std::size_t i = 0; i < frame.terrains.size(); ++i) {
+            if (frame.terrains[i].castShadows) {
+                terrains.push_back(m_terrains.worldBounds(frame, i));
+            }
+        }
+        cascades = fitShadowCascades(view.camera, -sun->direction, frame.shadows, frame.drawItems, terrains);
     }
     // Один каскад - вся карта, больше - 2 x 2 (shadows.glsl, cascadeRect).
     const int columns = cascades.size() > 1 ? kShadowCascadeColumns : 1;
@@ -156,8 +164,11 @@ RenderGraph::TextureId ShadowPass::addMap(
                    &frame,
                    regions = std::move(regions),
                    casters = std::move(casters)](rhi::CommandList& commands, const RenderGraph&) {
+            // Уровни ландшафта - по главной камере: тень совпадает с землёй,
+            // которую видно.
+            const Vec3 lodCamera = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
             for (std::size_t i = 0; i < regions.size(); ++i) {
-                if (casters[i].empty()) {
+                if (casters[i].empty() && frame.terrains.empty()) {
                     continue;
                 }
                 commands.setViewport(regions[i].viewport);
@@ -169,6 +180,19 @@ RenderGraph::TextureId ShadowPass::addMap(
                 for (const Caster& caster : casters[i]) {
                     drawCaster(commands, caster, view, frame);
                 }
+                m_terrains.draw(
+                    commands,
+                    frame,
+                    {
+                        .frustum = frustumFromMatrix(regions[i].viewProjection),
+                        .lodCamera = lodCamera,
+                        .shadowCasters = true,
+                    },
+                    MaterialPass::ShadowDepth,
+                    rhi::Format::None,
+                    kFormat,
+                    EngineResources{.view = view}
+                );
             }
         },
     });

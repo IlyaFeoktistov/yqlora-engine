@@ -30,6 +30,7 @@
 #include "yqlora/render/ShadowPass.hpp"
 #include "yqlora/render/SkyPass.hpp"
 #include "yqlora/render/TaaPass.hpp"
+#include "yqlora/render/TerrainPass.hpp"
 #include "yqlora/render/UiPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/UpscalePass.hpp"
@@ -48,6 +49,16 @@ namespace {
 
 // Кадр без единого вида (в сцене нет активной камеры).
 const Vec4 kNoViewColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+// Ландшафты вида: уровни по его камере, отсечение - его пирамидой и маской.
+TerrainPass::View terrainView(const ViewData& view)
+{
+    return {
+        .frustum = frustumFromMatrix(view.camera.projection * view.camera.view),
+        .lodCamera = view.camera.position,
+        .mask = view.mask,
+    };
+}
 
 // Sky стирает цвет в чёрный: небо закрасит то, что останется пустым.
 rhi::LoadOp colorLoad(CameraClear clear)
@@ -87,6 +98,7 @@ SceneRenderer::SceneRenderer(
     : m_context(context)
     , m_transients(transients)
     , m_motion(motion)
+    , m_terrain(std::make_unique<TerrainPass>(context))
     , m_atmosphere(std::make_unique<AtmospherePass>(context))
     , m_debugLines(std::make_unique<DebugLinePass>(context))
     , m_environment(std::make_unique<EnvironmentLighting>(context))
@@ -109,16 +121,21 @@ SceneRenderer::SceneRenderer(
     , m_meshPass(std::make_unique<MeshPass>(context))
     , m_particlePass(std::make_unique<ParticlePass>(context))
     , m_outputPass(std::make_unique<OutputPass>(context))
-    , m_shadowPass(std::make_unique<ShadowPass>(context))
+    , m_shadowPass(std::make_unique<ShadowPass>(context, *m_terrain))
     , m_uiPass(std::make_unique<UiPass>(context))
     , m_upscalePass(std::make_unique<UpscalePass>(context))
-    , m_gi(std::make_unique<GiPass>(context, *m_meshPass))
+    , m_gi(std::make_unique<GiPass>(context, *m_meshPass, *m_terrain))
     , m_screenGi(std::make_unique<ScreenGiPass>(context, history))
     , m_decals(std::make_unique<DecalAtlas>(context))
 {
 }
 
 SceneRenderer::~SceneRenderer() = default;
+
+void SceneRenderer::endFrame()
+{
+    m_terrain->endFrame();
+}
 
 void SceneRenderer::draw(
     const FrameData& frame,
@@ -173,6 +190,7 @@ void SceneRenderer::draw(
     uniforms.cloudShadow = CloudsPass::shadowArea(frame);
     GiPass::fillUniforms(frame.gi, uniforms);
     const DecalAtlas::Frame decals = m_decals->addTo(graph, frame);
+    const TerrainLayerAtlas::Frame terrainLayers = m_terrain->addTo(graph, frame);
     const EngineResources frameResources{
         .frame = m_context.uniforms.push(uniforms),
         .atmosphere = m_context.uniforms.push(atmosphere),
@@ -189,6 +207,7 @@ void SceneRenderer::draw(
         .screenGiSampler = &m_screenGi->sampler(),
         .decals = decals.uniforms,
         .decalSampler = &m_decals->sampler(),
+        .terrainSampler = &m_terrain->layerSampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -247,6 +266,9 @@ void SceneRenderer::draw(
             .decalColor = decals.color,
             .decalSurface = decals.surface,
             .decalEmission = decals.emission,
+            .terrainAlbedo = terrainLayers.albedo,
+            .terrainNormal = terrainLayers.normal,
+            .terrainMask = terrainLayers.mask,
         };
     }
     // Шум облаков нужен и небу видов, и захвату неба в освещение.
@@ -345,13 +367,22 @@ void SceneRenderer::draw(
             .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
             .clearColor = Vec4(DepthPrepass::kNoVelocity, DepthPrepass::kNoVelocity, 0.0f, 0.0f),
             .reads = textures.reads(),
-            .record = [this, &frame, &items = prepared[i], motion, base = viewResources[i], textures](
+            .record = [this, &frame, &view, &items = prepared[i], motion, base = viewResources[i], textures](
                           rhi::CommandList& commands,
                           const RenderGraph& passes
                       ) {
                 const EngineResources resources = withTextures(base, passes, textures);
                 const std::span<const DrawItem* const> all(items.items);
                 m_prepass->draw(commands, frame, all.first(items.opaqueCount), motion, resources);
+                m_terrain->draw(
+                    commands,
+                    frame,
+                    terrainView(view),
+                    motion ? MaterialPass::Velocity : MaterialPass::DepthPrepass,
+                    motion ? DepthPrepass::kVelocityFormat : rhi::Format::None,
+                    kDepthFormat,
+                    resources
+                );
             },
         });
         textures.ambientOcclusion = AmbientOcclusionPass::active(view.postProcess.ambientOcclusion)
@@ -392,6 +423,15 @@ void SceneRenderer::draw(
                 const std::span<const ParticleDrawItem* const> emitters(particles.items);
                 const Vec3& camera = view.camera.position;
                 m_meshPass->draw(commands, frame, all.first(items.opaqueCount), resources);
+                m_terrain->draw(
+                    commands,
+                    frame,
+                    terrainView(view),
+                    MaterialPass::Surface,
+                    kHdrColorFormat,
+                    kDepthFormat,
+                    resources
+                );
                 m_particlePass->draw(commands, frame, emitters.first(particles.opaqueCount), resources, camera);
                 if (view.clear == CameraClear::Sky) {
                     drawSky(commands, m_context, frame, resources);

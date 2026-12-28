@@ -6,6 +6,7 @@
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/Prepare.hpp"
+#include "yqlora/render/TerrainPass.hpp"
 #include "yqlora/render/UniformRing.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
@@ -130,9 +131,10 @@ std::unique_ptr<rhi::Texture> makeUnitExposure(rhi::Device& device)
 
 } // namespace
 
-GiPass::GiPass(const RenderContext& context, MeshPass& meshes)
+GiPass::GiPass(const RenderContext& context, MeshPass& meshes, TerrainPass& terrains)
     : m_context(context)
     , m_meshes(meshes)
+    , m_terrains(terrains)
     , m_integrate(context, programs::kGiIntegrate, kIrradianceFormat, kIntegrateLayouts)
     , m_integrateDistances(context, programs::kGiIntegrate, kDistanceFormat, kIntegrateLayouts)
     , m_linear(
@@ -280,6 +282,7 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             rhi::Viewport viewport;
             EngineResources resources;
             std::vector<const DrawItem*> items;
+            Frustum frustum;
         };
         auto faces = std::make_shared<std::array<Face, kCubeFaceCount>>();
         for (int face = 0; face < kCubeFaceCount; ++face) {
@@ -289,6 +292,7 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             integrate.inverseFaceViewProjection[face] = glm::inverse(viewProjection);
             const ViewData faceView{.camera = {.view = view, .projection = projection, .position = probe}};
             Face& target = (*faces)[static_cast<std::size_t>(face)];
+            target.frustum = frustumFromMatrix(viewProjection);
             target.viewport = {.x = face * kFaceSize, .y = 0, .width = kFaceSize, .height = kFaceSize};
             target.resources = resources;
             target.resources.view = m_context.uniforms.push(
@@ -314,14 +318,21 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
                           rhi::CommandList& commands,
                           const RenderGraph& passes
                       ) {
+                // Уровни ландшафта - по главной камере, как у видов: пробы
+                // видят ту же землю.
+                const Vec3 lodCamera = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
                 for (const Face& face : *faces) {
                     commands.setViewport(face.viewport);
-                    m_meshes.draw(
+                    const EngineResources faceResources = faceResourcesOf(face.resources, passes, textures);
+                    m_meshes.draw(commands, frame, face.items, faceResources, MeshPass::Depth::Written);
+                    m_terrains.draw(
                         commands,
                         frame,
-                        face.items,
-                        faceResourcesOf(face.resources, passes, textures),
-                        MeshPass::Depth::Written
+                        {.frustum = face.frustum, .lodCamera = lodCamera},
+                        MaterialPass::DepthWritingSurface,
+                        kHdrColorFormat,
+                        kDepthFormat,
+                        faceResources
                     );
                 }
             },

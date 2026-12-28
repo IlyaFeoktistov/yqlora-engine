@@ -25,13 +25,15 @@ YQLORA_API std::vector<float> cascadeSplits(float near, float distance, int coun
 // Каскады солнца для камеры: каждый - шар вокруг своего куска пирамиды
 // (размер не меняется при повороте камеры), центр привязан к текселям карты
 // стороной mapSize (тень не дрожит, когда камера движется), коробка к
-// солнцу вытянута до отбрасывающих тень из items, чтобы тень от них не
-// обрезалась. toLight - единичное направление к солнцу.
+// солнцу вытянута до отбрасывающих тень из items и коробок casters в мире
+// (ландшафты), чтобы тень от них не обрезалась. toLight - единичное
+// направление к солнцу.
 YQLORA_API std::vector<ShadowCascade> fitShadowCascades(
     const CameraData& camera,
     const Vec3& toLight,
     const ShadowSettings& settings,
-    std::span<const DrawItem> items
+    std::span<const DrawItem> items,
+    std::span<const Bounds> casters = {}
 );
 
 } // namespace yqlora

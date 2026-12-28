@@ -8,6 +8,8 @@
 #include "yqlora/rhi/RhiTypes.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 #include "yqlora/shader/UniformLayout.hpp"
+#include "yqlora/terrain/TerrainData.hpp"
+#include "yqlora/terrain/TerrainLod.hpp"
 
 #include <cstddef>
 #include <span>
@@ -486,6 +488,46 @@ inline const UniformLayout kDecalBakeBlock{
     },
 };
 
+// Ландшафт (terrain.glsl): размеры, камера уровней, схождение вершин по
+// уровням и слои по каналам весов (вектор на карту весов).
+
+struct alignas(16) TerrainUniforms {
+    // x - сторона, y - клеток на сторону, z - нижняя высота, w - диапазон высот.
+    Vec4 size{0.0f};
+    // xyz - камера уровней в осях ландшафта.
+    Vec4 lodCamera{0.0f};
+    // По уровням: x - начало схождения, y - конец (terrainMorphRanges).
+    Vec4 morph[kMaxTerrainLevels]{};
+    // Слой атласа канала весов i: layers[i / 4][i % 4]; -1 - нет.
+    IVec4 layers[kTerrainWeightMaps]{};
+    Vec4 tiling[kTerrainWeightMaps]{};
+    IVec4 triplanar[kTerrainWeightMaps]{};
+    int layerCount = 0;
+};
+
+inline const UniformLayout kTerrainBlock{
+    "Terrain",
+    {kObjectSet, 6},
+    sizeof(TerrainUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, size),
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, lodCamera),
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, morph),
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, layers),
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, tiling),
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, triplanar),
+        YQLORA_UNIFORM_MEMBER(TerrainUniforms, layerCount),
+    },
+};
+// Карты ландшафта: высоты, дыры, веса слоёв 0..3 и 4..7.
+inline constexpr rhi::BindingSlot kTerrainHeightsSlot{kObjectSet, 7};
+inline constexpr rhi::BindingSlot kTerrainHolesSlot{kObjectSet, 8};
+inline constexpr rhi::BindingSlot kTerrainWeightsSlots[kTerrainWeightMaps] = {{kObjectSet, 9}, {kObjectSet, 10}};
+// Слои ландшафтов кадра (TerrainLayerAtlas): цвет, нормали, маска.
+inline constexpr rhi::BindingSlot kTerrainAlbedoSlot{kFrameSet, 15};
+inline constexpr rhi::BindingSlot kTerrainNormalSlot{kFrameSet, 16};
+inline constexpr rhi::BindingSlot kTerrainMaskSlot{kFrameSet, 17};
+
 // Данные блока Frame из снимка кадра.
 YQLORA_API FrameUniforms frameUniforms(const FrameData& frame);
 
@@ -538,6 +580,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kCloudPassBlock,
     &kDecalsBlock,
     &kDecalBakeBlock,
+    &kTerrainBlock,
 };
 
 } // namespace yqlora

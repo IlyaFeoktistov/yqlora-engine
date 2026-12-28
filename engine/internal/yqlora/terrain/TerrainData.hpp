@@ -27,7 +27,9 @@ inline constexpr std::string_view kTerrainFileMagic = "YQTERRAN";
 // правка кистью пережимает и пишет только свои плитки.
 inline constexpr int kTerrainTile = 128;
 // Слоёв не больше, чем каналов в двух картах весов RGBA.
-inline constexpr int kMaxTerrainLayers = 8;
+inline constexpr int kTerrainWeightChannels = 4;
+inline constexpr int kTerrainWeightMaps = 2;
+inline constexpr int kMaxTerrainLayers = kTerrainWeightChannels * kTerrainWeightMaps;
 // Пределы стороны сетки высот и карты весов (степени двойки).
 inline constexpr int kMinTerrainResolution = 256;
 inline constexpr int kMaxTerrainResolution = 4096;

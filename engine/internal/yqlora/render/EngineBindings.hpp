@@ -67,6 +67,11 @@ struct EngineResources {
     const rhi::Texture* decalSurface = nullptr;
     const rhi::Texture* decalEmission = nullptr;
     const rhi::Sampler* decalSampler = nullptr;
+    // Слои ландшафтов (TerrainLayerAtlas) и их сэмплер (линейный, с мипами, с повтором).
+    const rhi::Texture* terrainAlbedo = nullptr;
+    const rhi::Texture* terrainNormal = nullptr;
+    const rhi::Texture* terrainMask = nullptr;
+    const rhi::Sampler* terrainSampler = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -93,6 +98,9 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> decalColor{};
     std::optional<RenderGraph::TextureId> decalSurface{};
     std::optional<RenderGraph::TextureId> decalEmission{};
+    std::optional<RenderGraph::TextureId> terrainAlbedo{};
+    std::optional<RenderGraph::TextureId> terrainNormal{};
+    std::optional<RenderGraph::TextureId> terrainMask{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

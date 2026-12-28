@@ -14,6 +14,7 @@
 namespace yqlora {
 
 struct RenderContext;
+class TerrainPass;
 
 // Карты теней кадра в графе (shadows.glsl читает их): атлас точечных и
 // прожекторов - один на кадр, карта каскадов солнца - на вид, потому что
@@ -32,7 +33,9 @@ public:
     static constexpr rhi::DepthBias kDepthBias{.constant = 1.0f, .slope = 1.5f};
     static constexpr rhi::Format kFormat = rhi::Format::Depth32Float;
 
-    explicit ShadowPass(const RenderContext& context);
+    // Ландшафты кадра отбрасывают тень проходом terrains: уровни по камере
+    // главного вида, отсечение - пирамидой карты.
+    ShadowPass(const RenderContext& context, TerrainPass& terrains);
     ~ShadowPass();
 
     ShadowPass(const ShadowPass&) = delete;
@@ -88,6 +91,7 @@ private:
     );
 
     const RenderContext& m_context;
+    TerrainPass& m_terrains;
     std::unique_ptr<rhi::Shader> m_shader;
     std::unique_ptr<rhi::Pipeline> m_pipeline;
     // Та же глубина для меша со скином.

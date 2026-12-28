@@ -34,6 +34,8 @@ inline constexpr ResourceId kParticleLitShader = 0x108;
 inline constexpr ResourceId kToonShader = 0x109;
 // Декаль по картинкам: цвет, нормали, шероховатость и металличность, свечение.
 inline constexpr ResourceId kDecalShader = 0x10A;
+// Ландшафт: слои по весам с переходом по высоте.
+inline constexpr ResourceId kTerrainShader = 0x10B;
 
 // Материал пустого слота: шейдер Standard, белый.
 inline constexpr ResourceId kDefaultMaterial = 0x201;
@@ -63,6 +65,8 @@ inline constexpr ResourceId kLitParticleMaterial = 0x20F;
 // Декаль по умолчанию (шейдер Decal): тёмное пятно с мягким краем - новая
 // декаль сразу видна.
 inline constexpr ResourceId kDefaultDecalMaterial = 0x210;
+// Материал ландшафта без своего (шейдер Terrain со значениями по умолчанию).
+inline constexpr ResourceId kDefaultTerrainMaterial = 0x211;
 
 // Физический материал по умолчанию раздела Physics настроек проекта:
 // значения PhysicsMaterialData{}.

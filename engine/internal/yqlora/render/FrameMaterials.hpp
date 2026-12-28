@@ -34,6 +34,9 @@ public:
     // Индекс материала своего эффекта постобработки; nullopt - ссылка
     // пустая или шейдер материала не эффект (post.glsl).
     std::optional<std::size_t> post(ResourceId id);
+    // Индекс материала ландшафта; пустая ссылка или материал не ландшафта -
+    // встроенный материал ландшафта.
+    std::size_t terrain(ResourceId id);
     // Индекс материала декали; nullopt - ссылка пустая или шейдер материала
     // не декали (decal.glsl).
     std::optional<std::size_t> decal(ResourceId id);

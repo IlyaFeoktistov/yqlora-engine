@@ -1,0 +1,32 @@
+#version 450
+
+// Шейдер ландшафта: как выглядит земля. Вершины, нормали из высот, дыры и
+// слои по их весам даёт <yqlora/terrain.glsl>; здесь - что с ними делать.
+#include <yqlora/terrain.glsl>
+
+// Значения материала - в инспекторе материала и из кода. label и tooltip -
+// подпись и подсказка поля: ключ перевода редактора или сам текст, для
+// своих полей пишите текст.
+layout(set = 2, binding = 0, std140) uniform Material {
+    float heightBlend; //@ range(0, 1) default(0.2) label("shaderField.terrain.heightBlend") tooltip("help.shader.terrain.heightBlend")
+    float normalScale; //@ range(0, 2) default(1) label("shaderField.terrain.normalScale") tooltip("help.shader.terrain.normalScale")
+    // Цвет поверх слоёв: например, земля темнее в низинах.
+    vec4 tint;         //@ color default(1, 1, 1, 1) label("Tint") tooltip("Colour multiplied over the layers.")
+} material;
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    terrainVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    terrainClipHoles();
+    Surface surface = terrainSurface(material.heightBlend, material.normalScale);
+    surface.baseColor *= material.tint.rgb;
+    fragColor = shade(surface);
+}
+#endif

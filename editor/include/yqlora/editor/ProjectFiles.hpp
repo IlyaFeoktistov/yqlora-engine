@@ -43,6 +43,9 @@ inline constexpr std::string_view kPostShaderKind = "postShader";
 inline constexpr std::string_view kDecalShaderKind = "decalShader";
 // Материал декали: файл - обычный материал, начинается с декали по умолчанию.
 inline constexpr std::string_view kDecalMaterialKind = "decalMaterial";
+inline constexpr std::string_view kTerrainShaderKind = "terrainShader";
+// Материал ландшафта: начинается с материала ландшафта по умолчанию.
+inline constexpr std::string_view kTerrainMaterialKind = "terrainMaterial";
 // Меню из шаблонов: файл - обычный префаб, другой только шаблон.
 inline constexpr std::string_view kMainMenuKind = "mainMenu";
 inline constexpr std::string_view kPauseMenuKind = "pauseMenu";

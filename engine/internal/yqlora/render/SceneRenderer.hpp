@@ -36,6 +36,7 @@ class ParticlePass;
 class OutputPass;
 class ScreenGiPass;
 class ShadowPass;
+class TerrainPass;
 class UiPass;
 class UpscalePass;
 class VolumetricFogPass;
@@ -77,10 +78,15 @@ public:
         std::optional<rhi::ResourceState> finalColorState
     );
 
+    // Кадр показан: отпускает копии ресурсов, которых давно нет.
+    void endFrame();
+
 private:
     const RenderContext& m_context;
     TransientTextures& m_transients;
     MotionHistory& m_motion;
+    // Раньше теней и проб GI: они рисуют ландшафты им.
+    std::unique_ptr<TerrainPass> m_terrain;
     std::unique_ptr<AtmospherePass> m_atmosphere;
     std::unique_ptr<DebugLinePass> m_debugLines;
     std::unique_ptr<EnvironmentLighting> m_environment;

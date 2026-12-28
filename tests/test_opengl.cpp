@@ -47,6 +47,8 @@
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/shader/EngineShaders.hpp>
+#include <yqlora/terrain/Terrain.hpp>
+#include <yqlora/terrain/TerrainData.hpp>
 #include <yqlora/ui/BuiltinSprites.hpp>
 #include <yqlora/ui/Label.hpp>
 #include <yqlora/ui/UiCanvas.hpp>
@@ -1629,6 +1631,56 @@ TEST_CASE("OpenGL: a soft shadow on a surface almost along the rays keeps a clos
         CHECK(scene.at(pixels, x, 2.5f) == doctest::Approx(lit).epsilon(0.05));
         CHECK(scene.at(pixels, 3.0f, x) == doctest::Approx(lit).epsilon(0.05));
     }
+}
+
+TEST_CASE("OpenGL: a terrain is drawn with its holes and takes the shadow of a box")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Вместо плоскости - плоский ландшафт 16 м с углом в (-8, 0, -8) и
+    // дырой 1 x 1 м вокруг (2.5, 0, 2.5); солнце как в первой сцене теней:
+    // тень коробки над началом координат падает на x = -2.
+    ShadowScene scene;
+    scene.frame.drawItems.clear();
+    scene.add(Vec3(0.0f, 2.0f, 0.0f), Vec3(1.0f));
+    scene.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+    TerrainSettings settings;
+    settings.size = 16.0f;
+    settings.resolution = kMinTerrainResolution;
+    settings.weightResolution = kMinTerrainWeightResolution;
+    settings.layers = {{}};
+    TerrainData data = makeTerrain(settings);
+    const int samples = terrainSamples(settings);
+    const float spacing = settings.size / static_cast<float>(settings.resolution);
+    constexpr float kCorner = -8.0f;
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 0; x < samples; ++x) {
+            const Vec2 world = Vec2(static_cast<float>(x), static_cast<float>(z)) * spacing + kCorner;
+            if (std::abs(world.x - 2.5f) <= 0.5f && std::abs(world.y - 2.5f) <= 0.5f) {
+                data.holes[static_cast<std::size_t>(z * samples + x)] = kTerrainHole;
+            }
+        }
+    }
+    scene.frame.terrains.push_back({
+        .data = &data,
+        .id = builtin::kFirstProjectId + 1,
+        .revision = 1,
+        .world = glm::translate(Mat4(1.0f), Vec3(kCorner, 0.0f, kCorner)),
+        .material = scene.materials.addWithShader(scene.frame, builtin::kTerrainShader),
+        .layers = {FrameTerrainLayer{}},
+        .lodDistance = kDefaultTerrainLodDistance,
+    });
+    const auto pixels = scene.render(*gl->renderer);
+
+    const float lit = scene.at(pixels, 2.0f, 0.0f);
+    CHECK(lit > 0.2f);
+    CHECK(scene.at(pixels, -2.0f, -2.0f) == doctest::Approx(lit).epsilon(0.05));
+    CHECK(scene.at(pixels, -2.0f, 0.0f) < lit * 0.1f);
+    // В дыре земли нет: виден фон вида.
+    CHECK(scene.at(pixels, 2.5f, 2.5f) < lit * 0.05f);
+    CHECK(scene.at(pixels, 2.5f, 1.5f) == doctest::Approx(lit).epsilon(0.05));
 }
 
 TEST_CASE("OpenGL: a material with alphaCutoff casts the shadow of its cut-out, without it the whole quad")

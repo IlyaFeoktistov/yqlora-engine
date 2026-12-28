@@ -39,6 +39,9 @@ enum class ShaderKind : std::uint8_t {
     // Декаль (decal.glsl): её поверхность запекается в слои декалей, а
     // ложится она в шейдере поверхности.
     Decal,
+    // Ландшафт (terrain.glsl): вершины строит из карты высот по четвертям
+    // узлов (TerrainInstance), поверхность - из слоёв по их весам.
+    Terrain,
 };
 
 } // namespace yqlora

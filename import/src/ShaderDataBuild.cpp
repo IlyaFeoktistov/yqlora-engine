@@ -77,6 +77,21 @@ ShaderDataResult buildShaderData(
     } else if (includes(kDecalShaderInclude)) {
         // Поверхность декали запекается в слои по всему слою, как эффект кадра.
         data.kind = ShaderKind::Decal;
+    } else if (includes(kTerrainShaderInclude)) {
+        // Ландшафт отбрасывает тени и рисуется предпроходом, но скина у него нет.
+        data.kind = ShaderKind::Terrain;
+        ShaderBuildResult depth = buildShader(
+            compiler,
+            {
+                .name = built.desc->name,
+                .vertexPath = path,
+                .fragmentPath = path,
+                .defines = {{.name = kDepthDefine}},
+                .layouts = layouts,
+            }
+        );
+        result.errors.insert(result.errors.end(), depth.errors.begin(), depth.errors.end());
+        data.depthDesc = std::move(depth.desc);
     } else if (includes(kParticlesShaderInclude)) {
         // Частицы не отбрасывают теней: варианта глубины нет.
         data.kind = ShaderKind::Particle;
@@ -141,8 +156,11 @@ ShaderDataResult buildShaderData(
             (depthOnly ? data.skinnedDepthDesc : data.skinnedDesc) = std::move(skinned.desc);
         }
     }
-    if (data.kind == ShaderKind::Surface) {
+    if (data.kind == ShaderKind::Surface || data.kind == ShaderKind::Terrain) {
         for (const bool skinned : {false, true}) {
+            if (skinned && data.kind == ShaderKind::Terrain) {
+                continue;
+            }
             std::vector<ShaderDefine> defines{{.name = kVelocityDefine}};
             if (skinned) {
                 defines.push_back({.name = kSkinnedDefine});

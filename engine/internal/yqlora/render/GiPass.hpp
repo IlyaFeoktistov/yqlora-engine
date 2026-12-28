@@ -15,6 +15,8 @@
 
 namespace yqlora {
 
+class TerrainPass;
+
 class MeshPass;
 struct RenderContext;
 
@@ -35,7 +37,7 @@ public:
     static constexpr rhi::Format kIrradianceFormat = rhi::Format::Rgba16Float;
     static constexpr rhi::Format kDistanceFormat = rhi::Format::Rg16Float;
 
-    GiPass(const RenderContext& context, MeshPass& meshes);
+    GiPass(const RenderContext& context, MeshPass& meshes, TerrainPass& terrains);
     ~GiPass();
 
     struct Textures {
@@ -91,6 +93,7 @@ private:
 
     const RenderContext& m_context;
     MeshPass& m_meshes;
+    TerrainPass& m_terrains;
     // Свёртка в плитки освещённости и в плитки расстояний (свой формат).
     FullscreenProgram m_integrate;
     FullscreenProgram m_integrateDistances;

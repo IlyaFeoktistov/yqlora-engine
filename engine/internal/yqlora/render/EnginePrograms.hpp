@@ -69,6 +69,7 @@ inline constexpr std::string_view kSsgiTrace = "post/ssgi_trace.frag";
 inline constexpr std::string_view kSsgiDenoise = "post/ssgi_denoise.frag";
 inline constexpr std::string_view kSurfaceDistance = "post/surface_distance.frag";
 inline constexpr std::string_view kCopy = "post/copy.frag";
+inline constexpr std::string_view kTerrainLayer = "terrain/layer.frag";
 
 // Вывод кадра с компрессией toneMapping: своя программа на каждую.
 YQLORA_API std::string output(ToneMapping toneMapping);

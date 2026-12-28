@@ -649,6 +649,13 @@
         },
         "PostProcessSystem": {
             "description": "Post-processing volumes of the scene and the settings of each camera frame: the project defaults, then the camera, then the volumes around it."
+        },
+        "Terrain": {
+            "name": "Terrain",
+            "description": "Ground of an open world from a terrain resource: heights, layers of ground blended by their weights, holes for caves. Near the camera the grid is fine, farther away coarser, without gaps or jumps. The corner of the terrain is at the node, its sides go along +X and +Z."
+        },
+        "TerrainSystem": {
+            "description": "Terrains of the scene: the frame draws the ground by them, physics and the brushes of the editor find it."
         }
     },
     "editor": {
@@ -955,7 +962,9 @@
             "newPostShader": "Post Effect",
             "newDecalShader": "Decal Shader",
             "newDecalMaterial": "Decal Material",
-            "newTerrainLayer": "Terrain Layer"
+            "newTerrainLayer": "Terrain Layer",
+            "newTerrainShader": "Terrain Shader",
+            "newTerrainMaterial": "Terrain Material"
         },
         "play": {
             "play": "Play",
@@ -1975,7 +1984,8 @@
         "physicsMaterial": "Physics material",
         "weightResolution": "Weight resolution",
         "minHeight": "Lowest height, m",
-        "maxHeight": "Highest height, m"
+        "maxHeight": "Highest height, m",
+        "lodDistance": "Detail distance"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2596,6 +2606,10 @@
                 "exposureWeight": "0 - always the given brightness on screen, whatever the camera exposure; 1 - glows physically, like a light.",
                 "roughness": "0 - shiny, 1 - matte (smoke, dust).",
                 "baseColorMap": "The picture of a particle (sRGB, alpha is transparency); frames of a sprite sheet as a grid."
+            },
+            "terrain": {
+                "heightBlend": "Width of the border between layers by their height: 0 - stones stick out of sand sharply, 1 - layers blend smoothly by their weights.",
+                "normalScale": "Strength of the bumps of the normal maps of the layers: 0 - flat, 1 - as made."
             }
         },
         "CameraRig": {
@@ -3664,7 +3678,7 @@
         "TerrainLayerData": {
             "albedo": "Colour of the ground of this layer.",
             "normal": "Normal map: small bumps of the ground lit by the light.",
-            "mask": "Packed map: red - roughness, green - ambient occlusion, blue - height. By the height two layers meet: stones stick out of sand.",
+            "mask": "Packed map: red - ambient occlusion, green - roughness, blue - height. By the height two layers meet: stones stick out of sand.",
             "tiling": "How many metres one repeat of the textures covers.",
             "triplanar": "Project the textures from three sides on steep slopes, so they are not stretched along a cliff. Costs more to draw.",
             "physicsMaterial": "How the ground of this layer slides and sounds: sand, asphalt, ice. Empty - the default physics material."
@@ -3676,6 +3690,12 @@
             "minHeight": "The lowest height the terrain can have, metres.",
             "maxHeight": "The highest height the terrain can have, metres. The heights between the lowest and the highest have 65536 steps: a 1 km range gives 1.5 cm.",
             "layers": "Layers of the ground in the order of their weights, at most 8."
+        },
+        "Terrain": {
+            "data": "Terrain resource: heights, layer weights and holes.",
+            "material": "Material with a terrain shader: how the layers look together. Empty - the built-in terrain material.",
+            "lodDistance": "Up to this distance from the camera the grid is the finest, metres; each next level is twice as coarse and reaches twice as far.",
+            "castShadows": "The terrain casts shadows of lights that have shadows: hills shade valleys."
         }
     },
     "builtinMesh": {
@@ -3705,7 +3725,8 @@
         "AI": "AI",
         "Composites": "Composites",
         "Decorators": "Decorators",
-        "Leaves": "Leaves"
+        "Leaves": "Leaves",
+        "Terrain": "Terrain"
     },
     "shaderField": {
         "standard": {
@@ -3823,6 +3844,10 @@
             "exposureWeight": "Exposure weight",
             "roughness": "Roughness",
             "baseColorMap": "Texture"
+        },
+        "terrain": {
+            "heightBlend": "Height blend",
+            "normalScale": "Normal strength"
         }
     },
     "control": {

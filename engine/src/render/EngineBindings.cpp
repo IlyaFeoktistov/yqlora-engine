@@ -36,11 +36,11 @@ void bindTexture(
 std::vector<RenderGraph::TextureId> EngineTextureIds::reads() const
 {
     std::vector<RenderGraph::TextureId> result;
-    for (const auto& id :
-         {transmittance,   skyView,     aerialPerspective, ambientHarmonics, environmentSpecular, environmentBrdf,
-          shadowCascades,  shadowAtlas, exposure,          ambientOcclusion, volumetricFog,       cloudShape,
-          cloudDetail,     clouds,      cloudShadow,       giIrradiance,     giDistance,          screenGi,
-          surfaceDistance, decalColor,  decalSurface,      decalEmission}) {
+    for (const auto& id : {transmittance,   skyView,        aerialPerspective, ambientHarmonics, environmentSpecular,
+                           environmentBrdf, shadowCascades, shadowAtlas,       exposure,         ambientOcclusion,
+                           volumetricFog,   cloudShape,     cloudDetail,       clouds,           cloudShadow,
+                           giIrradiance,    giDistance,     screenGi,          surfaceDistance,  decalColor,
+                           decalSurface,    decalEmission,  terrainAlbedo,     terrainNormal,    terrainMask}) {
         if (id) {
             result.push_back(*id);
         }
@@ -76,6 +76,9 @@ EngineResources withTextures(EngineResources resources, const RenderGraph& graph
     resources.decalColor = texture(ids.decalColor);
     resources.decalSurface = texture(ids.decalSurface);
     resources.decalEmission = texture(ids.decalEmission);
+    resources.terrainAlbedo = texture(ids.terrainAlbedo);
+    resources.terrainNormal = texture(ids.terrainNormal);
+    resources.terrainMask = texture(ids.terrainMask);
 
     return resources;
 }
@@ -117,6 +120,9 @@ void bindEngineResources(rhi::CommandList& commands, const rhi::Shader& shader, 
     bindTexture(commands, shader, kDecalColorSlot, resources.decalColor, resources.decalSampler);
     bindTexture(commands, shader, kDecalSurfaceSlot, resources.decalSurface, resources.decalSampler);
     bindTexture(commands, shader, kDecalEmissionSlot, resources.decalEmission, resources.decalSampler);
+    bindTexture(commands, shader, kTerrainAlbedoSlot, resources.terrainAlbedo, resources.terrainSampler);
+    bindTexture(commands, shader, kTerrainNormalSlot, resources.terrainNormal, resources.terrainSampler);
+    bindTexture(commands, shader, kTerrainMaskSlot, resources.terrainMask, resources.terrainSampler);
 }
 
 } // namespace yqlora

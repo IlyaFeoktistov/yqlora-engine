@@ -41,6 +41,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/toon.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/decal.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/decals.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/terrain.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -49,6 +50,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blockout.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/toon.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/decal.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/terrain.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_unlit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_lit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/march.glsl
@@ -102,6 +104,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/ssgi_denoise.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/surface_distance.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/copy.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/terrain/layer.frag
 )
 # Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
 # include/ffx/ рядом с шейдерами движка.
@@ -426,15 +429,21 @@ add_library(yqlora SHARED
     src/render/CloudsPass.cpp
     src/render/ExtractGi.cpp
     src/render/ExtractDecals.cpp
+    src/render/ExtractTerrains.cpp
     src/splines/Spline.cpp
     src/splines/SplineMesh.cpp
     src/splines/SplineScatter.cpp
     src/splines/SplineTypes.cpp
+    src/terrain/Terrain.cpp
     src/terrain/TerrainData.cpp
     src/terrain/TerrainLayerFile.cpp
+    src/terrain/TerrainLod.cpp
+    src/terrain/TerrainTypes.cpp
     src/render/DecalAtlas.cpp
     src/render/DecalListCache.cpp
     src/render/DecalSystem.cpp
+    src/render/TerrainLayerAtlas.cpp
+    src/render/TerrainPass.cpp
     src/render/GiPass.cpp
     src/render/ScreenGiPass.cpp
     src/render/TaaPass.cpp

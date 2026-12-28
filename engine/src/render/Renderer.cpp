@@ -135,6 +135,7 @@ void Renderer::present()
     m_uniforms->reset();
     m_vertices->reset();
     m_meshes->endFrame();
+    m_scene->endFrame();
     m_textures->endFrame();
     m_materials->endFrame();
     m_pipelines->endFrame();

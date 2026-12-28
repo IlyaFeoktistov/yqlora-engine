@@ -71,6 +71,7 @@
 #include "yqlora/splines/Spline.hpp"
 #include "yqlora/splines/SplineMesh.hpp"
 #include "yqlora/splines/SplineScatter.hpp"
+#include "yqlora/terrain/Terrain.hpp"
 #include "yqlora/ui/BoxContainer.hpp"
 #include "yqlora/ui/Button.hpp"
 #include "yqlora/ui/Center.hpp"
@@ -169,6 +170,7 @@ const IconRow kIcons[] = {
     {FogVolume::staticTypeName(), icons::kFogVolume},
     {GiVolume::staticTypeName(), icons::kGiVolume},
     {Decal::staticTypeName(), icons::kDecal},
+    {Terrain::staticTypeName(), icons::kTerrainFile},
     {Spline::staticTypeName(), icons::kSpline},
     {SplineMesh::staticTypeName(), icons::kMesh},
     {SplineScatter::staticTypeName(), icons::kPrefab},

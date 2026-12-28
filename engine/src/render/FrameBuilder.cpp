@@ -85,6 +85,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         assignDecals(frame);
     }
     extractParticles(scene, materials, frame);
+    extractTerrains(scene, materials, frame);
 
     return frame;
 }

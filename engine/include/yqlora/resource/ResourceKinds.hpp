@@ -53,6 +53,8 @@ inline constexpr std::string_view kParticleMaterial = "particleMaterial";
 inline constexpr std::string_view kPostMaterial = "postMaterial";
 // Материал декали (шейдер с decal.glsl).
 inline constexpr std::string_view kDecalMaterial = "decalMaterial";
+// Материал ландшафта (шейдер с terrain.glsl).
+inline constexpr std::string_view kTerrainMaterial = "terrainMaterial";
 
 } // namespace yqlora::uses
 
@@ -85,6 +87,11 @@ struct AcousticProbesAsset {
 // Таблица цветокоррекции из файла .cube (ColorGrading::lut).
 struct ColorLutAsset {
     static constexpr std::string_view kResourceKind = kinds::kColorLut;
+};
+
+// Ресурс ландшафта (.yterrain): сами карты - внутренний тип движка.
+struct TerrainAsset {
+    static constexpr std::string_view kResourceKind = kinds::kTerrain;
 };
 
 struct NavigationMeshAsset {

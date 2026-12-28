@@ -72,6 +72,7 @@ std::vector<EngineProgram> makePrograms()
         fullscreen(programs::kSsgiDenoise),
         fullscreen(programs::kSurfaceDistance),
         fullscreen(programs::kCopy),
+        fullscreen(programs::kTerrainLayer),
     };
     for (std::size_t i = 0; i < std::size(EnumNames<ToneMapping>::names); ++i) {
         const auto toneMapping = static_cast<ToneMapping>(i);

@@ -74,7 +74,8 @@ std::vector<ShadowCascade> fitShadowCascades(
     const CameraData& camera,
     const Vec3& toLight,
     const ShadowSettings& settings,
-    std::span<const DrawItem> items
+    std::span<const DrawItem> items,
+    std::span<const Bounds> extraCasters
 )
 {
     const CameraCorners corners = cameraCorners(camera);
@@ -90,6 +91,9 @@ std::vector<ShadowCascade> fitShadowCascades(
         if (item.castShadows) {
             casters.push_back(transformBounds(item.bounds, lightView));
         }
+    }
+    for (const Bounds& bounds : extraCasters) {
+        casters.push_back(transformBounds(bounds, lightView));
     }
 
     std::vector<ShadowCascade> cascades;

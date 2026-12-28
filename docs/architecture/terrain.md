@@ -51,7 +51,7 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   from the height texture in the fragment shader, so distant terrain keeps
   its relief.
 - **Layers are materials of a kind.** A layer is a `.yterrainlayer`
-  resource: albedo, normal and a packed mask (roughness, AO, height)
+  resource: albedo, normal and a packed mask (AO, roughness, height)
   textures, tiling in metres, an optional triplanar projection for steep
   slopes, and its physics material. A terrain blends up to `kMaxTerrainLayers` (8) layers by
   weight maps (two RGBA maps), with height blending (the higher texel of
@@ -111,6 +111,34 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   them as the resource's fields, through `ResourceEditing`.
 - **Holes** are a bit map: a hole is not drawn and has no collision (caves,
   tunnel entrances, made with meshes). See [holes and caves](#holes-and-caves).
+
+## Drawing [done]
+
+- **Levels** (`TerrainLod`, CDLOD): a quadtree over the height grid, a
+  leaf is `kTerrainNodeCells` (32) cells, each level up twice as large.
+  A node is always drawn as its quarters (quadrants) with one grid of
+  `kTerrainQuadrantGrid` (16) quads, one instance per quadrant; the nearest
+  range is `lodDistance`, each next twice as far. The heights tree keeps
+  the lowest and highest height of every node for its box, built once per
+  revision of the resource. Near the end of its range a level's vertices
+  slide onto the grid of the level above (from `kTerrainMorphStart` of the
+  range), so neighbours meet without cracks.
+- **One draw per terrain and pass**: the main pass, the depth prepass, the
+  shadow cascades and the capture of GI probes draw the grid with the
+  quadrants picked by the frustum of the pass and the levels of the main
+  camera, so a shadow lies on the same ground that is seen. The cascades
+  reach up to the box of a shadow-casting terrain.
+- **Maps in video memory** (`TerrainPass`): heights `R16`, holes and weights
+  per resource and revision, released when the terrain is gone for a while.
+- **Layers** (`TerrainLayerAtlas`): the textures of every layer of the frame
+  are baked into a layer of three shared arrays (colour, normal, mask) of
+  `kLayerSize` (1024); a layer used by several terrains lies once and is
+  baked again only when it or its textures change.
+- **Shader**: `<yqlora/terrain.glsl>` gives `terrainVertex()`,
+  `terrainClipHoles()` and `terrainSurface(heightBlend, normalScale)`; the
+  built-in `Terrain` shader and the "Terrain Shader" template in Files
+  shade it. Without colour (depth, motion vectors) the layers are not read.
+  The vertex input of a quadrant is location 10.
 
 ## Holes and caves
 
@@ -248,7 +276,7 @@ crater under an explosion and digging are the game, built on
   terrain layer is made in Files ("Terrain Layer") and edited in the
   inspector by the fields of its record.
 
-### TR.2 Drawing with CDLOD
+### TR.2 Drawing with CDLOD [done]
 
 - `Terrain`, the quadtree, the instanced grid with morphing, normals from
   heights, layers with height blending and triplanar slopes; frustum
@@ -256,7 +284,8 @@ crater under an explosion and digging are the game, built on
 - Tests: the levels picked for a camera are within one step of each
   other across every edge (no cracks by construction); a terrain out of
   the frustum draws nothing; the number of draw instances stays within a
-  bound for a 4 km terrain; weights at a point sum to one.
+  bound for a 4 km terrain; one instanced draw per pass, shadows only from
+  casters; on OpenGL a terrain is drawn with its holes and takes a shadow.
 
 ### TR.3 Collisions and queries
 

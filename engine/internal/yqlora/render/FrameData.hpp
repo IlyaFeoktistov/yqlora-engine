@@ -26,6 +26,7 @@
 namespace yqlora {
 
 struct MeshData;
+struct TerrainData;
 struct TextureData;
 class ViewPass;
 
@@ -135,6 +136,36 @@ struct DrawItem {
     // decalOffset, decalCount номеров в FrameData::decals.
     std::uint32_t decalOffset = 0;
     std::uint32_t decalCount = 0;
+};
+
+// Слой ландшафта в кадре (TerrainLayerData) с его текстурами; ресурса нет
+// или текстуры нет - текстура по умолчанию.
+struct FrameTerrainLayer {
+    ResourceId id = 0;
+    std::uint64_t revision = 0;
+    float tiling = 1.0f;
+    bool triplanar = false;
+    FrameTexture albedo{.fallback = DefaultTexture::White};
+    FrameTexture normal{.fallback = DefaultTexture::Normal};
+    FrameTexture mask{.fallback = DefaultTexture::White};
+};
+
+// Ландшафт в кадре (Terrain). Карты живут в кэше ресурсов до конца кадра;
+// по ID и ревизии рендерер узнаёт, что его копия в видеопамяти устарела.
+struct TerrainDrawItem {
+    const TerrainData* data = nullptr;
+    ResourceId id = 0;
+    std::uint64_t revision = 0;
+    // Из осей ландшафта в мир.
+    Mat4 world{1.0f};
+    // Индекс в FrameData::materials (материал с шейдером ландшафта).
+    std::size_t material = 0;
+    // По каналам весов, как TerrainSettings::layers.
+    std::vector<FrameTerrainLayer> layers{};
+    float lodDistance = 0.0f;
+    bool castShadows = true;
+    int layer = 0;
+    NodeId node = 0;
 };
 
 // Частица для шейдера (входы экземпляра particles.glsl): положение и
@@ -408,6 +439,7 @@ struct FrameData {
     std::vector<FrameOverrides> overrides;
     std::vector<ParticleDrawItem> particles;
     std::vector<ParticleInstance> particleInstances;
+    std::vector<TerrainDrawItem> terrains;
     // Не больше kMaxDirectionalLights направленных и kMaxPunctualLights
     // точечных и прожекторов вместе.
     std::vector<LightData> lights;

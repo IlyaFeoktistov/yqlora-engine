@@ -137,6 +137,11 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
 
                                return std::shared_ptr<const void>(std::make_shared<const MaterialData>(data));
                            }});
+        entries.push_back({builtin::kDefaultTerrainMaterial, MaterialData::kResourceKind, "Default Terrain", [] {
+                               return std::shared_ptr<const void>(
+                                   std::make_shared<const MaterialData>(MaterialData{.shader = builtin::kTerrainShader})
+                               );
+                           }});
         for (const BuiltinTexture& texture : builtinTextures()) {
             entries.push_back({texture.id, TextureData::kResourceKind, texture.name, [make = texture.make] {
                                    return std::shared_ptr<const void>(std::make_shared<const TextureData>(make()));

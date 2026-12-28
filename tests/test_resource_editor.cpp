@@ -583,7 +583,7 @@ TEST_CASE_FIXTURE(Fixture, "resourceForField: a model on a mesh field gives its 
 
 TEST_CASE_FIXTURE(
     Fixture,
-    "The sky field offers only sky materials, a mesh slot only surface ones, a decal only decal ones"
+    "The sky field offers only sky materials, a mesh slot only surface ones, a decal and a terrain only their own"
 )
 {
     ResourceCache& cache = session.resources();
@@ -634,7 +634,12 @@ TEST_CASE_FIXTURE(
     CHECK(std::ranges::find(decal, stainId) != decal.end());
     CHECK(std::ranges::find(decal, wood) == decal.end());
     CHECK(std::ranges::find(surface, builtin::kDefaultDecalMaterial) == surface.end());
-    CHECK(ids({}).size() == sky.size() + surface.size() + particle.size() + decal.size());
+    // Материал ландшафта - тоже свой: только в поле ландшафта.
+    const auto terrain = ids(uses::kTerrainMaterial);
+    CHECK(std::ranges::find(terrain, builtin::kDefaultTerrainMaterial) != terrain.end());
+    CHECK(std::ranges::find(terrain, wood) == terrain.end());
+    CHECK(std::ranges::find(surface, builtin::kDefaultTerrainMaterial) == surface.end());
+    CHECK(ids({}).size() == sky.size() + surface.size() + particle.size() + decal.size() + terrain.size());
 
     CHECK(resourceForField(MaterialData::kResourceKind, uses::kSkyMaterial, clouds, &resources, cache) == clouds);
     CHECK_FALSE(resourceForField(MaterialData::kResourceKind, uses::kSkyMaterial, wood, &resources, cache));

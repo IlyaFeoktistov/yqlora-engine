@@ -1,0 +1,27 @@
+#version 450
+
+// Встроенный шейдер ландшафта: слои по весам с переходом по высоте, нормали
+// из высот и карт нормалей слоёв, дыры.
+#include <yqlora/terrain.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    // Ширина перехода между слоями, доля высоты: 0 - камни резко выступают
+    // из песка, 1 - слои плавно смешиваются по весам.
+    float heightBlend; //@ range(0, 1) default(0.2) label("shaderField.terrain.heightBlend") tooltip("help.shader.terrain.heightBlend")
+    float normalScale; //@ range(0, 2) default(1) label("shaderField.terrain.normalScale") tooltip("help.shader.terrain.normalScale")
+} material;
+
+#ifdef YQLORA_VERTEX
+void main()
+{
+    terrainVertex();
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+void main()
+{
+    terrainClipHoles();
+    fragColor = shade(terrainSurface(material.heightBlend, material.normalScale));
+}
+#endif

@@ -3,6 +3,7 @@
 #include "yqlora/core/Log.hpp"
 #include "yqlora/render/GpuMesh.hpp"
 #include "yqlora/render/ShadowPass.hpp"
+#include "yqlora/render/TerrainPass.hpp"
 
 #include <cstddef>
 #include <iterator>
@@ -51,7 +52,7 @@ rhi::BlendMode rhiBlend(MaterialBlend blend)
 }
 
 // Состояние конвейера по проходу и материалу.
-rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
+rhi::PipelineDesc passPipelineDesc(const FrameMaterial& material, MaterialPass pass)
 {
     if (pass == MaterialPass::Capture || pass == MaterialPass::Post || pass == MaterialPass::SkyClouds
         || pass == MaterialPass::Decal) {
@@ -122,6 +123,17 @@ rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
         .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
         .blend = rhiBlend(material.data->blend),
     };
+}
+
+// То же, и у шейдера ландшафта - экземпляры четвертей узлов (TerrainInstance).
+rhi::PipelineDesc pipelineDesc(const FrameMaterial& material, MaterialPass pass)
+{
+    rhi::PipelineDesc desc = passPipelineDesc(material, pass);
+    if (material.shader->kind == ShaderKind::Terrain) {
+        desc.instanceLayout = terrainInstanceLayout();
+    }
+
+    return desc;
 }
 
 // Шейдер для бэкенда; nullptr - не собрался (сообщение в логе).

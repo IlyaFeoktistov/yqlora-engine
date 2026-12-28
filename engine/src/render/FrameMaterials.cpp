@@ -95,6 +95,23 @@ std::size_t FrameMaterials::particle(ResourceId id)
     return add(wanted, ShaderKind::Particle, std::move(*material));
 }
 
+std::size_t FrameMaterials::terrain(ResourceId id)
+{
+    const ResourceId wanted = id != 0 ? id : builtin::kDefaultTerrainMaterial;
+    if (const auto found = m_indices.find({wanted, ShaderKind::Terrain}); found != m_indices.end()) {
+        return found->second;
+    }
+    std::optional<FrameMaterial> material = resolve(wanted);
+    if (!material || material->shader->kind != ShaderKind::Terrain) {
+        // TODO: материал Error для ландшафта - пурпурный шейдер ландшафта;
+        // пока неподходящий материал рисуется встроенным, а ошибка видна в
+        // поле компонента (оно принимает только материалы ландшафта).
+        material = resolve(builtin::kDefaultTerrainMaterial);
+    }
+
+    return add(wanted, ShaderKind::Terrain, std::move(*material));
+}
+
 std::optional<std::size_t> FrameMaterials::sky(ResourceId id, bool* misfit)
 {
     if (id == 0) {
