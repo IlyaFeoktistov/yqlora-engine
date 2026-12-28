@@ -1,0 +1,43 @@
+#version 450
+
+// След пули витрины, кодом, без картинки: тёмное отверстие посередине,
+// вокруг - обгоревшее кольцо и рваный край; нормали делают вмятину, чтобы
+// след ловил свет. Поверхность декали запекается один раз (decal.glsl).
+#include <yqlora/decal.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 holeColor;          //@ color default(0.02, 0.02, 0.02, 1) label("Hole colour") tooltip("Colour of the hole in the middle")
+    vec4 burnColor;          //@ color default(0.12, 0.1, 0.08, 1) label("Burn colour") tooltip("Colour of the scorched ring")
+    float holeRadius;        //@ range(0, 1) default(0.22) label("Hole radius") tooltip("Radius of the hole, share of the decal")
+    float dent;              //@ range(0, 1) default(0.6) label("Dent") tooltip("How deep the dent around the hole looks")
+    float affectsColor;      //@ range(0, 1) default(1) label("shaderField.decal.affectsColor") tooltip("help.shader.decal.affectsColor")
+    float affectsNormal;     //@ range(0, 1) default(1) label("shaderField.decal.affectsNormal") tooltip("help.shader.decal.affectsNormal")
+    float affectsRoughness;  //@ range(0, 1) default(1) label("shaderField.decal.affectsRoughness") tooltip("help.shader.decal.affectsRoughness")
+    float affectsMetallic;   //@ range(0, 1) default(0) label("shaderField.decal.affectsMetallic") tooltip("help.shader.decal.affectsMetallic")
+} material;
+
+const float kTwoPi = 6.2831853;
+// Зубцов рваного края и насколько они выступают.
+const float kEdgeTeeth = 9.0;
+const float kEdgeJag = 0.12;
+
+DecalSurface decalSurface(vec2 uv)
+{
+    vec2 offset = (uv - vec2(0.5)) * 2.0;
+    float radius = length(offset);
+    float angle = atan(offset.y, offset.x);
+    // Рваный край кольца: радиус гуляет по углу.
+    float edge = 0.85 + kEdgeJag * sin(angle * kEdgeTeeth) * sin(angle * 3.0 + 1.3);
+    float hole = 1.0 - smoothstep(material.holeRadius * 0.8, material.holeRadius, radius);
+    float ring = 1.0 - smoothstep(edge * 0.7, edge, radius);
+
+    DecalSurface surface = defaultDecalSurface();
+    surface.baseColor = mix(material.burnColor.rgb, material.holeColor.rgb, hole);
+    surface.mask = max(ring * material.burnColor.a, hole);
+    // Вмятина: стенки кольца наклонены к середине.
+    vec2 tilt = radius > 1e-4 ? -offset / radius * material.dent * ring * (1.0 - hole) * 0.5 : vec2(0.0);
+    surface.normal = normalize(vec3(tilt, 1.0));
+    surface.roughness = mix(0.85, 0.95, hole);
+
+    return surface;
+}

@@ -104,6 +104,8 @@
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/ObjectAccess.hpp>
 #include <yqlora/render/Camera3D.hpp>
+#include <yqlora/render/Decal.hpp>
+#include <yqlora/render/DecalSystem.hpp>
 #include <yqlora/render/DirectionalLight3D.hpp>
 #include <yqlora/render/Environment.hpp>
 #include <yqlora/render/FogVolume.hpp>
@@ -171,6 +173,7 @@ constexpr const char* kVillageScene = "scenes/Village.yscene";
 constexpr const char* kWorkshopScene = "scenes/Workshop.yscene";
 constexpr const char* kSunsetScene = "scenes/Sunset.yscene";
 constexpr const char* kLooksScene = "scenes/Looks.yscene";
+constexpr const char* kRangeScene = "scenes/Range.yscene";
 constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kYardScene = "scenes/Yard.yscene";
@@ -267,6 +270,21 @@ constexpr Text kTexts[] = {
      "Закат под дождём: со стороны низкого солнца облака рыжие, с другой - тёмно-синие. Посмотрите на солнце - "
      "загораются блики и капли на объективе; в дымке дождя виден конус прожектора"},
     {"showcase.hint.looksPortal", "The gallery of looks", "Галерея вида кадра"},
+    {"showcase.hint.rangePortal", "The shooting range: decals", "Тир: декали"},
+    {"showcase.hint.range",
+     "The shooting range: shoot (Fire) - bullet holes stay on the targets and walls and fade after a while; the rings "
+     "of the targets are decals too",
+     "Тир: стреляйте (Fire) - следы пуль остаются на мишенях и стенах и со временем гаснут; кольца мишеней - тоже "
+     "декали"},
+    {"showcase.hint.rangeCrates",
+     "Shoot a crate: the shot pushes it, and the hole rides along with the crate",
+     "Выстрелите в ящик: выстрел толкает его, а след пули едет вместе с ящиком"},
+    {"showcase.hint.rangePaint",
+     "The paint cannon: balls burst on the wall, and their splashes stay - particles leave decals where they hit",
+     "Краскомёт: шарики разбиваются о стену, и их брызги остаются - частицы оставляют декали там, где ударились"},
+    {"showcase.hint.rangePuddle",
+     "A puddle is a decal: the wet floor is darker and glossy and reflects the sky, and the tiles under the water stay",
+     "Лужа - декаль: мокрый пол темнее и блестит, отражая небо, а клетки под водой остаются"},
     {"showcase.hint.looks",
      "The gallery of looks: walk into a booth - a post-processing volume changes the picture inside it",
      "Галерея вида кадра: войдите в будку - объём постобработки меняет картинку внутри неё"},
@@ -512,6 +530,13 @@ struct Assets {
     ResourceId rain = 0;
     ResourceId portalSparks = 0;
     ResourceId punchImpact = 0;
+    // Тир: шарики краски, декали следа пули, колец мишени, брызг краски и лужи.
+    ResourceId paintBalls = 0;
+    ResourceId bulletHoleMaterial = 0;
+    ResourceId targetMaterial = 0;
+    ResourceId paintSplatMaterial = 0;
+    ResourceId puddleMaterial = 0;
+    ResourceId range = 0;
     ResourceId coinMaterial = 0;
     ResourceId leatherMaterial = 0;
     ResourceId swampMaterial = 0;
@@ -931,6 +956,40 @@ ParticleEffectData rain(ResourceId splashEffect)
     return effect;
 }
 
+// Шарики краски тира: летят по дуге и разбиваются о стену, оставляя на ней
+// брызги - декали удара (модуль Collision с материалом декали).
+ParticleEffectData paintBalls(ResourceId splat)
+{
+    ParticleEffectData effect;
+    EmissionModule emission;
+    emission.rate = constantValue(2.0f);
+    ShapeModule shape;
+    shape.shape = ParticleShape::Cone;
+    shape.radius = 0.05f;
+    shape.angle = 6.0f;
+    StartModule start;
+    start.lifetime = constantValue(4.0f);
+    start.speed = rangeValue(9.0f, 11.0f);
+    start.size = constantValue(0.12f);
+    // Цвет шарика - цвет брызг (материал PaintSplat).
+    start.color.color = {0.15f, 0.35f, 1.0f, 1.0f};
+    CollisionModule collision;
+    collision.lifetimeLoss = 1.0f;
+    collision.decal = {splat};
+    collision.decalSize = 0.7f;
+    collision.decalLifetime = 30.0f;
+    collision.decalsPerSecond = 3.0f;
+    effect.modules = {
+        makeParticleModule(emission),
+        makeParticleModule(shape),
+        makeParticleModule(start),
+        makeParticleModule(GravityModule{}),
+        makeParticleModule(collision),
+    };
+
+    return effect;
+}
+
 template <typename T = Node3D>
 T& at(Node& parent, const std::string& name, const Vec3& position)
 {
@@ -955,6 +1014,12 @@ Node3D& block(
     auto& shape = node.addComponent<BlockoutShape>();
     shape.setKind(kind);
     shape.setSize(size);
+    // Цилиндр меряется радиусом и высотой, а не коробкой: size - его
+    // описанная коробка.
+    if (kind == BlockoutKind::Cylinder) {
+        shape.setRadius(size.x * 0.5f);
+        shape.setHeight(size.y);
+    }
     node.addComponent<MeshCollider>().setSource(MeshSource::Renderer);
 
     return node;
@@ -1638,6 +1703,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& looksDoor = at(root, "Looks Door", {20.0f, 0.0f, -4.0f});
     looksDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
     addPortal(generator, looksDoor, Vec3(0.0f), assets.looks, "showcase.hint.looksPortal");
+    Node3D& rangeDoor = at(root, "Range Door", {20.0f, 0.0f, -10.0f});
+    rangeDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
+    addPortal(generator, rangeDoor, Vec3(0.0f), assets.range, "showcase.hint.rangePortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -3856,6 +3924,83 @@ void buildStrategy(const Generator& generator, Scene& scene)
     bakeInto(generator, scene, region, kStrategyMap);
 }
 
+// Тир: игрок стреляет (Fire) от первого лица, следы пуль из пула декалей
+// остаются на мишенях и стенах и едут вместе с ящиками на полке;
+// краскомёт кидает шарики краски, и их брызги остаются на стене (декали
+// ударов частиц); лужа на полу темнее и блестит, кольца мишеней -
+// декали-узлы своего шейдера.
+void buildRange(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Range");
+    Node& root = *scene.root();
+    sceneLook(generator, scene);
+    const ResourceId wall = builtin::kBlockoutWallMaterial;
+    block(root, "Floor", BlockoutKind::Box, {60.0f, 1.0f, 60.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
+    block(root, "Back Wall", BlockoutKind::Box, {24.0f, 5.0f, 0.4f}, {0.0f, 0.0f, -14.0f}, wall);
+    block(root, "Paint Wall", BlockoutKind::Box, {0.4f, 4.0f, 14.0f}, {11.0f, 0.0f, -5.0f}, wall);
+    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 8.0f});
+    auto* player = dynamic_cast<Node3D*>(root.find("Player"));
+    REQUIRE(player);
+    // Весь тир - от первого лица: точка прицела HUD - куда летит выстрел.
+    cameraZone(generator, root, "Range First Person", {24.0f, 6.0f, 30.0f}, rigs, *rigs.first);
+    const ParticleEmitter& shotSparks = addEmitter(root, "Shot Sparks", assets.punchImpact, Vec3(0.0f, -5.0f, 0.0f));
+    const Node& sparks = *shotSparks.owner();
+    generator.script(
+        *player,
+        "PlayerGun",
+        {{"hole", ResourceRef{assets.bulletHoleMaterial}}, {"sparks", NodeRef{sparks.id()}}}
+    );
+    hint(generator, root, "Range Hint", {0.0f, 0.0f, 8.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.range");
+    addPortal(generator, root, {0.0f, 0.0f, 13.0f}, assets.village, "showcase.hint.back");
+
+    // Мишени: щиты на стойках, кольца - декаль-узел шейдера TargetRings.
+    for (int i = 0; i < 3; ++i) {
+        const float x = -5.0f + static_cast<float>(i) * 5.0f;
+        Node3D& stand = at(root, "Target " + std::to_string(i + 1), {x, 0.0f, -9.0f});
+        block(stand, "Post", BlockoutKind::Box, {0.15f, 1.2f, 0.15f}, Vec3(0.0f), builtin::kBlockoutDarkMaterial);
+        block(
+            stand,
+            "Board",
+            BlockoutKind::Box,
+            {1.8f, 1.8f, 0.1f},
+            {0.0f, 1.2f, 0.0f},
+            builtin::kBlockoutGreyMaterial
+        );
+        auto& rings = at(stand, "Rings", {0.0f, 2.1f, 0.05f}).addComponent<Decal>();
+        rings.size = {1.6f, 1.6f, 0.2f};
+        rings.material = {assets.targetMaterial};
+    }
+
+    // Ящики на полке: попадание толкает ящик, след едет вместе с ним.
+    Node3D& shelf = at(root, "Shelf", {-8.0f, 0.0f, -3.0f});
+    block(shelf, "Plank", BlockoutKind::Box, {3.6f, 0.2f, 1.2f}, {0.0f, 1.0f, 0.0f}, builtin::kBlockoutDarkMaterial);
+    for (int i = 0; i < 3; ++i) {
+        auto* crate = dynamic_cast<Node3D*>(scene.instantiate(Ref<Prefab>{assets.crate}, shelf));
+        REQUIRE(crate);
+        crate->setName("Crate " + std::to_string(i + 1));
+        crate->transform().setPosition({-1.2f + static_cast<float>(i) * 1.2f, 1.7f, 0.0f});
+    }
+    hint(generator, root, "Crates Hint", {-8.0f, 0.0f, 0.0f}, {5.0f, 3.0f, 3.0f}, "showcase.hint.rangeCrates");
+
+    // Краскомёт: шарики летят к стене справа, брызги остаются на ней.
+    Node3D& cannon = at(root, "Paint Cannon", {3.0f, 0.0f, -3.0f});
+    block(cannon, "Barrel", BlockoutKind::Cylinder, {0.4f, 1.2f, 0.4f}, Vec3(0.0f), builtin::kBlockoutBlueMaterial);
+    // Ось фигуры частиц - +Y: повёрнутая к стене (+X) и чуть вверх; над
+    // стволом, чтобы шарики не бились о его коллайдер.
+    auto& balls = addEmitter(cannon, "Balls", assets.paintBalls, {0.0f, 1.5f, 0.0f});
+    static_cast<Node3D*>(balls.owner())->transform().setRotation(Quat(glm::radians(Vec3(0.0f, 0.0f, -70.0f))));
+    hint(generator, root, "Paint Hint", {5.0f, 0.0f, -3.0f}, {4.0f, 3.0f, 4.0f}, "showcase.hint.rangePaint");
+
+    // Лужа: декаль на полу, проецирует вниз: темнее и глаже, без своих неровностей.
+    Node3D& puddleNode = at(root, "Puddle", {5.0f, 0.1f, 4.0f});
+    puddleNode.transform().setRotation(Quat(glm::radians(Vec3(-90.0f, 0.0f, 0.0f))));
+    auto& puddle = puddleNode.addComponent<Decal>();
+    puddle.size = {3.0f, 2.0f, 0.4f};
+    puddle.material = {assets.puddleMaterial};
+    hint(generator, root, "Puddle Hint", {5.0f, 0.0f, 4.0f}, {3.5f, 3.0f, 3.0f}, "showcase.hint.rangePuddle");
+}
+
 void buildMenu(const Generator& generator, Scene& scene)
 {
     auto& root = scene.createRoot<Node>("Menu");
@@ -4122,6 +4267,27 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     water.values["waveHeight"] = {0.05f};
     water.values["waveLength"] = {2.5f};
     assets.waterMaterial = material("Water", water);
+    // Декали тира: след пули и кольца мишени - свои шейдеры декалей кодом;
+    // брызги краски и лужа - встроенный Decal с мягким кругом частиц.
+    assets.bulletHoleMaterial = material(
+        "BulletHole",
+        {.shader = generator.add(fs::path("shaders") / "BulletHole.yshader")}
+    );
+    assets.targetMaterial = material("Target", {.shader = generator.add(fs::path("shaders") / "TargetRings.yshader")});
+    MaterialData splat{.shader = builtin::kDecalShader};
+    splat.values["baseColor"] = {0.15f, 0.35f, 1.0f, 0.9f};
+    splat.values["roughness"] = {0.25f};
+    splat.textures["baseColorMap"] = builtin::kDefaultParticleTexture;
+    assets.paintSplatMaterial = material("PaintSplat", splat);
+    // Лужа: мокрый пол темнее и гладкий - отражает небо, а клетки под водой
+    // видны (цвет меняется наполовину, неровности - нет).
+    MaterialData puddle{.shader = builtin::kDecalShader};
+    puddle.values["baseColor"] = {0.12f, 0.12f, 0.13f, 1.0f};
+    puddle.values["affectsColor"] = {0.5f};
+    puddle.values["affectsNormal"] = {0.0f};
+    puddle.values["roughness"] = {0.03f};
+    puddle.textures["baseColorMap"] = builtin::kDefaultParticleTexture;
+    assets.puddleMaterial = material("Puddle", puddle);
     // Небо каждой сцены - свои облака: type 0 - ровные слои, 1 - высокие
     // кучи. На закате солнце у горизонта красит облака со своей стороны
     // рыжим, с другой они тёмно-синие.
@@ -4137,6 +4303,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         {"Workshop", 0.75f, 0.1f, 1.2f, 6.0f},
         {"Sunset", 0.5f, 0.6f, 1.4f, 12.0f},
         {"Looks", 0.25f, 0.5f, 1.0f, 10.0f},
+        {"Range", 0.3f, 0.7f, 1.0f, 9.0f},
         {"Glade", 0.32f, 0.35f, 0.8f, 4.0f},
         {"Yard", 0.2f, 0.0f, 0.7f, 25.0f},
         {"Paths", 0.45f, 0.5f, 1.0f, 10.0f},
@@ -4205,6 +4372,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.punchImpact = effect("PunchImpact", punchImpact());
     assets.splash = effect("Splash", splash());
     assets.rain = effect("Rain", rain(assets.splash));
+    assets.paintBalls = effect("PaintBalls", paintBalls(assets.paintSplatMaterial));
 
     // Меш пруда - вложенный ресурс модели: модель читается и раздаёт ID.
     const ResourceId pondModel = generator.add(fs::path("models") / "Pond.gltf");
@@ -4333,6 +4501,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
           kWorkshopScene,
           kSunsetScene,
           kLooksScene,
+          kRangeScene,
           kGladeScene,
           kYardScene,
           kPathsScene,
@@ -4346,6 +4515,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.workshop = generator.add(kWorkshopScene);
     assets.sunset = generator.add(kSunsetScene);
     assets.looks = generator.add(kLooksScene);
+    assets.range = generator.add(kRangeScene);
     assets.glade = generator.add(kGladeScene);
     assets.yard = generator.add(kYardScene);
     assets.paths = generator.add(kPathsScene);
@@ -4375,6 +4545,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kWorkshopScene, buildWorkshop);
     build(kSunsetScene, buildSunset);
     build(kLooksScene, buildLooks);
+    build(kRangeScene, buildRange);
     build(kGladeScene, buildGlade);
     build(kYardScene, buildYard);
     build(kPathsScene, buildPaths);
@@ -4392,6 +4563,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         {assets.workshop},
         {assets.sunset},
         {assets.looks},
+        {assets.range},
         {assets.glade},
         {assets.yard},
         {assets.paths},
@@ -5232,6 +5404,52 @@ TEST_CASE("Showcase: every level has its own clouds, sun rays, lens light and bo
         CHECK(findInLevel<GiVolume>(showcase, "Bounced Light") != nullptr);
     }
     CHECK(skies.size() == 9);
+}
+
+TEST_CASE(
+    "Showcase: in the range a shot leaves a hole on the target, a crate carries its hole, paint stays on the wall"
+)
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kRangeScene)}));
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    REQUIRE(player);
+    Component* gun = scriptComponent(*player, "PlayerGun");
+    REQUIRE(gun);
+    DecalSystem* decals = player->scene()->system<DecalSystem>();
+    REQUIRE(decals);
+    // Перед средней мишенью, взгляд от первого лица вдоль -Z.
+    player->setWorldPosition({0.0f, 0.1f, -4.0f});
+    showcase.run(1.0f);
+    const std::size_t before = decals->count();
+    REQUIRE(callMethod(*gun, "shoot", {}, showcase.registry).called);
+    REQUIRE(decals->count() == before + 1);
+    // След привязан к щиту: коробка - в его осях.
+    const DecalSystem::Pooled& shot = decals->pooled().back();
+    const auto* board = dynamic_cast<const Node3D*>(player->scene()->find(shot.attached));
+    REQUIRE(board);
+    const Vec3 hole(board->worldMatrix() * shot.box[3]);
+    CHECK(std::abs(hole.x) < 0.3f);
+    CHECK(hole.z == doctest::Approx(-8.95f).epsilon(0.01));
+
+    // Перед средним ящиком на полке: выстрел толкает его, след едет с ним.
+    player->setWorldPosition({-8.0f, 0.1f, 1.0f});
+    showcase.run(1.0f);
+    auto* crate = findInLevel<Node3D>(showcase, "Shelf/Crate 2");
+    REQUIRE(crate);
+    const Vec3 crateBefore = crate->worldPosition();
+    showcase.run(0.2f);
+    REQUIRE(callMethod(*gun, "shoot", {}, showcase.registry).called);
+    CHECK(decals->pooled().back().attached == crate->id());
+    showcase.run(1.0f);
+    CHECK(crate->worldPosition().z < crateBefore.z - 0.01f);
+
+    // Краскомёт за несколько секунд оставляет на стене справа брызги.
+    showcase.run(4.0f);
+    const bool painted = std::ranges::any_of(decals->pooled(), [](const DecalSystem::Pooled& decal) {
+        return decal.box[3].x > 10.0f;
+    });
+    CHECK(painted);
 }
 
 TEST_CASE("Showcase: each booth of the looks gallery changes the picture by its own volume")

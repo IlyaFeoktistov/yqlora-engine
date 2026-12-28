@@ -19,6 +19,7 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/NavigationGizmos.cpp
     showcase/scripts/NoisyImpact.cpp
     showcase/scripts/Patrol.cpp
+    showcase/scripts/PlayerGun.cpp
     showcase/scripts/PlayerPunch.cpp
     showcase/scripts/Portal.cpp
     showcase/scripts/MeleeFighter.cpp

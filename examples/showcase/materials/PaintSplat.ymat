@@ -1,0 +1,18 @@
+{
+    "blend": "opaque",
+    "cull": "back",
+    "parameters": {
+        "baseColor": [
+            0.15000000596046448,
+            0.3499999940395355,
+            1.0,
+            0.8999999761581421
+        ],
+        "roughness": 0.25
+    },
+    "shader": "000000000000010a",
+    "textures": {
+        "baseColorMap": "000000000000038a"
+    },
+    "version": 1
+}

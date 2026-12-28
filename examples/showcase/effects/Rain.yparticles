@@ -104,6 +104,11 @@
         {
             "bounce": 0.5,
             "dampen": 0.0,
+            "decal": "0000000000000000",
+            "decalChance": 1.0,
+            "decalLifetime": 10.0,
+            "decalSize": 0.20000000298023224,
+            "decalsPerSecond": 20.0,
             "enabled": true,
             "layers": -1,
             "lifetimeLoss": 1.0,
@@ -127,7 +132,7 @@
         },
         {
             "count": 3,
-            "effect": "c4c308308a7b1377",
+            "effect": "6d52bc419165edb1",
             "enabled": true,
             "event": "Collision",
             "inheritVelocity": 0.0,

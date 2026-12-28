@@ -1,0 +1,139 @@
+{
+    "duration": 5.0,
+    "loop": true,
+    "material": "0000000000000000",
+    "maxParticles": 1000,
+    "mesh": "0000000000000000",
+    "modules": [
+        {
+            "bursts": [],
+            "enabled": true,
+            "rate": {
+                "constant": 2.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "ratePerMeter": 0.0,
+            "type": "Emission"
+        },
+        {
+            "angle": 6.0,
+            "arc": 360.0,
+            "boxSize": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "enabled": true,
+            "mesh": "0000000000000000",
+            "radius": 0.05000000074505806,
+            "radiusThickness": 1.0,
+            "randomDirection": 0.0,
+            "shape": "Cone",
+            "type": "Shape"
+        },
+        {
+            "color": {
+                "color": [
+                    0.15000000596046448,
+                    0.3499999940395355,
+                    1.0,
+                    1.0
+                ],
+                "colorMax": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "gradient": {
+                    "alphas": [],
+                    "colors": [],
+                    "mode": "Blend"
+                },
+                "mode": "Constant"
+            },
+            "enabled": true,
+            "lifetime": {
+                "constant": 4.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "rotation": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "size": {
+                "constant": 0.11999999731779099,
+                "curve": {
+                    "keys": []
+                },
+                "max": 0.0,
+                "min": 0.0,
+                "mode": "Constant"
+            },
+            "speed": {
+                "constant": 0.0,
+                "curve": {
+                    "keys": []
+                },
+                "max": 11.0,
+                "min": 9.0,
+                "mode": "Range"
+            },
+            "type": "Start"
+        },
+        {
+            "enabled": true,
+            "scale": 1.0,
+            "type": "Gravity"
+        },
+        {
+            "bounce": 0.5,
+            "dampen": 0.0,
+            "decal": "b439d8fe66e03d69",
+            "decalChance": 1.0,
+            "decalLifetime": 30.0,
+            "decalSize": 0.699999988079071,
+            "decalsPerSecond": 3.0,
+            "enabled": true,
+            "layers": -1,
+            "lifetimeLoss": 1.0,
+            "mode": "World",
+            "planes": [
+                {
+                    "normal": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "point": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                }
+            ],
+            "radiusScale": 1.0,
+            "type": "Collision"
+        }
+    ],
+    "render": "Billboard",
+    "space": "World",
+    "stretch": 0.10000000149011612,
+    "texture": "0000000000000000",
+    "version": 1
+}

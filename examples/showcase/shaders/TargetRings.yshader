@@ -1,0 +1,29 @@
+#version 450
+
+// Мишень витрины кодом: кольца двух цветов и яблочко посередине - декаль,
+// которую можно поставить на любой щит.
+#include <yqlora/decal.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 ringColor;      //@ color default(0.85, 0.12, 0.1, 1) label("Ring colour") tooltip("Colour of the red rings")
+    vec4 gapColor;       //@ color default(0.95, 0.93, 0.88, 1) label("Gap colour") tooltip("Colour between the rings")
+    float rings;         //@ range(1, 10) default(5) label("Rings") tooltip("How many rings")
+    float affectsColor;  //@ range(0, 1) default(1) label("shaderField.decal.affectsColor") tooltip("help.shader.decal.affectsColor")
+    float affectsNormal; //@ range(0, 1) default(0) label("shaderField.decal.affectsNormal") tooltip("help.shader.decal.affectsNormal")
+    float affectsRoughness; //@ range(0, 1) default(1) label("shaderField.decal.affectsRoughness") tooltip("help.shader.decal.affectsRoughness")
+    float affectsMetallic;  //@ range(0, 1) default(0) label("shaderField.decal.affectsMetallic") tooltip("help.shader.decal.affectsMetallic")
+} material;
+
+DecalSurface decalSurface(vec2 uv)
+{
+    float radius = length(uv - vec2(0.5)) * 2.0;
+    // Чётные полосы от середины - кольца, нечётные - промежутки.
+    float band = floor(radius * material.rings * 2.0);
+
+    DecalSurface surface = defaultDecalSurface();
+    surface.baseColor = mod(band, 2.0) == 0.0 ? material.ringColor.rgb : material.gapColor.rgb;
+    surface.mask = 1.0 - smoothstep(0.97, 1.0, radius);
+    surface.roughness = 0.7;
+
+    return surface;
+}
