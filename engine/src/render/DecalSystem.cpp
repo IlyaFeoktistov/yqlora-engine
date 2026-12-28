@@ -12,15 +12,15 @@
 
 namespace yqlora {
 
-float DecalSystem::Pooled::visibility() const
+float visibilityOf(const DecalSystem::Pooled& decal)
 {
-    float result = opacity;
-    if (lifetime > 0.0f) {
-        const float fade = std::min(lifetime * kDecalEndFadeShare, kDecalEndFadeSeconds);
-        result *= std::clamp((lifetime - age) / fade, 0.0f, 1.0f);
+    float result = decal.opacity;
+    if (decal.lifetime > 0.0f) {
+        const float fade = std::min(decal.lifetime * kDecalEndFadeShare, kDecalEndFadeSeconds);
+        result *= std::clamp((decal.lifetime - decal.age) / fade, 0.0f, 1.0f);
     }
-    if (limitFade >= 0.0f) {
-        result *= std::clamp(limitFade / kDecalLimitFadeSeconds, 0.0f, 1.0f);
+    if (decal.limitFade >= 0.0f) {
+        result *= std::clamp(decal.limitFade / kDecalLimitFadeSeconds, 0.0f, 1.0f);
     }
 
     return result;

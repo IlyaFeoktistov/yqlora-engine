@@ -75,8 +75,9 @@ Status marks: see [README](README.md).
   whose bounds and layer did not change takes its old list instead of
   testing every decal again, so a still level under still decals builds
   its lists once.
-- Baked lighting sees decals with their base colour (the light map is
-  baked with them).
+- **[planned, with baked lighting]** Baked lighting sees decals with
+  their base colour (the light map is baked with them). Live GI probes
+  already see them: a probe capture draws surfaces through `shade()`.
 
 ## Where the engine ends and the game begins
 
@@ -120,7 +121,7 @@ materials and calls of `spawn` from weapons, footsteps and wheels.
 - Tests: a particle hitting a plane leaves a decal at the hit point with
   its normal; the limit per second is kept.
 
-### DC.4 Documents
+### DC.4 Documents [done]
 
 This file (marks [done]), rendering (decals in the surface shader),
 materials (the decal shader), the guide "Bullet holes and dirt", README.

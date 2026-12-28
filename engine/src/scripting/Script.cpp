@@ -2,6 +2,7 @@
 
 #include "yqlora/ai/AiWorld.hpp"
 #include "yqlora/audio/AudioWorld.hpp"
+#include "yqlora/render/DecalSystem.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/SaveData.hpp"
@@ -129,6 +130,14 @@ NavigationWorld& Script::navigation() const
     assert(world && "navigation: NavigationWorld is registered with the engine types");
 
     return *world;
+}
+
+DecalSystem& Script::decals() const
+{
+    DecalSystem* system = scene().system<DecalSystem>();
+    assert(system && "decals: DecalSystem is registered with the engine types");
+
+    return *system;
 }
 
 AudioWorld& Script::audio() const

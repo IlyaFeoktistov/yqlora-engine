@@ -94,9 +94,6 @@ public:
         float lifetime = 0.0f;
         // Гаснет из-за предела: секунд до конца (меньше 0 - не гаснет).
         float limitFade = -1.0f;
-
-        // Видимость сейчас: opacity с угасанием в конце жизни и по пределу.
-        float visibility() const;
     };
 
     const std::vector<Pooled>& pooled() const
@@ -118,5 +115,9 @@ private:
     std::uint64_t m_nextId = 1;
     std::unique_ptr<DecalListCache> m_lists;
 };
+
+// Видимость декали пула сейчас: opacity с угасанием в конце жизни и по
+// пределу.
+YQLORA_API float visibilityOf(const DecalSystem::Pooled& decal);
 
 } // namespace yqlora

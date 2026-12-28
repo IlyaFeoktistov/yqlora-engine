@@ -42,11 +42,16 @@ snapshot made by Extract, never the scene.
                 lights the scene, ambient intensity, the atmosphere
    shadows      shadow settings of the project (Graphics)
    shadowTiles  atlas tiles of spot and point lights with shadows
+   decals[]     up to 128 decals: box, material, opacity, priority, layers;
+                the decals of each draw item in decalLists (decals.md)
         |
         |  Renderer::render(frame)          -> window back buffer
         |  Renderer::render(frame, target)  -> RenderTarget (a texture)
         v
  SceneRenderer::draw: one RenderGraph per call       engine/render
+   DecalAtlas     bakes new and changed decal materials into the layers
+                  of the decal arrays; shade() blends the decals of an
+                  item into its surface before lighting
    AtmospherePass the transmittance and multiple scattering tables, only
                   when the atmosphere changed
    ShadowPass     the atlas: a depth map per spot light, six per point light

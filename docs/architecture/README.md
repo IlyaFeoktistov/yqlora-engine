@@ -105,8 +105,10 @@ The rest of the MVP, in this order; each stage has its plan with phases
    by default, stylised (cartoon, pixels) by its parameters; ambient occlusion,
    volumetric fog with light shafts, clouds, live global illumination, lens flares
    and dirt.
-14. **Decals** **[next]**: [decals](decals.md).
-15. **Splines**: [splines](splines.md).
+14. **Decals** **[done]**: [decals](decals.md), the guide [bullet holes and dirt](../guide/decals.md);
+   in the surface shader before lighting, own decal shaders, a pool of
+   short-lived marks, marks from particle hits.
+15. **Splines** **[next]**: [splines](splines.md).
 16. **Terrain**: [terrain](terrain.md) (TR.1 to TR.4): heights, level of detail, collisions,
    brushes.
 17. **Noise and wind**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of

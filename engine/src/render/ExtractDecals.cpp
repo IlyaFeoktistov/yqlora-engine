@@ -76,7 +76,7 @@ std::vector<DecalData> extractDecals(
                 }
                 box = node->worldMatrix() * box;
             }
-            add(decal.material.id, box, decal.visibility(), decal.angleFade, decal.priority, decal.layers);
+            add(decal.material.id, box, visibilityOf(decal), decal.angleFade, decal.priority, decal.layers);
         }
     }
     if (candidates.size() > kMaxFrameDecals) {

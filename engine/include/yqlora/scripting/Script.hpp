@@ -21,6 +21,7 @@ class InputBindings;
 class Input;
 class DebugDraw;
 class AudioWorld;
+class DecalSystem;
 class Node3D;
 class NavigationWorld;
 class AiWorld;
@@ -110,6 +111,8 @@ protected:
     AiWorld& ai() const;
     // Звук сцены: разовые звуки (playOneShot), слушатель.
     AudioWorld& audio() const;
+    // Недолгие декали сцены: следы пуль и кровь (spawn), предел, очистка.
+    DecalSystem& decals() const;
     // Отладочная отрисовка сцены: линии, стрелки и фигуры поверх мира.
     DebugDraw& debugDraw() const;
 };

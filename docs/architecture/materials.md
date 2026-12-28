@@ -344,6 +344,19 @@ are undone like any other.
   before the transparent ones, on the far plane (depth test `<=`, no
   write), so it fills only the pixels where nothing is.
 
+## Decal shaders [done]
+
+- **A decal shader** is a `.yshader` that includes `<yqlora/decal.glsl>`
+  and defines one function, `DecalSurface decalSurface(vec2 uv)`: colour
+  with coverage, normal, roughness, metallic and emission colour at a
+  point of the picture. Including `decal.glsl` makes it a decal shader
+  (`ShaderKind::Decal`); the `material` of a `Decal` takes only such
+  materials. It does not run per pixel of a surface: `DecalAtlas` bakes it
+  into layers of texture arrays when the material changes, and
+  `decals.glsl` blends the layers into surfaces (see [decals](decals.md)).
+  The built-in `Decal` shader takes maps; the template of "Create > Decal
+  Shader" draws a soft spot by code.
+
 ## Sky shaders [done]
 
 - **A sky shader** is an ordinary `.yshader` that includes

@@ -36,6 +36,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Navigation: maps baked from the level in the background, paths, characters that walk around each other, costly areas, ladders and jumps, moving obstacles, walking by a click, gizmos of maps and paths ([characters that walk around obstacles](docs/guide/navigation.md))
 - [x] Characters' AI: behaviour trees with a blackboard and a tree panel that shows the running branch in Play, ready leaves (walk, flee, wait, look, animation, a method of a component) and leaves of the game, sight with rays, hearing through walls, memory, factions ([an enemy that patrols and chases](docs/guide/enemy-ai.md))
 - [x] Post-processing: auto exposure, bloom, TAA and FXAA, ambient occlusion, volumetric fog with light shafts and fog volumes, volumetric clouds with their shadows, live global illumination, depth of field, motion blur, lens flares and dirt, colour grading with .cube tables, outlines, toon materials, posterize and pixels, volumes that blend by place and weight, a game's own effects as materials ([post-processing](docs/guide/post-processing.md))
+- [x] Decals: pictures on surfaces before lighting (colour, bumps, gloss, glow), own decal shaders, a pool of bullet holes and blood with a limit and fading, marks from particle hits, placing on the surface under the view ([bullet holes and dirt](docs/guide/decals.md))
 - [ ] Documentation: public API, engine internals, editor user guide
 
 After the MVP: a photorealistic picture by default

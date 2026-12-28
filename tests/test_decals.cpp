@@ -140,9 +140,9 @@ TEST_CASE_FIXTURE(DecalFixture, "Decals: a pooled decal beyond the limit fades t
     }
     // Самая старая гаснет, а не пропадает разом.
     CHECK(decals().alive(handles.front()));
-    CHECK(decals().pooled().front().visibility() == doctest::Approx(1.0f));
+    CHECK(visibilityOf(decals().pooled().front()) == doctest::Approx(1.0f));
     decals().update(kDecalLimitFadeSeconds * 0.5f);
-    CHECK(decals().pooled().front().visibility() == doctest::Approx(0.5f).epsilon(0.01));
+    CHECK(visibilityOf(decals().pooled().front()) == doctest::Approx(0.5f).epsilon(0.01));
     decals().update(kDecalLimitFadeSeconds);
     CHECK_FALSE(decals().alive(handles.front()));
     CHECK(decals().alive(handles[1]));
@@ -159,10 +159,10 @@ TEST_CASE_FIXTURE(DecalFixture, "Decals: a pooled decal fades in the last part o
     for (const float step : {0.7f, 0.9f, 1.1f}) {
         decals().update(step);
         age += step;
-        CHECK(decals().pooled().front().visibility() == doctest::Approx(1.0f));
+        CHECK(visibilityOf(decals().pooled().front()) == doctest::Approx(1.0f));
     }
     decals().update(kLife - kDecalEndFadeSeconds * 0.5f - age);
-    CHECK(decals().pooled().front().visibility() == doctest::Approx(0.5f).epsilon(0.01));
+    CHECK(visibilityOf(decals().pooled().front()) == doctest::Approx(0.5f).epsilon(0.01));
     decals().update(kDecalEndFadeSeconds);
     CHECK_FALSE(decals().alive(handle));
     CHECK(decals().count() == 0);
