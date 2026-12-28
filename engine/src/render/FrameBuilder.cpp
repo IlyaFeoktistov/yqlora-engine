@@ -2,6 +2,8 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/render/ColorLut.hpp"
+#include "yqlora/render/DecalListCache.hpp"
+#include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/render/FrameExtract.hpp"
 #include "yqlora/render/FrameMaterials.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
@@ -51,7 +53,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         }
         extractShadowTiles(*render, camera, frame);
         frame.gi = extractGi(*render, camera);
-        frame.decals = extractDecals(*render, materials, camera);
+        frame.decals = extractDecals(*render, scene.system<DecalSystem>(), materials, camera);
         const bool own = render->environment() != nullptr;
         frame.environment = extractEnvironment(own || !fallback ? *render : *fallback, materials);
     }
@@ -77,7 +79,11 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         frame.fogVolumes = extractFogVolumes(*post, frame.time);
     }
     extractDrawItems(scene, materials, frame);
-    assignDecals(frame);
+    if (const DecalSystem* decals = scene.system<DecalSystem>()) {
+        decals->listCache().assign(frame);
+    } else {
+        assignDecals(frame);
+    }
     extractParticles(scene, materials, frame);
 
     return frame;

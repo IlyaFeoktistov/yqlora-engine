@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/project/SettingsSection.hpp"
+#include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/render/GraphicsApi.hpp"
 #include "yqlora/render/PostProcess.hpp"
 
@@ -54,6 +55,10 @@ public:
     float renderScale = 1.0f;
     // Резкость после растягивания (0..1), только при renderScale меньше 1.
     float sharpness = kDefaultSharpness;
+
+    // Недолгих декалей из пула (DecalSystem::spawn) сразу: сверх этого самые
+    // старые гаснут.
+    int maxDecals = kDefaultMaxDecals;
 
     // Постобработка по умолчанию: под настройками камер и объёмами.
     PostProcessEffects postProcess;

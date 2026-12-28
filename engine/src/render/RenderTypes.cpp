@@ -6,6 +6,7 @@
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/Decal.hpp"
+#include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/FogVolume.hpp"
@@ -201,6 +202,7 @@ void registerRenderTypes(TypeRegistry& registry)
 
     registry.registerSystem<RenderSystem>();
     registry.registerSystem<PostProcessSystem>();
+    registry.registerSystem<DecalSystem>();
 
     registry.registerSettings<DisplaySettings>("display")
         .property("width", &DisplaySettings::width)
@@ -240,6 +242,8 @@ void registerRenderTypes(TypeRegistry& registry)
         .range(kMinRenderScale, kMaxRenderScale)
         .property("sharpness", &GraphicsSettings::sharpness)
         .range(0.0f, 1.0f)
+        .property("maxDecals", &GraphicsSettings::maxDecals)
+        .range(0.0f, static_cast<float>(kMaxDecalsLimit))
         .property("postProcess", &GraphicsSettings::postProcess);
 }
 

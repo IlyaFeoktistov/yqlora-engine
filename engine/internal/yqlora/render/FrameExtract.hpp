@@ -9,6 +9,8 @@
 
 namespace yqlora {
 
+class DecalSystem;
+
 class FrameMaterials;
 class GraphicsSettings;
 class PostProcessSystem;
@@ -37,10 +39,12 @@ YQLORA_API std::optional<GiVolumeData> extractGi(const RenderSystem& render, con
 // время сцены, по нему ветер несёт клубы.
 YQLORA_API std::vector<FogVolumeData> extractFogVolumes(const PostProcessSystem& system, float time);
 
-// Декали сцены с материалом декали, не больше kMaxFrameDecals: самые важные
-// по приоритету, потом ближние к камере.
+// Декали сцены с материалом декали - компоненты и пул (pool, может не
+// быть), не больше kMaxFrameDecals: самые важные по приоритету, потом
+// ближние к камере.
 YQLORA_API std::vector<DecalData> extractDecals(
     const RenderSystem& render,
+    const DecalSystem* pool,
     FrameMaterials& materials,
     const Vec3& camera
 );

@@ -427,6 +427,8 @@ add_library(yqlora SHARED
     src/render/ExtractGi.cpp
     src/render/ExtractDecals.cpp
     src/render/DecalAtlas.cpp
+    src/render/DecalListCache.cpp
+    src/render/DecalSystem.cpp
     src/render/GiPass.cpp
     src/render/ScreenGiPass.cpp
     src/render/TaaPass.cpp

@@ -43,16 +43,26 @@ Status marks: see [README](README.md).
   `affectsNormal`, `affectsRoughness`, `affectsMetallic` (the mask per
   channel) and `emissionIntensity`. The built-in `Decal` shader takes a
   colour, normal, ORM and emission map.
-- **Many short-lived decals** (bullet holes, blood) come from a pool:
-  `decals().spawn(material, position, normal, size, seconds)` places one
-  without a node, with a limit (`maxDecals` in Graphics, the oldest fade
-  out first) and a fade at the end of life; a decal on a moving body
-  follows it (attached to its node).
+- **Many short-lived decals** (bullet holes, blood) come from a pool
+  **[done]**: `DecalSystem::spawn(material, position, normal, size,
+  seconds, options)` places one without a node on a surface point with its
+  outward normal (options: a turn of the picture around the normal, the
+  node it rides on, opacity, angle fade, priority, layers). At most
+  `maxDecals` of the Graphics section (256 by default) live at once:
+  beyond it the oldest fade out over 0.3 s; at the end of its life a decal
+  fades over a quarter of its life, at most a second. Time is game time
+  (it stops on pause). A decal attached to a node (the crate that was hit)
+  keeps its place in the axes of the node, moves with it and goes away
+  with it.
 - **Particles leave decals**: the `Collision` module of particles can
   spawn a pool decal where a particle hits (rain drops, sparks, blood
   spray), with a chance and a limit per second.
-- **Static decals are cheap**: decals that do not move are put into the
-  lists of the static items once when the scene loads, not every frame.
+- **Still decals are cheap** **[done]**: `DecalListCache` keeps the
+  decal lists of draw items between frames. While the decals of the frame
+  are the same (their boxes, layers, priorities and order), a draw item
+  whose bounds and layer did not change takes its old list instead of
+  testing every decal again, so a still level under still decals builds
+  its lists once.
 - Baked lighting sees decals with their base colour (the light map is
   baked with them).
 
@@ -64,9 +74,10 @@ materials and calls of `spawn` from weapons, footsteps and wheels.
 
 ## From code
 
-- `Decal`: every property, `fadeOut(seconds)`.
-- `decals().spawn(...)` returns a handle: `remove`, `alive`;
-  `decals().clear()` (a new round).
+- `Decal`: every property, `fadeOut(seconds)` (fades over game time, then
+  switches the component off), `fadeFactor()`.
+- `scene.system<DecalSystem>()->spawn(...)` returns a handle: `remove`,
+  `alive`; `clear()` (a new round), `count()`.
 
 ## Phases (a commit per phase)
 
@@ -82,7 +93,7 @@ materials and calls of `spawn` from weapons, footsteps and wheels.
   under a light is lit like the surface (its brightness follows the
   light).
 
-### DC.2 The pool and moving surfaces
+### DC.2 The pool and moving surfaces [done]
 
 - `decals().spawn`, the limit and fading of the oldest, the end of life,
   following a moving node, static decal lists cached once.

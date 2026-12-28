@@ -1,5 +1,6 @@
 #include "yqlora/render/DecalAtlas.hpp"
 
+#include "yqlora/core/StableHash.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/FullscreenProgram.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
@@ -25,28 +26,12 @@ enum class BakeLayer : int {
     Emission = 2,
 };
 
-// Постоянные splitmix64 (Steele, Lea, Flood, 2014).
-constexpr std::uint64_t kSplitMixIncrement = 0x9E3779B97F4A7C15ULL;
-constexpr std::uint64_t kSplitMixFirst = 0xBF58476D1CE4E5B9ULL;
-constexpr std::uint64_t kSplitMixSecond = 0x94D049BB133111EBULL;
-constexpr unsigned kSplitMixShifts[] = {30U, 27U, 31U};
-
-// Перемешивание splitmix64: ключ меняется от любого из чисел.
-std::uint64_t mixKey(std::uint64_t seed, std::uint64_t value)
-{
-    std::uint64_t z = seed + value + kSplitMixIncrement;
-    z = (z ^ (z >> kSplitMixShifts[0])) * kSplitMixFirst;
-    z = (z ^ (z >> kSplitMixShifts[1])) * kSplitMixSecond;
-
-    return z ^ (z >> kSplitMixShifts[2]);
-}
-
 std::uint64_t contentKey(const FrameMaterial& material)
 {
-    std::uint64_t key = mixKey(material.revision, material.shaderId);
-    key = mixKey(key, material.shaderRevision);
+    std::uint64_t key = mixHash(material.revision, material.shaderId);
+    key = mixHash(key, material.shaderRevision);
     for (const FrameTexture& texture : material.textures) {
-        key = mixKey(mixKey(key, texture.id), texture.revision);
+        key = mixHash(mixHash(key, texture.id), texture.revision);
     }
 
     return key;

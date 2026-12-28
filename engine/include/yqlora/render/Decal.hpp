@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/reflection/Property.hpp"
 #include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Layers.hpp"
@@ -9,6 +10,8 @@
 namespace yqlora {
 
 inline constexpr float kDefaultDecalAngleFade = 0.3f;
+// Тоньше этого коробка декали не бывает: обратная матрица вырожденной не нужна.
+inline constexpr float kMinDecalSize = 0.001f;
 
 // Картинка, спроецированная на поверхности внутри коробки узла: след пули,
 // грязь, подпалина, разметка, плакат. Проецирует вдоль -Z узла; ложится в
@@ -36,9 +39,24 @@ public:
     // Слои объектов, на которые декаль ложится (например, не на персонажей).
     LayerMask layers = kAllLayers;
 
+    // Гаснет за seconds секунд времени игры, потом выключается (лужа
+    // высохла, надпись стёрли). 0 - сразу.
+    void fadeOut(float seconds);
+    // Доля видимости от угасания: 1 - не гаснет, 0 - погасла.
+    float fadeFactor() const;
+
 protected:
     void onEnterScene() override;
     void onExitScene() override;
+
+private:
+    friend class DecalSystem;
+    // Время угасания идёт с DecalSystem::update.
+    void advanceFade(float deltaSeconds);
+
+    // Меньше 0 - не гаснет.
+    float m_fadeLeft = -1.0f;
+    float m_fadeSeconds = 0.0f;
 };
 
 } // namespace yqlora

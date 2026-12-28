@@ -49,6 +49,7 @@ add_executable(yqlora_tests
     test_navigation_baking.cpp
     test_serializer.cpp
     test_materials.cpp
+    test_decals.cpp
     test_mesh.cpp
     test_input.cpp
     test_health.cpp

@@ -13,7 +13,6 @@
 #include <yqlora/material/SharedMaterial.hpp>
 #include <yqlora/platform/Files.hpp>
 #include <yqlora/project/Project.hpp>
-#include <yqlora/render/Decal.hpp>
 #include <yqlora/render/FrameBuilder.hpp>
 #include <yqlora/render/FrameFormats.hpp>
 #include <yqlora/render/MaterialBlock.hpp>
@@ -298,53 +297,4 @@ TEST_CASE(
 
     CHECK_FALSE(SharedMaterial(services, {builtin::kDefaultMaterial}).setFloat("roughness", 0.1f));
     CHECK_FALSE(SharedMaterial(services, {123}).setFloat("roughness", 0.1f));
-}
-
-TEST_CASE(
-    "Extract: a decal with a decal material lies only on the meshes its box touches, a surface material is no decal"
-)
-{
-    const fs::path directory = test::freshDirectory("materials_decals");
-    test::EngineRegistry registry;
-    REQUIRE(Project::create(directory, "Game", registry));
-    auto project = Project::open(directory, registry);
-    REQUIRE(project);
-    REQUIRE(writeMaterialFile(directory / "dirt.ymat", {.shader = builtin::kDecalShader}));
-    const ResourceId dirt = project->resources().add("dirt.ymat");
-    Input input;
-    EngineServices services{input, registry};
-    addImportLoaders(services.resources());
-    services.setProject(&*project);
-
-    Scene scene{services};
-    auto& root = scene.createRoot<Node3D>("Root");
-    for (const float x : {0.0f, 5.0f}) {
-        auto& cube = root.addChild<Node3D>("Cube");
-        cube.transform().setPosition({x, 0.0f, 0.0f});
-        cube.addComponent<MeshRenderer>().setMesh({builtin::kCubeMesh});
-    }
-    auto& decal = root.addChild<Node3D>("Decal").addComponent<Decal>();
-    decal.size = Vec3(2.0f);
-    decal.material = {dirt};
-
-    FrameData frame = extractFrame(scene, 1.0f);
-    REQUIRE(frame.decals.size() == 1);
-    CHECK(frame.materials[frame.decals[0].material].id == dirt);
-    REQUIRE(frame.drawItems.size() == 2);
-    const auto decalsOn = [&](float x) {
-        for (const DrawItem& item : frame.drawItems) {
-            if (item.world[3].x == x) {
-                return item.decalCount;
-            }
-        }
-
-        return std::uint32_t{99};
-    };
-    CHECK(decalsOn(0.0f) == 1);
-    CHECK(decalsOn(5.0f) == 0);
-
-    decal.material = {builtin::kDefaultMaterial};
-    frame = extractFrame(scene, 1.0f);
-    CHECK(frame.decals.empty());
-    CHECK(decalsOn(0.0f) == 0);
 }
