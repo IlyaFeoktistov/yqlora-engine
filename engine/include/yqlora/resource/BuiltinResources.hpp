@@ -58,6 +58,9 @@ inline constexpr ResourceId kBlockoutRedMaterial = 0x20C;
 inline constexpr ResourceId kDefaultParticleMaterial = 0x20D;
 inline constexpr ResourceId kAdditiveParticleMaterial = 0x20E;
 inline constexpr ResourceId kLitParticleMaterial = 0x20F;
+// Декаль по умолчанию (шейдер Decal): тёмное пятно с мягким краем - новая
+// декаль сразу видна.
+inline constexpr ResourceId kDefaultDecalMaterial = 0x210;
 
 // Физический материал по умолчанию раздела Physics настроек проекта:
 // значения PhysicsMaterialData{}.

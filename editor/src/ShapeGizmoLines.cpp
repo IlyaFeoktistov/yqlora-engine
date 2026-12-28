@@ -55,4 +55,13 @@ DebugLines boxLines(const Vec3& size)
     return lines;
 }
 
+DebugLines decalLines(const Vec3& size)
+{
+    DebugLines lines = boxLines(size);
+    const float depth = std::max(size.z, 0.0f);
+    lines.arrow(Vec3(0.0f, 0.0f, depth * 0.5f), Vec3(0.0f, 0.0f, -depth * 0.5f), DebugPen{});
+
+    return lines;
+}
+
 } // namespace yqlora::editor

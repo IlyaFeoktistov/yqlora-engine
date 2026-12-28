@@ -76,6 +76,7 @@ private:
     std::optional<BlockoutKind> m_blockout;
     // Тип объёма из "Создать > Объём": создаётся после окна, как фигура.
     std::optional<std::string> m_volume;
+    bool m_decal = false;
     // Узел, отпущенный над другим узлом: перенос к нему. Alt при отпускании
     // один раз делает наоборот запомненному выбору.
     struct Move {

@@ -24,4 +24,7 @@ DebugLines zoneShapeLines(const ZoneShape& shape, const Vec3& scale);
 // Коробка размера size с серединой в узле (пробы звука, сетка GI).
 DebugLines boxLines(const Vec3& size);
 
+// Коробка декали размера size и стрелка по её -Z: куда она проецирует.
+DebugLines decalLines(const Vec3& size);
+
 } // namespace yqlora::editor

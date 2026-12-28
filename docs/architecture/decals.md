@@ -54,9 +54,21 @@ Status marks: see [README](README.md).
   (it stops on pause). A decal attached to a node (the crate that was hit)
   keeps its place in the axes of the node, moves with it and goes away
   with it.
-- **Particles leave decals**: the `Collision` module of particles can
-  spawn a pool decal where a particle hits (rain drops, sparks, blood
-  spray), with a chance and a limit per second.
+- **Particles leave decals** **[done]**: the `Collision` module of
+  particles with a decal material (`decal`) spawns a pool decal where a
+  particle hits (rain drops, sparks, blood spray): on the surface point
+  with its normal, `decalSize` across, living `decalLifetime`, turned at
+  random around the normal; `decalChance` of the hits leave one, at most
+  `decalsPerSecond` per emitter (the allowance builds up for at most a
+  second, so a lull does not end in a burst of marks).
+- **In the editor** **[done]**: "Create > Decal" in the scene tree puts a
+  decal on the surface the scene view looks at, projecting into it (on the
+  ground, projecting down, if the view misses every surface), with the
+  built-in material `Default Decal` (a dark soft spot), so it is seen at
+  once; the gizmo of a selected decal is its box and an arrow along the
+  projection. In Files, "Decal Material" makes a material that starts as a
+  copy of `Default Decal` and "Decal Shader" a decal shader from its
+  template.
 - **Still decals are cheap** **[done]**: `DecalListCache` keeps the
   decal lists of draw items between frames. While the decals of the frame
   are the same (their boxes, layers, priorities and order), a draw item
@@ -101,7 +113,7 @@ materials and calls of `spawn` from weapons, footsteps and wheels.
   over its last part of life and is removed; a decal on a moving box moves
   with it; static decals are not rebuilt in frames without changes.
 
-### DC.3 Particles and the editor
+### DC.3 Particles and the editor [done]
 
 - Decals from the `Collision` module of particles; the gizmo of the box,
   "Create > Decal" and the decal material template.

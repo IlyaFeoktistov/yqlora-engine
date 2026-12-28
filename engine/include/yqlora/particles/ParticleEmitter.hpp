@@ -2,14 +2,17 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/math/Random.hpp"
 #include "yqlora/particles/ParticleBuffer.hpp"
 #include "yqlora/particles/ParticleEffect.hpp"
+#include "yqlora/particles/ParticleModules.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/scene/Component.hpp"
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace yqlora {
@@ -135,6 +138,8 @@ private:
     void refreshSubEmitters(const ParticleEffectData* effect);
     // Шаг вложенных эмиттеров и рождение их частиц по событиям основной симуляции.
     void advanceSubEmitters(float deltaSeconds, const ParticleFrame& frame);
+    // Декали в точках ударов основной симуляции (модуль Collision с декалью).
+    void spawnDecals(float deltaSeconds);
     ParticleFrame frame() const;
 
     Ref<ParticleEffectData> m_effect;
@@ -149,6 +154,11 @@ private:
     std::vector<std::unique_ptr<SubEmitter>> m_subEmitters;
     // Зерно последнего play: от него зёрна вложенных эмиттеров.
     std::uint64_t m_seedUsed = 0;
+    // Модуль Collision, удары которого оставляют декали; сколько декалей
+    // эмиттер ещё может поставить (копится по decalsPerSecond).
+    std::optional<CollisionModule> m_collisionDecals;
+    float m_decalAllowance = 0.0f;
+    Random m_decalRandom;
     ResourceId m_programEffect = 0;
     std::uint64_t m_programRevision = 0;
 };

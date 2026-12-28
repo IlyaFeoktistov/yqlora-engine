@@ -4,6 +4,7 @@
 #include "yqlora/particles/ParticleSystem.hpp"
 #include "yqlora/physics/PhysicsSettings.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
+#include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -11,6 +12,7 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <limits>
 #include <optional>
 #include <random>
 
@@ -100,6 +102,7 @@ void ParticleEmitter::refreshProgram()
     if (m_effect.id == m_programEffect && data.revision == m_programRevision) {
         return;
     }
+    m_collisionDecals = data ? collisionDecals(*data.data) : std::nullopt;
     m_programEffect = m_effect.id;
     m_programRevision = data.revision;
     m_simulation->setProgram(data ? compileParticleEffect(*data.data) : ParticleProgram{});
@@ -175,6 +178,9 @@ void ParticleEmitter::play()
     const std::uint64_t seed = m_seed != 0 ? static_cast<std::uint64_t>(static_cast<std::uint32_t>(m_seed))
                                            : std::random_device{}();
     m_seedUsed = seed;
+    m_decalRandom = Random(seed);
+    // Запас полный: первые удары сразу оставляют следы (spawnDecals срежет до предела).
+    m_decalAllowance = std::numeric_limits<float>::max();
     for (std::size_t i = 0; i < m_subEmitters.size(); ++i) {
         m_subEmitters[i]->simulation.reset(subSeed(seed, i));
     }
@@ -244,6 +250,39 @@ void ParticleEmitter::advance(float deltaSeconds)
     const float step = deltaSeconds * m_simulationSpeed;
     m_simulation->step(step, current);
     advanceSubEmitters(step, current);
+    spawnDecals(step);
+}
+
+void ParticleEmitter::spawnDecals(float deltaSeconds)
+{
+    if (!m_collisionDecals) {
+        return;
+    }
+    const CollisionModule& module = *m_collisionDecals;
+    // Разрешения копятся не больше чем на секунду: после затишья не сыплется пачка.
+    m_decalAllowance = std::min(m_decalAllowance + module.decalsPerSecond * deltaSeconds, module.decalsPerSecond);
+    Scene* scene = sceneOf(*this);
+    DecalSystem* decals = scene ? scene->system<DecalSystem>() : nullptr;
+    if (!decals) {
+        return;
+    }
+    for (const ParticleEvent& event : m_simulation->events()) {
+        if (event.kind != ParticleSubEvent::Collision || m_decalAllowance < 1.0f) {
+            continue;
+        }
+        if (module.decalChance < 1.0f && m_decalRandom.unit() >= module.decalChance) {
+            continue;
+        }
+        m_decalAllowance -= 1.0f;
+        decals->spawn(
+            module.decal,
+            event.surface,
+            event.normal,
+            Vec3(module.decalSize),
+            module.decalLifetime,
+            {.angleDegrees = m_decalRandom.range(0.0f, math::kFullTurnDegrees)}
+        );
+    }
 }
 
 void ParticleEmitter::onStart()

@@ -6,10 +6,12 @@
 #include "yqlora/particles/MeshSurfaces.hpp"
 #include "yqlora/particles/ParticleBuffer.hpp"
 #include "yqlora/particles/ParticleEffect.hpp"
+#include "yqlora/particles/ParticleModules.hpp"
 #include "yqlora/particles/ParticleSteps.hpp"
 #include "yqlora/render/MeshData.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -33,11 +35,15 @@ struct ParticleProgram {
     ParticleSpace space = ParticleSpace::World;
     // Сетка кадров текстуры первого включённого SpriteSheet; 1 x 1 без него.
     Vec2 sheetGrid{1.0f};
-    // Есть включённый SubEmitter: симуляция пишет события рождения, смерти
-    // и ударов (events).
+    // Есть включённый SubEmitter или удары оставляют декали: симуляция
+    // пишет события рождения, смерти и ударов (events).
     bool recordsEvents = false;
     std::vector<Step> steps;
 };
+
+// Модуль Collision эффекта, удары которого оставляют декали (включён и с
+// материалом декали); nullopt - следов нет.
+YQLORA_API std::optional<CollisionModule> collisionDecals(const ParticleEffectData& effect);
 
 YQLORA_API ParticleProgram compileParticleEffect(const ParticleEffectData& effect);
 

@@ -580,7 +580,10 @@ TEST_CASE_FIXTURE(Fixture, "resourceForField: a model on a mesh field gives its 
     CHECK_FALSE(resourceForField(TextureData::kResourceKind, {}, builtin::kCubeMesh, &resources, cache));
 }
 
-TEST_CASE_FIXTURE(Fixture, "The sky field offers only sky materials, a mesh slot only surface ones")
+TEST_CASE_FIXTURE(
+    Fixture,
+    "The sky field offers only sky materials, a mesh slot only surface ones, a decal only decal ones"
+)
 {
     ResourceCache& cache = session.resources();
     ProjectFiles files(*session.project());
@@ -616,7 +619,21 @@ TEST_CASE_FIXTURE(Fixture, "The sky field offers only sky materials, a mesh slot
     CHECK(std::ranges::find(particle, builtin::kDefaultParticleMaterial) != particle.end());
     CHECK(std::ranges::find(particle, wood) == particle.end());
     CHECK(std::ranges::find(surface, builtin::kAdditiveParticleMaterial) == surface.end());
-    CHECK(ids({}).size() == sky.size() + surface.size() + particle.size());
+    // Новый материал декали - копия декали по умолчанию, на шейдере Decal.
+    const auto stain = findNewResourceType(editor::kDecalMaterialKind)->create(files, {}, "Stain", context);
+    REQUIRE(stain);
+    const ResourceId stainId = resources.id(*stain);
+    REQUIRE(cache.find<MaterialData>(stainId));
+    CHECK(cache.find<MaterialData>(stainId)->shader == builtin::kDecalShader);
+    CHECK(
+        cache.find<MaterialData>(stainId)->values == cache.find<MaterialData>(builtin::kDefaultDecalMaterial)->values
+    );
+    const auto decal = ids(uses::kDecalMaterial);
+    CHECK(std::ranges::find(decal, builtin::kDefaultDecalMaterial) != decal.end());
+    CHECK(std::ranges::find(decal, stainId) != decal.end());
+    CHECK(std::ranges::find(decal, wood) == decal.end());
+    CHECK(std::ranges::find(surface, builtin::kDefaultDecalMaterial) == surface.end());
+    CHECK(ids({}).size() == sky.size() + surface.size() + particle.size() + decal.size());
 
     CHECK(resourceForField(MaterialData::kResourceKind, uses::kSkyMaterial, clouds, &resources, cache) == clouds);
     CHECK_FALSE(resourceForField(MaterialData::kResourceKind, uses::kSkyMaterial, wood, &resources, cache));

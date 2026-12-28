@@ -67,6 +67,9 @@ struct ParticleEvent {
     ParticleSubEvent kind = ParticleSubEvent::Death;
     Vec3 position{0.0f};
     Vec3 velocity{0.0f};
+    // У удара: точка поверхности и её нормаль (мир).
+    Vec3 surface{0.0f};
+    Vec3 normal{0.0f, 1.0f, 0.0f};
 };
 
 // Шаг живых частиц. Тяготение - в пространстве эффекта; extraVelocities -

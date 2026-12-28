@@ -21,6 +21,11 @@ namespace {
 // Поля шейдера Blockout, которые задают встроенные материалы.
 constexpr char kBaseColorField[] = "baseColor";
 constexpr char kLineColorField[] = "lineColor";
+// Поле и карта шейдера Decal, которые задаёт декаль по умолчанию: тёмное
+// пятно (sRGB, альфа - покрытие) по мягкому кругу картинки частиц.
+constexpr char kDecalColorField[] = "baseColor";
+constexpr char kDecalColorMap[] = "baseColorMap";
+constexpr Vec4 kDefaultDecalColor{0.12f, 0.1f, 0.08f, 0.85f};
 
 // Встроенный материал частиц: шейдер, смешивание и мягкий круг.
 struct ParticleMaterial {
@@ -120,6 +125,18 @@ std::span<const BuiltinResourceEntry> builtinResourceTable()
                                    return std::shared_ptr<const void>(std::make_shared<const MaterialData>(data));
                                }});
         }
+        entries.push_back({builtin::kDefaultDecalMaterial, MaterialData::kResourceKind, "Default Decal", [] {
+                               MaterialData data{.shader = builtin::kDecalShader};
+                               data.values[kDecalColorField] = {
+                                   kDefaultDecalColor.r,
+                                   kDefaultDecalColor.g,
+                                   kDefaultDecalColor.b,
+                                   kDefaultDecalColor.a,
+                               };
+                               data.textures[kDecalColorMap] = builtin::kDefaultParticleTexture;
+
+                               return std::shared_ptr<const void>(std::make_shared<const MaterialData>(data));
+                           }});
         for (const BuiltinTexture& texture : builtinTextures()) {
             entries.push_back({texture.id, TextureData::kResourceKind, texture.name, [make = texture.make] {
                                    return std::shared_ptr<const void>(std::make_shared<const TextureData>(make()));

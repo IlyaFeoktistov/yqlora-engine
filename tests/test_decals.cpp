@@ -4,6 +4,10 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/DecalEditing.hpp>
+#include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/SceneEditing.hpp>
+#include <yqlora/editor/ShapeGizmoLines.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialFile.hpp>
@@ -16,6 +20,8 @@
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/scripting/GameModule.hpp>
 
 #include <memory>
 #include <optional>
@@ -229,4 +235,43 @@ TEST_CASE_FIXTURE(DecalFixture, "Decals: fadeOut dims a decal over time and then
     decals().update(kFade);
     CHECK_FALSE(decal.enabled());
     CHECK(extractFrame(*scene, 1.0f).decals.empty());
+}
+
+TEST_CASE("Decals: Create > Decal puts a visible decal on the wall the scene view looks at, projecting into it")
+{
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    Input input;
+    EngineServices services{input, registry};
+    GameModule gameModule{registry};
+    editor::EditorSession session{services, serializer, gameModule};
+    auto* root = static_cast<Node3D*>(session.editing().createNode(*registry.find("Node3D"), nullptr));
+    REQUIRE(root);
+    // Стена - куб, лицевая грань на z = -2.5 смотрит к камере.
+    auto& wall = root->addChild<Node3D>("Wall");
+    wall.transform().setPosition({0.0f, 1.0f, -3.0f});
+    wall.addComponent<MeshRenderer>().setMesh({builtin::kCubeMesh});
+    session.setViewRay({Vec3(0.0f, 1.0f, 0.0f), math::kWorldForward});
+
+    auto* node = editor::createDecal(session, editor::SnapSettings{});
+    REQUIRE(node);
+    CHECK(session.selectedNode() == node);
+    session.scene().updateTransforms();
+    CHECK(glm::length(node->worldPosition() - Vec3(0.0f, 1.0f, -2.5f)) < 1e-3f);
+    // Проецирует вдоль своей -Z - в стену.
+    CHECK(glm::dot(node->worldForward(), Vec3(0.0f, 0.0f, -1.0f)) == doctest::Approx(1.0f));
+    const auto* decal = node->getComponent<Decal>();
+    REQUIRE(decal);
+    CHECK(decal->material.id == builtin::kDefaultDecalMaterial);
+
+    const NodeId id = node->id();
+    REQUIRE(session.undo());
+    CHECK(session.scene().find(id) == nullptr);
+}
+
+TEST_CASE("Decals: the gizmo of a decal is its box and an arrow along its projection")
+{
+    const DebugLines box = editor::boxLines(Vec3(1.0f));
+    const DebugLines decal = editor::decalLines(Vec3(1.0f));
+    CHECK(decal.tested().size() + decal.overlay().size() > box.tested().size() + box.overlay().size());
 }

@@ -104,9 +104,13 @@ void updateParticles(const CollisionModule& module, ParticleUpdate& step)
         particles.positions[i] = landing - (particles.velocities[i] + step.extraVelocities[i]) * step.deltaSeconds;
         particles.ages[i] += particles.lifetimes[i] * module.lifetimeLoss;
         if (step.events) {
-            step.events->push_back(
-                {.kind = ParticleSubEvent::Collision, .position = contact->center, .velocity = bounced}
-            );
+            step.events->push_back({
+                .kind = ParticleSubEvent::Collision,
+                .position = contact->center,
+                .velocity = bounced,
+                .surface = contact->center - contact->normal * radius,
+                .normal = contact->normal,
+            });
         }
     }
 }

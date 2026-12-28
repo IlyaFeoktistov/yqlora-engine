@@ -8,6 +8,7 @@
 #include "yqlora/editor/ui/widgets/PingFlash.hpp"
 
 #include "yqlora/editor/BlockoutCreation.hpp"
+#include "yqlora/editor/DecalEditing.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/ModelExport.hpp"
@@ -107,6 +108,9 @@ void SceneTreePanel::draw(EditorContext& context)
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::MenuItem(tr("editor.tree.createDecal").c_str())) {
+                    m_decal = true;
+                }
                 if (ImGui::BeginMenu(tr("editor.tree.createVolume").c_str())) {
                     for (const std::string_view type : volumeTypes()) {
                         if (ImGui::MenuItem(typeDisplayName(scene.services().registry(), std::string(type)).c_str())) {
@@ -144,6 +148,9 @@ void SceneTreePanel::draw(EditorContext& context)
     }
     if (const auto type = std::exchange(m_volume, std::nullopt)) {
         createVolume(session, *type, context.settings.snap);
+    }
+    if (std::exchange(m_decal, false)) {
+        createDecal(session, context.settings.snap);
     }
     if (m_deleteRequested) {
         // Копия: удаление меняет сам выбор.

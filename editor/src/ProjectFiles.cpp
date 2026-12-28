@@ -19,6 +19,8 @@
 #include "yqlora/physics/PhysicsMaterialFile.hpp"
 #include "yqlora/platform/Files.hpp"
 #include "yqlora/project/Project.hpp"
+#include "yqlora/resource/BuiltinResourceTable.hpp"
+#include "yqlora/resource/BuiltinResources.hpp"
 #include "yqlora/resource/ResourceDatabase.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/ObjectId.hpp"
@@ -173,6 +175,17 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createMaterial(folder, name, MaterialData{});
+     }},
+    {kDecalMaterialKind,
+     "editor.files.newDecalMaterial",
+     "New Decal Material",
+     kMaterialFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         const BuiltinResourceEntry* decal = findBuiltinResource(builtin::kDefaultDecalMaterial);
+         const auto data = std::static_pointer_cast<const MaterialData>(decal->make());
+
+         return files.createMaterial(folder, name, *data);
      }},
     {PhysicsMaterialData::kResourceKind,
      "editor.files.newPhysicsMaterial",

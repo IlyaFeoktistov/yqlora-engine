@@ -40,6 +40,8 @@ inline constexpr std::string_view kSkyShaderKind = "skyShader";
 inline constexpr std::string_view kParticleShaderKind = "particleShader";
 inline constexpr std::string_view kPostShaderKind = "postShader";
 inline constexpr std::string_view kDecalShaderKind = "decalShader";
+// Материал декали: файл - обычный материал, начинается с декали по умолчанию.
+inline constexpr std::string_view kDecalMaterialKind = "decalMaterial";
 // Меню из шаблонов: файл - обычный префаб, другой только шаблон.
 inline constexpr std::string_view kMainMenuKind = "mainMenu";
 inline constexpr std::string_view kPauseMenuKind = "pauseMenu";

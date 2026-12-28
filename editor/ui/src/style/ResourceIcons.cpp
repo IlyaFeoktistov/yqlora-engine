@@ -42,6 +42,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {kParticleShaderKind, icons::kParticleEffectFile},
     {kPostShaderKind, icons::kPostProcessVolume},
     {kDecalShaderKind, icons::kDecal},
+    {kDecalMaterialKind, icons::kDecal},
     {kMainMenuKind, icons::kPrefab},
     {kPauseMenuKind, icons::kPrefab},
     {kSettingsMenuKind, icons::kPrefab},

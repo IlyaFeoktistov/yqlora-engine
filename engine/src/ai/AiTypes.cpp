@@ -19,7 +19,6 @@ namespace yqlora {
 namespace {
 
 constexpr float kMinNodeSeconds = 0.0f;
-constexpr float kFullTurnDegrees = 360.0f;
 
 } // namespace
 
@@ -117,7 +116,7 @@ void registerAiTypes(TypeRegistry& registry)
         .property("sightRange", &Perception::sightRange)
         .min(0.0f)
         .property("sightAngle", &Perception::sightAngle, PropertyHint::Angle)
-        .range(0.0f, kFullTurnDegrees)
+        .range(0.0f, math::kFullTurnDegrees)
         .property("eyeOffset", &Perception::eyeOffset)
         .property("sightMask", &Perception::sightMask, PropertyHint::Layers)
         .property("noticeSeconds", &Perception::noticeSeconds)

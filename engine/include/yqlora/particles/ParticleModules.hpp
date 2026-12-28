@@ -207,11 +207,17 @@ struct CollisionPlane {
 };
 
 inline constexpr float kDefaultParticleBounce = 0.5f;
+inline constexpr float kDefaultParticleDecalSize = 0.2f;
+inline constexpr float kDefaultParticleDecalLifetime = 10.0f;
+inline constexpr float kDefaultParticleDecalsPerSecond = 20.0f;
 
 // Частицы отскакивают: скорость вдоль нормали отражается с долей bounce,
 // вдоль поверхности теряет долю dampen; каждый удар отнимает долю
 // lifetimeLoss всей жизни (1 - частица гаснет при ударе). Радиус частицы -
-// половина её размера, умноженная на radiusScale.
+// половина её размера, умноженная на radiusScale. С материалом decal удар
+// оставляет декаль из пула (DecalSystem) в точке удара: капли, искры,
+// брызги - с вероятностью decalChance и не больше decalsPerSecond в секунду
+// у эмиттера.
 struct CollisionModule {
     static constexpr std::string_view kModuleName = "Collision";
 
@@ -222,6 +228,13 @@ struct CollisionModule {
     float dampen = 0.0f;
     float lifetimeLoss = 0.0f;
     float radiusScale = 1.0f;
+    // Материал декали удара; пусто - следов нет.
+    Ref<MaterialAsset> decal;
+    // Сторона декали в метрах; сколько она живёт (0 - пока не вытеснит предел).
+    float decalSize = kDefaultParticleDecalSize;
+    float decalLifetime = kDefaultParticleDecalLifetime;
+    float decalChance = 1.0f;
+    float decalsPerSecond = kDefaultParticleDecalsPerSecond;
 
     bool operator==(const CollisionModule&) const = default;
 };
@@ -270,7 +283,12 @@ YQLORA_RECORD(
     field("bounce", &yqlora::CollisionModule::bounce).range(0.0f, 1.0f),
     field("dampen", &yqlora::CollisionModule::dampen).range(0.0f, 1.0f),
     field("lifetimeLoss", &yqlora::CollisionModule::lifetimeLoss).range(0.0f, 1.0f),
-    field("radiusScale", &yqlora::CollisionModule::radiusScale).min(0.0f)
+    field("radiusScale", &yqlora::CollisionModule::radiusScale).min(0.0f),
+    field("decal", &yqlora::CollisionModule::decal).resource(yqlora::kinds::kMaterial, yqlora::uses::kDecalMaterial),
+    field("decalSize", &yqlora::CollisionModule::decalSize).min(0.0f),
+    field("decalLifetime", &yqlora::CollisionModule::decalLifetime).min(0.0f),
+    field("decalChance", &yqlora::CollisionModule::decalChance).range(0.0f, 1.0f),
+    field("decalsPerSecond", &yqlora::CollisionModule::decalsPerSecond).min(0.0f)
 )
 
 YQLORA_RECORD(

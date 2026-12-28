@@ -40,6 +40,9 @@ inline constexpr float kEpsilon = 1e-4f;
 // Половина: середина отрезка, доля выравнивания по центру.
 inline constexpr float kHalf = 0.5f;
 
+// Полный оборот в градусах.
+inline constexpr float kFullTurnDegrees = 360.0f;
+
 // Точка point после двумерного преобразования transform (столбцы glm,
 // третий - сдвиг).
 inline Vec2 transformPoint(const Mat3& transform, const Vec2& point)
@@ -72,9 +75,8 @@ inline Vec3 moveTowards(const Vec3& current, const Vec3& target, float maxStep)
 // после приведения - кратчайший поворот от одного к другому.
 inline float wrapDegrees(float degrees)
 {
-    constexpr float kFullTurn = 360.0f;
-    constexpr float kHalfTurn = 180.0f;
-    const float wrapped = std::remainder(degrees, kFullTurn);
+    constexpr float kHalfTurn = kFullTurnDegrees * kHalf;
+    const float wrapped = std::remainder(degrees, kFullTurnDegrees);
 
     return wrapped == -kHalfTurn ? kHalfTurn : wrapped;
 }

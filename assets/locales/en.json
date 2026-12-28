@@ -835,6 +835,7 @@
             },
             "createBlockout": "Blockout",
             "createVolume": "Volume",
+            "createDecal": "Decal",
             "saveAsModel": "Save as model...",
             "saveAsModelTitle": "Save as model (glTF)"
         },
@@ -938,7 +939,8 @@
             "newAnimation": "Animation",
             "newBehaviorTree": "Behaviour Tree",
             "newPostShader": "Post Effect",
-            "newDecalShader": "Decal Shader"
+            "newDecalShader": "Decal Shader",
+            "newDecalMaterial": "Decal Material"
         },
         "play": {
             "play": "Play",
@@ -1686,6 +1688,11 @@
         "dampen": "Dampen",
         "lifetimeLoss": "Lifetime loss",
         "radiusScale": "Radius scale",
+        "decal": "Hit decal",
+        "decalSize": "Decal size",
+        "decalLifetime": "Decal life, s",
+        "decalChance": "Decal chance",
+        "decalsPerSecond": "Decals per second",
         "normal": "Normal",
         "point": "Point",
         "event": "Event",
@@ -2995,7 +3002,12 @@
             "bounce": "Share of speed into the surface that bounces back: 0 - sticks, 1 - a perfect bounce.",
             "dampen": "Share of speed along the surface lost on a hit: friction.",
             "lifetimeLoss": "Share of the whole life lost on each hit: 1 - a particle dies when it hits (rain drops).",
-            "radiusScale": "Multiplies the radius of a particle (half its size) for hits."
+            "radiusScale": "Multiplies the radius of a particle (half its size) for hits.",
+            "decal": "Material of the decal a particle hit leaves: drops, sparks, splashes. Empty - no marks.",
+            "decalSize": "Side of the hit decal in metres.",
+            "decalLifetime": "How many seconds the hit decal lives; 0 - until the decal limit of the Graphics section pushes it out.",
+            "decalChance": "Share of hits that leave a decal: 1 - every one.",
+            "decalsPerSecond": "At most this many hit decals a second per emitter: a downpour does not cover everything with marks."
         },
         "CollisionPlane": {
             "point": "A point on the plane, in the world.",

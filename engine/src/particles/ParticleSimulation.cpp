@@ -62,6 +62,22 @@ float largestScale(const Mat4& matrix)
 
 } // namespace
 
+std::optional<CollisionModule> collisionDecals(const ParticleEffectData& effect)
+{
+    for (const ParticleModule& module : effect.modules) {
+        if (module.enabled && module.type == CollisionModule::kModuleName && module.unknownSource.empty()) {
+            const auto collision = std::static_pointer_cast<const CollisionModule>(
+                findParticleModuleType(module.type)->decode(module.fields)
+            );
+            if (collision->decal.id != 0) {
+                return *collision;
+            }
+        }
+    }
+
+    return std::nullopt;
+}
+
 ParticleProgram compileParticleEffect(const ParticleEffectData& effect)
 {
     const ParticleEffectData clean = sanitized(effect);
@@ -77,6 +93,10 @@ ParticleProgram compileParticleEffect(const ParticleEffectData& effect)
         if (module.enabled && module.type == SubEmitterModule::kModuleName && module.unknownSource.empty()) {
             program.recordsEvents = true;
         }
+    }
+    // Удары, оставляющие декали, эмиттер узнаёт из событий.
+    if (collisionDecals(clean)) {
+        program.recordsEvents = true;
     }
     for (const ParticleModule& module : clean.modules) {
         if (module.enabled && module.type == SpriteSheetModule::kModuleName && module.unknownSource.empty()) {

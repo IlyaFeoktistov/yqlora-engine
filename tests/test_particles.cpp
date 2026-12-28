@@ -6,6 +6,7 @@
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
+#include <yqlora/material/MaterialFile.hpp>
 #include <yqlora/math/Random.hpp>
 #include <yqlora/particles/ParticleEffect.hpp>
 #include <yqlora/particles/ParticleEffectFile.hpp>
@@ -16,6 +17,7 @@
 #include <yqlora/physics/PhysicsSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/reflection/ObjectAccess.hpp>
+#include <yqlora/render/DecalSystem.hpp>
 #include <yqlora/render/FrameExtract.hpp>
 #include <yqlora/render/FrameMaterials.hpp>
 #include <yqlora/render/TextureData.hpp>
@@ -611,6 +613,44 @@ TEST_CASE("Particle collision: a lifetime loss of 1 kills a particle at its hit,
     // Верх коробки - на -2, радиус частицы 0.1.
     CHECK(lowest >= -2.0f + 0.1f - 0.02f);
     CHECK(lowest < -1.5f);
+}
+
+TEST_CASE(
+    "Particle collision: a hit leaves a decal at the hit point with the surface's normal, at most so many a second"
+)
+{
+    Fixture fixture;
+    REQUIRE(writeMaterialFile(fixture.directory / "drop.ymat", {.shader = builtin::kDecalShader}));
+    const ResourceId drop = fixture.project->resources().add("drop.ymat");
+    CollisionModule marking = floorAt(-1.0f, ParticleCollisionMode::Planes);
+    marking.lifetimeLoss = 1.0f;
+    marking.decal = {drop};
+    marking.decalSize = 0.3f;
+    fixture.emitter(fixture.effect("mark", fallingEffect(marking)), kSeed, "Mark");
+    fixture.run(1.5f);
+    DecalSystem* decals = fixture.scene.system<DecalSystem>();
+    REQUIRE(decals);
+    REQUIRE(decals->count() == 1);
+    // Коробка декали: середина - в точке удара на плоскости, своя +Z - нормаль
+    // плоскости, сторона - decalSize.
+    const Mat4& box = decals->pooled().front().box;
+    CHECK(glm::length(Vec3(box[3]) - Vec3(0.0f, -1.0f, 0.0f)) < 1e-3f);
+    CHECK(glm::dot(glm::normalize(Vec3(box[2])), Vec3(0.0f, 1.0f, 0.0f)) == doctest::Approx(1.0f));
+    CHECK(glm::length(Vec3(box[0])) == doctest::Approx(0.3f));
+
+    // Ливень из 30 капель за раз - не больше пяти следов в секунду.
+    decals->clear();
+    constexpr int kDrops = 30;
+    constexpr float kPerSecond = 5.0f;
+    ParticleEffectData rain = fallingEffect(marking);
+    rain.modules[0] = makeParticleModule(
+        EmissionModule{.rate = constantValue(0.0f), .bursts = {{.time = 0.0f, .count = kDrops}}}
+    );
+    marking.decalsPerSecond = kPerSecond;
+    rain.modules.back() = makeParticleModule(marking);
+    fixture.emitter(fixture.effect("rain", rain), kSeed, "Rain");
+    fixture.run(1.5f);
+    CHECK(decals->count() == static_cast<std::size_t>(kPerSecond));
 }
 
 TEST_CASE("Sub emitters: particles of another effect are born at birth, death and hits, and are drawn")
