@@ -75,8 +75,8 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
     directly: ten thousand trees are a few hundred bodies, not ten
     thousand components.
 - **Distance.** Instances use the LODs of their meshes and are culled by
-  distance per kind; impostors (billboards baked from several sides) for
-  far trees come with the impostor baker, after this stage.
+  distance per kind; far trees are drawn as impostors - pictures baked from
+  every side (see [performance](performance.md), PE.4b).
 - **Wind** sways details and instances in the vertex shader by
   `windBend` (see [wind](wind.md)); the stiffness is in vertex colours of
   the model or a material parameter.

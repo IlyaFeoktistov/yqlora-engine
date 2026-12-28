@@ -64,6 +64,27 @@ by numbers, not by eye.
   `MeshRenderer` picks a level by the share of the screen the bounds take,
   with a dithered crossfade between levels and a bias per renderer and in
   the Graphics section; shadows use one level lower.
+- **Impostors for far models**: the last level of detail is a flat
+  picture of the model instead of its triangles. The impostor baker (an
+  editor tool: "Bake impostor" on a model or prefab) renders the model
+  from many sides - directions on an octahedron (Ryan Brucks, "Octahedral
+  Impostors", 2018): over the hemisphere for what stands on the ground
+  (trees, houses), over the whole sphere for what is seen from below too -
+  into an atlas of frames (for example 12 x 12 frames): base colour with
+  alpha, normal and depth, roughness and metallic. Far away
+  `MeshRenderer` (and foliage instances) draws one quad facing the camera
+  instead of the model and takes the frame of the side the camera looks
+  at the model from: from the side - the side view, from above - the
+  crown from above; the three nearest frames blend and the depth of a
+  frame shifts the sample (parallax), so the change of frames is not
+  seen. The picture is lit by the baked normals through the usual
+  `shade()`, so light, shadows, the time of day, fog and GI are the same
+  as on the model; the same quad with the same picture casts shadows. The
+  change from the model to the impostor uses the same dithering as
+  between levels; the distance is a share of the screen, as for levels,
+  with a bias per renderer and in the Graphics section. An impostor is a
+  `.yimpostor` resource next to the model (atlas and sizes), rebuilt when
+  the model or its materials change.
 - **Instancing**: objects with the same mesh, submesh and material in a
   pass are drawn with one instanced draw (the instancing of particles),
   found in Prepare, no flag needed. Material overrides of a renderer split
@@ -140,6 +161,21 @@ the console in a released game.
 - Tests: an optimized mesh has the same set of triangles; each level keeps
   about its share of triangles; the level changes with the distance and
   the bias; shadows draw one level lower.
+
+### PE.4b Impostors
+
+- The impostor baker (frames on an octahedron, atlases of colour, normal
+  with depth and roughness with metallic), the `.yimpostor` resource,
+  "Bake impostor" in the editor and a rebuild when the model changes, the
+  impostor as the last level of `MeshRenderer` and of foliage instances: a
+  quad facing the camera, picking and blending three frames, parallax by
+  depth, lighting through `shade()`, shadows, the dithered change.
+- Tests: a frame picked from the side is the side view of the model, from
+  above the top view; an impostor in place of the model matches its
+  silhouette and mean brightness within a tolerance; turning the camera
+  around the impostor blends neighbour frames without a jump in
+  brightness; the impostor is lit and casts a shadow like the model;
+  changing the model rebuilds the impostor.
 
 ### PE.5 Instancing
 

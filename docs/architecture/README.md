@@ -24,7 +24,7 @@ documents keep only how the engine works.
 | [Noise](noise.md) | noise in code, scripts, textures and shaders from one set of algorithms |
 | [Animation](animation.md) | the animation resource, `AnimationPlayer`, the Animation panel with keys, skeletons, blending of poses, IK, ragdolls |
 | [Particles](particles.md) | particle effects: the effect resource, `ParticleEmitter`, instanced drawing |
-| [Performance and debugging](performance.md) | frame statistics, the profiler, the console, levels of detail, instancing, occlusion culling, texture streaming, crash reports |
+| [Performance and debugging](performance.md) | frame statistics, the profiler, the console, levels of detail, impostors, instancing, occlusion culling, texture streaming, crash reports |
 | [Decals](decals.md) | pictures projected onto surfaces in the surface shader, a pool of short-lived decals |
 | [Time of day and weather](weather.md) | the clock, the sun, the moon and stars, weather states with zones, rain and snow, wet and snowy surfaces (after the MVP) |
 | [Water](water.md) | floating, currents, under water, waves known to code, the water shader template (after the MVP) |
