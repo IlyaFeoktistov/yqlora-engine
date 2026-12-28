@@ -4,6 +4,7 @@
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/terrain/Terrain.hpp"
+#include "yqlora/terrain/TerrainCollider.hpp"
 #include "yqlora/terrain/TerrainSystem.hpp"
 
 #include <string>
@@ -22,6 +23,7 @@ void registerTerrainTypes(TypeRegistry& registry)
         .property("lodDistance", &Terrain::lodDistance)
         .min(kMinTerrainLodDistance)
         .property("castShadows", &Terrain::castShadows);
+    registry.registerComponent<TerrainCollider>().requiresComponent<Terrain>();
 }
 
 } // namespace yqlora

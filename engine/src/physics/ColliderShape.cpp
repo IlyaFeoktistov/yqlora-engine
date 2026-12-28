@@ -55,6 +55,11 @@ struct Scaled {
     {
         return mesh;
     }
+
+    ColliderShape operator()(const HeightFieldShape& field) const
+    {
+        return field;
+    }
 };
 
 } // namespace

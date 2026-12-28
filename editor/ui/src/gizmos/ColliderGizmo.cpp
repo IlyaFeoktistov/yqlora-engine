@@ -46,10 +46,13 @@ DebugLines colliderLines(const Collider& collider, ResourceCache& resources)
                 lines.capsule(origin, shape.radius, 2.0f * (shape.halfHeight + shape.radius), identity, pen);
             } else if constexpr (std::is_same_v<Shape, CylinderShape>) {
                 lines.cylinder(origin, shape.radius, 2.0f * shape.halfHeight, identity, pen);
-            } else if (const MeshData* mesh = resources.find<MeshData>(shape.mesh); mesh && !mesh->vertices.empty()) {
-                const Bounds& bounds = mesh->bounds;
-                lines.box((bounds.min + bounds.max) * 0.5f, (bounds.max - bounds.min) * 0.5f, identity, pen);
+            } else if constexpr (std::is_same_v<Shape, MeshShape>) {
+                if (const MeshData* mesh = resources.find<MeshData>(shape.mesh); mesh && !mesh->vertices.empty()) {
+                    const Bounds& bounds = mesh->bounds;
+                    lines.box((bounds.min + bounds.max) * 0.5f, (bounds.max - bounds.min) * 0.5f, identity, pen);
+                }
             }
+            // Земля ландшафта совпадает с его картинкой: рисовать нечего.
         },
         collider.shape()
     );

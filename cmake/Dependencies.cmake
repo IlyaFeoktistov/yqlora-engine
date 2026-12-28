@@ -219,7 +219,7 @@ set(JPH_USE_MTL OFF CACHE BOOL "" FORCE)
 set(JPH_USE_CPU_COMPUTE OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(JoltPhysics
     GIT_REPOSITORY https://github.com/jrouwe/JoltPhysics.git
-    GIT_TAG v5.6.0
+    GIT_TAG v5.7.0
     GIT_SHALLOW TRUE
     SOURCE_SUBDIR Build
     SYSTEM

@@ -31,8 +31,9 @@ void registerEngineTypes(TypeRegistry& registry)
     registerRenderTypes(registry);
     registerBlockoutTypes(registry);
     registerSplineTypes(registry);
-    registerTerrainTypes(registry);
     registerPhysicsTypes(registry);
+    // Коллайдер ландшафта - после базового Collider.
+    registerTerrainTypes(registry);
     registerCameraTypes(registry);
     registerParticleTypes(registry);
     registerAudioTypes(registry);

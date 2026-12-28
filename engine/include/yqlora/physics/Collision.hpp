@@ -3,6 +3,7 @@
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/Record.hpp"
+#include "yqlora/terrain/TerrainConstants.hpp"
 
 #include <vector>
 
@@ -37,6 +38,9 @@ struct Collision {
     // кинематического) масса бесконечна. Для силы удара в звуке и уроне; у
     // продолжения и выхода - 0.
     float impulse = 0.0f;
+    // Слой ландшафта другого в первой точке контакта (из чего земля, на
+    // которую упали); kNoTerrainLayer - другой не ландшафт.
+    int otherTerrainLayer = kNoTerrainLayer;
 
     bool operator==(const Collision&) const = default;
 };
@@ -53,5 +57,6 @@ YQLORA_RECORD(
     field("points", &yqlora::Collision::points),
     field("normal", &yqlora::Collision::normal),
     field("relativeVelocity", &yqlora::Collision::relativeVelocity),
-    field("impulse", &yqlora::Collision::impulse)
+    field("impulse", &yqlora::Collision::impulse),
+    field("otherTerrainLayer", &yqlora::Collision::otherTerrainLayer)
 )

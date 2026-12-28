@@ -13,7 +13,7 @@ Status marks: see [README](README.md).
 The design is the established one for a component physics engine, and Jolt
 is wired as its documentation and samples recommend; nothing here is new.
 
-- **Jolt, a pinned release** (v5.6.0), built by CMake with the engine and
+- **Jolt, a pinned release** (v5.7.0), built by CMake with the engine and
   linked privately: no public engine header names a Jolt type, so its build
   defines (precision, debug renderer, processor features) never have to
   match the code of a game. Single precision: worlds up to about 10 km;
@@ -108,7 +108,9 @@ is wired as its documentation and samples recommend; nothing here is new.
 - **Colliders** are components: `BoxCollider`, `SphereCollider`,
   `CapsuleCollider`, `CylinderCollider`, `ConvexCollider` (a hull of a
   mesh), `MeshCollider` (the triangles of a mesh; static and kinematic
-  bodies only, as Jolt requires). Each has `center` (and rotation where
+  bodies only, as Jolt requires), `TerrainCollider` (the ground of the
+  [terrain](terrain.md) on its node, a height field; static and kinematic
+  bodies only too). Each has `center` (and rotation where
   it matters), its size, `isTrigger` and `material`. Mesh colliders take
   their mesh by `source`: `Mesh` - their own `mesh` property, `Renderer` -
   the mesh the `MeshRenderer` of their node draws, a mesh from code
@@ -157,7 +159,8 @@ is wired as its documentation and samples recommend; nothing here is new.
   descendants' colliders too, so a child collider's event reaches the
   body with that collider in the record), the contact points in the world,
   the normal (where the other body pushes this one), this body's velocity
-  relative to the other at the contact point, and the impact impulse. Both
+  relative to the other at the contact point, the impact impulse and the
+  layer of a [terrain](terrain.md) the other is (`otherTerrainLayer`). Both
   sides with a `RigidBody` get it; a wall made only of colliders gets no
   events. The impulse is (1 + e) times the approach speed along the normal
   times the reduced mass of the pair, without rotation (Jolt does not hand
@@ -194,7 +197,7 @@ is wired as its documentation and samples recommend; nothing here is new.
 
 - `physics().raycast(origin, direction, maxDistance, filter)` gives the
   nearest `RaycastHit` (the body's node, the collider, point, normal,
-  distance) or none; `raycastAll` gives all hits, nearest first;
+  distance, the layer of a terrain hit) or none; `raycastAll` gives all hits, nearest first;
   `sphereCast`, `boxCast`, `capsuleCast` sweep a shape (a capsule's height
   includes its hemispheres, as in `CapsuleCollider`); `overlapSphere`,
   `overlapBox`, `overlapCapsule` give the colliders inside, by node and

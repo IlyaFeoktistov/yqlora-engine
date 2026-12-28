@@ -25,6 +25,8 @@ struct PlacedShape {
     Vec3 position{0.0f};
     Quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     Vec3 scale{1.0f};
+    // Форма, готовая заранее (земля ландшафта): берётся вместо фигуры shape.
+    JPH::RefConst<JPH::Shape> prebuilt{};
 };
 
 // Готовая форма меша с материалом (MeshShapeCache); nullptr - формы нет.

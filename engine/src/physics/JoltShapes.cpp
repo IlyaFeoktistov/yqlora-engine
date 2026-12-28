@@ -88,6 +88,12 @@ struct ShapeOf {
 
         return created(JPH::ScaledShapeSettings(shape, toJolt(scale)));
     }
+
+    // Форму земли строит физика по ландшафту (PlacedShape::prebuilt).
+    JPH::RefConst<JPH::Shape> operator()(const HeightFieldShape& /*field*/) const
+    {
+        return nullptr;
+    }
 };
 
 bool atOrigin(const PlacedShape& placed)
@@ -101,10 +107,11 @@ BodyShape joltBodyShape(std::span<const PlacedShape> shapes, const MeshShapeSour
 {
     std::vector<std::pair<const PlacedShape*, JPH::RefConst<JPH::Shape>>> made;
     for (const PlacedShape& placed : shapes) {
-        if (JPH::RefConst<JPH::Shape> shape = std::visit(
-                ShapeOf{meshes, placed.scale, placed.material},
-                placed.shape
-            )) {
+        if (JPH::RefConst<JPH::Shape> shape = placed.prebuilt ? placed.prebuilt
+                                                              : std::visit(
+                                                                    ShapeOf{meshes, placed.scale, placed.material},
+                                                                    placed.shape
+                                                                )) {
             made.emplace_back(&placed, std::move(shape));
         }
     }

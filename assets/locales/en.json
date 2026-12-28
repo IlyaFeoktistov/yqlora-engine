@@ -656,6 +656,10 @@
         },
         "TerrainSystem": {
             "description": "Terrains of the scene: the frame draws the ground by them, physics and the brushes of the editor find it."
+        },
+        "TerrainCollider": {
+            "name": "Terrain collider",
+            "description": "The ground of the terrain on its node for collisions: the heights that are seen, no collisions in holes, and on every cell the physics material of the layer with the largest weight - sand, ice, asphalt. Static and kinematic bodies only."
         }
     },
     "editor": {

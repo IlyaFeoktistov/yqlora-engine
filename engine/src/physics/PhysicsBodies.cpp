@@ -17,10 +17,15 @@
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/Transform3D.hpp"
+#include "yqlora/terrain/Terrain.hpp"
+#include "yqlora/terrain/TerrainData.hpp"
+#include "yqlora/terrain/TerrainLayerData.hpp"
 
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
+#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/Collision/TransformedShape.h>
 
 #include <algorithm>
@@ -270,7 +275,10 @@ void PhysicsBodies::flush()
 
             return !mesh || mesh->mesh != use.mesh || MeshShapeCache::revisionOf(m_resources, use.mesh) != use.revision;
         });
-        if (moved || scaled || reloaded) {
+        const bool terrainChanged = std::ranges::any_of(body.terrains, [&](TerrainUse& use) {
+            return !catchUpTerrain(body, use);
+        });
+        if (moved || scaled || reloaded || terrainChanged) {
             m_dirtyOwners.insert(owner);
         }
     }
@@ -281,6 +289,58 @@ void PhysicsBodies::flush()
         rebuild(owner);
     }
     sortByDepth();
+}
+
+std::vector<const JPH::PhysicsMaterial*> PhysicsBodies::terrainMaterials(
+    const TerrainData& data,
+    const Collider& collider
+)
+{
+    const PhysicsSettings& physics = physicsSettingsOf(m_scene.services());
+    std::vector<const JPH::PhysicsMaterial*> materials;
+    for (const Ref<TerrainLayerData>& layer : data.settings.layers) {
+        const LoadedData<TerrainLayerData> loaded = m_resources.get<TerrainLayerData>(layer.id);
+        const bool own = loaded && loaded.data->physicsMaterial.id != 0;
+        const Ref<PhysicsMaterialData> material = own ? loaded.data->physicsMaterial : collider.material();
+        materials.push_back(m_materials.material(m_resources, physics.materialFor(material)));
+    }
+
+    return materials;
+}
+
+bool PhysicsBodies::catchUpTerrain(const Body& body, TerrainUse& use)
+{
+    const Terrain* terrain = m_scene.find(use.terrain);
+    const Collider* collider = m_scene.find(use.collider);
+    const TerrainData* data = terrain ? terrain->terrainData() : nullptr;
+    if (!data || !collider || terrain->dataRevision() != use.resource
+        || terrainMaterials(*data, *collider) != use.materials) {
+        return false;
+    }
+    const std::uint64_t revision = terrain->edits().revision();
+    if (revision == use.edits) {
+        return true;
+    }
+    const std::optional<std::vector<TerrainEdit>> edits = terrain->edits().since(use.edits);
+    if (!edits || body.id.IsInvalid()) {
+        return false;
+    }
+    const JPH::Vec3 centerOfMass = m_interface.GetCenterOfMassPosition(body.id);
+    const auto* node = static_cast<const Node3D*>(terrain->owner());
+    const Pose pose = poseOf(node->worldMatrix());
+    const JPH::Mat44 toWorld = JPH::Mat44::sRotationTranslation(toJolt(pose.rotation), toJolt(pose.position));
+    for (const TerrainEdit& edit : *edits) {
+        updateJoltTerrainShape(*use.shape, *data, edit);
+        m_interface.ActivateBodiesInAABox(
+            terrainEditBox(*data, use.scale, edit).Transformed(toWorld),
+            JPH::BroadPhaseLayerFilter(),
+            JPH::ObjectLayerFilter()
+        );
+    }
+    m_interface.NotifyShapeChanged(body.id, centerOfMass, false, JPH::EActivation::DontActivate);
+    use.edits = revision;
+
+    return true;
 }
 
 void PhysicsBodies::remove(NodeId owner)
@@ -379,6 +439,7 @@ void PhysicsBodies::rebuild(NodeId owner)
         .childRevisions = rigidBody ? childRevisionsOf(*node) : std::vector<std::uint64_t>{},
         .scale = axisScaleOf(ownerWorld),
         .meshRevisions = std::move(collected.meshes),
+        .terrains = std::move(collected.terrains),
     };
     const MeshShapeSource meshSource = [&](ResourceId mesh, bool convex, const JPH::PhysicsMaterial* material) {
         return m_meshShapes.shape(m_resources, mesh, convex, material);
@@ -428,7 +489,38 @@ PhysicsBodies::CollectedShapes PhysicsBodies::collectShapes(
             .rotation = place.rotation,
             .scale = Vec3(1.0f),
         };
-        if (auto* mesh = std::get_if<MeshShape>(&shape)) {
+        if (std::holds_alternative<HeightFieldShape>(shape)) {
+            const auto* terrain = colliderNode.getComponent<Terrain>();
+            const TerrainData* data = terrain ? terrain->terrainData() : nullptr;
+            if (!data) {
+                return;
+            }
+            if (motion == JPH::EMotionType::Dynamic && !collider.isTrigger()) {
+                if (m_warnings.first(collider.id())) {
+                    log::warn(
+                        "Physics: a terrain collider on '{}' cannot move with a dynamic body",
+                        colliderNode.name()
+                    );
+                }
+
+                return;
+            }
+            TerrainUse use{
+                .collider = {{colliderNode.id()}, collider.id()},
+                .terrain = {{colliderNode.id()}, terrain->id()},
+                .shape = {},
+                .resource = terrain->dataRevision(),
+                .edits = terrain->edits().revision(),
+                .materials = terrainMaterials(*data, collider),
+                .scale = scale,
+            };
+            use.shape = joltTerrainShape(*data, scale, use.materials, placed.material);
+            if (!use.shape) {
+                return;
+            }
+            placed.prebuilt = use.shape;
+            collected.terrains.push_back(std::move(use));
+        } else if (auto* mesh = std::get_if<MeshShape>(&shape)) {
             // Треугольники Jolt сталкивает только у неподвижных и кинематических
             // тел; датчик триггера - кинематический.
             if (!mesh->convex && motion == JPH::EMotionType::Dynamic && !collider.isTrigger()) {

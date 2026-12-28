@@ -10,6 +10,7 @@
 #include "yqlora/render/TerrainLayerAtlas.hpp"
 #include "yqlora/rhi/Device.hpp"
 #include "yqlora/scene/Layers.hpp"
+#include "yqlora/terrain/TerrainEditing.hpp"
 #include "yqlora/terrain/TerrainLod.hpp"
 
 #include <array>
@@ -91,13 +92,26 @@ private:
         TerrainHeightTree tree;
     };
 
+    // Ревизии, от которых зависят карты: ресурса и правок из кода.
+    struct MapsRevision {
+        std::uint64_t resource = 0;
+        std::uint64_t edits = 0;
+
+        bool operator==(const MapsRevision&) const = default;
+    };
+
     std::unique_ptr<Maps> upload(const TerrainData& data) const;
+    // Карты ревизии seen догоняют ландшафт его правками; false - не
+    // догнать (другой ресурс, журнал их не помнит), нужны новые.
+    bool update(Maps& maps, const MapsRevision& seen, const TerrainDrawItem& terrain) const;
+    void write(Maps& maps, const TerrainData& data, TerrainMapKind map, const TerrainRegion& region) const;
 
     const RenderContext& m_context;
     TerrainLayerAtlas m_layers;
     std::unique_ptr<GpuMesh> m_grid;
     std::unique_ptr<rhi::Sampler> m_mapSampler;
-    GpuResourceCache<Maps> m_maps;
+    // По узлу ландшафта: у каждого свои правки из кода.
+    GpuResourceCache<Maps, MapsRevision> m_maps;
     // Карты ландшафтов кадра по порядку frame.terrains (после addTo).
     std::vector<const Maps*> m_frameMaps;
     std::vector<TerrainInstance> m_instances;

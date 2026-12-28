@@ -59,11 +59,30 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   a `material` on the built-in `Terrain` shader by default; a project's
   own terrain shader includes `<yqlora/terrain.glsl>` for the heights,
   normals and layers and shades them its way.
-- **Collisions are Jolt's `HeightFieldShape`** from the same heights, with
-  holes (Jolt's no-collision value) and Jolt's material per sample: the
-  layer with the largest weight at a sample gives its physics material,
-  so a car on sand and on asphalt behaves differently, and `Collision` and
-  `RaycastHit` tell which layer was hit.
+- **Collisions are Jolt's `HeightFieldShape`** **[done]** made by a
+  `TerrainCollider` next to the `Terrain`: a collider like the others, so
+  without a `RigidBody` above it the ground is a static body, and layers,
+  contacts and rays work as for any collider. The same heights (cells are
+  split by the diagonal from sample (x, z) to (x + 1, z + 1), in the
+  render grid too, so the ground under a foot is the ground that is
+  seen), holes as Jolt's no-collision value, and per cell the physics
+  material of the layer with the largest weight at the cell's middle (a
+  layer without its own takes the collider's `material`), so a car on
+  sand and on asphalt behaves differently; `RaycastHit::terrainLayer` and
+  `Collision::otherTerrainLayer` tell which layer was hit. The height
+  range of the shape is the terrain's whole range, so edits from code are
+  not clipped; its precision is the 16-bit step of the terrain. Jolt 5.7
+  reads whole blocks, so the shape gets one more row and column without
+  collisions beyond the edge.
+- **Edits from code** **[done]** change a copy of the data owned by the
+  `Terrain` (made on the first edit); the file and other terrains on the
+  same resource do not see them. Every edit goes into the terrain's edit
+  log (`TerrainEditLog`, the last 64 regions): the GPU copy writes only
+  those regions into its textures and updates its height tree over them,
+  the collision shape changes those blocks in place (`SetHeights`,
+  `SetMaterials`) and wakes the bodies over them; a copy that fell behind
+  the log is made anew. Ground raised by more than a body sinks into it
+  does not push the body up: from below the height field has no surface.
 - **RHI additions** **[done]**, each for all backends: texture arrays (the
   layers, made for [decals](decals.md)), `Device::writeTexture` - writing
   a region of the first mip of an existing texture or array layer
@@ -99,8 +118,8 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
 ## Terrain (`Terrain`)
 
 - `data` (the `.yterrain`), `material`, `lodDistance` (the range of the
-  nearest level; each next level covers twice the range), `collision`,
-  `castShadows`.
+  nearest level; each next level covers twice the range), `castShadows`.
+  Collisions - a `TerrainCollider` on the same node.
 - The resource: `size` in metres and `resolution` (a power of two: 256 to
   4096; `resolution` + 1 samples per side), `minHeight`, `maxHeight`;
   `layers` (references to `.yterrainlayer`, in the order of the weight
@@ -237,12 +256,16 @@ in mud, footprints and tracks in snow - that fill up again over time.
 
 ## From code
 
-- `Terrain`: `heightAt(x, z)`, `normalAt(x, z)`, `layerWeightsAt(x, z)`
-  (what the ground is made of under a foot: sounds of steps, footprints),
-  `holeAt`; `setHeights(region, values)`, `setLayerWeights`, `setHoles`
-  for games that change the ground (craters, digging), applied to the GPU
-  copy and the collision in the same frame; the changes of a running game
-  are not written to the file.
+- `Terrain` **[done]**, in world x and z for a terrain turned only around
+  Y: `heightAt(x, z)` and `normalAt(x, z)` (empty outside the terrain),
+  `layerWeightsAt(x, z)` (what the ground is made of under a foot: sounds
+  of steps, footprints), `layerAt(x, z)` (the layer whose physics material
+  collides there), `holeAt`; `setHeights(region, metres)`,
+  `setLayerWeights(layer, region, weights)`, `setHoles(region, values)`
+  over a `TerrainRegion` (samples of the height grid, texels of the weight
+  maps) for games that change the ground (craters, digging), applied to
+  the GPU copy and the collision in the same frame; the changes of a
+  running game are not written to the file.
 - `Foliage`: `instances()`, `add`, `remove`, `removeInRadius` (cutting
   trees, clearing a path), `instanceAt(hit)`: a `RaycastHit` on an instance
   names the `Foliage` and its index.
@@ -287,16 +310,24 @@ crater under an explosion and digging are the game, built on
   bound for a 4 km terrain; one instanced draw per pass, shadows only from
   casters; on OpenGL a terrain is drawn with its holes and takes a shadow.
 
-### TR.3 Collisions and queries
+### TR.3 Collisions and queries [done]
 
-- `HeightFieldShape`, holes, physics materials by layer, the layer in
-  `Collision` and `RaycastHit`; `heightAt`, `normalAt`, `layerWeightsAt`,
-  `holeAt`, `setHeights`, `setLayerWeights`, `setHoles`.
+- `TerrainCollider` with `HeightFieldShape`, holes, physics materials by
+  layer, the layer in `Collision` and `RaycastHit`; `heightAt`,
+  `normalAt`, `layerWeightsAt`, `layerAt`, `holeAt`, `setHeights`,
+  `setLayerWeights`, `setHoles` with the edit log for the GPU copy and the
+  collision; Jolt v5.7.0 (its `SetHeights` before it broke the block tree
+  of a height field whose block count is not a power of two).
 - Tests: a ball dropped on the terrain stops at `heightAt` within
-  tolerance; a ball falls through a hole; a ray gives the height and the
-  layer under it; `setHeights` from code moves a body resting there in
-  the next step; a ball rolls differently on a layer with ice; a filled
-  hole gives back the heights that were under it.
+  tolerance; a ball falls through a hole; a ray gives the height, the
+  normal and the layer under it; `setHeights` from code moves a body
+  resting there in the next steps and does not change the file or another
+  terrain on it; a box holds on a grass slope and slides on ice, and on
+  ice painted from code; a filled hole gives back the heights that were
+  under it; a landing hears the layer; edits change only their region,
+  weights keep their sum; the height tree updated over a region equals
+  the one built anew; an edit writes its region into video memory without
+  new maps.
 
 ### TR.4 Brushes
 

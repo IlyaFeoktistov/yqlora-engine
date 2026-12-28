@@ -9,6 +9,7 @@
 #include "yqlora/physics/PhysicsChain.hpp"
 #include "yqlora/physics/RigidBody.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/terrain/TerrainCollider.hpp"
 
 #include <set>
 #include <tuple>
@@ -175,6 +176,9 @@ void PhysicsContacts::emitCollision(Phase phase, const Touch& touch)
             .normal = touch.normal * sign,
             .relativeVelocity = touch.relativeVelocity * -sign,
             .impulse = touch.impulse,
+            .otherTerrainLayer = touch.points.empty()
+                                     ? kNoTerrainLayer
+                                     : terrainLayerAt(m_scene.find(colliderRef(other.part)), touch.points.front()),
         };
         // События - у того, кто владеет телом стороны: цепи или рэгдолла
         // для звена (части), иначе RigidBody.

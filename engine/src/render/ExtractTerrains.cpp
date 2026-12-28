@@ -6,6 +6,7 @@
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/terrain/Terrain.hpp"
 #include "yqlora/terrain/TerrainData.hpp"
+#include "yqlora/terrain/TerrainEditing.hpp"
 #include "yqlora/terrain/TerrainLayerData.hpp"
 #include "yqlora/terrain/TerrainSystem.hpp"
 
@@ -25,14 +26,16 @@ void extractTerrains(const Scene& scene, FrameMaterials& materials, FrameData& f
         if (!node || !terrain->activeAndEnabled()) {
             continue;
         }
-        const LoadedData<TerrainData> data = resources.get<TerrainData>(terrain->data.id);
+        const TerrainData* data = terrain->terrainData();
         if (!data) {
             continue;
         }
         TerrainDrawItem item{
-            .data = data.data,
+            .data = data,
             .id = terrain->data.id,
-            .revision = data.revision,
+            .revision = terrain->dataRevision(),
+            .edits = &terrain->edits(),
+            .editRevision = terrain->edits().revision(),
             .world = node->worldMatrix(),
             .material = materials.terrain(terrain->material.id),
             .lodDistance = std::max(terrain->lodDistance, kMinTerrainLodDistance),
@@ -40,7 +43,7 @@ void extractTerrains(const Scene& scene, FrameMaterials& materials, FrameData& f
             .layer = node->layer(),
             .node = node->id(),
         };
-        for (const Ref<TerrainLayerData>& reference : data.data->settings.layers) {
+        for (const Ref<TerrainLayerData>& reference : data->settings.layers) {
             FrameTerrainLayer layer{.id = reference.id, .tiling = kDefaultTerrainLayerTiling};
             const LoadedData<TerrainLayerData> loaded = resources.get<TerrainLayerData>(reference.id);
             if (loaded) {

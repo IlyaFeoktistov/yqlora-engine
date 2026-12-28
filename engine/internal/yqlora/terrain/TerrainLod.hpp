@@ -5,6 +5,7 @@
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/terrain/TerrainData.hpp"
+#include "yqlora/terrain/TerrainRegion.hpp"
 
 #include <bit>
 #include <span>
@@ -37,7 +38,7 @@ inline constexpr int kMaxTerrainLevels = std::countr_zero(
 
 // Наименьшая и наибольшая высота в метрах каждого узла каждого уровня: по
 // ним коробки узлов для дальностей и пирамиды видимости. Строится один раз
-// на ревизию ресурса.
+// на ревизию ресурса, после правок из кода обновляется над их областью.
 struct TerrainHeightTree {
     int levels = 0;
     // Метров на клетку сетки высот.
@@ -57,6 +58,9 @@ struct TerrainHeightTree {
 };
 
 YQLORA_API TerrainHeightTree buildTerrainHeightTree(const TerrainData& data);
+// Дерево заново над областью отсчётов сетки высот: листья с этими отсчётами и
+// их предки.
+YQLORA_API void updateTerrainHeightTree(TerrainHeightTree& tree, const TerrainData& data, const TerrainRegion& samples);
 
 // Четверть узла для шейдера: угол в локальных x и z ландшафта, сторона в
 // метрах и уровень (чьей сетки шаг и чьи дальности у схождения вершин).

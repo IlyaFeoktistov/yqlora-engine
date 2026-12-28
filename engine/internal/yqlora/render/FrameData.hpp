@@ -27,6 +27,7 @@ namespace yqlora {
 
 struct MeshData;
 struct TerrainData;
+class TerrainEditLog;
 struct TextureData;
 class ViewPass;
 
@@ -150,12 +151,17 @@ struct FrameTerrainLayer {
     FrameTexture mask{.fallback = DefaultTexture::White};
 };
 
-// Ландшафт в кадре (Terrain). Карты живут в кэше ресурсов до конца кадра;
-// по ID и ревизии рендерер узнаёт, что его копия в видеопамяти устарела.
+// Ландшафт в кадре (Terrain). Карты живут в кэше ресурсов или у компонента
+// до конца кадра; по ревизиям рендерер узнаёт, что его копия в видеопамяти
+// устарела.
 struct TerrainDrawItem {
     const TerrainData* data = nullptr;
     ResourceId id = 0;
     std::uint64_t revision = 0;
+    // Правки из кода (Terrain::edits): по ним копия в видеопамяти догоняет
+    // данные областями; nullptr - правок нет.
+    const TerrainEditLog* edits = nullptr;
+    std::uint64_t editRevision = 0;
     // Из осей ландшафта в мир.
     Mat4 world{1.0f};
     // Индекс в FrameData::materials (материал с шейдером ландшафта).

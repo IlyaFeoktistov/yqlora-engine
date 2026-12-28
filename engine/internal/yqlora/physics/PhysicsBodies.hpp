@@ -6,6 +6,7 @@
 #include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/Collision.hpp"
 #include "yqlora/physics/JoltShapes.hpp"
+#include "yqlora/physics/JoltTerrain.hpp"
 #include "yqlora/physics/PhysicsQuery.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/NodeId.hpp"
@@ -39,6 +40,7 @@ class Node3D;
 class ResourceCache;
 class RigidBody;
 class Scene;
+class Terrain;
 
 // Коллайдер тела: компонент и его узел.
 struct BodyPart {
@@ -105,6 +107,11 @@ public:
     std::size_t bodyCount() const
     {
         return m_bodies.size();
+    }
+
+    const Scene& scene() const
+    {
+        return m_scene;
     }
 
     // Сторона касания тела Jolt joltId (BodyID::GetIndexAndSequenceNumber)
@@ -176,6 +183,19 @@ private:
         std::uint64_t revision = 0;
     };
 
+    // Земля ландшафта, из которой коллайдер приготовил форму. Другой ресурс
+    // или материалы слоёв - тело перестраивается; правки из кода форма
+    // догоняет на месте по журналу правок.
+    struct TerrainUse {
+        ComponentRef<Collider> collider;
+        ComponentRef<Terrain> terrain;
+        JPH::Ref<JPH::HeightFieldShape> shape;
+        std::uint64_t resource = 0;
+        std::uint64_t edits = 0;
+        std::vector<const JPH::PhysicsMaterial*> materials;
+        Vec3 scale{1.0f};
+    };
+
     struct Body {
         // Невалидный - у хозяина только триггеры.
         JPH::BodyID id;
@@ -197,6 +217,7 @@ private:
         Vec3 scale{1.0f};
         // Меши коллайдеров и ревизии, из которых готовились их формы.
         std::vector<MeshUse> meshRevisions;
+        std::vector<TerrainUse> terrains;
         // Коллайдеры формы по номерам частей (PlacedShape::part).
         std::vector<BodyPart> parts{};
         // Номер коллайдера, если форма не составная.
@@ -242,9 +263,16 @@ private:
         std::vector<BodyPart> parts;
         std::vector<PendingSensor> triggers;
         std::vector<MeshUse> meshes;
+        std::vector<TerrainUse> terrains;
     };
 
     void rebuild(NodeId owner);
+    // Материалы слоёв ландшафта data по порядку слоёв: свой у слоя, иначе
+    // материал коллайдера collider.
+    std::vector<const JPH::PhysicsMaterial*> terrainMaterials(const TerrainData& data, const Collider& collider);
+    // Форма земли use догоняет правки ландшафта на месте; false - не
+    // догнать, тело надо перестроить.
+    bool catchUpTerrain(const Body& body, TerrainUse& use);
     // Фигуры коллайдеров тела хозяина node в осях тела в pose;
     // withDescendants - с коллайдерами потомков (у хозяина RigidBody).
     CollectedShapes collectShapes(

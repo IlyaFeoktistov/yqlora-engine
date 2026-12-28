@@ -44,6 +44,9 @@ struct RaycastHit {
     Vec3 normal{0.0f};
     // Сколько луч или фигура прошли до попадания, м.
     float distance = 0.0f;
+    // Слой ландшафта в точке попадания; kNoTerrainLayer - попали не в
+    // ландшафт.
+    int terrainLayer = kNoTerrainLayer;
 
     bool operator==(const RaycastHit&) const = default;
 };
@@ -64,5 +67,6 @@ YQLORA_RECORD(
     field("link", &yqlora::RaycastHit::link),
     field("point", &yqlora::RaycastHit::point),
     field("normal", &yqlora::RaycastHit::normal),
-    field("distance", &yqlora::RaycastHit::distance)
+    field("distance", &yqlora::RaycastHit::distance),
+    field("terrainLayer", &yqlora::RaycastHit::terrainLayer)
 )

@@ -102,54 +102,92 @@ bool selectNode(const Selection& selection, int level, int x, int z)
 
 } // namespace
 
+namespace {
+
+// Наименьшая и наибольшая высота листа (x, z) с его краями: край общий с
+// соседом.
+Vec2 leafRange(const TerrainData& data, int x, int z)
+{
+    const int samples = terrainSamples(data.settings);
+    std::uint16_t lowest = kMaxTerrainHeightValue;
+    std::uint16_t highest = 0;
+    for (int sz = z * kTerrainNodeCells; sz <= (z + 1) * kTerrainNodeCells; ++sz) {
+        for (int sx = x * kTerrainNodeCells; sx <= (x + 1) * kTerrainNodeCells; ++sx) {
+            const std::uint16_t value = data.heights[static_cast<std::size_t>(sz * samples + sx)];
+            lowest = std::min(lowest, value);
+            highest = std::max(highest, value);
+        }
+    }
+
+    return {terrainHeight(data.settings, lowest), terrainHeight(data.settings, highest)};
+}
+
+// Узлы уровня level с from по to (включительно, в узлах) - заново из детей.
+void updateParents(TerrainHeightTree& tree, int level, glm::ivec2 from, glm::ivec2 to)
+{
+    const int side = tree.nodesPerSide(level);
+    const int childSide = tree.nodesPerSide(level - 1);
+    const std::vector<Vec2>& children = tree.ranges[static_cast<std::size_t>(level - 1)];
+    std::vector<Vec2>& nodes = tree.ranges[static_cast<std::size_t>(level)];
+    for (int z = from.y; z <= to.y; ++z) {
+        for (int x = from.x; x <= to.x; ++x) {
+            Vec2 range(std::numeric_limits<float>::max(), std::numeric_limits<float>::lowest());
+            for (int qz = 0; qz < kQuadrantsPerSide; ++qz) {
+                for (int qx = 0; qx < kQuadrantsPerSide; ++qx) {
+                    const int cx = x * kQuadrantsPerSide + qx;
+                    const int cz = z * kQuadrantsPerSide + qz;
+                    const Vec2 child = children[static_cast<std::size_t>(cz * childSide + cx)];
+                    range = Vec2(std::min(range.x, child.x), std::max(range.y, child.y));
+                }
+            }
+            nodes[static_cast<std::size_t>(z * side + x)] = range;
+        }
+    }
+}
+
+} // namespace
+
 TerrainHeightTree buildTerrainHeightTree(const TerrainData& data)
 {
     const TerrainSettings& settings = data.settings;
     const int leaves = settings.resolution / kTerrainNodeCells;
-    const int samples = terrainSamples(settings);
     TerrainHeightTree tree;
     tree.levels = std::countr_zero(static_cast<unsigned>(leaves)) + 1;
     tree.cellSize = settings.size / static_cast<float>(settings.resolution);
     tree.ranges.resize(static_cast<std::size_t>(tree.levels));
+    for (int level = 0; level < tree.levels; ++level) {
+        const int side = tree.nodesPerSide(level);
+        tree.ranges[static_cast<std::size_t>(level)].resize(static_cast<std::size_t>(side * side));
+    }
+    updateTerrainHeightTree(
+        tree,
+        data,
+        {.x = 0, .z = 0, .width = terrainSamples(settings), .height = terrainSamples(settings)}
+    );
+
+    return tree;
+}
+
+void updateTerrainHeightTree(TerrainHeightTree& tree, const TerrainData& data, const TerrainRegion& samples)
+{
+    const int leaves = tree.nodesPerSide(0);
+    // Отсчёт s лежит в листьях s / kTerrainNodeCells и (s - 1) / kTerrainNodeCells.
+    const auto leafOf = [&](int sample) {
+        return std::clamp(sample / kTerrainNodeCells, 0, leaves - 1);
+    };
+    glm::ivec2 from(leafOf(samples.x - 1), leafOf(samples.z - 1));
+    glm::ivec2 to(leafOf(samples.x + samples.width - 1), leafOf(samples.z + samples.height - 1));
     std::vector<Vec2>& leafRanges = tree.ranges.front();
-    leafRanges.resize(static_cast<std::size_t>(leaves * leaves));
-    for (int z = 0; z < leaves; ++z) {
-        for (int x = 0; x < leaves; ++x) {
-            std::uint16_t lowest = kMaxTerrainHeightValue;
-            std::uint16_t highest = 0;
-            // Отсчёты листа вместе с его краями: край общий с соседом.
-            for (int sz = z * kTerrainNodeCells; sz <= (z + 1) * kTerrainNodeCells; ++sz) {
-                for (int sx = x * kTerrainNodeCells; sx <= (x + 1) * kTerrainNodeCells; ++sx) {
-                    const std::uint16_t value = data.heights[static_cast<std::size_t>(sz * samples + sx)];
-                    lowest = std::min(lowest, value);
-                    highest = std::max(highest, value);
-                }
-            }
-            leafRanges[static_cast<std::size_t>(z * leaves + x)] = {
-                terrainHeight(settings, lowest),
-                terrainHeight(settings, highest),
-            };
+    for (int z = from.y; z <= to.y; ++z) {
+        for (int x = from.x; x <= to.x; ++x) {
+            leafRanges[static_cast<std::size_t>(z * leaves + x)] = leafRange(data, x, z);
         }
     }
     for (int level = 1; level < tree.levels; ++level) {
-        const int side = tree.nodesPerSide(level);
-        const int childSide = tree.nodesPerSide(level - 1);
-        const std::vector<Vec2>& children = tree.ranges[static_cast<std::size_t>(level - 1)];
-        std::vector<Vec2>& nodes = tree.ranges[static_cast<std::size_t>(level)];
-        nodes.assign(
-            static_cast<std::size_t>(side * side),
-            Vec2(std::numeric_limits<float>::max(), std::numeric_limits<float>::lowest())
-        );
-        for (int z = 0; z < childSide; ++z) {
-            for (int x = 0; x < childSide; ++x) {
-                const Vec2 child = children[static_cast<std::size_t>(z * childSide + x)];
-                Vec2& node = nodes[static_cast<std::size_t>(z / kQuadrantsPerSide * side + x / kQuadrantsPerSide)];
-                node = Vec2(std::min(node.x, child.x), std::max(node.y, child.y));
-            }
-        }
+        from /= kQuadrantsPerSide;
+        to /= kQuadrantsPerSide;
+        updateParents(tree, level, from, to);
     }
-
-    return tree;
 }
 
 std::vector<float> terrainLodRanges(const TerrainHeightTree& tree, float lodDistance)

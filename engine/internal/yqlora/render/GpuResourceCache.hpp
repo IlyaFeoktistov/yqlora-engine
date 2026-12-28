@@ -35,6 +35,21 @@ public:
         return *entry.gpu;
     }
 
+    // Как get, но копию другой ревизии сначала догоняет на месте
+    // update(gpu, ревизия копии); update вернул false - create().
+    template <typename Create, typename Update>
+    Gpu& get(ResourceId id, const Revision& revision, Create&& create, Update&& update)
+    {
+        Entry& entry = m_entries[id];
+        if (!entry.gpu || (!(entry.revision == revision) && !update(*entry.gpu, entry.revision))) {
+            entry.gpu = create();
+        }
+        entry.revision = revision;
+        entry.lastUsedFrame = m_frame;
+
+        return *entry.gpu;
+    }
+
     // Кадр показан: отпускает давно не нужные копии.
     void endFrame()
     {

@@ -37,7 +37,9 @@ MeshData quadrantGrid()
         for (int x = 0; x < kTerrainQuadrantGrid; ++x) {
             const auto corner = static_cast<std::uint32_t>(z * kSide + x);
             const auto below = corner + static_cast<std::uint32_t>(kSide);
-            mesh.indices.insert(mesh.indices.end(), {corner, below, corner + 1, corner + 1, below, below + 1});
+            // Диагональ из (x, z) в (x + 1, z + 1), как у столкновений Jolt:
+            // на склоне картинка и земля под ногами совпадают.
+            mesh.indices.insert(mesh.indices.end(), {corner, below, below + 1, corner, below + 1, corner + 1});
         }
     }
     mesh.submeshes.push_back({.firstIndex = 0, .indexCount = static_cast<std::uint32_t>(mesh.indices.size())});
@@ -81,48 +83,100 @@ std::unique_ptr<TerrainPass::Maps> TerrainPass::upload(const TerrainData& data) 
     const int samples = terrainSamples(settings);
     const int texels = settings.weightResolution;
     auto maps = std::make_unique<Maps>();
-    maps->heights = m_context.device.createTexture(
-        {.width = samples, .height = samples, .format = rhi::Format::R16},
-        bytesOf(data.heights)
-    );
-    std::vector<std::uint8_t> holes(data.holes.size());
-    std::ranges::transform(data.holes, holes.begin(), [](std::uint8_t hole) {
-        return hole == kTerrainHole ? kFullByte : std::uint8_t{0};
-    });
-    maps->holes = m_context.device.createTexture(
-        {.width = samples, .height = samples, .format = rhi::Format::R8},
-        bytesOf(holes)
-    );
-    std::vector<std::uint8_t> weights(static_cast<std::size_t>(texels * texels * kTerrainWeightChannels));
-    for (int map = 0; map < kTerrainWeightMaps; ++map) {
-        std::ranges::fill(weights, 0);
-        for (int channel = 0; channel < kTerrainWeightChannels; ++channel) {
-            const auto layer = static_cast<std::size_t>(map * kTerrainWeightChannels + channel);
-            if (layer >= data.weights.size()) {
-                break;
-            }
-            for (std::size_t texel = 0; texel < data.weights[layer].size(); ++texel) {
-                weights[texel * kTerrainWeightChannels + static_cast<std::size_t>(channel)] = data.weights[layer]
-                                                                                                          [texel];
-            }
-        }
-        maps->weights[static_cast<std::size_t>(map)] = m_context.device.createTexture(
-            {.width = texels, .height = texels, .format = rhi::Format::Rgba8},
-            bytesOf(weights)
-        );
+    maps->heights = m_context.device.createTexture({.width = samples, .height = samples, .format = rhi::Format::R16});
+    maps->holes = m_context.device.createTexture({.width = samples, .height = samples, .format = rhi::Format::R8});
+    for (auto& weights : maps->weights) {
+        weights = m_context.device.createTexture({.width = texels, .height = texels, .format = rhi::Format::Rgba8});
     }
+    const TerrainRegion allSamples{.x = 0, .z = 0, .width = samples, .height = samples};
+    write(*maps, data, TerrainMapKind::Heights, allSamples);
+    write(*maps, data, TerrainMapKind::Holes, allSamples);
+    write(*maps, data, TerrainMapKind::Weights, {.x = 0, .z = 0, .width = texels, .height = texels});
     maps->tree = buildTerrainHeightTree(data);
 
     return maps;
+}
+
+void TerrainPass::write(Maps& maps, const TerrainData& data, TerrainMapKind map, const TerrainRegion& region) const
+{
+    const rhi::TextureRegion target{.x = region.x, .y = region.z, .width = region.width, .height = region.height};
+    const int samples = terrainSamples(data.settings);
+    const auto forEach = [&](int side, auto&& each) {
+        for (int row = 0; row < region.height; ++row) {
+            for (int column = 0; column < region.width; ++column) {
+                each(static_cast<std::size_t>((region.z + row) * side + region.x + column));
+            }
+        }
+    };
+    switch (map) {
+    case TerrainMapKind::Heights: {
+        std::vector<std::uint16_t> heights;
+        heights.reserve(static_cast<std::size_t>(region.width * region.height));
+        forEach(samples, [&](std::size_t sample) {
+            heights.push_back(data.heights[sample]);
+        });
+        m_context.device.writeTexture(*maps.heights, target, bytesOf(heights));
+        break;
+    }
+    case TerrainMapKind::Holes: {
+        std::vector<std::uint8_t> holes;
+        holes.reserve(static_cast<std::size_t>(region.width * region.height));
+        forEach(samples, [&](std::size_t sample) {
+            holes.push_back(data.holes[sample] == kTerrainHole ? kFullByte : std::uint8_t{0});
+        });
+        m_context.device.writeTexture(*maps.holes, target, bytesOf(holes));
+        break;
+    }
+    case TerrainMapKind::Weights:
+        for (int weightMap = 0; weightMap < kTerrainWeightMaps; ++weightMap) {
+            std::vector<std::uint8_t> weights;
+            weights.reserve(static_cast<std::size_t>(region.width * region.height * kTerrainWeightChannels));
+            forEach(data.settings.weightResolution, [&](std::size_t texel) {
+                for (int channel = 0; channel < kTerrainWeightChannels; ++channel) {
+                    const auto layer = static_cast<std::size_t>(weightMap * kTerrainWeightChannels + channel);
+                    weights.push_back(layer < data.weights.size() ? data.weights[layer][texel] : std::uint8_t{0});
+                }
+            });
+            m_context.device.writeTexture(*maps.weights[static_cast<std::size_t>(weightMap)], target, bytesOf(weights));
+        }
+        break;
+    }
+}
+
+bool TerrainPass::update(Maps& maps, const MapsRevision& seen, const TerrainDrawItem& terrain) const
+{
+    if (seen.resource != terrain.revision || !terrain.edits) {
+        return false;
+    }
+    const std::optional<std::vector<TerrainEdit>> edits = terrain.edits->since(seen.edits);
+    if (!edits) {
+        return false;
+    }
+    for (const TerrainEdit& edit : *edits) {
+        write(maps, *terrain.data, edit.map, edit.region);
+        if (edit.map == TerrainMapKind::Heights) {
+            updateTerrainHeightTree(maps.tree, *terrain.data, edit.region);
+        }
+    }
+
+    return true;
 }
 
 TerrainLayerAtlas::Frame TerrainPass::addTo(RenderGraph& graph, const FrameData& frame)
 {
     m_frameMaps.clear();
     for (const TerrainDrawItem& terrain : frame.terrains) {
-        m_frameMaps.push_back(&m_maps.get(terrain.id, terrain.revision, [&] {
-            return upload(*terrain.data);
-        }));
+        const MapsRevision revision{.resource = terrain.revision, .edits = terrain.editRevision};
+        m_frameMaps.push_back(&m_maps.get(
+            terrain.node,
+            revision,
+            [&] {
+                return upload(*terrain.data);
+            },
+            [&](Maps& maps, const MapsRevision& seen) {
+                return update(maps, seen, terrain);
+            }
+        ));
     }
 
     return m_layers.addTo(graph, frame);

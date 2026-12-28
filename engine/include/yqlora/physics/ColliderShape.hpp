@@ -46,14 +46,18 @@ struct MeshShape {
     bool convex = false;
 };
 
-using ColliderShape = std::variant<BoxShape, SphereShape, CapsuleShape, CylinderShape, MeshShape>;
+// Земля ландшафта своего узла (TerrainCollider): форму строит физика по его
+// высотам, дырам и слоям.
+struct HeightFieldShape {};
+
+using ColliderShape = std::variant<BoxShape, SphereShape, CapsuleShape, CylinderShape, MeshShape, HeightFieldShape>;
 
 // Фигура под масштабом осей scale (масштаб узлов до тела): размеры
 // умножаются на него. Шар берёт наибольшую ось, капсула и цилиндр -
 // наибольшую из X и Z для радиуса, высота - по Y (полусферы капсулы
 // остаются круглыми). uniformLost - оси, которые фигура должна была бы
 // держать равными, разные: шар или круг сечения уже не тот, что на экране.
-// Меш не меняется: его масштаб - у формы физики.
+// Меш и земля ландшафта не меняются: их масштаб - у формы физики.
 YQLORA_API ColliderShape scaledShape(const ColliderShape& shape, const Vec3& scale, bool& uniformLost);
 
 } // namespace yqlora

@@ -435,9 +435,12 @@ add_library(yqlora SHARED
     src/splines/SplineScatter.cpp
     src/splines/SplineTypes.cpp
     src/terrain/Terrain.cpp
+    src/terrain/TerrainCollider.cpp
     src/terrain/TerrainData.cpp
+    src/terrain/TerrainEditing.cpp
     src/terrain/TerrainLayerFile.cpp
     src/terrain/TerrainLod.cpp
+    src/terrain/TerrainSurface.cpp
     src/terrain/TerrainTypes.cpp
     src/render/DecalAtlas.cpp
     src/render/DecalListCache.cpp
@@ -531,6 +534,7 @@ add_library(yqlora SHARED
     src/physics/JoltLayers.cpp
     src/physics/JoltMaterials.cpp
     src/physics/JoltShapes.cpp
+    src/physics/JoltTerrain.cpp
     src/physics/PhysicsBodies.cpp
     src/physics/PhysicsChain.cpp
     src/physics/PhysicsChainControl.cpp

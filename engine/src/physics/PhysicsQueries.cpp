@@ -7,6 +7,8 @@
 #include "yqlora/physics/JoltShapes.hpp"
 #include "yqlora/physics/PhysicsBodies.hpp"
 #include "yqlora/physics/PhysicsLayers.hpp"
+#include "yqlora/scene/Scene.hpp"
+#include "yqlora/terrain/TerrainCollider.hpp"
 
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
@@ -105,13 +107,16 @@ std::optional<RaycastHit> PhysicsQueries::hitOf(
         return std::nullopt;
     }
 
+    const ComponentRef<Collider> collider{side->part.node, side->part.collider};
+
     return RaycastHit{
         .node = NodeRef{side->owner},
-        .collider = {side->part.node, side->part.collider},
+        .collider = collider,
         .link = side->link,
         .point = point,
         .normal = normal ? *normal : fromJolt(locked.GetWorldSpaceSurfaceNormal(part, toJolt(point))),
         .distance = distance,
+        .terrainLayer = terrainLayerAt(m_bodies.scene().find(collider), point),
     };
 }
 
