@@ -23,6 +23,7 @@ GlFormat glFormat(rhi::Format format)
     case rhi::Format::Rgba8Srgb: return {GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE};
     case rhi::Format::Rgba16Float: return {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT};
     case rhi::Format::R8: return {GL_R8, GL_RED, GL_UNSIGNED_BYTE};
+    case rhi::Format::R16: return {GL_R16, GL_RED, GL_UNSIGNED_SHORT};
     case rhi::Format::R32Float: return {GL_R32F, GL_RED, GL_FLOAT};
     case rhi::Format::Rg16Float: return {GL_RG16F, GL_RG, GL_HALF_FLOAT};
     case rhi::Format::Depth24Stencil8: return {GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8};
@@ -201,6 +202,48 @@ GlTexture::~GlTexture()
     if (m_texture != 0) {
         m_device.forgetFramebuffers(m_texture);
         glDeleteTextures(1, &m_texture);
+    }
+}
+
+void GlTexture::write(const rhi::TextureRegion& region, std::span<const std::byte> pixels)
+{
+    const rhi::TextureDesc& textureDesc = desc();
+    if (rhi::isBlockFormat(textureDesc.format) || textureDesc.cube || textureDesc.volume || isBackBuffer()) {
+        throw std::logic_error("writeTexture: only flat textures and arrays without compression");
+    }
+    if (!rhi::regionInside(textureDesc, region)
+        || pixels.size() < rhi::levelByteSize(textureDesc.format, region.width, region.height)) {
+        throw std::logic_error("writeTexture: the region is outside the texture or the pixels are short");
+    }
+    const GlFormat format = glFormat(textureDesc.format);
+    const ScopedTextureBinding binding(target(), m_texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    if (textureDesc.array) {
+        glTexSubImage3D(
+            GL_TEXTURE_2D_ARRAY,
+            0,
+            region.x,
+            region.y,
+            region.layer,
+            region.width,
+            region.height,
+            1,
+            format.format,
+            format.type,
+            pixels.data()
+        );
+    } else {
+        glTexSubImage2D(
+            GL_TEXTURE_2D,
+            0,
+            region.x,
+            region.y,
+            region.width,
+            region.height,
+            format.format,
+            format.type,
+            pixels.data()
+        );
     }
 }
 

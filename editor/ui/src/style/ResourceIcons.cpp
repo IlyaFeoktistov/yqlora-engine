@@ -19,6 +19,7 @@
 #include "yqlora/scene/Prefab.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
 #include "yqlora/shader/ShaderData.hpp"
+#include "yqlora/terrain/TerrainData.hpp"
 #include "yqlora/text/FontData.hpp"
 #include "yqlora/ui/Theme.hpp"
 
@@ -48,6 +49,8 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {kSettingsMenuKind, icons::kPrefab},
     {MaterialData::kResourceKind, icons::kMaterialFile},
     {PhysicsMaterialData::kResourceKind, icons::kPhysicsMaterial},
+    {TerrainData::kResourceKind, icons::kTerrainFile},
+    {TerrainLayerData::kResourceKind, icons::kTerrainLayer},
     {FontData::kResourceKind, icons::kFontFile},
     {ThemeData::kResourceKind, icons::kThemeFile},
     {TranslationData::kResourceKind, icons::kTranslationFile},

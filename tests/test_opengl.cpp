@@ -245,6 +245,51 @@ TEST_CASE("OpenGL: an uploaded texture is sampled and read back the right way up
     CHECK(pixelAt(pixels, 1, 1, 2) == Pixel{255, 255, 255, 255});
 }
 
+TEST_CASE("OpenGL: a region write changes only that region of a 16-bit texture and of an array layer")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    rhi::Device& device = gl->renderer->device();
+    constexpr int kSide = 4;
+    constexpr std::uint16_t kOld = 1000;
+    constexpr std::uint16_t kNew = 65000;
+    const std::vector<std::uint16_t> old(kSide * kSide, kOld);
+    auto heights = device.createTexture(
+        {.width = kSide, .height = kSide, .format = rhi::Format::R16, .usage = rhi::kColorTarget | rhi::kSampled},
+        std::as_bytes(std::span(old))
+    );
+    // Область 2 x 2 с углом в (1, 2): строки сверху, как при создании.
+    const std::vector<std::uint16_t> region(4, kNew);
+    device.writeTexture(*heights, {.x = 1, .y = 2, .width = 2, .height = 2}, std::as_bytes(std::span(region)));
+    const std::vector<std::byte> pixels = device.readPixels(*heights);
+    REQUIRE(pixels.size() == old.size() * sizeof(std::uint16_t));
+    for (int row = 0; row < kSide; ++row) {
+        for (int x = 0; x < kSide; ++x) {
+            // readPixels отдаёт строки, как их рисуют: первой - последнюю
+            // строку пикселей создания.
+            const int uploadedRow = kSide - 1 - row;
+            std::uint16_t value = 0;
+            std::memcpy(&value, pixels.data() + (row * kSide + x) * sizeof(value), sizeof(value));
+            const bool inside = x >= 1 && x < 3 && uploadedRow >= 2;
+            CHECK(value == (inside ? kNew : kOld));
+        }
+    }
+
+    const std::vector<std::uint8_t> black(kSide * kSide * 4 * 2, 0);
+    auto layers = device.createTexture(
+        {.width = kSide, .height = kSide, .usage = rhi::kColorTarget | rhi::kSampled, .array = true, .depth = 2},
+        std::as_bytes(std::span(black))
+    );
+    const std::array<std::uint8_t, 4> red{255, 0, 0, 255};
+    device.writeTexture(*layers, {.x = 3, .y = 0, .width = 1, .height = 1}, std::as_bytes(std::span(red)));
+    const std::vector<std::byte> layer = device.readPixels(*layers);
+    CHECK(pixelAt(layer, 3, kSide - 1, kSide) == Pixel{255, 0, 0, 255});
+    CHECK(pixelAt(layer, 2, kSide - 1, kSide) == Pixel{0, 0, 0, 0});
+    CHECK(pixelAt(layer, 3, 0, kSide) == Pixel{0, 0, 0, 0});
+}
+
 TEST_CASE("OpenGL: a frame with a mesh and the editor passes is drawn into a target")
 {
     const auto gl = openGl();

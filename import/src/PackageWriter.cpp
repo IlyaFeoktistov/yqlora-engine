@@ -1,9 +1,8 @@
 #include "yqlora/import/PackageWriter.hpp"
 
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/import/ZstdCompress.hpp"
 #include "yqlora/resource/ByteStream.hpp"
-
-#include <zstd.h>
 
 #include <algorithm>
 #include <optional>
@@ -19,23 +18,6 @@ constexpr std::string_view kTemporarySuffix = ".tmp";
 // Уровень zstd: заметно меньше пакет, чем у уровня по умолчанию (3), при
 // сборке в десятки мегабайт в секунду. Распаковка от уровня не зависит.
 constexpr int kCompressionLevel = 9;
-
-// Сжатые zstd байты с контрольной суммой: порча записи видна при распаковке.
-std::optional<std::vector<std::uint8_t>> compress(std::span<const std::uint8_t> bytes)
-{
-    ZSTD_CCtx* context = ZSTD_createCCtx();
-    ZSTD_CCtx_setParameter(context, ZSTD_c_compressionLevel, kCompressionLevel);
-    ZSTD_CCtx_setParameter(context, ZSTD_c_checksumFlag, 1);
-    std::vector<std::uint8_t> packed(ZSTD_compressBound(bytes.size()));
-    const std::size_t size = ZSTD_compress2(context, packed.data(), packed.size(), bytes.data(), bytes.size());
-    ZSTD_freeCCtx(context);
-    if (ZSTD_isError(size)) {
-        return std::nullopt;
-    }
-    packed.resize(size);
-
-    return packed;
-}
 
 } // namespace
 
@@ -90,7 +72,7 @@ bool PackageWriter::add(PackageFile file, std::span<const std::uint8_t> bytes)
         return fail("'" + toGenericUtf8(file.path) + "' is already in the package");
     }
     // Сжатая запись не короче исходной - лежит как есть.
-    const auto packed = compress(bytes);
+    const auto packed = zstdCompress(bytes, kCompressionLevel);
     const bool shorter = packed && packed->size() < bytes.size();
     const std::span<const std::uint8_t> stored = shorter ? std::span<const std::uint8_t>(*packed) : bytes;
     m_out.write(reinterpret_cast<const char*>(stored.data()), static_cast<std::streamsize>(stored.size()));
@@ -116,7 +98,7 @@ bool PackageWriter::finish(std::string projectName, ProjectSettings::Values sett
     ByteWriter index;
     writePackageIndex(m_index, index);
     // Оглавление сжимается всегда: читатель берёт его размер из кадра zstd.
-    const auto packed = compress(index.bytes());
+    const auto packed = zstdCompress(index.bytes(), kCompressionLevel);
     if (!packed) {
         return fail("cannot compress the package index");
     }

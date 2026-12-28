@@ -6,7 +6,7 @@
 #include "yqlora/editor/ui/inspectors/MaterialInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ModelInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ParticleEffectInspector.hpp"
-#include "yqlora/editor/ui/inspectors/PhysicsMaterialInspector.hpp"
+#include "yqlora/editor/ui/inspectors/RecordResourceInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ShaderInspector.hpp"
 #include "yqlora/editor/ui/inspectors/TextureInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ThemeInspector.hpp"
@@ -24,6 +24,7 @@
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/shader/ShaderData.hpp"
+#include "yqlora/terrain/TerrainLayerData.hpp"
 #include "yqlora/text/FontData.hpp"
 #include "yqlora/ui/Theme.hpp"
 
@@ -39,7 +40,14 @@ ResourceInspector::ResourceInspector()
     m_inspectors.emplace(TextureData::kResourceKind, std::make_unique<TextureInspector>());
     m_inspectors.emplace(MaterialData::kResourceKind, std::make_unique<MaterialInspector>());
     m_inspectors.emplace(ShaderData::kResourceKind, std::make_unique<ShaderInspector>());
-    m_inspectors.emplace(PhysicsMaterialData::kResourceKind, std::make_unique<PhysicsMaterialInspector>());
+    m_inspectors.emplace(
+        PhysicsMaterialData::kResourceKind,
+        std::make_unique<RecordResourceInspector<PhysicsMaterialData>>()
+    );
+    m_inspectors.emplace(
+        TerrainLayerData::kResourceKind,
+        std::make_unique<RecordResourceInspector<TerrainLayerData>>()
+    );
     m_inspectors.emplace(FontData::kResourceKind, std::make_unique<FontInspector>());
     m_inspectors.emplace(ThemeData::kResourceKind, std::make_unique<ThemeInspector>());
     m_inspectors.emplace(TranslationData::kResourceKind, std::make_unique<TranslationInspector>());

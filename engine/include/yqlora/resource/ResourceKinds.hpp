@@ -27,6 +27,8 @@ inline constexpr std::string_view kSkin = "skin";
 inline constexpr std::string_view kNavigationMesh = "navigationMesh";
 inline constexpr std::string_view kBehaviorTree = "behaviorTree";
 inline constexpr std::string_view kColorLut = "colorLut";
+inline constexpr std::string_view kTerrain = "terrain";
+inline constexpr std::string_view kTerrainLayer = "terrainLayer";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).

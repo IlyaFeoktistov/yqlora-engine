@@ -25,6 +25,7 @@ class Project;
 class SceneSerializer;
 struct MaterialData;
 struct PhysicsMaterialData;
+struct TerrainLayerData;
 enum class ShaderKind : std::uint8_t;
 
 } // namespace yqlora
@@ -222,6 +223,14 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const PhysicsMaterialData& data
+    );
+
+    // Слой ландшафта name.yterrainlayer в папке folder со значениями data.
+    // nullopt, если имя не годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createTerrainLayer(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const TerrainLayerData& data
     );
 
     // Тема интерфейса игрока name.ytheme в папке folder со значениями data

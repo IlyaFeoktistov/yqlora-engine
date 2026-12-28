@@ -954,7 +954,8 @@
             "newBehaviorTree": "Behaviour Tree",
             "newPostShader": "Post Effect",
             "newDecalShader": "Decal Shader",
-            "newDecalMaterial": "Decal Material"
+            "newDecalMaterial": "Decal Material",
+            "newTerrainLayer": "Terrain Layer"
         },
         "play": {
             "play": "Play",
@@ -1079,7 +1080,9 @@
             "particleEffect": "Particle effect",
             "audioClip": "Audio clip",
             "acousticProbes": "Acoustic probes",
-            "behaviorTree": "Behaviour tree"
+            "behaviorTree": "Behaviour tree",
+            "terrain": "Terrain",
+            "terrainLayer": "Terrain layer"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1966,7 +1969,13 @@
         "fadeEnd": "Fade end",
         "bands": "Bands",
         "colorSpace": "Colour space",
-        "custom": "Own effects"
+        "custom": "Own effects",
+        "tiling": "Tiling, m",
+        "triplanar": "Triplanar",
+        "physicsMaterial": "Physics material",
+        "weightResolution": "Weight resolution",
+        "minHeight": "Lowest height, m",
+        "maxHeight": "Highest height, m"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -3651,6 +3660,22 @@
             "point": "Where in the frame it is drawn: over the linear HDR frame or over the picture after tone mapping.",
             "order": "Effects of one point are drawn by order: smaller first.",
             "intensity": "Share of the effect, 0..1: it blends in volumes by their weight; 0 - the effect is not drawn."
+        },
+        "TerrainLayerData": {
+            "albedo": "Colour of the ground of this layer.",
+            "normal": "Normal map: small bumps of the ground lit by the light.",
+            "mask": "Packed map: red - roughness, green - ambient occlusion, blue - height. By the height two layers meet: stones stick out of sand.",
+            "tiling": "How many metres one repeat of the textures covers.",
+            "triplanar": "Project the textures from three sides on steep slopes, so they are not stretched along a cliff. Costs more to draw.",
+            "physicsMaterial": "How the ground of this layer slides and sounds: sand, asphalt, ice. Empty - the default physics material."
+        },
+        "TerrainSettings": {
+            "size": "Side of the terrain square, metres.",
+            "resolution": "Cells of the height grid along a side, a power of two from 256 to 4096: the step of the relief is the size divided by it.",
+            "weightResolution": "Texels of the layer weight maps along a side, a power of two from 64 to 4096: how sharp the borders of layers can be.",
+            "minHeight": "The lowest height the terrain can have, metres.",
+            "maxHeight": "The highest height the terrain can have, metres. The heights between the lowest and the highest have 65536 steps: a 1 km range gives 1.5 cm.",
+            "layers": "Layers of the ground in the order of their weights, at most 8."
         }
     },
     "builtinMesh": {

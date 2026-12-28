@@ -10,6 +10,7 @@
 #include "yqlora/editor/ResourceInspection.hpp"
 #include "yqlora/material/MaterialFile.hpp"
 #include "yqlora/physics/PhysicsMaterialFile.hpp"
+#include "yqlora/terrain/TerrainLayerFile.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -36,6 +37,7 @@ bool writeAs(ResourceCache& cache, ResourceId id, const std::filesystem::path& f
 const ResourceWriter kWriters[] = {
     {MaterialData::kResourceKind, writeAs<MaterialData, writeMaterialFile>},
     {PhysicsMaterialData::kResourceKind, writeAs<PhysicsMaterialData, writePhysicsMaterialFile>},
+    {TerrainLayerData::kResourceKind, writeAs<TerrainLayerData, writeTerrainLayerFile>},
     {ThemeData::kResourceKind, writeAs<ThemeData, writeThemeFile>},
     {TranslationData::kResourceKind, writeAs<TranslationData, writeTranslationFile>},
     {ParticleEffectData::kResourceKind, writeAs<ParticleEffectData, writeParticleEffectFile>},

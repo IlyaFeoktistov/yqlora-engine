@@ -38,6 +38,9 @@ public:
         setSize(width, height);
     }
 
+    // Пиксели области первого мипа (Device::writeTexture).
+    void write(const rhi::TextureRegion& region, std::span<const std::byte> pixels);
+
     // Фильтр и повтор самой текстуры. Сцена читает через rhi::Sampler, а ImGui
     // сэмплеров не знает и берёт эти, поэтому превью в интерфейсе их задаёт.
     void setOwnSampling(const rhi::SamplerDesc& sampling);

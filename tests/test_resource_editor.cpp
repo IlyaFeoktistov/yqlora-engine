@@ -48,6 +48,7 @@
 #include <yqlora/scripting/GameModule.hpp>
 #include <yqlora/shader/BuiltinShaders.hpp>
 #include <yqlora/shader/ShaderData.hpp>
+#include <yqlora/terrain/TerrainLayerFile.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -730,6 +731,31 @@ TEST_CASE_FIXTURE(Fixture, "ResourceEditing: a physics material made in Files is
     CHECK_FALSE(editing.editable(builtin::kDefaultPhysicsMaterial));
     CHECK_FALSE(editing.change<MaterialData>(ice, [](MaterialData&) {
     }));
+}
+
+TEST_CASE_FIXTURE(Fixture, "ResourceEditing: a terrain layer made in Files is edited and written to its file")
+{
+    ProjectFiles files(*session.project());
+    const NewResourceType& type = *findNewResourceType(TerrainLayerData::kResourceKind);
+    const auto created = type.create(files, {}, "Sand", {serializer, {}});
+    REQUIRE(created);
+    CHECK(created->extension() == kTerrainLayerFileExtension);
+    const ResourceId sand = session.project()->resources().id(*created);
+    ResourceEditing& editing = session.resourceEditing();
+    REQUIRE(editing.find<TerrainLayerData>(sand));
+    CHECK(*editing.find<TerrainLayerData>(sand) == TerrainLayerData{});
+    CHECK(editing.editable(sand));
+
+    REQUIRE(editing.change<TerrainLayerData>(sand, [](TerrainLayerData& layer) {
+        layer.tiling = 8.0f;
+        layer.triplanar = true;
+    }));
+    REQUIRE(editing.finish());
+    std::string error;
+    const auto onDisk = terrainLayerFromJson(*readJsonFile(directory / *created), error);
+    REQUIRE(onDisk);
+    CHECK(onDisk->tiling == doctest::Approx(8.0f));
+    CHECK(onDisk->triplanar);
 }
 
 TEST_CASE_FIXTURE(

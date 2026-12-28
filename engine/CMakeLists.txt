@@ -430,6 +430,8 @@ add_library(yqlora SHARED
     src/splines/SplineMesh.cpp
     src/splines/SplineScatter.cpp
     src/splines/SplineTypes.cpp
+    src/terrain/TerrainData.cpp
+    src/terrain/TerrainLayerFile.cpp
     src/render/DecalAtlas.cpp
     src/render/DecalListCache.cpp
     src/render/DecalSystem.cpp

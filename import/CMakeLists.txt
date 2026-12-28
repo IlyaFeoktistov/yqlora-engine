@@ -1,8 +1,9 @@
 # Библиотека импорта yqlora_import: разбор исходников проекта и их подготовка
 # для игры - glTF (cgltf), картинки (stb_image), касательные (MikkTSpace),
 # сжатие текстур (bc7enc), компилятор и отражение шейдеров (glslang,
-# SPIRV-Cross). Её подключают редактор, программа подготовки шейдеров и
-# тесты; проигрыватель подгружает её во время работы для --project.
+# SPIRV-Cross), запись ландшафтов (zstd) и карт высот (PNG через miniz).
+# Её подключают редактор, программа подготовки шейдеров и тесты;
+# проигрыватель подгружает её во время работы для --project.
 # Собранная игра её не получает.
 add_library(yqlora_import SHARED
     src/BuiltinShaderCompile.cpp
@@ -17,6 +18,7 @@ add_library(yqlora_import SHARED
     src/GltfNodes.cpp
     src/GltfSkins.cpp
     src/GltfWriter.cpp
+    src/HeightImage.cpp
     src/ImageLoader.cpp
     src/ImportLoaders.cpp
     src/MaterialAnnotations.cpp
@@ -33,8 +35,10 @@ add_library(yqlora_import SHARED
     src/ShaderLoader.cpp
     src/ShaderReflect.cpp
     src/StbImage.cpp
+    src/TerrainFileWriter.cpp
     src/TextureImport.cpp
     src/TexturePrepare.cpp
+    src/ZstdCompress.cpp
 )
 add_library(yqlora::import ALIAS yqlora_import)
 target_include_directories(yqlora_import PUBLIC internal)
@@ -42,7 +46,7 @@ target_compile_definitions(yqlora_import PRIVATE YQLORA_BUILDING_IMPORT)
 target_link_libraries(yqlora_import
     PUBLIC yqlora::internal
     PRIVATE
-        cgltf_headers stb_headers mikktspace bc7_encoder zstd_compress
+        cgltf_headers stb_headers mikktspace bc7_encoder zstd_compress miniz xxhash_headers
         glslang glslang-default-resource-limits spirv-cross-core recast detour
 )
 if(UNIX AND NOT APPLE)

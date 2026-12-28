@@ -306,6 +306,23 @@ std::unique_ptr<rhi::Texture> RecordingDevice::createTexture(
     return std::make_unique<RecordingTexture>(desc);
 }
 
+void RecordingDevice::writeTexture(
+    rhi::Texture& texture,
+    const rhi::TextureRegion& region,
+    std::span<const std::byte> pixels
+)
+{
+    const rhi::TextureDesc& desc = texture.desc();
+    requireThat(hasUsage(desc, rhi::kSampled), "writeTexture: the texture is not sampled");
+    requireThat(!rhi::isBlockFormat(desc.format) && !desc.cube && !desc.volume, "writeTexture: not a flat texture");
+    requireThat(rhi::regionInside(desc, region), "writeTexture: the region is outside the texture");
+    requireThat(
+        pixels.size() >= rhi::levelByteSize(desc.format, region.width, region.height),
+        "writeTexture: fewer pixels than the region"
+    );
+    writtenRegions.push_back(region);
+}
+
 std::unique_ptr<rhi::Sampler> RecordingDevice::createSampler(const rhi::SamplerDesc& desc)
 {
     return std::make_unique<rhi::Sampler>(desc);

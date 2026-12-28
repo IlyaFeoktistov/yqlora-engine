@@ -42,6 +42,26 @@ struct TextureDesc {
     int depth = 1;
 };
 
+// Прямоугольник первого мипа одного слоя текстуры (у массива - слой layer):
+// x и y - от левого верхнего угла, как строки пикселей в createTexture.
+struct TextureRegion {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    int layer = 0;
+};
+
+// Область целиком внутри текстуры и не пуста.
+constexpr bool regionInside(const TextureDesc& desc, const TextureRegion& region)
+{
+    const int layers = desc.array ? desc.depth : 1;
+
+    return region.x >= 0 && region.y >= 0 && region.width > 0 && region.height > 0
+           && region.x + region.width <= desc.width && region.y + region.height <= desc.height && region.layer >= 0
+           && region.layer < layers;
+}
+
 // Текстура вида a подходит на место текстуры вида b: тот же размер, формат,
 // назначение и мипы (повторно используемые текстуры графа и истории).
 constexpr bool sameTextureKind(const TextureDesc& a, const TextureDesc& b)
@@ -85,6 +105,7 @@ constexpr std::size_t formatUnitBytes(Format format)
     case Format::Depth32Float: return 4;
     case Format::Rgba16Float: return 8;
     case Format::R8: return 1;
+    case Format::R16: return 2;
     case Format::Bc7:
     case Format::Bc7Srgb:
     case Format::Bc5: return 16;

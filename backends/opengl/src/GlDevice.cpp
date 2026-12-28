@@ -118,6 +118,11 @@ std::unique_ptr<rhi::Texture> GlDevice::createTexture(const rhi::TextureDesc& de
     return std::make_unique<GlTexture>(*this, desc, pixels);
 }
 
+void GlDevice::writeTexture(rhi::Texture& texture, const rhi::TextureRegion& region, std::span<const std::byte> pixels)
+{
+    static_cast<GlTexture&>(texture).write(region, pixels);
+}
+
 std::unique_ptr<rhi::Sampler> GlDevice::createSampler(const rhi::SamplerDesc& desc)
 {
     return std::make_unique<GlSampler>(desc);
@@ -178,11 +183,14 @@ std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)
     if ((desc.usage & rhi::kColorTarget) == 0U) {
         throw std::logic_error("readPixels: the texture is not a colour target");
     }
-    const bool singleChannel = desc.format == rhi::Format::R8 || desc.format == rhi::Format::R32Float;
+    const bool singleChannel = desc.format == rhi::Format::R8 || desc.format == rhi::Format::R16
+                               || desc.format == rhi::Format::R32Float;
     GLenum type = GL_UNSIGNED_BYTE;
     GLenum channels = singleChannel ? GL_RED : GL_RGBA;
     if (desc.format == rhi::Format::R32Float) {
         type = GL_FLOAT;
+    } else if (desc.format == rhi::Format::R16) {
+        type = GL_UNSIGNED_SHORT;
     } else if (desc.format == rhi::Format::Rgba16Float) {
         type = GL_HALF_FLOAT;
     } else if (desc.format == rhi::Format::Rg16Float) {

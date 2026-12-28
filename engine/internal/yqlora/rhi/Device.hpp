@@ -29,6 +29,12 @@ public:
     // pixels - строки сверху вниз, плотно, без выравнивания строк; у сжатых
     // форматов - ряды блоков сверху вниз. Мипы - см. TextureDesc::mipsInPixels.
     virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, std::span<const std::byte> pixels = {}) = 0;
+    // Новые пиксели области region готовой текстуры (несжатой, плоской или
+    // массива): строки сверху вниз, плотно, как в createTexture. Команды,
+    // записанные после, читают новые пиксели; мипы прежние, пока их не
+    // перестроит generateMipmaps. Так кисть меняет карту, не создавая её
+    // заново.
+    virtual void writeTexture(Texture& texture, const TextureRegion& region, std::span<const std::byte> pixels) = 0;
     virtual std::unique_ptr<Sampler> createSampler(const SamplerDesc& desc) = 0;
     // Бросает std::runtime_error, если шейдер не собрался.
     virtual std::unique_ptr<Shader> createShader(ShaderDesc desc) = 0;
@@ -46,7 +52,7 @@ public:
 
     // Нарисованная картинка цели (текстура с kColorTarget, вне прохода):
     // строки сверху вниз, плотно, как в createTexture, пиксели в формате
-    // текстуры (у Rgba16Float - половинные float, у R32Float - float). Ждёт, пока видеокарта
+    // текстуры (у Rgba16Float - половинные float, у R16 - 16-битные числа, у R32Float - float). Ждёт, пока видеокарта
     // дорисует, поэтому только для тестов и снимков экрана, не каждый кадр.
     virtual std::vector<std::byte> readPixels(Texture& texture) = 0;
 

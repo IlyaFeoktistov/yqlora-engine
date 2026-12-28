@@ -17,16 +17,30 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   nothing about the scene; the component knows nothing about brushes; the
   brushes are the editor. Several terrains side by side make a larger
   world; a brush that crosses an edge changes both, so the edges match.
-- **The file.** `.yterrain` is one binary file: the `FileFormat` header
-  and version, a JSON block with the size, resolution, layers and detail
-  kinds, then the maps in tiles of `kTerrainTile` x `kTerrainTile`
-  samples, each compressed by deflate (`stbi_zlib_compress` and
-  `stbi_zlib_decode`, already in the build). One file is copied, moved and
-  versioned like any resource; tiles let an edit write only what changed.
+- **The file** **[done]**. `.yterrain` is one binary file: the mark
+  `YQTERRAN`, a JSON header (MessagePack) with the `FileFormat` version and
+  the fields of `TerrainSettings` (size, resolution, weight resolution,
+  height range, layers; the detail kinds will be one more key, without a
+  new version), then the maps in file order (heights, holes, the weights
+  of each layer) in tiles of `kTerrainTile` x `kTerrainTile` (128)
+  samples, each a zstd frame with its size and checksum. The engine reads
+  it (`TerrainLoader`, zstd decompression is already in the game library);
+  writing is in the import library (`TerrainFileWriter`, the editor): the
+  writer keeps the compressed tiles of the last write with a hash of their
+  content and compresses again only the changed ones, so a brush stroke on
+  a file of hundreds of megabytes costs a few tiles. One file is copied,
+  moved and versioned like any resource.
+- **The maps** **[done]**: rows along +X, row after row along +Z of the
+  terrain's local axes, sample (0, 0) at its corner. Heights and holes are
+  `resolution + 1` samples per side, at the corners of the cells; a hole
+  is 1 and keeps the height under it. A weight map per layer has
+  `weightResolution` texels per side; the weights of a texel sum to 255.
 - **Heights are 16 bits.** 0 to 65535 over the range `minHeight` to
   `maxHeight`: a 1 km range has 1.5 cm steps, the same as the common
   height map formats, so 16-bit PNG and RAW maps from other tools are read
-  and written as they are.
+  and written as they are **[done]**: `HeightImage` in the import library
+  reads 16-bit and 8-bit PNG (stb_image) and RAW (little-endian, square)
+  and writes 16-bit greyscale PNG (miniz) and RAW.
 - **Level of detail: CDLOD.** A quadtree over the terrain picks for each
   node a level by its distance to the camera; all nodes draw one grid mesh
   with instancing, the vertex shader reads the height from the height
@@ -50,9 +64,10 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   layer with the largest weight at a sample gives its physics material,
   so a car on sand and on asphalt behaves differently, and `Collision` and
   `RaycastHit` tell which layer was hit.
-- **RHI additions**, each for all backends: texture arrays (the layers),
-  writing a region of an existing texture (brushes change the GPU copy
-  without making it again), the format `R16`.
+- **RHI additions** **[done]**, each for all backends: texture arrays (the
+  layers, made for [decals](decals.md)), `Device::writeTexture` - writing
+  a region of the first mip of an existing texture or array layer
+  (brushes change the GPU copy without making it again), the format `R16`.
 - **Vegetation is two kinds of things.**
   - **Details** (grass, flowers, small stones): too many to keep one by
     one. The terrain keeps a density map per detail kind; instances are
@@ -221,15 +236,17 @@ crater under an explosion and digging are the game, built on
 
 ## Phases (a commit per phase)
 
-### TR.1 The terrain resource and RHI additions
+### TR.1 The terrain resource and RHI additions [done]
 
-- `.yterrain` with tiles and deflate, its loader and writer,
+- `.yterrain` with tiles and zstd, its loader and writer,
   `.yterrainlayer`; texture arrays, region writes and `R16` in the RHI and
   the OpenGL backend.
 - Tests: a written terrain loads back with the same heights, weights and
   holes; changing one tile rewrites only it; a file of an unknown version
   is refused; 16-bit PNG import and export give the same heights; a
-  region write changes only that region of a texture (read back).
+  region write changes only that region of a texture (read back). A
+  terrain layer is made in Files ("Terrain Layer") and edited in the
+  inspector by the fields of its record.
 
 ### TR.2 Drawing with CDLOD
 

@@ -51,6 +51,7 @@ add_executable(yqlora_tests
     test_materials.cpp
     test_decals.cpp
     test_splines.cpp
+    test_terrain.cpp
     test_mesh.cpp
     test_input.cpp
     test_health.cpp

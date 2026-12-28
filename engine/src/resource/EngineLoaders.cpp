@@ -15,6 +15,8 @@
 #include "yqlora/scene/Prefab.hpp"
 #include "yqlora/scene/SceneFileLoader.hpp"
 #include "yqlora/scene/SceneSerializer.hpp"
+#include "yqlora/terrain/TerrainData.hpp"
+#include "yqlora/terrain/TerrainLayerFile.hpp"
 #include "yqlora/text/FontLoader.hpp"
 #include "yqlora/ui/ThemeFile.hpp"
 
@@ -36,6 +38,8 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<NavigationMeshLoader>());
     cache.addLoader(std::make_unique<BehaviorTreeLoader>());
     cache.addLoader(std::make_unique<ColorLutLoader>());
+    cache.addLoader(std::make_unique<TerrainLoader>());
+    cache.addLoader(std::make_unique<TerrainLayerLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {

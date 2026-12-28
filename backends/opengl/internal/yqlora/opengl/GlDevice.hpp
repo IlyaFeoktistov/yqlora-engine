@@ -47,6 +47,11 @@ public:
         const rhi::TextureDesc& desc,
         std::span<const std::byte> pixels
     ) override;
+    void writeTexture(
+        rhi::Texture& texture,
+        const rhi::TextureRegion& region,
+        std::span<const std::byte> pixels
+    ) override;
     std::unique_ptr<rhi::Sampler> createSampler(const rhi::SamplerDesc& desc) override;
     std::unique_ptr<rhi::Shader> createShader(rhi::ShaderDesc desc) override;
     std::unique_ptr<rhi::Pipeline> createPipeline(rhi::PipelineDesc desc) override;
