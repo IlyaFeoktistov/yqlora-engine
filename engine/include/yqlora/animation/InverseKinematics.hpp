@@ -6,6 +6,7 @@
 #include "yqlora/reflection/TypeName.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Layers.hpp"
+#include "yqlora/scene/NodeId.hpp"
 #include "yqlora/scene/SceneSystem.hpp"
 
 #include <map>
@@ -135,12 +136,16 @@ public:
         Vec3 leftLast{0.0f};
         Vec3 rightLast{0.0f};
         bool hasLast = false;
-        // Опорная стопа заперта на высоте земли, куда встала (в мире): тело
-        // на лестнице едет вверх, а стоящая нога за ним не тянется.
+        // Опорная стопа заперта на точке земли, куда встала, в осях узла, на
+        // который встала (plantedOn; 0 - в мире): тело на лестнице едет
+        // вверх, а стоящая нога за ним не тянется, на подъёмнике же она едет
+        // вместе с полом.
         bool leftPlanted = false;
         bool rightPlanted = false;
-        float leftPlantedAt = 0.0f;
-        float rightPlantedAt = 0.0f;
+        NodeId leftPlantedOn = 0;
+        NodeId rightPlantedOn = 0;
+        Vec3 leftPlantedAt{0.0f};
+        Vec3 rightPlantedAt{0.0f};
         // Секунды без земли: дольше kGroundGrace - ноги отпускаются к анимации.
         float airTime = 0.0f;
     };

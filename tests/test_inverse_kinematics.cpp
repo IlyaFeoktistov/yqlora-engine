@@ -278,6 +278,30 @@ TEST_CASE("FootIK: on a step one foot stands higher and the hips go down by the 
     checkNear(legs.right->worldPosition(), right, 1.0e-4f);
 }
 
+TEST_CASE("FootIK: on a lift going down the standing feet ride with the floor, at any frame rate")
+{
+    // Персонаж стоит на подъёмнике и едет с ним вниз на 2 м за 2 с: стоящие
+    // стопы заперты на полу подъёмника, а не на высоте, где встали, - ноги
+    // не поджимаются.
+    for (const float frame : {1.0f / 20.0f, 1.0f / 60.0f, 1.0f / 240.0f}) {
+        CAPTURE(frame);
+        Legs legs(3.0f);
+        Node3D& lift = legs.box("Lift", {0.0f, 2.5f, 0.0f}, {4.0f, 1.0f, 4.0f});
+        legs.run(1.0f);
+        CHECK(legs.left->worldPosition().y == doctest::Approx(3.1f).epsilon(0.01));
+        constexpr float kSpeed = 1.0f;
+        for (float time = 0.0f; time < 2.0f; time += frame) {
+            lift.transform().setPosition(lift.transform().position() - Vec3(0.0f, kSpeed * frame, 0.0f));
+            legs.body->transform().setPosition(legs.body->transform().position() - Vec3(0.0f, kSpeed * frame, 0.0f));
+            legs.scene.advance(frame);
+        }
+        const float floor = lift.worldPosition().y + 0.5f;
+        CHECK(legs.left->worldPosition().y == doctest::Approx(floor + 0.1f).epsilon(0.02));
+        CHECK(legs.right->worldPosition().y == doctest::Approx(floor + 0.1f).epsilon(0.02));
+        CHECK(legs.hips->worldPosition().y == doctest::Approx(floor + 1.0f).epsilon(0.01));
+    }
+}
+
 TEST_CASE("FootIK: on a slope the foot turns to its normal, weight 0 leaves the pose")
 {
     Legs legs(0.0f);

@@ -331,9 +331,18 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
     FootIK::Feet& state = feet.feet;
     state.airTime = controller && !controller->isGrounded() ? state.airTime + deltaSeconds : 0.0f;
     const bool airborne = state.airTime > kGroundGrace;
-    const auto probeAt = [&](const Vec3& position) -> std::pair<float, Vec3> {
+    // Земля под точкой: подъём над уровнем персонажа, нормаль и куда попал
+    // луч (узел и точка в мире); мимо - уровень персонажа.
+    struct Ground {
+        float rise = 0.0f;
+        Vec3 normal{0.0f, 1.0f, 0.0f};
+        NodeId node = 0;
+        Vec3 point{0.0f};
+    };
+    const auto probeAt = [&](const Vec3& position) -> Ground {
+        const Ground flat{.rise = 0.0f, .normal = up, .node = 0, .point = Vec3(position.x, ground, position.z)};
         if (airborne) {
-            return {0.0f, up};
+            return flat;
         }
         // Луч - от над стопой до maxDrop ниже уровня персонажа, как бы высоко
         // ни поднялась стопа в анимации: задняя нога на толчке поднята, и луч
@@ -341,10 +350,21 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
         const Vec3 from(position.x, std::max(position.y, ground) + feet.rayHeight, position.z);
         const auto hit = physics->raycast(from, -up, from.y - (ground - feet.maxDrop), filter);
         if (!hit) {
-            return {0.0f, up};
+            return flat;
         }
 
-        return {std::clamp(hit->point.y - ground, -feet.maxDrop, feet.rayHeight), hit->normal};
+        return {
+            .rise = std::clamp(hit->point.y - ground, -feet.maxDrop, feet.rayHeight),
+            .normal = hit->normal,
+            .node = hit->node.id,
+            .point = hit->point,
+        };
+    };
+    // Запертая точка в мире сейчас: узел, на котором она лежит, мог уехать.
+    const auto plantedWorld = [&](NodeId on, const Vec3& at) {
+        const auto* node = on != 0 ? dynamic_cast<const Node3D*>(scene.find(on)) : nullptr;
+
+        return node ? node->toWorld(at) : at;
     };
     // Нога, которая в осях персонажа идёт вперёд (к -Z), проносится: она
     // берёт и землю на lookAhead впереди, если та выше. Остальное время нога
@@ -356,35 +376,36 @@ void IkSystem::solve(FootIK& feet, float deltaSeconds)
         Vec3 normal{0.0f, 1.0f, 0.0f};
         bool planted = false;
     };
-    const auto probe = [&](const Node3D& foot, Vec3& last, bool& planted, float& plantedAt) -> Probe {
+    const auto probe = [&](const Node3D& foot, Vec3& last, bool& planted, NodeId& plantedOn, Vec3& plantedAt) -> Probe {
         const Vec3 position = foot.worldPosition();
         const Vec3 local = body->toLocal(position);
         const bool swinging = state.hasLast && local.z < last.z - kFootSwingEpsilon;
         last = local;
-        auto [rise, normal] = probeAt(position);
+        Ground found = probeAt(position);
         if (airborne || swinging) {
             planted = false;
             if (swinging && feet.lookAhead > 0.0f) {
-                const auto ahead = probeAt(position + body->worldForward() * feet.lookAhead);
-                if (ahead.first > rise) {
-                    rise = ahead.first;
-                    normal = ahead.second;
+                const Ground ahead = probeAt(position + body->worldForward() * feet.lookAhead);
+                if (ahead.rise > found.rise) {
+                    found = ahead;
                 }
             }
 
-            return {rise, normal, false};
+            return {found.rise, found.normal, false};
         }
         if (!planted) {
             planted = true;
-            plantedAt = ground + rise;
+            plantedOn = found.node;
+            const auto* node = found.node != 0 ? dynamic_cast<const Node3D*>(scene.find(found.node)) : nullptr;
+            const Vec3 point(found.point.x, ground + found.rise, found.point.z);
+            plantedAt = node ? node->toLocal(point) : point;
         }
 
-        return {plantedAt - ground, normal, true};
+        return {plantedWorld(plantedOn, plantedAt).y - ground, found.normal, true};
     };
-    const Probe leftProbe = probe(*left, state.leftLast, state.leftPlanted, state.leftPlantedAt);
-    const Probe rightProbe = probe(*right, state.rightLast, state.rightPlanted, state.rightPlantedAt);
-    const float leftRise = leftProbe.rise;
-    const float rightRise = rightProbe.rise;
+    const Probe leftProbe = probe(*left, state.leftLast, state.leftPlanted, state.leftPlantedOn, state.leftPlantedAt);
+    const Probe
+        rightProbe = probe(*right, state.rightLast, state.rightPlanted, state.rightPlantedOn, state.rightPlantedAt);
     const Vec3 leftNormal = leftProbe.normal;
     const Vec3 rightNormal = rightProbe.normal;
     state.hasLast = true;
