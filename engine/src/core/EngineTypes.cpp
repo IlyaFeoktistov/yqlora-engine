@@ -15,6 +15,7 @@
 #include "yqlora/render/RenderTypes.hpp"
 #include "yqlora/scene/SceneTypes.hpp"
 #include "yqlora/scripting/ScriptingTypes.hpp"
+#include "yqlora/splines/SplineTypes.hpp"
 #include "yqlora/ui/UiTypes.hpp"
 
 namespace yqlora {
@@ -28,6 +29,7 @@ void registerEngineTypes(TypeRegistry& registry)
     registerDebugTypes(registry);
     registerRenderTypes(registry);
     registerBlockoutTypes(registry);
+    registerSplineTypes(registry);
     registerPhysicsTypes(registry);
     registerCameraTypes(registry);
     registerParticleTypes(registry);

@@ -71,6 +71,36 @@ inline Vec3 moveTowards(const Vec3& current, const Vec3& target, float maxStep)
     return current + difference * (maxStep / distance);
 }
 
+// Кубический сплайн Эрмита на отрезке: значения start и end на концах,
+// касательные startTangent и endTangent, приведённые к отрезку (изменение на
+// весь отрезок), s - доля отрезка 0..1. Так считаются кривые (Curve) и
+// сплайны (Spline).
+template <typename T>
+T hermite(const T& start, const T& startTangent, const T& end, const T& endTangent, float s)
+{
+    const float s2 = s * s;
+    const float s3 = s2 * s;
+    const float h00 = 2.0f * s3 - 3.0f * s2 + 1.0f;
+    const float h10 = s3 - 2.0f * s2 + s;
+    const float h01 = -2.0f * s3 + 3.0f * s2;
+    const float h11 = s3 - s2;
+
+    return start * h00 + startTangent * h10 + end * h01 + endTangent * h11;
+}
+
+// Производная hermite по доле отрезка s.
+template <typename T>
+T hermiteDerivative(const T& start, const T& startTangent, const T& end, const T& endTangent, float s)
+{
+    const float s2 = s * s;
+    const float d00 = 6.0f * s2 - 6.0f * s;
+    const float d10 = 3.0f * s2 - 4.0f * s + 1.0f;
+    const float d01 = -6.0f * s2 + 6.0f * s;
+    const float d11 = 3.0f * s2 - 2.0f * s;
+
+    return start * d00 + startTangent * d10 + end * d01 + endTangent * d11;
+}
+
 // Угол в градусах, приведённый к (-180, 180]: разность двух таких углов
 // после приведения - кратчайший поворот от одного к другому.
 inline float wrapDegrees(float degrees)

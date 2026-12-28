@@ -23,6 +23,7 @@ inline constexpr std::string_view kBehaviorLeaves = "Leaves";
 inline constexpr std::string_view kCameras = "Cameras";
 inline constexpr std::string_view kGameplay = "Gameplay";
 inline constexpr std::string_view kBlockout = "Blockout";
+inline constexpr std::string_view kSplines = "Splines";
 inline constexpr std::string_view kInterface = "Interface";
 inline constexpr std::string_view kPhysics = "Physics";
 inline constexpr std::string_view kColliders = "Physics/Colliders";

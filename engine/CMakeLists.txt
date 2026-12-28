@@ -426,6 +426,8 @@ add_library(yqlora SHARED
     src/render/CloudsPass.cpp
     src/render/ExtractGi.cpp
     src/render/ExtractDecals.cpp
+    src/splines/Spline.cpp
+    src/splines/SplineTypes.cpp
     src/render/DecalAtlas.cpp
     src/render/DecalListCache.cpp
     src/render/DecalSystem.cpp

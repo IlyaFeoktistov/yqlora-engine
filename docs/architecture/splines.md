@@ -7,25 +7,36 @@ rails, rivers, fences and cables built along them.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned]
+## Decisions
 
-- **A `Spline` component** on a `Node3D`: control points in the node's
-  axes, each with its tangents (`Auto`, `Linear`, `Free` as the keys of
-  `Curve`) and a roll angle, closed or open. The curve is a Catmull-Rom
-  or Bezier segment chain; it is sampled once into a table by arc length
-  when it changes, so `pointAt(distance)` moves at an even speed and
-  `nearestDistance(point)` finds where something is along it.
-- **What other parts take from it**: position, tangent, up (from the
+- **A `Spline` component** **[done]** on a `Node3D`
+  (`yqlora/splines/Spline.hpp`): control points in the node's axes, each
+  with its tangent (`SplineTangent`: `Auto` - Catmull-Rom through the
+  neighbours, `Linear` - straight to the neighbour, `Free` - own in and out
+  tangents) and a roll angle, closed or open. A segment is a cubic Hermite
+  curve with the tangents of its points (`math::hermite`, the same as
+  `Curve`). Queries are in the world: the curve is sampled into a table by
+  arc length (32 samples per segment, lengths by 5-point Gauss-Legendre
+  quadrature of the speed) when the points or the node change, and a
+  distance is turned into a place on a segment by Newton steps on the arc
+  length, so equal steps of distance are equal steps along the curve. The
+  frame along the curve is rotation minimizing (double reflection, Wang et
+  al. 2008), so a cart on a loop does not spin by itself; a closed spline
+  spreads the leftover twist over its length, and the roll of the points
+  turns the frame around the curve, smoothly between them.
+  `nearestDistance(point)` finds the nearest piece of the table and refines
+  on the curve by golden-section search.
+- **What other parts take from it** **[planned]**: position, tangent, up (from the
   roll) and the frame at a distance or a share. `PathMover` gets a
   `spline` source beside its points, `FollowCamera` and the camera dolly
   of the timeline follow a spline, particles get a `Spline` shape.
-- **Built along a spline**: `SplineMesh` repeats or stretches a mesh along
+- **Built along a spline** **[planned]**: `SplineMesh` repeats or stretches a mesh along
   the curve (a road, a rail, a pipe; the mesh bends in the vertex data of
   a run-time mesh, see blockout), `SplineScatter` places prefabs at a
   spacing (fence posts, lamps, trees along a road), each with optional
   random offset; both rebuild when the spline or their settings change and
   can feed a `MeshCollider` (source `Renderer`).
-- **Editing in the viewport**: points as handles, tangents as handles at
+- **Editing in the viewport** **[planned]**: points as handles, tangents as handles at
   their ends, insert a point by a click on the curve with Ctrl, delete
   with Delete, snap to the ground by a ray; the curve and its frames are
   drawn as a gizmo; all edits in the history.
@@ -38,13 +49,15 @@ what moves along them is the game.
 
 ## From code
 
-- `Spline`: points, `length()`, `pointAt`, `tangentAt`, `frameAt` (by
-  distance or share), `nearestDistance`, `insertPoint`, `removePoint`.
+- `Spline` **[done]**: `points`, `setPoints`, `closed`, `length()`,
+  `distanceAtFraction`, `pointAt`, `tangentAt`, `upAt`, `frameAt` (by
+  distance), `nearestDistance`, `insertPoint`, `removePoint`,
+  `outTangentOf`, `inTangentOf`, `localPointOn`.
 - `SplineMesh`, `SplineScatter`: every property, `rebuild()`.
 
 ## Phases (a commit per phase)
 
-### SP.1 The curve and queries
+### SP.1 The curve and queries [done]
 
 - `Spline`, segments, the arc length table, the queries.
 - Tests: `pointAt(length)` is the last point; equal steps of distance give

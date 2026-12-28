@@ -89,15 +89,8 @@ float evaluate(const Curve& curve, float time)
     }
     const float span = b.time - a.time;
     const float s = (time - a.time) / span;
-    const float s2 = s * s;
-    const float s3 = s2 * s;
-    // Базис Эрмита: значения на концах и касательные, приведённые к отрезку.
-    const float h00 = 2.0f * s3 - 3.0f * s2 + 1.0f;
-    const float h10 = s3 - 2.0f * s2 + s;
-    const float h01 = -2.0f * s3 + 3.0f * s2;
-    const float h11 = s3 - s2;
 
-    return h00 * a.value + h10 * outSlopeOf(curve, left) * span + h01 * b.value + h11 * inSlopeOf(curve, right) * span;
+    return math::hermite(a.value, outSlopeOf(curve, left) * span, b.value, inSlopeOf(curve, right) * span, s);
 }
 
 void sortKeys(Curve& curve)

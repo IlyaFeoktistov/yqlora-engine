@@ -632,6 +632,10 @@
             "name": "Decal",
             "description": "A picture projected onto surfaces inside the box of the node along its -Z: a bullet hole, dirt, a scorch mark, road marking, a poster. It goes into the surface before lighting, so light and shadows see it as part of the surface. What it draws and changes is its material with a decal shader."
         },
+        "Spline": {
+            "name": "Spline",
+            "description": "A smooth curve through points: a path for objects and cameras, a road, a rail, a river, a fence. From code - the point, direction and frame at any distance along it and the nearest place to any point."
+        },
         "DecalSystem": {
             "description": "Short-lived decals without nodes - bullet holes, blood, splashes: placed from code on a surface point, they live a given time and fade; beyond the limit of the Graphics section the oldest fade first."
         },
@@ -1874,6 +1878,9 @@
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
         "probesPerFrame": "Probes per frame",
+        "inTangent": "In tangent",
+        "outTangent": "Out tangent",
+        "roll": "Roll",
         "opacity": "Opacity",
         "angleFade": "Angle fade",
         "multipleBounces": "Multiple bounces",
@@ -3427,6 +3434,17 @@
             "priority": "Higher - over other decals on the same surface and more important when there are more decals than a frame takes.",
             "layers": "Layers of objects the decal lies on: for example, not on characters."
         },
+        "Spline": {
+            "points": "Control points in the node's axes; the curve passes through each.",
+            "closed": "The last point joins the first: a loop to go round."
+        },
+        "SplinePoint": {
+            "position": "Where the point is, in the node's axes, metres.",
+            "tangent": "Smooth - the curve passes smoothly through the neighbours. Straight - straight to the next point. Own - tangents are set by hand.",
+            "inTangent": "Where and how far the curve comes into the point: the change of position over the whole segment.",
+            "outTangent": "Where and how far the curve leaves the point: the change of position over the whole segment.",
+            "roll": "Roll of the frame around the curve at this point, degrees: a banked road, tilted rails."
+        },
         "PostProcessSettings": {
             "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",
             "overrides": "Fields that replace the value below, as effect.field: bloom.intensity. A field not in the list is left as it is below."
@@ -3612,6 +3630,7 @@
         "Cameras": "Cameras",
         "Gameplay": "Gameplay",
         "Blockout": "Blockout",
+        "Splines": "Splines",
         "Interface": "Interface",
         "Animation": "Animation",
         "Navigation": "Navigation",
