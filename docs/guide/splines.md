@@ -29,8 +29,9 @@ it works inside is in the [architecture of splines](../architecture/splines.md).
 
 1. Add a `MeshRenderer` and a `SplineMesh` to the node of the spline.
 2. Into `sourceMesh` put a piece of road: a mesh that runs along its -Z
-   axis (X sideways, Y up), for example a 6 x 0.2 x 4 m slab from a model or
-   a blockout saved as a model.
+   axis (X sideways, Y up). The built-in `cube` with `scale` (6, 0.2, 4) is
+   enough: a slab 6 m wide, 0.2 m thick, in 4 m pieces. Your own piece with
+   markings and kerbs comes from a model.
 3. `mode`: Repeat lays pieces one after another, each slightly squeezed or
    stretched to fit the length; Stretch lays one piece over the whole
    length (a pipe, a cable). The road bends with the curve and tilts with

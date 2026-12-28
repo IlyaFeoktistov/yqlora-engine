@@ -27,6 +27,7 @@ void registerSplineTypes(TypeRegistry& registry)
         .requiresComponent<MeshRenderer>()
         .property("sourceMesh", &SplineMesh::sourceMesh, &SplineMesh::setSourceMesh)
         .resource(MeshData::kResourceKind)
+        .property("scale", &SplineMesh::scale, &SplineMesh::setScale)
         .property("mode", &SplineMesh::mode, &SplineMesh::setMode);
     registry.registerComponent<SplineScatter>()
         .category(std::string(categories::kSplines))

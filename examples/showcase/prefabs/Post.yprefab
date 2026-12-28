@@ -1,0 +1,89 @@
+{
+    "root": {
+        "children": [],
+        "components": [
+            {
+                "id": "dd465211b6574133",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "61c1969ee8c1b86e",
+                "properties": {
+                    "castShadows": true,
+                    "enabled": true,
+                    "materials": [
+                        "0000000000000206"
+                    ],
+                    "mesh": "0000000000000000",
+                    "receiveShadows": true
+                },
+                "type": "MeshRenderer"
+            },
+            {
+                "id": "e3b256770a4c64cb",
+                "properties": {
+                    "closed": false,
+                    "closedSides": true,
+                    "enabled": true,
+                    "height": 1.2000000476837158,
+                    "kind": "Cylinder",
+                    "openingOffset": [
+                        0.0,
+                        0.0
+                    ],
+                    "openingSize": [
+                        1.0,
+                        2.0
+                    ],
+                    "pivot": "Bottom",
+                    "points": [
+                        [
+                            -2.0,
+                            0.0
+                        ],
+                        [
+                            2.0,
+                            0.0
+                        ]
+                    ],
+                    "radius": 0.07999999821186066,
+                    "segments": 24,
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "steps": 8,
+                    "thickness": 0.20000000298023224
+                },
+                "type": "BlockoutShape"
+            }
+        ],
+        "id": "381cb71da51b02d9",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Post"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

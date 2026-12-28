@@ -40,7 +40,8 @@ Status marks: see [README](README.md).
   along the up of its frame.
 - **Built along a spline** **[done]**: `SplineMesh` (on the node of the
   spline, with a `MeshRenderer`) lays a source mesh along the curve - a
-  road, a rail, a pipe: the mesh runs along its -Z axis (X sideways, Y up)
+  road, a rail, a pipe: the mesh, scaled by `scale` along its axes (the
+  width of a road), runs along its -Z axis (X sideways, Y up)
   and its vertices bend with the frame of the spline and its roll
   (`bendAlongSpline`, normals and tangents follow the stretch); `Repeat`
   lays a whole number of copies, each squeezed or stretched to fit,

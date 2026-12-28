@@ -130,6 +130,9 @@
 #include <yqlora/scene/SceneSerializer.hpp>
 #include <yqlora/scene/Transform3D.hpp>
 #include <yqlora/scripting/GameModule.hpp>
+#include <yqlora/splines/Spline.hpp>
+#include <yqlora/splines/SplineMesh.hpp>
+#include <yqlora/splines/SplineScatter.hpp>
 #include <yqlora/ui/BoxContainer.hpp>
 #include <yqlora/ui/Button.hpp>
 #include <yqlora/ui/Center.hpp>
@@ -174,6 +177,7 @@ constexpr const char* kWorkshopScene = "scenes/Workshop.yscene";
 constexpr const char* kSunsetScene = "scenes/Sunset.yscene";
 constexpr const char* kLooksScene = "scenes/Looks.yscene";
 constexpr const char* kRangeScene = "scenes/Range.yscene";
+constexpr const char* kRailsScene = "scenes/Rails.yscene";
 constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
 constexpr const char* kYardScene = "scenes/Yard.yscene";
@@ -271,6 +275,20 @@ constexpr Text kTexts[] = {
      "загораются блики и капли на объективе; в дымке дождя виден конус прожектора"},
     {"showcase.hint.looksPortal", "The gallery of looks", "Галерея вида кадра"},
     {"showcase.hint.rangePortal", "The shooting range: decals", "Тир: декали"},
+    {"showcase.hint.railsPortal", "The rails: splines", "Рельсы: сплайны"},
+    {"showcase.hint.rails",
+     "The rails: the train rides a closed spline and stops at the station; the bed under it is a cube laid along "
+     "the curve",
+     "Рельсы: поезд едет по замкнутому сплайну и стоит на станции; полотно под ним - куб, уложенный вдоль кривой"},
+    {"showcase.hint.railsFence",
+     "The fence posts are placed along a spline at a step, a little out of line on purpose",
+     "Столбы забора расставлены вдоль сплайна с шагом, нарочно чуть вразнобой"},
+    {"showcase.hint.railsDolly",
+     "Walk along the fence: the camera rides its own rail beside you, like a camera dolly",
+     "Пройдите вдоль забора: камера едет по своему рельсу рядом, как тележка оператора"},
+    {"showcase.hint.railsWire",
+     "Sparks run along the whole wire: the particles are born along its spline",
+     "Искры бегут по всему проводу: частицы рождаются вдоль его сплайна"},
     {"showcase.hint.range",
      "The shooting range: shoot (Fire) - bullet holes stay on the targets and walls and fade after a while; the rings "
      "of the targets are decals too",
@@ -537,6 +555,10 @@ struct Assets {
     ResourceId paintSplatMaterial = 0;
     ResourceId puddleMaterial = 0;
     ResourceId range = 0;
+    // Рельсы: сцена сплайнов, столб забора, искры провода.
+    ResourceId rails = 0;
+    ResourceId post = 0;
+    ResourceId wireSparks = 0;
     ResourceId coinMaterial = 0;
     ResourceId leatherMaterial = 0;
     ResourceId swampMaterial = 0;
@@ -858,6 +880,34 @@ ParticleEffectData portalSparks()
         makeParticleModule(shape),
         makeParticleModule(start),
         makeParticleModule(fade),
+    };
+
+    return effect;
+}
+
+// Искры вдоль провода: рождаются по всей длине сплайна узла (фигура Spline)
+// и сыплются вниз.
+ParticleEffectData wireSparks()
+{
+    ParticleEffectData effect;
+    effect.material = {builtin::kAdditiveParticleMaterial};
+    EmissionModule emission;
+    emission.rate = constantValue(25.0f);
+    ShapeModule shape;
+    shape.shape = ParticleShape::Spline;
+    shape.randomDirection = 0.6f;
+    StartModule start;
+    start.lifetime = rangeValue(0.3f, 0.7f);
+    start.speed = rangeValue(0.5f, 2.0f);
+    start.size = rangeValue(0.03f, 0.06f);
+    start.color.mode = ParticleColorMode::Range;
+    start.color.color = {1.0f, 0.95f, 0.7f, 1.0f};
+    start.color.colorMax = {1.0f, 0.6f, 0.25f, 1.0f};
+    effect.modules = {
+        makeParticleModule(emission),
+        makeParticleModule(shape),
+        makeParticleModule(start),
+        makeParticleModule(GravityModule{}),
     };
 
     return effect;
@@ -1706,6 +1756,9 @@ void buildVillage(const Generator& generator, Scene& scene)
     Node3D& rangeDoor = at(root, "Range Door", {20.0f, 0.0f, -10.0f});
     rangeDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
     addPortal(generator, rangeDoor, Vec3(0.0f), assets.range, "showcase.hint.rangePortal");
+    Node3D& railsDoor = at(root, "Rails Door", {-20.0f, 0.0f, -10.0f});
+    railsDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
+    addPortal(generator, railsDoor, Vec3(0.0f), assets.rails, "showcase.hint.railsPortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -4001,6 +4054,112 @@ void buildRange(const Generator& generator, Scene& scene)
     hint(generator, root, "Puddle Hint", {5.0f, 0.0f, 4.0f}, {3.5f, 3.0f, 3.0f}, "showcase.hint.rangePuddle");
 }
 
+// Рельсы: поезд едет по замкнутому сплайну и стоит на станции, полотно под
+// ним - куб, уложенный вдоль кривой (SplineMesh); вдоль дорожки - забор из
+// столбов (SplineScatter), и камера едет по рельсу рядом с игроком
+// (FollowCamera с track); по проводу между опорами бегут искры (фигура
+// частиц Spline).
+void buildRails(const Generator& generator, Scene& scene)
+{
+    const Assets& assets = generator.assets;
+    editor::buildNewScene(scene, "Rails");
+    Node& root = *scene.root();
+    sceneLook(generator, scene);
+    block(root, "Floor", BlockoutKind::Box, {60.0f, 1.0f, 60.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
+    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 14.0f});
+    auto* player = dynamic_cast<Node3D*>(root.find("Player"));
+    REQUIRE(player);
+    hint(generator, root, "Rails Hint", {0.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.rails");
+    addPortal(generator, root, {0.0f, 0.0f, 18.0f}, assets.village, "showcase.hint.back");
+
+    // Кольцо рельсов с виражами; полотно - куб 3 x 0.1 x 2 м кусками.
+    Node3D& loop = at(root, "Rail Loop", {0.0f, 0.05f, -6.0f});
+    loop.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutDarkMaterial}});
+    auto& rails = loop.addComponent<Spline>();
+    rails.setClosed(true);
+    rails.setPoints({
+        {.position = {-10.0f, 0.0f, 0.0f}},
+        {.position = {-4.0f, 0.0f, -8.0f}, .roll = 8.0f},
+        {.position = {6.0f, 0.0f, -8.0f}},
+        {.position = {10.0f, 0.0f, 0.0f}, .roll = 8.0f},
+        {.position = {4.0f, 0.0f, 8.0f}},
+        {.position = {-6.0f, 0.0f, 8.0f}},
+    });
+    auto& bed = loop.addComponent<SplineMesh>();
+    bed.setScale({3.0f, 0.1f, 2.0f});
+    bed.setSourceMesh({builtin::kCubeMesh});
+    // Поезд: по кольцу со станцией в первой точке, лицом по ходу.
+    Node3D& train = at(root, "Train", Vec3(0.0f));
+    Node3D& body = at(train, "Body", {0.0f, 0.75f, 0.0f});
+    body.transform().setScale({1.6f, 1.3f, 3.0f});
+    body.addComponent<MeshRenderer>().setMesh({builtin::kCubeMesh});
+    body.getComponent<MeshRenderer>()->setMaterials({{builtin::kBlockoutOrangeMaterial}});
+    auto& path = train.addComponent<PathMover>();
+    path.setSpline({loop.id(), rails.id()});
+    path.setMode(PathMode::Loop);
+    path.setSpeed(5.0f);
+    path.setWait(2.0f);
+    path.setRotate(true);
+    path.setEasing(Easing::Linear);
+
+    // Забор вдоль дорожки слева и камера на рельсе рядом.
+    Node3D& fence = at(root, "Fence", {-16.0f, 0.0f, 12.0f});
+    auto& fenceLine = fence.addComponent<Spline>();
+    fenceLine.setPoints({
+        {.position = {0.0f, 0.0f, 0.0f}},
+        {.position = {1.0f, 0.0f, -12.0f}},
+        {.position = {-1.0f, 0.0f, -26.0f}},
+    });
+    auto& posts = fence.addComponent<SplineScatter>();
+    posts.setSpacing(1.5f);
+    posts.setRandomOffset({0.05f, 0.0f, 0.1f});
+    posts.setRandomYawDegrees(8.0f);
+    posts.setSeed(7);
+    posts.setPrefab({assets.post});
+    Node3D& track = at(root, "Dolly Track", {-19.0f, 3.0f, 12.0f});
+    auto& trackLine = track.addComponent<Spline>();
+    trackLine.setPoints({
+        {.position = {0.0f, 0.0f, 0.0f}, .tangent = SplineTangent::Linear},
+        {.position = {0.0f, 0.0f, -26.0f}, .tangent = SplineTangent::Linear},
+    });
+    Node3D& dolly = at(root, "Dolly Rig", {-19.0f, 3.0f, 12.0f});
+    auto& camera = dolly.addComponent<FollowCamera>();
+    camera.setTarget({player->id()});
+    camera.setOffset({-5.0f, 2.0f, 0.0f});
+    camera.setOffsetSpace(FollowSpace::World);
+    camera.setTrack({track.id(), trackLine.id()});
+    camera.setPriority(0);
+    Node3D& walk = at(root, "Dolly Walk", {-14.0f, 0.0f, -1.0f});
+    cameraZone(generator, walk, "Dolly Zone", {4.0f, 4.0f, 26.0f}, rigs, dolly);
+    hint(generator, walk, "Dolly Hint", Vec3(0.0f), {4.0f, 3.0f, 26.0f}, "showcase.hint.railsDolly");
+    hint(generator, root, "Fence Hint", {-12.0f, 0.0f, 12.0f}, {4.0f, 3.0f, 3.0f}, "showcase.hint.railsFence");
+
+    // Провод между опорами справа: искры по всей длине.
+    for (const float z : {2.0f, -10.0f}) {
+        block(
+            root,
+            "Pole " + std::to_string(static_cast<int>(-z)),
+            BlockoutKind::Cylinder,
+            {0.3f, 3.5f, 0.3f},
+            {16.0f, 0.0f, z},
+            builtin::kBlockoutDarkMaterial
+        );
+    }
+    Node3D& wire = at(root, "Wire", {16.0f, 3.4f, 2.0f});
+    wire.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutDarkMaterial}});
+    auto& wireLine = wire.addComponent<Spline>();
+    wireLine.setPoints({
+        {.position = {0.0f, 0.0f, 0.0f}},
+        {.position = {0.0f, -0.8f, -6.0f}},
+        {.position = {0.0f, 0.0f, -12.0f}},
+    });
+    auto& cable = wire.addComponent<SplineMesh>();
+    cable.setScale({0.05f, 0.05f, 0.5f});
+    cable.setSourceMesh({builtin::kCubeMesh});
+    wire.addComponent<ParticleEmitter>().setEffect({assets.wireSparks});
+    hint(generator, root, "Wire Hint", {13.0f, 0.0f, -4.0f}, {4.0f, 3.0f, 6.0f}, "showcase.hint.railsWire");
+}
+
 void buildMenu(const Generator& generator, Scene& scene)
 {
     auto& root = scene.createRoot<Node>("Menu");
@@ -4304,6 +4463,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         {"Sunset", 0.5f, 0.6f, 1.4f, 12.0f},
         {"Looks", 0.25f, 0.5f, 1.0f, 10.0f},
         {"Range", 0.3f, 0.7f, 1.0f, 9.0f},
+        {"Rails", 0.4f, 0.8f, 1.0f, 7.0f},
         {"Glade", 0.32f, 0.35f, 0.8f, 4.0f},
         {"Yard", 0.2f, 0.0f, 0.7f, 25.0f},
         {"Paths", 0.45f, 0.5f, 1.0f, 10.0f},
@@ -4373,6 +4533,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.splash = effect("Splash", splash());
     assets.rain = effect("Rain", rain(assets.splash));
     assets.paintBalls = effect("PaintBalls", paintBalls(assets.paintSplatMaterial));
+    assets.wireSparks = effect("WireSparks", wireSparks());
 
     // Меш пруда - вложенный ресурс модели: модель читается и раздаёт ID.
     const ResourceId pondModel = generator.add(fs::path("models") / "Pond.gltf");
@@ -4487,6 +4648,14 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
             .transform()
             .setScale(Vec3(2.0f * kBallRadius));
     });
+    // Столб забора рельсов: цилиндр блокаута.
+    assets.post = savePrefab("Post", [&](Node3D& root) {
+        root.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutDarkMaterial}});
+        auto& shape = root.addComponent<BlockoutShape>();
+        shape.setKind(BlockoutKind::Cylinder);
+        shape.setRadius(0.08f);
+        shape.setHeight(1.2f);
+    });
     // Камень пещеры: цилиндр блокаута, размер - у экземпляра.
     assets.rock = savePrefab("Rock", [&](Node3D& root) {
         root.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutGreyMaterial}});
@@ -4502,6 +4671,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
           kSunsetScene,
           kLooksScene,
           kRangeScene,
+          kRailsScene,
           kGladeScene,
           kYardScene,
           kPathsScene,
@@ -4516,6 +4686,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.sunset = generator.add(kSunsetScene);
     assets.looks = generator.add(kLooksScene);
     assets.range = generator.add(kRangeScene);
+    assets.rails = generator.add(kRailsScene);
     assets.glade = generator.add(kGladeScene);
     assets.yard = generator.add(kYardScene);
     assets.paths = generator.add(kPathsScene);
@@ -4546,6 +4717,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     build(kSunsetScene, buildSunset);
     build(kLooksScene, buildLooks);
     build(kRangeScene, buildRange);
+    build(kRailsScene, buildRails);
     build(kGladeScene, buildGlade);
     build(kYardScene, buildYard);
     build(kPathsScene, buildPaths);
@@ -4564,6 +4736,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         {assets.sunset},
         {assets.looks},
         {assets.range},
+        {assets.rails},
         {assets.glade},
         {assets.yard},
         {assets.paths},
@@ -5450,6 +5623,41 @@ TEST_CASE(
         return decal.box[3].x > 10.0f;
     });
     CHECK(painted);
+}
+
+TEST_CASE("Showcase: on the rails the train goes round its spline, the fence stands, the wire sparks, the dolly rides")
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kRailsScene)}));
+    auto* train = findInLevel<Node3D>(showcase, "Train");
+    auto* rails = findInLevel<Spline>(showcase, "Rail Loop");
+    REQUIRE(train);
+    REQUIRE(rails);
+    // Полотно уложено, столбы расставлены (созданы кодом при входе в сцену).
+    CHECK(findInLevel<MeshRenderer>(showcase, "Rail Loop")->runtimeMesh().id != 0);
+    CHECK(findInLevel<SplineScatter>(showcase, "Fence")->instances().size() > 10);
+    showcase.run(1.0f);
+    const Vec3 start = train->worldPosition();
+    float farthest = 0.0f;
+    for (int i = 0; i < 6; ++i) {
+        showcase.run(0.5f);
+        const Vec3 at = train->worldPosition();
+        farthest = std::max(farthest, glm::length(rails->pointAt(rails->nearestDistance(at)) - at));
+    }
+    CHECK(glm::length(train->worldPosition() - start) > 2.0f);
+    CHECK(farthest < 0.05f);
+    CHECK(findInLevel<ParticleEmitter>(showcase, "Wire")->particleCount() > 0);
+
+    // В зоне у забора камера на рельсе: стоит на его прямой x = -19, y = 3.
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* dolly = findInLevel<Node3D>(showcase, "Dolly Rig");
+    REQUIRE(player);
+    REQUIRE(dolly);
+    player->setWorldPosition({-14.0f, 0.1f, -4.0f});
+    showcase.run(1.0f);
+    CHECK(dolly->worldPosition().x == doctest::Approx(-19.0f).epsilon(0.01));
+    CHECK(dolly->worldPosition().y == doctest::Approx(3.0f).epsilon(0.01));
+    CHECK(dolly->worldPosition().z == doctest::Approx(-4.0f).epsilon(0.05));
 }
 
 TEST_CASE("Showcase: each booth of the looks gallery changes the picture by its own volume")

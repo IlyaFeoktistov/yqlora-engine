@@ -397,6 +397,12 @@ TEST_CASE("Spline mesh: a straight 1 m mesh repeated along a 10 m spline gives 1
     const MeshData stretched = bendAlongSpline(cube, *fixture.spline, SplineMeshMode::Stretch, &copies);
     CHECK(copies == 1);
     CHECK(stretched.bounds.min.z == doctest::Approx(-10.0f));
+
+    // Плита 4 м шириной, 0.2 м толщиной, куски по 2 м.
+    const MeshData slab = bendAlongSpline(cube, *fixture.spline, SplineMeshMode::Repeat, &copies, {4.0f, 0.2f, 2.0f});
+    CHECK(copies == 5);
+    CHECK(slab.bounds.max.x - slab.bounds.min.x == doctest::Approx(4.0f));
+    CHECK(slab.bounds.max.y - slab.bounds.min.y == doctest::Approx(0.2f));
 }
 
 TEST_CASE("Spline mesh: bent vertices stay on the side of the curve where they were")

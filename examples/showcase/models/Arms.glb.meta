@@ -1,5 +1,5 @@
 {
-    "id": "88510ba958486196",
+    "id": "66e19e098be280d8",
     "import": {
         "animationLoops": {
             "Cross": "None",
@@ -7,13 +7,13 @@
         }
     },
     "subresources": {
-        "animation:Cross": "eb973047096e63cc",
-        "animation:Guard": "7e29f6302f88472d",
-        "animation:Jab": "a1e9b5d8367b771c",
-        "material:DummyYellow": "21c0c2d8835292c9",
-        "material:Glove": "80acffc1da83b298",
-        "mesh:ArmsBody": "4f7f4e2ef3604fa0",
-        "skin:Arms": "e92e208e713dff2e"
+        "animation:Cross": "66694d342459d65a",
+        "animation:Guard": "c85aed88d843ba68",
+        "animation:Jab": "2fcd342f5b36bd1f",
+        "material:DummyYellow": "cba0afe9eab6445d",
+        "material:Glove": "44971a61386157a0",
+        "mesh:ArmsBody": "e7fa1408e9f663c7",
+        "skin:Arms": "90dc6f1fbc02441b"
     },
     "version": 1
 }

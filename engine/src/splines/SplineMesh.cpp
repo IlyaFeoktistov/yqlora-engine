@@ -28,11 +28,18 @@ Vec3 safeNormalize(const Vec3& v, const Vec3& fallback)
 
 } // namespace
 
-MeshData bendAlongSpline(const MeshData& source, const Spline& spline, SplineMeshMode mode, int* copies)
+MeshData bendAlongSpline(
+    const MeshData& source,
+    const Spline& spline,
+    SplineMeshMode mode,
+    int* copies,
+    const Vec3& scale
+)
 {
     MeshData result;
     const float length = spline.length();
-    const float meshLength = source.bounds.max.z - source.bounds.min.z;
+    const Vec3 size = glm::max(glm::abs(scale), Vec3(kMinMeshLength));
+    const float meshLength = (source.bounds.max.z - source.bounds.min.z) * size.z;
     if (copies) {
         *copies = 0;
     }
@@ -52,16 +59,20 @@ MeshData bendAlongSpline(const MeshData& source, const Spline& spline, SplineMes
         for (const Vertex& vertex : source.vertices) {
             // Перед меша (его наибольшая z) - в начале копии: меш идёт вдоль -Z.
             const float distance = static_cast<float>(copy) * piece
-                                   + (source.bounds.max.z - vertex.position.z) * stretch;
+                                   + (source.bounds.max.z - vertex.position.z) * size.z * stretch;
             const Pose frame = spline.frameAt(distance);
             const Vec3 right = frame.rotation * Vec3(1.0f, 0.0f, 0.0f);
             const Vec3 up = frame.rotation * Vec3(0.0f, 1.0f, 0.0f);
             const Vec3 back = frame.rotation * Vec3(0.0f, 0.0f, 1.0f);
-            const Vec3 world = frame.position + right * vertex.position.x + up * vertex.position.y;
-            // Растяжение вдоль кривой наклоняет нормали обратно ему, а
-            // касательные - вместе с ним.
-            const Vec3 normal = right * vertex.normal.x + up * vertex.normal.y + back * (vertex.normal.z / stretch);
-            const Vec3 tangent = right * vertex.tangent.x + up * vertex.tangent.y + back * (vertex.tangent.z * stretch);
+            const Vec3 world = frame.position + right * (vertex.position.x * size.x)
+                               + up * (vertex.position.y * size.y);
+            // Растяжение осей (масштаб и укладка вдоль кривой) наклоняет
+            // нормали обратно ему, а касательные - вместе с ним.
+            const Vec3 along = size * Vec3(1.0f, 1.0f, stretch);
+            const Vec3 normal = right * (vertex.normal.x / along.x) + up * (vertex.normal.y / along.y)
+                                + back * (vertex.normal.z / along.z);
+            const Vec3 tangent = right * (vertex.tangent.x * along.x) + up * (vertex.tangent.y * along.y)
+                                 + back * (vertex.tangent.z * along.z);
             result.vertices.push_back({
                 .position = Vec3(toLocal * Vec4(world, 1.0f)),
                 .normal = safeNormalize(axesToLocal * normal, Vec3(0.0f, 1.0f, 0.0f)),
@@ -98,6 +109,12 @@ void SplineMesh::setSourceMesh(ResourceRef mesh)
     rebuild();
 }
 
+void SplineMesh::setScale(const Vec3& scale)
+{
+    m_scale = scale;
+    rebuild();
+}
+
 void SplineMesh::setMode(SplineMeshMode mode)
 {
     m_mode = mode;
@@ -130,7 +147,7 @@ void SplineMesh::rebuild()
         return;
     }
     const LoadedData<MeshData> source = scene->services().resources().get<MeshData>(m_sourceMesh.id);
-    MeshData data = source ? bendAlongSpline(*source.data, *spline, m_mode, &m_copies) : MeshData{};
+    MeshData data = source ? bendAlongSpline(*source.data, *spline, m_mode, &m_copies, m_scale) : MeshData{};
     if (data.vertices.empty()) {
         m_copies = 0;
         release();

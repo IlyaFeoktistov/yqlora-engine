@@ -132,7 +132,7 @@
         },
         {
             "count": 3,
-            "effect": "6d52bc419165edb1",
+            "effect": "57305e69df1b9f6b",
             "enabled": true,
             "event": "Collision",
             "inheritVelocity": 0.0,

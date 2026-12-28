@@ -3467,6 +3467,7 @@
             "roll": "Roll of the frame around the curve at this point, degrees: a banked road, tilted rails."
         },
         "SplineMesh": {
+            "scale": "Scale of the source mesh before laying, along its axes: x - width (of a road), y - thickness, z - length of a piece.",
             "sourceMesh": "The mesh laid along the curve: it runs along its -Z axis, X is sideways, Y is up.",
             "mode": "Repeat - copies one after another, each slightly squeezed or stretched to fit. Stretch - one copy over the whole length."
         },

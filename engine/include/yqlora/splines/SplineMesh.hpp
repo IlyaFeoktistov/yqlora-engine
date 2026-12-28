@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/scene/Component.hpp"
@@ -38,6 +39,15 @@ public:
 
     void setSourceMesh(ResourceRef mesh);
 
+    // Масштаб исходного меша до укладки по его осям: ширина дороги (x),
+    // толщина (y), длина куска (z).
+    const Vec3& scale() const
+    {
+        return m_scale;
+    }
+
+    void setScale(const Vec3& scale);
+
     SplineMeshMode mode() const
     {
         return m_mode;
@@ -63,15 +73,22 @@ private:
 
     ResourceRef m_sourceMesh;
     SplineMeshMode m_mode = SplineMeshMode::Repeat;
+    Vec3 m_scale{1.0f};
     ResourceRef m_mesh;
     int m_copies = 0;
     Connection m_splineChanged;
 };
 
-// Готовый меш: исходный source, уложенный вдоль spline по mode, в осях узла
-// сплайна; copies - сколько копий легло. Пустой - сплайна или меша нет.
-YQLORA_API MeshData
-bendAlongSpline(const MeshData& source, const Spline& spline, SplineMeshMode mode, int* copies = nullptr);
+// Готовый меш: исходный source, растянутый по осям в scale и уложенный
+// вдоль spline по mode, в осях узла сплайна; copies - сколько копий легло.
+// Пустой - сплайна или меша нет.
+YQLORA_API MeshData bendAlongSpline(
+    const MeshData& source,
+    const Spline& spline,
+    SplineMeshMode mode,
+    int* copies = nullptr,
+    const Vec3& scale = Vec3(1.0f)
+);
 
 } // namespace yqlora
 
