@@ -62,6 +62,22 @@ std::optional<std::size_t> FrameMaterials::post(ResourceId id)
     return add(id, ShaderKind::Post, std::move(*material));
 }
 
+std::optional<std::size_t> FrameMaterials::decal(ResourceId id)
+{
+    if (id == 0) {
+        return std::nullopt;
+    }
+    if (const auto found = m_indices.find({id, ShaderKind::Decal}); found != m_indices.end()) {
+        return found->second;
+    }
+    std::optional<FrameMaterial> material = resolve(id);
+    if (!material || material->shader->kind != ShaderKind::Decal) {
+        return std::nullopt;
+    }
+
+    return add(id, ShaderKind::Decal, std::move(*material));
+}
+
 std::size_t FrameMaterials::particle(ResourceId id)
 {
     const ResourceId wanted = id != 0 ? id : builtin::kDefaultParticleMaterial;

@@ -5,6 +5,7 @@
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
+#include "yqlora/render/Decal.hpp"
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/FogVolume.hpp"
@@ -171,6 +172,19 @@ void registerRenderTypes(TypeRegistry& registry)
         .range(0.0f, kMaxGiIntensity)
         .property("screenRadius", &GiVolume::screenRadius)
         .range(0.0f, kMaxScreenGiRadius);
+
+    registry.registerComponent<Decal>()
+        .category(std::string(categories::kRendering))
+        .requiresNode<Node3D>()
+        .property("size", &Decal::size)
+        .property("material", &Decal::material)
+        .resource(kinds::kMaterial, uses::kDecalMaterial)
+        .property("opacity", &Decal::opacity)
+        .range(0.0f, 1.0f)
+        .property("angleFade", &Decal::angleFade)
+        .range(0.0f, 1.0f)
+        .property("priority", &Decal::priority)
+        .property("layers", &Decal::layers, PropertyHint::Layers);
 
     registry.registerComponent<FogVolume>()
         .category(std::string(categories::kRendering))

@@ -54,6 +54,7 @@
 #include "yqlora/physics/SphereCollider.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
+#include "yqlora/render/Decal.hpp"
 #include "yqlora/render/DirectionalLight3D.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/FogVolume.hpp"
@@ -164,6 +165,7 @@ const IconRow kIcons[] = {
     {PostProcessVolume::staticTypeName(), icons::kPostProcessVolume},
     {FogVolume::staticTypeName(), icons::kFogVolume},
     {GiVolume::staticTypeName(), icons::kGiVolume},
+    {Decal::staticTypeName(), icons::kDecal},
     {AmbientZone::staticTypeName(), icons::kAmbientZone},
     {AcousticProbes::staticTypeName(), icons::kAcousticProbes},
     {ImpactSound::staticTypeName(), icons::kImpactSound},

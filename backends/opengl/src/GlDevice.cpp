@@ -236,7 +236,7 @@ unsigned int GlDevice::framebuffer(const GlTexture* color, const GlTexture* dept
     GLint previous = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    if (color && color->desc().volume) {
+    if (color && (color->desc().volume || color->desc().array)) {
         glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, color->id(), mip, layer);
     } else if (color) {
         const GLenum colorTarget = color->desc().cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(layer)

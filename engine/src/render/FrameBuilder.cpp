@@ -51,6 +51,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         }
         extractShadowTiles(*render, camera, frame);
         frame.gi = extractGi(*render, camera);
+        frame.decals = extractDecals(*render, materials, camera);
         const bool own = render->environment() != nullptr;
         frame.environment = extractEnvironment(own || !fallback ? *render : *fallback, materials);
     }
@@ -76,6 +77,7 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
         frame.fogVolumes = extractFogVolumes(*post, frame.time);
     }
     extractDrawItems(scene, materials, frame);
+    assignDecals(frame);
     extractParticles(scene, materials, frame);
 
     return frame;

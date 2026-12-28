@@ -7,27 +7,42 @@ road markings, posters on a wall, footprints, skid marks.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned]
+## Decisions
 
-- **Applied in the surface shader, before lighting.** The renderer is
-  forward and OpenGL 3.3 has no compute shaders, so a decal is not painted
-  over the lit picture (it would be lit wrong and could not change
-  roughness or normals). Prepare gives each draw item the decals whose
-  boxes touch its bounds (up to 16, by priority and then size on screen),
-  their inverse matrices and atlas rectangles in a uniform block, and
-  `standard.glsl` blends them into the surface (base colour, normal,
-  roughness, metallic, emission) before the light loop. Lighting,
-  shadows and reflections then treat the decal as part of the surface. A
-  game's surface shader gets the same through `#include
-  <yqlora/decals.glsl>`.
-- **A decal is a component and a material.** `Decal` on a `Node3D`: the box
-  of projection (`size`, it projects along -Z of the node), `material` (a
-  material of a decal shader: its textures and what it changes, with a
-  mask per channel), `opacity`, `angleFade` (how a surface turned away
-  from the projection fades it, so a decal does not stretch down a wall
-  side), `priority`, a layer mask of what it lands on (not on characters,
-  for example). Decal textures are packed into an atlas array when
-  materials change, so any number of decal materials costs one binding.
+- **Applied in the surface shader, before lighting** **[done]**. The
+  renderer is forward and OpenGL 3.3 has no compute shaders, so a decal is
+  not painted over the lit picture (it would be lit wrong and could not
+  change roughness or normals). Extract puts the decals of the frame
+  (`FrameData::decals`, at most 128: by priority, then nearer to the
+  camera) into the `Decals` block, and `assignDecals` gives each draw item
+  the decals whose boxes touch its bounds and whose layers hold it (at
+  most 16, in the order of blending: lower priority first, at equal
+  priority the larger box first, so a bullet hole lies over a dirt
+  patch); their numbers go into the `Object` block a byte each.
+  `shade()` and the toon lighting call `applyDecals` (`decals.glsl`),
+  which blends them into the surface (base colour, normal, roughness,
+  metallic, emission) before the light loop. Lighting, shadows,
+  reflections and GI probes then treat the decal as part of the surface. A
+  game's surface shader with its own lighting calls `applyDecals` before
+  it.
+- **A decal is a component and a material** **[done]**. `Decal` on a
+  `Node3D`: the box of projection (`size`, it projects along -Z of the
+  node), `material` (a material of a decal shader), `opacity`,
+  `angleFade` (a surface turned away from the projection fades the decal,
+  so it does not stretch down a wall side: full strength while the cosine
+  of the angle is at least `angleFade`, gone at 90 degrees; 0 - no fade),
+  `priority`, a layer mask of what it lands on (not on characters, for
+  example). A decal shader includes `<yqlora/decal.glsl>` and writes one
+  function, `DecalSurface decalSurface(vec2 uv)` - colour with coverage,
+  normal, roughness, metallic, emission colour. It does not run every
+  frame: `DecalAtlas` bakes it into a layer of three texture arrays of 512
+  x 512 (colour and coverage, surface, emission) when the material, its
+  shader or a texture changes, so any number of decal materials costs
+  three bindings and a game can write procedural decals. What a decal
+  changes is the numbers of its material - `affectsColor`,
+  `affectsNormal`, `affectsRoughness`, `affectsMetallic` (the mask per
+  channel) and `emissionIntensity`. The built-in `Decal` shader takes a
+  colour, normal, ORM and emission map.
 - **Many short-lived decals** (bullet holes, blood) come from a pool:
   `decals().spawn(material, position, normal, size, seconds)` places one
   without a node, with a limit (`maxDecals` in Graphics, the oldest fade
@@ -55,7 +70,7 @@ materials and calls of `spawn` from weapons, footsteps and wheels.
 
 ## Phases (a commit per phase)
 
-### DC.1 Projection in the surface shader
+### DC.1 Projection in the surface shader [done]
 
 - `Decal`, the decal shader template and `decals.glsl`, the atlas array,
   the decal lists of draw items in Prepare, blending of each channel with

@@ -25,6 +25,8 @@ inline constexpr std::string_view kCloudsShaderInclude = "include/yqlora/clouds.
 inline constexpr std::string_view kParticlesShaderInclude = "include/yqlora/particles.glsl";
 // Шейдер, подключивший этот файл, - свой эффект постобработки (ShaderKind::Post).
 inline constexpr std::string_view kPostShaderInclude = "include/yqlora/post.glsl";
+// Шейдер, подключивший этот файл, - шейдер декали (ShaderKind::Decal).
+inline constexpr std::string_view kDecalShaderInclude = "include/yqlora/decal.glsl";
 
 // Файл из engine/shaders по пути без приставки; nullopt - такого нет.
 YQLORA_API std::optional<std::string_view> engineShaderFile(std::string_view path);

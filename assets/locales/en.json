@@ -628,6 +628,10 @@
             "name": "GI volume",
             "description": "Live global illumination inside a box: a grid of probes catches the light bounced by the scene, so a sunlit red wall tints the floor beside it and a room lit through a window is bright in its depth. Probes update a few per frame and follow the time of day and moved objects. Outside the box the sky light stays."
         },
+        "Decal": {
+            "name": "Decal",
+            "description": "A picture projected onto surfaces inside the box of the node along its -Z: a bullet hole, dirt, a scorch mark, road marking, a poster. It goes into the surface before lighting, so light and shadows see it as part of the surface. What it draws and changes is its material with a decal shader."
+        },
         "PostProcessSystem": {
             "description": "Post-processing volumes of the scene and the settings of each camera frame: the project defaults, then the camera, then the volumes around it."
         }
@@ -930,7 +934,8 @@
             "newParticleShader": "Particle Shader",
             "newAnimation": "Animation",
             "newBehaviorTree": "Behaviour Tree",
-            "newPostShader": "Post Effect"
+            "newPostShader": "Post Effect",
+            "newDecalShader": "Decal Shader"
         },
         "play": {
             "play": "Play",
@@ -1356,7 +1361,7 @@
         "lockPosition": "Lock position",
         "lockRotation": "Lock rotation",
         "startAsleep": "Start asleep",
-        "material": "Physics material",
+        "material": "Material",
         "defaultMaterial": "Default physics material",
         "friction": "Friction",
         "restitution": "Restitution",
@@ -1858,6 +1863,8 @@
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
         "probesPerFrame": "Probes per frame",
+        "opacity": "Opacity",
+        "angleFade": "Angle fade",
         "multipleBounces": "Multiple bounces",
         "screenIntensity": "Screen part",
         "screenRadius": "Screen radius",
@@ -2519,6 +2526,22 @@
                 "baseColorMap": "A texture of the colour of the surface in sRGB; alpha is the opacity.",
                 "normalMap": "A texture of small bumps of the surface: they bend the bands of light.",
                 "emissionMap": "A texture of the glow in sRGB, multiplied by the emission colour."
+            },
+            "decal": {
+                "baseColor": "Colour of the decal; alpha is how much it covers the surface. Multiplied by the colour map.",
+                "emission": "Emission colour of the decal. Multiplied by the emission map.",
+                "emissionIntensity": "Emission brightness in nits: 0 - no glow, a glowing sign - hundreds.",
+                "roughness": "0 - mirror, 1 - matte. Multiplied by the G channel of the ORM map.",
+                "metallic": "0 - not metal, 1 - metal. Multiplied by the B channel of the ORM map.",
+                "normalScale": "Strength of the bumps of the normal map: 0 - flat, 1 - as made.",
+                "affectsColor": "How much the decal replaces the colour of the surface under it: 0 - the colour stays.",
+                "affectsNormal": "How much the decal replaces the bumps of the surface with its own: dents, scratches.",
+                "affectsRoughness": "How much the decal replaces the roughness: a puddle makes the floor glossy.",
+                "affectsMetallic": "How much the decal replaces the metallic of the surface.",
+                "baseColorMap": "Colour texture in sRGB; alpha is coverage.",
+                "normalMap": "Texture of the small bumps of the decal.",
+                "ormMap": "Linear texture: G - roughness, B - metallic.",
+                "emissionMap": "Emission texture in sRGB, multiplied by the emission colour."
             },
             "particle": {
                 "color": "Multiplies the colour of each particle (sRGB); alpha is transparency.",
@@ -3379,6 +3402,14 @@
             "screenIntensity": "A multiplier of the screen part over the probes: the light of what is seen near in the frame, for small details the grid misses; 0 turns it off.",
             "screenRadius": "How far the rays of the screen part go, metres."
         },
+        "Decal": {
+            "size": "Projection box in metres centred on the node: x and y are the picture, z is how deep it reaches.",
+            "material": "Material with a decal shader: the picture and which channels of the surface it changes.",
+            "opacity": "0 - the decal is not seen, 1 - full strength.",
+            "angleFade": "A surface turned away from the projection fades the decal, so it does not stretch along the side of a wall: full strength while the cosine of the angle is not below this number, fading towards 90 degrees. 0 - never fades.",
+            "priority": "Higher - over other decals on the same surface and more important when there are more decals than a frame takes.",
+            "layers": "Layers of objects the decal lies on: for example, not on characters."
+        },
         "PostProcessSettings": {
             "effects": "Values of the effects; own effects are always taken, other fields only when overridden.",
             "overrides": "Fields that replace the value below, as effect.field: bloom.intensity. A field not in the list is left as it is below."
@@ -3664,6 +3695,22 @@
             "alphaCutoff": "Alpha cutoff",
             "baseColorMap": "Colour map",
             "normalMap": "Normal map",
+            "emissionMap": "Emission map"
+        },
+        "decal": {
+            "baseColor": "Colour",
+            "emission": "Emission colour",
+            "emissionIntensity": "Emission, nits",
+            "roughness": "Roughness",
+            "metallic": "Metallic",
+            "normalScale": "Normal strength",
+            "affectsColor": "Changes colour",
+            "affectsNormal": "Changes normals",
+            "affectsRoughness": "Changes roughness",
+            "affectsMetallic": "Changes metallic",
+            "baseColorMap": "Colour map",
+            "normalMap": "Normal map",
+            "ormMap": "ORM map",
             "emissionMap": "Emission map"
         },
         "particle": {

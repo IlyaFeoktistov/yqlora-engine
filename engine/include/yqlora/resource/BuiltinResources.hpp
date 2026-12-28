@@ -30,6 +30,8 @@ inline constexpr ResourceId kParticleUnlitShader = 0x107;
 inline constexpr ResourceId kParticleLitShader = 0x108;
 // Мультяшный: свет источников полосами, ровный свет неба, подсветка края.
 inline constexpr ResourceId kToonShader = 0x109;
+// Декаль по картинкам: цвет, нормали, шероховатость и металличность, свечение.
+inline constexpr ResourceId kDecalShader = 0x10A;
 
 // Материал пустого слота: шейдер Standard, белый.
 inline constexpr ResourceId kDefaultMaterial = 0x201;

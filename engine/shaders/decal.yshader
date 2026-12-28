@@ -1,0 +1,45 @@
+#version 450
+
+// Декаль по картинкам: цвет с покрытием в альфе, карта нормалей, ORM
+// (шероховатость в G, металличность в B, как в glTF) и свечение. Каждая
+// карта необязательна. Что декаль меняет на поверхности - поля affects*.
+#include <yqlora/decal.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 baseColor;          //@ color default(1, 1, 1, 1) label("shaderField.decal.baseColor") tooltip("help.shader.decal.baseColor")
+    vec3 emission;           //@ color default(1, 1, 1) label("shaderField.decal.emission") tooltip("help.shader.decal.emission")
+    float emissionIntensity; //@ default(0) label("shaderField.decal.emissionIntensity") tooltip("help.shader.decal.emissionIntensity")
+    float roughness;         //@ range(0, 1) default(0.5) label("shaderField.decal.roughness") tooltip("help.shader.decal.roughness")
+    float metallic;          //@ range(0, 1) default(0) label("shaderField.decal.metallic") tooltip("help.shader.decal.metallic")
+    float normalScale;       //@ range(0, 2) default(1) label("shaderField.decal.normalScale") tooltip("help.shader.decal.normalScale")
+    float affectsColor;      //@ range(0, 1) default(1) label("shaderField.decal.affectsColor") tooltip("help.shader.decal.affectsColor")
+    float affectsNormal;     //@ range(0, 1) default(1) label("shaderField.decal.affectsNormal") tooltip("help.shader.decal.affectsNormal")
+    float affectsRoughness;  //@ range(0, 1) default(1) label("shaderField.decal.affectsRoughness") tooltip("help.shader.decal.affectsRoughness")
+    float affectsMetallic;   //@ range(0, 1) default(0) label("shaderField.decal.affectsMetallic") tooltip("help.shader.decal.affectsMetallic")
+} material;
+
+// sRGB, альфа - покрытие.
+layout(set = 2, binding = 1) uniform sampler2D baseColorMap; //@ default(white) label("shaderField.decal.baseColorMap") tooltip("help.shader.decal.baseColorMap")
+layout(set = 2, binding = 2) uniform sampler2D normalMap;    //@ default(normal) label("shaderField.decal.normalMap") tooltip("help.shader.decal.normalMap")
+// Линейная: G - шероховатость, B - металличность.
+layout(set = 2, binding = 3) uniform sampler2D ormMap;       //@ default(white) label("shaderField.decal.ormMap") tooltip("help.shader.decal.ormMap")
+// sRGB, множитель цвета свечения.
+layout(set = 2, binding = 4) uniform sampler2D emissionMap;  //@ default(white) label("shaderField.decal.emissionMap") tooltip("help.shader.decal.emissionMap")
+
+DecalSurface decalSurface(vec2 uv)
+{
+    vec4 color = material.baseColor * texture(baseColorMap, uv);
+    vec3 orm = texture(ormMap, uv).rgb;
+    // Как normalFromMap: карта хранит X и Y (BC5), Z восстанавливается.
+    vec2 tilt = (texture(normalMap, uv).rg * 2.0 - 1.0) * material.normalScale;
+
+    DecalSurface surface = defaultDecalSurface();
+    surface.baseColor = color.rgb;
+    surface.mask = color.a;
+    surface.normal = vec3(tilt, sqrt(max(1.0 - dot(tilt, tilt), 0.0)));
+    surface.roughness = material.roughness * orm.g;
+    surface.metallic = material.metallic * orm.b;
+    surface.emission = material.emission * texture(emissionMap, uv).rgb;
+
+    return surface;
+}

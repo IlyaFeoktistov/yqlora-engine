@@ -34,6 +34,9 @@ public:
     // Индекс материала своего эффекта постобработки; nullopt - ссылка
     // пустая или шейдер материала не эффект (post.glsl).
     std::optional<std::size_t> post(ResourceId id);
+    // Индекс материала декали; nullopt - ссылка пустая или шейдер материала
+    // не декали (decal.glsl).
+    std::optional<std::size_t> decal(ResourceId id);
 
     // Замены слота поверх материала index: копия значений и текстуры; индекс
     // в FrameData::overrides.

@@ -11,6 +11,7 @@
 namespace yqlora {
 
 class Camera3D;
+class Decal;
 class Environment;
 class GiVolume;
 class Light3D;
@@ -23,6 +24,8 @@ enum class RenderReport : std::uint8_t {
     SkyMaterial,
     // Источникам с тенями не хватило плиток атласа теней.
     ShadowTileLimit,
+    // Декалей больше, чем берёт кадр.
+    DecalLimit,
     Count,
 };
 
@@ -58,6 +61,12 @@ public:
         return m_giVolumes;
     }
 
+    // Декали в порядке входа в сцену.
+    const std::vector<Decal*>& decals() const
+    {
+        return m_decals;
+    }
+
     // true только при первом вызове для report: так Extract пишет о
     // повторяющейся беде один раз на сцену.
     bool takeReport(RenderReport report) const;
@@ -78,11 +87,15 @@ private:
     friend class GiVolume;
     void addGiVolume(GiVolume& volume);
     void removeGiVolume(const GiVolume& volume);
+    friend class Decal;
+    void addDecal(Decal& decal);
+    void removeDecal(const Decal& decal);
 
     std::vector<Camera3D*> m_cameras;
     std::vector<Light3D*> m_lights;
     std::vector<Environment*> m_environments;
     std::vector<GiVolume*> m_giVolumes;
+    std::vector<Decal*> m_decals;
     // Снимок кадра читает сцену только для чтения, а сообщение - не состояние сцены.
     mutable std::bitset<static_cast<std::size_t>(RenderReport::Count)> m_reported;
 };

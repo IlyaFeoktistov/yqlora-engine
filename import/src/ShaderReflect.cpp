@@ -136,14 +136,18 @@ void reflectStage(
             continue;
         }
         if ((type.image.dim != spv::Dim2D && type.image.dim != spv::DimCube && type.image.dim != spv::Dim3D)
-            || (type.image.depth && type.image.dim != spv::Dim2D)) {
+            || (type.image.depth && (type.image.dim != spv::Dim2D || type.image.arrayed))
+            || (type.image.arrayed && type.image.dim != spv::Dim2D)) {
             errors.push_back(
-                "texture '" + resource.name + "': only 2D, cube, 3D and 2D shadow textures are in the shader profile"
+                "texture '" + resource.name
+                + "': only 2D, 2D array, cube, 3D and 2D shadow textures are in the shader profile"
             );
             continue;
         }
         rhi::TextureDimension dimension = rhi::TextureDimension::Texture2D;
-        if (type.image.depth) {
+        if (type.image.arrayed) {
+            dimension = rhi::TextureDimension::Texture2DArray;
+        } else if (type.image.depth) {
             dimension = rhi::TextureDimension::Shadow2D;
         } else if (type.image.dim == spv::DimCube) {
             dimension = rhi::TextureDimension::Cube;

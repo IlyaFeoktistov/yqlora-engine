@@ -88,7 +88,7 @@ struct UniformField {
 
 enum class BindingKind {
     UniformBlock,
-    Texture, // текстура вместе с сэмплером (sampler2D, samplerCube, sampler2DShadow)
+    Texture, // текстура вместе с сэмплером (sampler2D, samplerCube, sampler2DShadow, sampler2DArray)
 };
 
 enum class TextureDimension {
@@ -98,6 +98,8 @@ enum class TextureDimension {
     Shadow2D,
     // sampler3D: объёмная (TextureDesc::volume).
     Texture3D,
+    // sampler2DArray: массив слоёв (TextureDesc::array).
+    Texture2DArray,
 };
 
 // Ресурс шейдера, как его видит отражение SPIR-V.

@@ -336,7 +336,7 @@ profile below are checked on every target API when its backend arrives.
   rejected at compile time with a message:
   - stages: vertex and fragment only;
   - resources: std140 uniform blocks and combined samplers (`sampler2D`,
-    `samplerCube`, `sampler2DShadow`, `sampler3D`); no storage buffers,
+    `samplerCube`, `sampler2DShadow`, `sampler3D`, `sampler2DArray`); no storage buffers,
     images or separate samplers;
   - sets: 0 frame, 1 view, 2 material, 3 object;
   - vertex inputs by fixed location: 0 position, 1 normal, 2 `uv0`,

@@ -131,6 +131,10 @@ struct DrawItem {
     // с skinOffset, skinCount штук. 0 - меш неподвижный.
     std::uint32_t skinOffset = 0;
     std::uint32_t skinCount = 0;
+    // Декали, которые ложатся на подмеш: FrameData::decalLists с
+    // decalOffset, decalCount номеров в FrameData::decals.
+    std::uint32_t decalOffset = 0;
+    std::uint32_t decalCount = 0;
 };
 
 // Частица для шейдера (входы экземпляра particles.glsl): положение и
@@ -215,6 +219,26 @@ struct FogVolumeData {
     float noiseStrength = 0.0f;
     // Насколько ветер унёс клубы к этому кадру, метры (мир).
     Vec3 noiseOffset{0.0f};
+};
+
+// Декалей на подмеш (блок Object) и в кадре (блок Decals): больше - самые
+// важные по приоритету, потом по размеру.
+inline constexpr std::size_t kMaxDecalsPerItem = 16;
+inline constexpr std::size_t kMaxFrameDecals = 128;
+
+// Декаль кадра (Decal): коробка проекции и материал.
+struct DecalData {
+    // Из мира в коробку декали -0.5..0.5 по осям (размер уже учтён).
+    Mat4 worldToDecal{1.0f};
+    // Границы коробки в мире: с чьими границами пересекаются, на те подмеши
+    // и ложится.
+    Bounds bounds{};
+    // Индекс в FrameData::materials.
+    std::size_t material = 0;
+    float opacity = 1.0f;
+    float angleFade = 0.0f;
+    int priority = 0;
+    LayerMask layers = kAllLayers;
 };
 
 // Сетка проб GI кадра (GiVolume): где пробы и как их обновлять.
@@ -389,6 +413,10 @@ struct FrameData {
     std::vector<LightData> lights;
     // Не больше kMaxFogVolumes, в порядке входа в сцену.
     std::vector<FogVolumeData> fogVolumes;
+    // Не больше kMaxFrameDecals, самые важные; номера декалей подмешей
+    // подряд (DrawItem::decalOffset), по приоритету.
+    std::vector<DecalData> decals;
+    std::vector<std::uint16_t> decalLists;
     // Сетка GI: объём, в котором камера первого вида, иначе первый; nullopt -
     // GI нет.
     std::optional<GiVolumeData> gi;

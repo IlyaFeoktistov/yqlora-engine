@@ -1,6 +1,7 @@
 #include "yqlora/render/RenderSystem.hpp"
 
 #include "yqlora/render/Camera3D.hpp"
+#include "yqlora/render/Decal.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/GiVolume.hpp"
 #include "yqlora/render/Light3D.hpp"
@@ -122,6 +123,34 @@ void GiVolume::onExitScene()
     Scene* scene = owner() ? owner()->scene() : nullptr;
     if (RenderSystem* render = scene ? scene->system<RenderSystem>() : nullptr) {
         render->removeGiVolume(*this);
+    }
+}
+
+void RenderSystem::addDecal(Decal& decal)
+{
+    if (std::ranges::find(m_decals, &decal) == m_decals.end()) {
+        m_decals.push_back(&decal);
+    }
+}
+
+void RenderSystem::removeDecal(const Decal& decal)
+{
+    std::erase(m_decals, &decal);
+}
+
+void Decal::onEnterScene()
+{
+    Scene* scene = owner() ? owner()->scene() : nullptr;
+    if (RenderSystem* render = scene ? scene->system<RenderSystem>() : nullptr) {
+        render->addDecal(*this);
+    }
+}
+
+void Decal::onExitScene()
+{
+    Scene* scene = owner() ? owner()->scene() : nullptr;
+    if (RenderSystem* render = scene ? scene->system<RenderSystem>() : nullptr) {
+        render->removeDecal(*this);
     }
 }
 

@@ -74,6 +74,9 @@ ShaderDataResult buildShaderData(
     if (includes(kPostShaderInclude)) {
         // Эффект кадра: ни теней, ни скинов, ни векторов движения.
         data.kind = ShaderKind::Post;
+    } else if (includes(kDecalShaderInclude)) {
+        // Поверхность декали запекается в слои по всему слою, как эффект кадра.
+        data.kind = ShaderKind::Decal;
     } else if (includes(kParticlesShaderInclude)) {
         // Частицы не отбрасывают теней: варианта глубины нет.
         data.kind = ShaderKind::Particle;

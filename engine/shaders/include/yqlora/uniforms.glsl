@@ -96,8 +96,12 @@ layout(set = 3, binding = 0, std140) uniform Object {
     mat4 normalMatrix;
     // Мировая матрица прошлого кадра (векторы движения).
     mat4 previousModel;
+    // Номера декалей объекта в блоке Decals (decals.glsl), по порядку
+    // наложения, по байту, по четыре в каждом int; первые decalCount.
+    ivec4 decals;
     // 0 - тени на объект не падают (MeshRenderer::receiveShadows).
     int receiveShadows;
+    int decalCount;
 } object;
 
 #ifdef YQLORA_SKINNED

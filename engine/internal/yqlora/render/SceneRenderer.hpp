@@ -24,6 +24,7 @@ class GradingLutTexture;
 class HistoryTextures;
 class MotionHistory;
 class FxaaPass;
+class DecalAtlas;
 class GiPass;
 class TaaPass;
 class AmbientOcclusionPass;
@@ -108,6 +109,7 @@ private:
     // Пробы GI рисуют сцену предпроходом и основным проходом выше.
     std::unique_ptr<GiPass> m_gi;
     std::unique_ptr<ScreenGiPass> m_screenGi;
+    std::unique_ptr<DecalAtlas> m_decals;
 };
 
 } // namespace yqlora

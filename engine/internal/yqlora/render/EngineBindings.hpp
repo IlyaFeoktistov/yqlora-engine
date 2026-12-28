@@ -61,6 +61,12 @@ struct EngineResources {
     const rhi::Texture* screenGi = nullptr;
     const rhi::Texture* surfaceDistance = nullptr;
     const rhi::Sampler* screenGiSampler = nullptr;
+    // Декали кадра (блок Decals), их слои и сэмплер (линейный, с мипами).
+    UniformSlice decals{};
+    const rhi::Texture* decalColor = nullptr;
+    const rhi::Texture* decalSurface = nullptr;
+    const rhi::Texture* decalEmission = nullptr;
+    const rhi::Sampler* decalSampler = nullptr;
 };
 
 // Текстуры движка в графе кадра; nullopt - этой текстуры нет.
@@ -84,6 +90,9 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> giDistance{};
     std::optional<RenderGraph::TextureId> screenGi{};
     std::optional<RenderGraph::TextureId> surfaceDistance{};
+    std::optional<RenderGraph::TextureId> decalColor{};
+    std::optional<RenderGraph::TextureId> decalSurface{};
+    std::optional<RenderGraph::TextureId> decalEmission{};
 
     // Что из них есть: читает проход, который их привязывает.
     YQLORA_API std::vector<RenderGraph::TextureId> reads() const;

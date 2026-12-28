@@ -39,6 +39,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/gi.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/screen_gi.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/toon.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/decal.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/decals.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -46,6 +48,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/gradient_sky.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blockout.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/toon.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/decal.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_unlit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_lit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/march.glsl
@@ -422,6 +425,8 @@ add_library(yqlora SHARED
     src/render/ExtractFogVolumes.cpp
     src/render/CloudsPass.cpp
     src/render/ExtractGi.cpp
+    src/render/ExtractDecals.cpp
+    src/render/DecalAtlas.cpp
     src/render/GiPass.cpp
     src/render/ScreenGiPass.cpp
     src/render/TaaPass.cpp

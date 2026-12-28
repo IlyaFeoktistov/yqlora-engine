@@ -50,6 +50,8 @@ struct Surface {
     float emissionExposureWeight;
 };
 
+#include <yqlora/decals.glsl>
+
 // Варианты без цвета: векторы движения (сдвиг пикселя вместо цвета) и
 // глубина (карты теней, предпроход: света и цвета нет, поэтому всё, что шло
 // только в цвет, компилятор выбрасывает; остаётся то, что фрагмент отбросил
@@ -322,14 +324,15 @@ vec3 surfaceLight(Surface surface)
     return color;
 }
 
-// Освещённый цвет поверхности: surfaceLight, свечение, дымка и туман по
-// пути до камеры; с экспозицией вида, готовый для HDR-цели. Альфа - из
-// поверхности.
+// Освещённый цвет поверхности: декали объекта, surfaceLight, свечение,
+// дымка и туман по пути до камеры; с экспозицией вида, готовый для
+// HDR-цели. Альфа - из поверхности.
 vec4 shade(Surface surface)
 {
 #ifndef YQLORA_SHADES_COLOR
     return uncoloredResult(surface.alpha);
 #else
+    applyDecals(surface);
     return finishShading(surfaceLight(surface), surface);
 #endif
 }

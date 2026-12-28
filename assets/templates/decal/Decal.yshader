@@ -1,0 +1,32 @@
+#version 450
+
+// Шейдер декали: картинка, которую декаль (Decal) проецирует на
+// поверхности. Пишется одна функция - поверхность декали в точке картинки;
+// движок запекает её, когда материал меняется, а не считает каждый кадр.
+#include <yqlora/decal.glsl>
+
+// Значения материала - в инспекторе материала и из кода. Поля affects* и
+// emissionIntensity движок читает сам: какие каналы поверхности декаль
+// меняет и как ярко светится. label и tooltip - подпись и подсказка поля:
+// ключ перевода редактора или сам текст, для своих полей пишите текст.
+layout(set = 2, binding = 0, std140) uniform Material {
+    vec4 color;              //@ color default(0.2, 0.15, 0.1, 1) label("shaderField.decal.baseColor") tooltip("help.shader.decal.baseColor")
+    float affectsColor;      //@ range(0, 1) default(1) label("shaderField.decal.affectsColor") tooltip("help.shader.decal.affectsColor")
+    float affectsNormal;     //@ range(0, 1) default(0) label("shaderField.decal.affectsNormal") tooltip("help.shader.decal.affectsNormal")
+    float affectsRoughness;  //@ range(0, 1) default(1) label("shaderField.decal.affectsRoughness") tooltip("help.shader.decal.affectsRoughness")
+    float affectsMetallic;   //@ range(0, 1) default(0) label("shaderField.decal.affectsMetallic") tooltip("help.shader.decal.affectsMetallic")
+    float emissionIntensity; //@ default(0) label("shaderField.decal.emissionIntensity") tooltip("help.shader.decal.emissionIntensity")
+} material;
+
+DecalSurface decalSurface(vec2 uv)
+{
+    // Круглое пятно с мягким краем.
+    float fromCenter = length(uv - vec2(0.5)) * 2.0;
+
+    DecalSurface surface = defaultDecalSurface();
+    surface.baseColor = material.color.rgb;
+    surface.mask = material.color.a * (1.0 - smoothstep(0.7, 1.0, fromCenter));
+    surface.roughness = 0.9;
+
+    return surface;
+}

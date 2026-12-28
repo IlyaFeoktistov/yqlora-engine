@@ -39,6 +39,7 @@ inline constexpr std::string_view kSkyShaderKind = "skyShader";
 // Шейдер частиц: тоже обычный шейдер со своим шаблоном.
 inline constexpr std::string_view kParticleShaderKind = "particleShader";
 inline constexpr std::string_view kPostShaderKind = "postShader";
+inline constexpr std::string_view kDecalShaderKind = "decalShader";
 // Меню из шаблонов: файл - обычный префаб, другой только шаблон.
 inline constexpr std::string_view kMainMenuKind = "mainMenu";
 inline constexpr std::string_view kPauseMenuKind = "pauseMenu";

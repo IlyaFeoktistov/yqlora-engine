@@ -43,6 +43,8 @@ enum class MaterialPass : std::uint8_t {
     SkinnedDepthWritingSurface,
     // Свой эффект постобработки: по всему кадру, без глубины.
     Post,
+    // Запекание поверхности декали в слой (DecalAtlas): по всему слою, без глубины.
+    Decal,
     // Облака неба (вариант YQLORA_SKY_CLOUDS) в цель облаков: по всему кадру,
     // без глубины.
     SkyClouds,

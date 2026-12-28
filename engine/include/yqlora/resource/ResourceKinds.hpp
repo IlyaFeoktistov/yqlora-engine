@@ -49,6 +49,8 @@ inline constexpr std::string_view kSurfaceMaterial = "surfaceMaterial";
 inline constexpr std::string_view kParticleMaterial = "particleMaterial";
 // Материал своего эффекта постобработки (шейдер с post.glsl).
 inline constexpr std::string_view kPostMaterial = "postMaterial";
+// Материал декали (шейдер с decal.glsl).
+inline constexpr std::string_view kDecalMaterial = "decalMaterial";
 
 } // namespace yqlora::uses
 

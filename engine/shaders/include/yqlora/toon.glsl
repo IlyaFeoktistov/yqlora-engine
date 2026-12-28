@@ -50,6 +50,7 @@ vec4 shadeToon(Surface surface, ToonLighting toon)
 #ifndef YQLORA_SHADES_COLOR
     return uncoloredResult(surface.alpha);
 #else
+    applyDecals(surface);
     vec3 toView = normalize(view.cameraPosition - surface.position);
     float visibility = surface.occlusion * screenOcclusion(surface.position, surface.normal).visibility;
     // Яркость белой поверхности под всем светом точки: по ней - подсветка.

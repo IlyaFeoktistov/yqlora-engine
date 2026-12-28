@@ -36,6 +36,9 @@ enum class ShaderKind : std::uint8_t {
     Particle,
     // Свой эффект постобработки (post.glsl): рисуется по всему кадру.
     Post,
+    // Декаль (decal.glsl): её поверхность запекается в слои декалей, а
+    // ложится она в шейдере поверхности.
+    Decal,
 };
 
 } // namespace yqlora

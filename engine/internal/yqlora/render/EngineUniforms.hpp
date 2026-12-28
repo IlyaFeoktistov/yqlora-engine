@@ -120,14 +120,26 @@ struct alignas(16) CaptureUniforms {
     float size = 0.0f;
 };
 
+// Номера декалей в блоке Object - по байту (номер меньше kMaxFrameDecals),
+// по четыре в каждом int: 16 номеров занимают один ivec4, и блок объекта
+// не выходит за выравнивание кольца uniform.
+inline constexpr std::size_t kDecalsPerInt = 4;
+inline constexpr unsigned kDecalIndexBits = 8;
+static_assert(kMaxFrameDecals <= (1U << kDecalIndexBits));
+static_assert(kMaxDecalsPerItem == kDecalsPerInt * 4);
+
 struct alignas(16) ObjectUniforms {
     Mat4 model{1.0f};
     // mat3 в std140 - три vec4, проще хранить mat4.
     Mat4 normalMatrix{1.0f};
     // Мировая матрица прошлого кадра (векторы движения).
     Mat4 previousModel{1.0f};
+    // Номера декалей подмеша в блоке Decals, по порядку наложения; первые
+    // decalCount (упаковка - kDecalsPerInt).
+    IVec4 decals{0};
     // MeshRenderer::receiveShadows: 0 - тени на объект не падают.
     int receiveShadows = 1;
+    int decalCount = 0;
 };
 
 // Матрицы костей меша со скином (блок Skin в uniforms.glsl): из пространства
@@ -299,7 +311,9 @@ inline const UniformLayout kObjectBlock{
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, model),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, normalMatrix),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, previousModel),
+        YQLORA_UNIFORM_MEMBER(ObjectUniforms, decals),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, receiveShadows),
+        YQLORA_UNIFORM_MEMBER(ObjectUniforms, decalCount),
     },
 };
 
@@ -423,6 +437,55 @@ inline const UniformLayout kPostBlock{
     },
 };
 
+// Декаль в блоке Decals (decals.glsl).
+struct alignas(16) DecalUniforms {
+    // Из мира в коробку декали -0.5..0.5.
+    Mat4 worldToDecal{1.0f};
+    // Непрозрачность, порог гашения по углу, слой в массивах декалей,
+    // яркость свечения в нитах.
+    Vec4 params{0.0f};
+    // Насколько меняет цвет, нормали, шероховатость, металличность.
+    Vec4 affects{0.0f};
+};
+
+struct alignas(16) DecalsUniforms {
+    DecalUniforms decals[kMaxFrameDecals]{};
+};
+
+inline const std::vector<UniformMember> kDecalMembers{
+    YQLORA_UNIFORM_MEMBER(DecalUniforms, worldToDecal),
+    YQLORA_UNIFORM_MEMBER(DecalUniforms, params),
+    YQLORA_UNIFORM_MEMBER(DecalUniforms, affects),
+};
+
+// Декали кадра и их слои (DecalAtlas): цвет с покрытием, поверхность
+// (нормаль, шероховатость, металличность), свечение.
+inline const UniformLayout kDecalsBlock{
+    "Decals",
+    {kFrameSet, 11},
+    sizeof(DecalsUniforms),
+    {
+        YQLORA_UNIFORM_STRUCT_MEMBER(DecalsUniforms, decals, kDecalMembers),
+    },
+};
+inline constexpr rhi::BindingSlot kDecalColorSlot{kFrameSet, 12};
+inline constexpr rhi::BindingSlot kDecalSurfaceSlot{kFrameSet, 13};
+inline constexpr rhi::BindingSlot kDecalEmissionSlot{kFrameSet, 14};
+
+// Какой слой запекает шейдер декали (decal.glsl).
+struct alignas(16) DecalBakeUniforms {
+    int layer = 0;
+};
+
+inline const UniformLayout kDecalBakeBlock{
+    "DecalBake",
+    {kViewSet, 18},
+    sizeof(DecalBakeUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(DecalBakeUniforms, layer),
+    },
+};
+
 // Данные блока Frame из снимка кадра.
 YQLORA_API FrameUniforms frameUniforms(const FrameData& frame);
 
@@ -473,6 +536,8 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kPreviousSkinBlock,
     &kPostBlock,
     &kCloudPassBlock,
+    &kDecalsBlock,
+    &kDecalBakeBlock,
 };
 
 } // namespace yqlora

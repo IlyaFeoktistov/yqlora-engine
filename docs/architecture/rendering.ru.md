@@ -332,7 +332,7 @@ HLSL от SPIRV-Cross. Переносимость не автоматическ�
   отклоняется при компиляции с сообщением:
   - стадии: только вершинная и фрагментная;
   - ресурсы: uniform-блоки std140 и совмещённые сэмплеры (`sampler2D`,
-    `samplerCube`, `sampler2DShadow`, `sampler3D`); без storage-буферов,
+    `samplerCube`, `sampler2DShadow`, `sampler3D`, `sampler2DArray`); без storage-буферов,
     image и отдельных сэмплеров;
   - наборы: 0 кадр, 1 вид, 2 материал, 3 объект;
   - входы вершин по постоянным location: 0 позиция, 1 нормаль, 2 `uv0`,

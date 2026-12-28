@@ -6,6 +6,7 @@
 #include "yqlora/render/CloudsPass.hpp"
 #include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
+#include "yqlora/render/DecalAtlas.hpp"
 #include "yqlora/render/DepthPrepass.hpp"
 #include "yqlora/render/DofPass.hpp"
 #include "yqlora/render/DownsamplePass.hpp"
@@ -113,6 +114,7 @@ SceneRenderer::SceneRenderer(
     , m_upscalePass(std::make_unique<UpscalePass>(context))
     , m_gi(std::make_unique<GiPass>(context, *m_meshPass))
     , m_screenGi(std::make_unique<ScreenGiPass>(context, history))
+    , m_decals(std::make_unique<DecalAtlas>(context))
 {
 }
 
@@ -170,6 +172,7 @@ void SceneRenderer::draw(
     uniforms.environmentMaxMip = EnvironmentLighting::kMaxSpecularMip;
     uniforms.cloudShadow = CloudsPass::shadowArea(frame);
     GiPass::fillUniforms(frame.gi, uniforms);
+    const DecalAtlas::Frame decals = m_decals->addTo(graph, frame);
     const EngineResources frameResources{
         .frame = m_context.uniforms.push(uniforms),
         .atmosphere = m_context.uniforms.push(atmosphere),
@@ -184,6 +187,8 @@ void SceneRenderer::draw(
         .cloudsSampler = &m_clouds->cloudsSampler(),
         .giSampler = &m_gi->sampler(),
         .screenGiSampler = &m_screenGi->sampler(),
+        .decals = decals.uniforms,
+        .decalSampler = &m_decals->sampler(),
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
@@ -239,6 +244,9 @@ void SceneRenderer::draw(
             .shadowCascades = shadowCascades,
             .shadowAtlas = shadowAtlas,
             .exposure = exposures[i].drawn,
+            .decalColor = decals.color,
+            .decalSurface = decals.surface,
+            .decalEmission = decals.emission,
         };
     }
     // Шум облаков нужен и небу видов, и захвату неба в освещение.

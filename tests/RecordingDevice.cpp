@@ -47,9 +47,9 @@ void RecordingCommandList::beginRenderPass(const rhi::RenderPassDesc& desc)
         requireThat(
             desc.colorLayer >= 0
                 && desc.colorLayer
-                       < (color.cube     ? rhi::kCubeFaces
-                          : color.volume ? color.depth
-                                         : 1),
+                       < (color.cube                    ? rhi::kCubeFaces
+                          : color.volume || color.array ? color.depth
+                                                        : 1),
             "beginRenderPass: no such layer"
         );
         requireThat(desc.colorMip >= 0 && desc.colorMip < rhi::mipLevelCount(color), "beginRenderPass: no such mip");
@@ -175,7 +175,8 @@ void RecordingCommandList::setTexture(
     );
     requireThat(
         texture.desc().cube == (entry.dimension == rhi::TextureDimension::Cube)
-            && texture.desc().volume == (entry.dimension == rhi::TextureDimension::Texture3D),
+            && texture.desc().volume == (entry.dimension == rhi::TextureDimension::Texture3D)
+            && texture.desc().array == (entry.dimension == rhi::TextureDimension::Texture2DArray),
         "setTexture: the texture is not of the shader's dimension"
     );
     requireThat(texture.state() == rhi::ResourceState::ShaderRead, "setTexture: the texture is not in ShaderRead");

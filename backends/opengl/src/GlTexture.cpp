@@ -73,7 +73,31 @@ GlTexture::GlTexture(GlDevice& device, const rhi::TextureDesc& desc, std::span<c
     glGenTextures(1, &m_texture);
     {
         const ScopedTextureBinding binding(bindTarget, m_texture);
-        if (desc.volume) {
+        if (desc.array) {
+            if (rhi::isBlockFormat(desc.format)) {
+                throw std::logic_error("A texture array is not compressed");
+            }
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            // Все мипы сразу: в слои рисуют до того, как строят их мипы.
+            for (int level = 0; level < rhi::mipLevelCount(desc); ++level) {
+                const int width = rhi::mipSize(desc.width, level);
+                const int height = rhi::mipSize(desc.height, level);
+                const std::size_t size = rhi::levelByteSize(desc.format, width, height) * desc.depth;
+                const bool hasPixels = level == 0 && pixels.size() >= size;
+                glTexImage3D(
+                    GL_TEXTURE_2D_ARRAY,
+                    level,
+                    format.internalFormat,
+                    width,
+                    height,
+                    desc.depth,
+                    0,
+                    format.format,
+                    format.type,
+                    hasPixels ? pixels.data() : nullptr
+                );
+            }
+        } else if (desc.volume) {
             const std::size_t size = rhi::levelByteSize(desc.format, desc.width, desc.height) * desc.depth;
             glTexImage3D(
                 GL_TEXTURE_3D,
@@ -154,6 +178,9 @@ unsigned int GlTexture::target() const
     if (desc().volume) {
         return GL_TEXTURE_3D;
     }
+    if (desc().array) {
+        return GL_TEXTURE_2D_ARRAY;
+    }
 
     return desc().cube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D;
 }
@@ -197,6 +224,8 @@ ScopedTextureBinding::ScopedTextureBinding(unsigned int target, unsigned int tex
         binding = GL_TEXTURE_BINDING_CUBE_MAP;
     } else if (target == GL_TEXTURE_3D) {
         binding = GL_TEXTURE_BINDING_3D;
+    } else if (target == GL_TEXTURE_2D_ARRAY) {
+        binding = GL_TEXTURE_BINDING_2D_ARRAY;
     }
     glGetIntegerv(binding, &previous);
     m_previous = static_cast<unsigned int>(previous);

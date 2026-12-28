@@ -35,6 +35,10 @@ struct TextureDesc {
     // шейдеры (таблица цветокоррекции), а цель рисования - по слою за проход
     // (сетка тумана).
     bool volume = false;
+    // Массив: depth слоёв width x height, у каждого свои мипы. Шейдеры
+    // читают его как sampler2DArray, цель рисования - по слою за проход;
+    // pixels при создании - первые мипы слоёв подряд, без сжатия.
+    bool array = false;
     int depth = 1;
 };
 
@@ -43,7 +47,8 @@ struct TextureDesc {
 constexpr bool sameTextureKind(const TextureDesc& a, const TextureDesc& b)
 {
     return a.width == b.width && a.height == b.height && a.format == b.format && a.usage == b.usage
-           && a.mipmaps == b.mipmaps && a.cube == b.cube && a.volume == b.volume && a.depth == b.depth;
+           && a.mipmaps == b.mipmaps && a.cube == b.cube && a.volume == b.volume && a.array == b.array
+           && a.depth == b.depth;
 }
 
 // Сколько мипов у текстуры: 1 без мипмапов, иначе до 1 x 1.

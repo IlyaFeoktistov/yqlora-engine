@@ -197,6 +197,7 @@ TEST_CASE("ResourceCache: every visible field of a built-in shader has a label a
              builtin::kGradientSkyShader,
              builtin::kBlockoutShader,
              builtin::kToonShader,
+             builtin::kDecalShader,
          }) {
         const ShaderData* shader = cache.find<ShaderData>(id);
         REQUIRE(shader);
@@ -483,6 +484,30 @@ TEST_CASE_FIXTURE(ProjectFixture, "ProjectFiles: the particle shader template co
     CHECK(shader->kind == ShaderKind::Particle);
     CHECK_FALSE(shader->depthDesc);
     CHECK(shader->findField("intensity"));
+    Localization ru(YQLORA_LOCALES_DIR);
+    REQUIRE(ru.load("ru"));
+    for (const MaterialField& field : shader->fields) {
+        CAPTURE(field.name);
+        CHECK(ru.has(field.label));
+        CHECK(ru.has(field.tooltip));
+    }
+}
+
+TEST_CASE_FIXTURE(ProjectFixture, "ProjectFiles: the decal shader template compiles into a decal shader")
+{
+    editor::ProjectFiles files(*project);
+    const auto created = files.createShader(
+        {},
+        "Stain",
+        editor::shaderTemplateFile(YQLORA_ASSETS_DIR, ShaderKind::Decal)
+    );
+    REQUIRE(created);
+    const ShaderData* shader = cache.find<ShaderData>(project->resources().id(*created));
+    REQUIRE(shader);
+    CHECK(shader->kind == ShaderKind::Decal);
+    CHECK_FALSE(shader->depthDesc);
+    CHECK_FALSE(shader->velocityDesc);
+    CHECK(shader->findField("affectsColor"));
     Localization ru(YQLORA_LOCALES_DIR);
     REQUIRE(ru.load("ru"));
     for (const MaterialField& field : shader->fields) {

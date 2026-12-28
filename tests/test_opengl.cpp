@@ -21,6 +21,7 @@
 #include <yqlora/render/BloomPass.hpp>
 #include <yqlora/render/BuiltinTextures.hpp>
 #include <yqlora/render/ColorLut.hpp>
+#include <yqlora/render/Decal.hpp>
 #include <yqlora/render/DepthPrepass.hpp>
 #include <yqlora/render/DofPass.hpp>
 #include <yqlora/render/DownsamplePass.hpp>
@@ -4409,4 +4410,201 @@ TEST_CASE("OpenGL: GI snapshots" * doctest::skip())
         constexpr std::array<const char*, 3> kNames{"gi-off", "gi-probes", "gi-screen"};
         writeSnapshot(kNames[static_cast<std::size_t>(gi)], scene.draw(renderer, *target, 12), kShot);
     }
+}
+
+namespace {
+
+// Декаль кадра: коробка size с серединой center, повёрнутая rotation;
+// проецирует вдоль своей -Z. Материал - шейдер Decal со значениями values.
+DecalData decalOf(
+    FrameData& frame,
+    test::TestMaterials& materials,
+    const Vec3& center,
+    const Vec3& size,
+    const std::map<std::string, std::vector<float>>& values,
+    const Quat& rotation = Quat(1.0f, 0.0f, 0.0f, 0.0f)
+)
+{
+    const Mat4 box = glm::translate(Mat4(1.0f), center) * glm::mat4_cast(rotation) * glm::scale(Mat4(1.0f), size);
+
+    return {
+        .worldToDecal = glm::inverse(box),
+        .bounds = transformBounds({.min = Vec3(-0.5f), .max = Vec3(0.5f)}, box),
+        .material = materials.addWithShader(frame, builtin::kDecalShader, values),
+    };
+}
+
+// Красная декаль, меняющая только цвет.
+const std::map<std::string, std::vector<float>> kRedDecal{
+    {"baseColor", {1.0f, 0.0f, 0.0f, 1.0f}},
+    {"affectsNormal", {0.0f}},
+    {"affectsRoughness", {0.0f}},
+};
+
+// Белый куб перед камерой cameraAtZ(3), освещённый в лицевую грань, с
+// декалями, которые ставит decals; картинка кадра.
+std::vector<std::byte> decalFrame(
+    Renderer& renderer,
+    RenderTarget& target,
+    const std::function<void(FrameData&, test::TestMaterials&)>& decals,
+    float lux = 1.0f
+)
+{
+    test::TestMaterials materials;
+    drawCubeFrame(
+        renderer,
+        target,
+        cameraAtZ(3.0f),
+        Mat4(1.0f),
+        noPostProcess(),
+        0,
+        nullptr,
+        lux,
+        [&](FrameData& frame) {
+            decals(frame, materials);
+            assignDecals(frame);
+        }
+    );
+    std::vector<std::byte> pixels = renderer.device().readPixels(target.color());
+    renderer.present();
+
+    return pixels;
+}
+
+// Пиксель картинки kSize x kSize, на который камера cameraAtZ(3) видит
+// точку world (строки сверху вниз).
+Pixel pixelOf(const std::vector<std::byte>& pixels, const Vec3& world)
+{
+    const Vec2 uv = screenOf(cameraAtZ(3.0f), world);
+
+    return pixelAt(pixels, static_cast<int>(uv.x * kSize), static_cast<int>((1.0f - uv.y) * kSize), kSize);
+}
+
+bool reddish(const Pixel& pixel)
+{
+    return pixel[0] > pixel[1] + kDominantMargin && pixel[0] > pixel[2] + kDominantMargin;
+}
+
+bool neutral(const Pixel& pixel)
+{
+    constexpr int kNeutralMargin = 8;
+
+    return std::abs(pixel[0] - pixel[1]) <= kNeutralMargin && std::abs(pixel[0] - pixel[2]) <= kNeutralMargin;
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: a red decal on a white surface colours exactly its box")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    // Коробка - правая верхняя четверть лицевой грани куба (z = 0.5).
+    const std::vector<std::byte> pixels = decalFrame(*gl->renderer, *target, [](FrameData& frame, auto& materials) {
+        frame.decals.push_back(decalOf(frame, materials, {0.25f, 0.25f, 0.5f}, {0.4f, 0.4f, 0.4f}, kRedDecal));
+    });
+    CHECK(reddish(pixelOf(pixels, {0.25f, 0.25f, 0.5f})));
+    CHECK(reddish(pixelOf(pixels, {0.1f, 0.4f, 0.5f})));
+    // Снаружи коробки грань белая.
+    CHECK(neutral(pixelOf(pixels, {-0.25f, -0.25f, 0.5f})));
+    CHECK(neutral(pixelOf(pixels, {0.25f, -0.1f, 0.5f})));
+    CHECK(neutral(pixelOf(pixels, {-0.1f, 0.25f, 0.5f})));
+}
+
+TEST_CASE("OpenGL: a decal that changes only roughness keeps the colour and makes the surface glossy")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    const Vec3 middle(0.0f, 0.0f, 0.5f);
+    const std::vector<std::byte> plain = decalFrame(*gl->renderer, *target, [](FrameData&, auto&) {
+    });
+    // Цвет декали красный, но цвет она не меняет; шероховатость - гладкая.
+    const std::vector<std::byte> glossy = decalFrame(*gl->renderer, *target, [&](FrameData& frame, auto& materials) {
+        frame.decals.push_back(decalOf(
+            frame,
+            materials,
+            middle,
+            Vec3(0.6f),
+            {{"baseColor", {1.0f, 0.0f, 0.0f, 1.0f}},
+             {"affectsColor", {0.0f}},
+             {"affectsNormal", {0.0f}},
+             {"roughness", {0.1f}}}
+        ));
+    });
+    const Pixel before = pixelOf(plain, middle);
+    const Pixel after = pixelOf(glossy, middle);
+    CHECK(neutral(after));
+    // Свет и камера прямо перед гранью: гладкая поверхность отражает их в глаз.
+    CHECK(after[1] > before[1]);
+}
+
+TEST_CASE("OpenGL: a surface across the projection gets the decal only without the angle fade")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    const Vec3 middle(0.0f, 0.0f, 0.5f);
+    // Декаль проецирует вдоль -X: лицевая грань (нормаль +Z) - под 90 градусов.
+    const Quat across = glm::angleAxis(glm::radians(90.0f), Vec3(0.0f, 1.0f, 0.0f));
+    const auto withFade = [&](float fade) {
+        return decalFrame(*gl->renderer, *target, [&](FrameData& frame, auto& materials) {
+            DecalData decal = decalOf(frame, materials, middle, Vec3(0.6f), kRedDecal, across);
+            decal.angleFade = fade;
+            frame.decals.push_back(decal);
+        });
+    };
+    CHECK(neutral(pixelOf(withFade(kDefaultDecalAngleFade), middle)));
+    CHECK(reddish(pixelOf(withFade(0.0f), middle)));
+}
+
+TEST_CASE("OpenGL: an object outside the decal's layers gets nothing")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    const Vec3 middle(0.0f, 0.0f, 0.5f);
+    constexpr int kCharacterLayer = 3;
+    const std::vector<std::byte> pixels = decalFrame(*gl->renderer, *target, [&](FrameData& frame, auto& materials) {
+        frame.drawItems.front().layer = kCharacterLayer;
+        DecalData decal = decalOf(frame, materials, middle, Vec3(0.6f), kRedDecal);
+        decal.layers = kAllLayers & ~(LayerMask{1} << kCharacterLayer);
+        frame.decals.push_back(decal);
+    });
+    CHECK(neutral(pixelOf(pixels, middle)));
+}
+
+TEST_CASE("OpenGL: a decal is lit as the surface: its brightness follows the light")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    const Vec3 middle(0.0f, 0.0f, 0.5f);
+    const auto redUnder = [&](float lux) {
+        const std::vector<std::byte> pixels = decalFrame(
+            *gl->renderer,
+            *target,
+            [&](FrameData& frame, auto& materials) {
+                frame.decals.push_back(decalOf(frame, materials, middle, Vec3(0.6f), kRedDecal));
+            },
+            lux
+        );
+
+        return pixelOf(pixels, middle);
+    };
+    const Pixel dim = redUnder(0.5f);
+    const Pixel bright = redUnder(2.0f);
+    CHECK(reddish(bright));
+    CHECK(dim[1] < kDominantMargin / 2);
+    CHECK(bright[0] > dim[0] + kDominantMargin / 2);
 }
