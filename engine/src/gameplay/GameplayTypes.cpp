@@ -16,6 +16,7 @@
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
+#include "yqlora/splines/Spline.hpp"
 
 namespace yqlora {
 
@@ -118,6 +119,7 @@ void registerGameplayTypes(TypeRegistry& registry)
         .guide(std::string(guides::kGameplay))
         .requiresNode<Node3D>()
         .property("points", &PathMover::points, &PathMover::setPoints)
+        .property("spline", &PathMover::spline, &PathMover::setSpline)
         .property("mode", &PathMover::mode, &PathMover::setMode)
         .property("timing", &PathMover::timing, &PathMover::setTiming)
         .property("speed", &PathMover::speed, &PathMover::setSpeed)

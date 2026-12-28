@@ -55,6 +55,8 @@ struct ParticleFrame {
     ResourceCache* resources = nullptr;
     // Лучи в физический мир для Collision в режиме World; пусто - без мира.
     ParticleRaycast raycast;
+    // Точки сплайна узла для фигуры Spline; пусто - сплайна нет.
+    ParticleSplineSampler spline;
 };
 
 // Частицы одного эмиттера и его часы: рождение по модулям, шаг живых,

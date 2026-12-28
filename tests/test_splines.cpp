@@ -2,7 +2,9 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/camera/FollowCamera.hpp>
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/gameplay/PathMover.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -201,4 +203,103 @@ TEST_CASE("Spline: a point inserted or removed and the scale of the node change 
     fixture.node->transform().setScale(Vec3(2.0f));
     fixture.scene.updateTransforms();
     CHECK(fixture.spline->length() == doctest::Approx(20.0f));
+}
+
+TEST_CASE("Spline: a path mover on a curved spline keeps its speed at any frame rate and faces along the curve")
+{
+    constexpr float kSpeed = 3.0f;
+    for (const float fps : {20.0f, 60.0f, 144.0f, 240.0f}) {
+        CAPTURE(fps);
+        Fixture fixture;
+        fixture.scene.setPlaying(true);
+        fixture.spline->setPoints(snake());
+        auto& mover = fixture.scene.root()->addChild<Node3D>("Cart");
+        auto& path = mover.addComponent<PathMover>();
+        path.setSpline({fixture.node->id(), fixture.spline->id()});
+        path.setMode(PathMode::Once);
+        path.setEasing(Easing::Linear);
+        path.setRotate(true);
+        path.setSpeed(kSpeed);
+        const float delta = 1.0f / fps;
+        fixture.scene.advance(delta);
+        Vec3 previous = mover.worldPosition();
+        float slowest = std::numeric_limits<float>::max();
+        float fastest = 0.0f;
+        // Шаги - внутри пути, в окне в несколько секунд.
+        const int frames = static_cast<int>(fps * fixture.spline->length() / kSpeed * 0.9f);
+        for (int i = 0; i < frames; ++i) {
+            fixture.scene.advance(delta);
+            const float speed = glm::length(mover.worldPosition() - previous) / delta;
+            slowest = std::min(slowest, speed);
+            fastest = std::max(fastest, speed);
+            previous = mover.worldPosition();
+            const float distance = fixture.spline->nearestDistance(previous);
+            CHECK(glm::dot(mover.worldForward(), fixture.spline->tangentAt(distance)) > 0.99f);
+        }
+        CHECK(slowest > kSpeed * 0.97f);
+        CHECK(fastest < kSpeed * 1.01f);
+    }
+}
+
+TEST_CASE("Spline: a path mover goes round a closed spline through the seam")
+{
+    Fixture fixture;
+    fixture.scene.setPlaying(true);
+    fixture.spline->setPoints({
+        {.position = {0.0f, 0.0f, 0.0f}},
+        {.position = {6.0f, 0.0f, 0.0f}},
+        {.position = {6.0f, 0.0f, -6.0f}},
+        {.position = {0.0f, 0.0f, -6.0f}},
+    });
+    fixture.spline->setClosed(true);
+    auto& mover = fixture.scene.root()->addChild<Node3D>("Cart");
+    auto& path = mover.addComponent<PathMover>();
+    path.setSpline({fixture.node->id(), fixture.spline->id()});
+    path.setMode(PathMode::Loop);
+    path.setEasing(Easing::Linear);
+    path.setSpeed(4.0f);
+    std::vector<int> arrived;
+    path.onArrived
+        .connect(
+            path,
+            [&](int point) {
+                arrived.push_back(point);
+            }
+        )
+        .release();
+    constexpr float kFrame = 1.0f / 60.0f;
+    float farthest = 0.0f;
+    const int frames = static_cast<int>(fixture.spline->length() / 4.0f * 1.2f / kFrame);
+    for (int i = 0; i < frames; ++i) {
+        fixture.scene.advance(kFrame);
+        // Всё время на кривой.
+        const Vec3 at = mover.worldPosition();
+        farthest = std::max(farthest, glm::length(fixture.spline->pointAt(fixture.spline->nearestDistance(at)) - at));
+    }
+    CHECK(farthest < 1e-2f);
+    REQUIRE(arrived.size() >= 4);
+    CHECK(arrived[0] == 1);
+    CHECK(arrived[3] == 0);
+}
+
+TEST_CASE("Spline: a follow camera on a track stands at the point of the track nearest to its offset place")
+{
+    Fixture fixture;
+    fixture.scene.setPlaying(true);
+    fixture.spline->setPoints({
+        {.position = {-10.0f, 3.0f, 5.0f}, .tangent = SplineTangent::Linear},
+        {.position = {10.0f, 3.0f, 5.0f}, .tangent = SplineTangent::Linear},
+    });
+    auto& target = fixture.scene.root()->addChild<Node3D>("Runner");
+    target.transform().setPosition({4.0f, 0.0f, 0.0f});
+    auto& rig = fixture.scene.root()->addChild<Node3D>("Dolly");
+    auto& camera = rig.addComponent<FollowCamera>();
+    camera.setTarget({target.id()});
+    camera.setOffset({0.0f, 2.0f, 6.0f});
+    camera.setOffsetSpace(FollowSpace::World);
+    camera.setTrack({fixture.node->id(), fixture.spline->id()});
+    fixture.scene.advance(1.0f / 60.0f);
+    // Место со сдвигом - (4, 2, 6); ближайшая точка рельса - (4, 3, 5).
+    CHECK(glm::length(rig.worldPosition() - Vec3(4.0f, 3.0f, 5.0f)) < 1e-2f);
+    CHECK(glm::dot(rig.worldForward(), glm::normalize(target.worldPosition() - rig.worldPosition())) > 0.99f);
 }

@@ -72,7 +72,7 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
 
 - Modules of the first version: `Emission` (rate per second and per metre
   moved, bursts), `Shape` (point, sphere, hemisphere, cone, box, circle,
-  edge, a mesh surface), `Start` (lifetime, speed, size, rotation, colour),
+  edge, a mesh surface, the spline on the emitter's node), `Start` (lifetime, speed, size, rotation, colour),
   `Gravity`, `Drag`, `VelocityOverLifetime`, `ColorOverLifetime`,
   `SizeOverLifetime`, `RotationOverLifetime`, `Noise` (turbulence from a
   [noise](noise.md) resource), `Collision` (with planes and with the

@@ -85,6 +85,8 @@ public:
     float length() const;
     // Расстояние на доле fraction длины (0 - начало, 1 - конец).
     float distanceAtFraction(float fraction) const;
+    // Расстояние от начала до опорной точки index.
+    float distanceAtPoint(std::size_t index) const;
     // Точка, единичная касательная (куда идёт кривая), единичный верх
     // рамки и вся рамка (взгляд -Z вдоль касательной, верх +Y) на расстоянии
     // distance от начала, в мире. Открытый сплайн держится концов,

@@ -23,6 +23,15 @@ struct ParticleEmitCarry {
     float distance = 0.0f;
 };
 
+// Точка фигуры Spline на доле share длины сплайна (0..1): положение и
+// направление в осях узла эмиттера. Её даёт тот, кто знает сцену (эмиттер
+// по сплайну своего узла); пусто - сплайна нет.
+struct ParticleShapePoint {
+    Vec3 position{0.0f};
+    Vec3 direction{0.0f, 1.0f, 0.0f};
+};
+using ParticleSplineSampler = std::function<std::optional<ParticleShapePoint>(float share)>;
+
 // Отрезок цикла эффекта [from, to) секунд, внутри одного цикла, и путь
 // узла за него, м.
 struct ParticleEmit {
@@ -50,6 +59,8 @@ struct ParticleSpawn {
     // nullptr - ресурсов нет (фигура Mesh тогда как Point).
     ResourceCache* resources = nullptr;
     MeshSurfaces& meshSurfaces;
+    // nullptr - сплайна нет (фигура Spline тогда как Point).
+    const ParticleSplineSampler* spline = nullptr;
 };
 
 // Попадание луча частицы в мир: точка и нормаль наружу.

@@ -8,6 +8,7 @@
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/splines/Spline.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -65,6 +66,18 @@ ParticleFrame ParticleEmitter::frame() const
     ParticleFrame result;
     if (const auto* node = dynamic_cast<const Node3D*>(owner())) {
         result.nodeWorld = node->worldMatrix();
+    }
+    if (const Spline* spline = owner() ? owner()->getComponent<Spline>() : nullptr;
+        spline && spline->segmentCount() > 0) {
+        const Mat4 toNode = glm::inverse(result.nodeWorld);
+        result.spline = [spline, toNode](float share) -> std::optional<ParticleShapePoint> {
+            const float distance = spline->distanceAtFraction(share);
+
+            return ParticleShapePoint{
+                .position = Vec3(toNode * Vec4(spline->pointAt(distance), 1.0f)),
+                .direction = glm::normalize(Mat3(toNode) * spline->upAt(distance)),
+            };
+        };
     }
     if (Scene* scene = sceneOf(*this)) {
         const PhysicsWorld* physics = scene->system<PhysicsWorld>();

@@ -76,6 +76,9 @@ enum class ParticleShape : std::uint8_t {
     Edge,
     // С поверхности меша mesh, вдоль нормали.
     Mesh,
+    // Вдоль сплайна (Spline) на узле эмиттера, равномерно по длине, по верху
+    // его рамки.
+    Spline,
 };
 
 struct ShapeModule {
@@ -299,7 +302,18 @@ YQLORA_RECORD(
     field("inheritVelocity", &yqlora::SubEmitterModule::inheritVelocity).range(0.0f, 1.0f)
 )
 
-YQLORA_ENUM_NAMES(yqlora::ParticleShape, "Point", "Sphere", "Hemisphere", "Cone", "Box", "Circle", "Edge", "Mesh")
+YQLORA_ENUM_NAMES(
+    yqlora::ParticleShape,
+    "Point",
+    "Sphere",
+    "Hemisphere",
+    "Cone",
+    "Box",
+    "Circle",
+    "Edge",
+    "Mesh",
+    "Spline"
+)
 
 YQLORA_RECORD(
     yqlora::ParticleBurst,

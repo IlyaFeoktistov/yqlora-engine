@@ -100,7 +100,9 @@ looks is decided by the rigs of this document.
   the target's or the world's axes), with a lag (position smoothing) and
   `lookAtTarget`: a chase camera, a top-down view, isometric, the side
   view of a platformer. Without `lookAtTarget` it turns as the target (in
-  the target's axes) or keeps its node's rotation (in the world's).
+  the target's axes) or keeps its node's rotation (in the world's). With a
+  `track` (a spline) it rides it like a camera dolly: at the point of the
+  track nearest to the offset place.
 - **`StaticCamera`** [done] - stands where its node stands; with
   `lookAtTarget` it turns after the target (a security camera, a cutscene
   shot).

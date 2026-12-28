@@ -251,6 +251,19 @@ float Spline::distanceAtFraction(float fraction) const
     return fraction * length();
 }
 
+float Spline::distanceAtPoint(std::size_t index) const
+{
+    const std::vector<Sample>& samples = table().samples;
+    if (samples.empty() || index == 0) {
+        return 0.0f;
+    }
+    if (index >= segmentCount()) {
+        return samples.back().distance;
+    }
+
+    return samples[index * kSplineSamplesPerSegment].distance;
+}
+
 float Spline::wrap(float distance) const
 {
     const float total = length();

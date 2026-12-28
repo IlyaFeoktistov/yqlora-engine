@@ -88,6 +88,16 @@ ShapePoint meshSurface(const ShapeModule& module, ParticleSpawn& step)
     return point ? ShapePoint{point->position, point->normal} : ShapePoint{};
 }
 
+ShapePoint splinePoint(ParticleSpawn& step)
+{
+    if (!step.spline) {
+        return {};
+    }
+    const auto point = (*step.spline)(step.random.unit());
+
+    return point ? ShapePoint{point->position, point->direction} : ShapePoint{};
+}
+
 ShapePoint sample(const ShapeModule& module, ParticleSpawn& step)
 {
     Random& random = step.random;
@@ -100,6 +110,7 @@ ShapePoint sample(const ShapeModule& module, ParticleSpawn& step)
     case ParticleShape::Circle: return circle(module, random);
     case ParticleShape::Edge: return {{random.range(-module.radius, module.radius), 0.0f, 0.0f}, kShapeAxis};
     case ParticleShape::Mesh: return meshSurface(module, step);
+    case ParticleShape::Spline: return splinePoint(step);
     }
 
     return {};

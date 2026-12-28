@@ -314,6 +314,7 @@ void ParticleSimulation::spawn(int count, const Birth& birth, const ParticleFram
         .random = m_random,
         .resources = frame.resources,
         .meshSurfaces = m_meshSurfaces,
+        .spline = frame.spline ? &frame.spline : nullptr,
     };
     for (const ParticleProgram::Step& programStep : m_program.steps) {
         if (programStep.type->spawn) {

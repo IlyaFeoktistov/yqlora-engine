@@ -13,6 +13,7 @@
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/scene/Node3D.hpp"
+#include "yqlora/splines/Spline.hpp"
 
 namespace yqlora {
 
@@ -42,7 +43,8 @@ void registerCameraTypes(TypeRegistry& registry)
     registry.registerComponent<FollowCamera>()
         .property("offset", &FollowCamera::offset, &FollowCamera::setOffset)
         .property("offsetSpace", &FollowCamera::offsetSpace, &FollowCamera::setOffsetSpace)
-        .property("lookAtTarget", &FollowCamera::lookAtTarget, &FollowCamera::setLookAtTarget);
+        .property("lookAtTarget", &FollowCamera::lookAtTarget, &FollowCamera::setLookAtTarget)
+        .property("track", &FollowCamera::track, &FollowCamera::setTrack);
     registry.registerComponent<LookCamera>()
         .property("inputEnabled", &LookCamera::inputEnabled, &LookCamera::setInputEnabled)
         .property("lookXAction", &LookCamera::lookXAction, &LookCamera::setLookXAction, PropertyHint::InputActionName)

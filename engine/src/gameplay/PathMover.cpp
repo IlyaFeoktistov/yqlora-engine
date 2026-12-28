@@ -2,6 +2,7 @@
 
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/splines/Spline.hpp"
 
 #include <algorithm>
 
@@ -45,12 +46,37 @@ std::vector<Pose> currentPath(const Node3D& node, const std::vector<NodeRef>& po
 
 } // namespace
 
+const Spline* PathMover::findSpline() const
+{
+    const Scene* scene = owner() ? owner()->scene() : nullptr;
+
+    return scene ? scene->find(m_spline) : nullptr;
+}
+
 void PathMover::takePath()
 {
     const auto* node = dynamic_cast<const Node3D*>(owner());
-    if (m_path.empty() && node && node->scene()) {
-        m_path = currentPath(*node, m_points);
+    if (!m_path.empty() || !node || !node->scene()) {
+        return;
     }
+    if (const Spline* spline = findSpline(); spline && spline->segmentCount() > 0) {
+        for (std::size_t i = 0; i < spline->points().size(); ++i) {
+            m_path.push_back(spline->frameAt(spline->distanceAtPoint(i)));
+        }
+
+        return;
+    }
+    m_path = currentPath(*node, m_points);
+}
+
+std::pair<float, float> PathMover::splineSpan(const Spline& spline) const
+{
+    const float from = spline.distanceAtPoint(static_cast<std::size_t>(m_from));
+    // Замкнутый: от последней точки к первой - через стык, на всю длину.
+    const bool overSeam = spline.closed() && m_from == pointCount() - 1 && m_to == 0;
+    const float to = overSeam ? spline.length() : spline.distanceAtPoint(static_cast<std::size_t>(m_to));
+
+    return {from, to};
 }
 
 std::vector<Vec3> PathMover::pathPoints() const
@@ -156,6 +182,12 @@ void PathMover::toggle()
 
 float PathMover::segmentLength() const
 {
+    if (const Spline* spline = findSpline(); spline && spline->segmentCount() > 0) {
+        const auto [from, to] = splineSpan(*spline);
+
+        return std::abs(to - from);
+    }
+
     return glm::distance(
         m_path[static_cast<std::size_t>(m_from)].position,
         m_path[static_cast<std::size_t>(m_to)].position
@@ -168,9 +200,20 @@ void PathMover::place(float t)
     if (!node) {
         return;
     }
-    const Pose& from = m_path[static_cast<std::size_t>(m_from)];
-    const Pose& to = m_path[static_cast<std::size_t>(m_to)];
-    const Pose pose = blendPoses(from, to, math::ease(m_easing, t));
+    Pose pose;
+    if (const Spline* spline = findSpline(); spline && spline->segmentCount() > 0) {
+        const auto [from, to] = splineSpan(*spline);
+        const float distance = from + (to - from) * math::ease(m_easing, t);
+        pose = spline->frameAt(distance);
+        // Назад по кривой - лицом по ходу.
+        if (to < from) {
+            pose.rotation = pose.rotation * glm::angleAxis(glm::pi<float>(), Vec3(0.0f, 1.0f, 0.0f));
+        }
+    } else {
+        const Pose& from = m_path[static_cast<std::size_t>(m_from)];
+        const Pose& to = m_path[static_cast<std::size_t>(m_to)];
+        pose = blendPoses(from, to, math::ease(m_easing, t));
+    }
     const Quat rotation = m_rotate ? pose.rotation : poseOf(node->worldMatrix()).rotation;
     // Узел с кинематическим телом: тело идёт за узлом и везёт стоящих на нём.
     node->setWorldMatrix(worldWithPose(node->worldMatrix(), {pose.position, rotation}));
@@ -214,20 +257,28 @@ void PathMover::onUpdate(float deltaSeconds)
         deltaSeconds = -m_waiting;
         m_waiting = 0.0f;
     }
-    const float seconds = m_timing == PathTiming::Speed ? (m_speed > 0.0f ? segmentLength() / m_speed : 0.0f)
-                                                        : m_segmentSeconds;
     // Скорость 0 - стоит; отрезок нулевой длины проходится сразу.
     if (m_timing == PathTiming::Speed && m_speed <= 0.0f) {
         return;
     }
-    m_progress = seconds > 0.0f ? m_progress + deltaSeconds / seconds : 1.0f;
-    if (m_progress < 1.0f) {
-        place(m_progress);
+    // Остаток кадра за точкой идёт на следующий отрезок, если стоянки нет:
+    // на частом кадре и на редком узел проходит точки с той же скоростью.
+    for (int segment = 0; segment <= pointCount() && m_moving && m_from != m_to; ++segment) {
+        const float seconds = m_timing == PathTiming::Speed ? segmentLength() / m_speed : m_segmentSeconds;
+        const float progress = seconds > 0.0f ? m_progress + deltaSeconds / seconds : 1.0f;
+        if (progress < 1.0f) {
+            m_progress = progress;
+            place(m_progress);
 
-        return;
+            return;
+        }
+        deltaSeconds = seconds > 0.0f ? (progress - 1.0f) * seconds : deltaSeconds;
+        place(1.0f);
+        arrive();
+        if (m_waiting > 0.0f) {
+            return;
+        }
     }
-    place(1.0f);
-    arrive();
 }
 
 } // namespace yqlora

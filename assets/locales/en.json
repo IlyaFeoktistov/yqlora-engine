@@ -1878,6 +1878,8 @@
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
         "probesPerFrame": "Probes per frame",
+        "spline": "Spline",
+        "track": "Track",
         "inTangent": "In tangent",
         "outTangent": "Out tangent",
         "roll": "Roll",
@@ -2020,6 +2022,7 @@
         "Nearby": "Nearby",
         "Ahead": "Ahead",
         "Mesh": "Mesh",
+        "Spline": "Spline",
         "Renderer": "Renderer",
         "Box": "Box",
         "Ramp": "Ramp",
@@ -2584,6 +2587,7 @@
             "lookAtTarget": "Turn towards the target every frame; off - keep the rotation of the node."
         },
         "FollowCamera": {
+            "track": "A spline track: the camera rides it, standing at the point nearest to the offset place, like a camera dolly. Empty - no track.",
             "offset": "Where the camera stands relative to the target, in meters. Behind and above is (0, 2, 5): the target looks along -Z.",
             "offsetSpace": "Target: the offset turns with the target (behind a car). World: it does not (a top-down or side view).",
             "lookAtTarget": "Look at the target; off - turn as the target (Target) or keep the rotation of the node (World)."
@@ -2670,6 +2674,7 @@
             "clickMarker": "A node put at the target of a click and shown while the player walks there."
         },
         "PathMover": {
+            "spline": "Spline of the path: its control points are the stops, between them the node rides the curve. Empty - the path goes by the points.",
             "points": "The nodes the path goes through; the first point of the path is where the node stands at game start. The path is taken at game start: points that are children of the node travel with it, but the path does not change.",
             "mode": "Once: to the last point and stop. Back and forth: from start to end and back, endlessly. Loop: from the last point back to the first.",
             "timing": "Speed: a segment's time comes from its length. Duration: every segment takes the same time.",
@@ -2947,7 +2952,7 @@
             "interval": "Seconds between repeats."
         },
         "ShapeModule": {
-            "shape": "Where particles come from, in the axes of the node; the axis is +Y.",
+            "shape": "Where particles come from, in the axes of the node; the axis is +Y. Spline - along the spline on the emitter's node.",
             "radius": "Radius of the shape, m.",
             "radiusThickness": "1 - from the whole volume, 0 - only from the surface.",
             "angle": "How far particles spread from the axis, degrees.",

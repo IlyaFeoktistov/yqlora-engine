@@ -9,11 +9,13 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace yqlora {
 
 class Node3D;
+class Spline;
 
 // Как узел проходит путь: Once - до последней точки и стоп; PingPong - туда
 // и обратно; Loop - по кругу, от последней точки снова к начальной.
@@ -37,7 +39,10 @@ inline constexpr float kDefaultPathSegmentSeconds = 1.0f;
 // точки-дети узла едут вместе с ним, но путь от этого не меняется. С
 // кинематическим RigidBody на узле едет тело: платформа везёт тех, кто на
 // ней стоит, и толкает ящики. Дверь - одна точка и toggle по событию,
-// лифт - точки этажей и goTo.
+// лифт - точки этажей и goTo. Со сплайном (spline) путь - его опорные точки, а между ними узел едет по кривой с
+// ровной скоростью (Speed - метры дуги); с rotate смотрит вдоль кривой, с её
+// креном. Loop по замкнутому сплайну идёт по кругу через стык, по открытому
+// - обратно по кривой к первой точке.
 class YQLORA_API PathMover final : public Component {
 public:
     YQLORA_TYPE(PathMover, Component)
@@ -45,6 +50,17 @@ public:
     const std::vector<NodeRef>& points() const
     {
         return m_points;
+    }
+
+    // Сплайн пути; пустая ссылка - путь по точкам points.
+    const ComponentRef<Spline>& spline() const
+    {
+        return m_spline;
+    }
+
+    void setSpline(const ComponentRef<Spline>& spline)
+    {
+        m_spline = spline;
     }
 
     void setPoints(const std::vector<NodeRef>& points)
@@ -169,8 +185,14 @@ private:
     void arrive();
     float segmentLength() const;
     void place(float t);
+    // Сплайн пути; nullptr - путь по точкам.
+    const Spline* findSpline() const;
+    // Расстояния вдоль сплайна от точки m_from до m_to (через стык
+    // замкнутого - за длину).
+    std::pair<float, float> splineSpan(const Spline& spline) const;
 
     std::vector<NodeRef> m_points;
+    ComponentRef<Spline> m_spline;
     PathMode m_mode = PathMode::PingPong;
     PathTiming m_timing = PathTiming::Speed;
     float m_speed = kDefaultPathSpeed;

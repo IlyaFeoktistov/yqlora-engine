@@ -28,6 +28,7 @@
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/Transform3D.hpp>
+#include <yqlora/splines/Spline.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -651,6 +652,39 @@ TEST_CASE(
     fixture.emitter(fixture.effect("rain", rain), kSeed, "Rain");
     fixture.run(1.5f);
     CHECK(decals->count() == static_cast<std::size_t>(kPerSecond));
+}
+
+TEST_CASE("Particle shapes: the Spline shape lays particles on the curve of the spline on the emitter's node")
+{
+    Fixture fixture;
+    ParticleEffectData effect = burstEffect(50, 10.0f);
+    ShapeModule shape;
+    shape.shape = ParticleShape::Spline;
+    effect.modules.push_back(makeParticleModule(shape));
+    ParticleEmitter& emitter = fixture.emitter(fixture.effect("along", effect));
+    auto& node = static_cast<Node3D&>(*emitter.owner());
+    node.transform().setPosition({2.0f, 1.0f, -3.0f});
+    auto& spline = node.addComponent<Spline>();
+    spline.setPoints({
+        {.position = {0.0f, 0.0f, 0.0f}},
+        {.position = {4.0f, 0.0f, -3.0f}},
+        {.position = {8.0f, 2.0f, 1.0f}},
+    });
+    fixture.scene.updateTransforms();
+    fixture.scene.advance(kFrame);
+    REQUIRE(emitter.particleCount() == 50);
+    float farthest = 0.0f;
+    float spread = 0.0f;
+    for (std::size_t i = 0; i < emitter.particleCount(); ++i) {
+        // Частицы эффекта в пространстве мира: положения уже мировые.
+        const Vec3& at = emitter.particles().positions[i];
+        const float distance = spline.nearestDistance(at);
+        farthest = std::max(farthest, glm::length(spline.pointAt(distance) - at));
+        spread = std::max(spread, distance);
+    }
+    CHECK(farthest < 1e-2f);
+    // Частицы - по всей длине, а не в одной точке.
+    CHECK(spread > spline.length() * 0.8f);
 }
 
 TEST_CASE("Sub emitters: particles of another effect are born at birth, death and hits, and are drawn")

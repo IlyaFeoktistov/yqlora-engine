@@ -26,10 +26,18 @@ Status marks: see [README](README.md).
   turns the frame around the curve, smoothly between them.
   `nearestDistance(point)` finds the nearest piece of the table and refines
   on the curve by golden-section search.
-- **What other parts take from it** **[planned]**: position, tangent, up (from the
-  roll) and the frame at a distance or a share. `PathMover` gets a
-  `spline` source beside its points, `FollowCamera` and the camera dolly
-  of the timeline follow a spline, particles get a `Spline` shape.
+- **What other parts take from it** **[done]**: position, tangent, up (from
+  the roll) and the frame at a distance. `PathMover` with `spline` stops at
+  the control points and rides the curve between them at an even speed
+  (`Speed` is metres of arc), with `rotate` faces along it with its roll;
+  `Loop` on a closed spline goes round through the seam, on an open one
+  back along the curve. Time left over past a stop goes into the next
+  segment when there is no wait, so a mover passes points at the same speed
+  at any frame rate. `FollowCamera` with a `track` stands at the point of
+  the track nearest to its offset place (a camera dolly); the dolly of an
+  animation timeline is its rig with a `track`. The particle shape
+  `Spline` spawns along the spline on the emitter's node, evenly by length,
+  along the up of its frame.
 - **Built along a spline** **[planned]**: `SplineMesh` repeats or stretches a mesh along
   the curve (a road, a rail, a pipe; the mesh bends in the vertex data of
   a run-time mesh, see blockout), `SplineScatter` places prefabs at a
@@ -65,7 +73,7 @@ what moves along them is the game.
   `nearestDistance` of a point on the curve returns its distance; a closed
   spline continues smoothly over its first point.
 
-### SP.2 Movers and cameras along a spline
+### SP.2 Movers and cameras along a spline [done]
 
 - `PathMover` with a spline source, `FollowCamera` along a spline, the
   `Spline` shape of particles.
