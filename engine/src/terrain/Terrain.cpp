@@ -10,6 +10,9 @@
 #include "yqlora/terrain/TerrainSystem.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
 
 namespace yqlora {
 
@@ -33,6 +36,60 @@ LoadedData<TerrainData> loadedOf(const Component& component, ResourceId id)
     }
 
     return scene->services().resources().get<TerrainData>(id);
+}
+
+// Отсчёты с местами (first + i) * step по оси, попавшие в [low, high] и в
+// [0, last]; пусто - ни одного.
+std::optional<std::pair<int, int>> indicesWithin(float low, float high, float step, float first, int last)
+{
+    const int from = std::max(0, static_cast<int>(std::ceil(low / step - first)));
+    const int to = std::min(last, static_cast<int>(std::floor(high / step - first)));
+    if (from > to) {
+        return std::nullopt;
+    }
+
+    return std::pair{from, to};
+}
+
+// Середина текселя i карты весов - в (i + 0.5) шагах карты.
+constexpr float kTexelCentre = 0.5f;
+
+// Отсчёты (или тексели при weights) в квадрате мира со стороной 2 * radius.
+std::optional<TerrainRegion> regionAround(const Terrain& terrainComponent, float x, float z, float radius, bool weights)
+{
+    const TerrainData* terrain = terrainComponent.terrainData();
+    const auto* node = dynamic_cast<const Node3D*>(terrainComponent.owner());
+    if (!terrain || !node || radius < 0.0f) {
+        return std::nullopt;
+    }
+    // Квадрат мира в осях ландшафта: при повороте узла - его рамка.
+    const Mat4 toLocal = glm::inverse(node->worldMatrix());
+    Vec2 low(std::numeric_limits<float>::max());
+    Vec2 high(std::numeric_limits<float>::lowest());
+    for (const float dx : {-radius, radius}) {
+        for (const float dz : {-radius, radius}) {
+            const Vec4 corner = toLocal * Vec4(x + dx, 0.0f, z + dz, 1.0f);
+            low = glm::min(low, Vec2(corner.x, corner.z));
+            high = glm::max(high, Vec2(corner.x, corner.z));
+        }
+    }
+    const TerrainSettings& settings = terrain->settings;
+    const int cells = weights ? settings.weightResolution : settings.resolution;
+    const float step = settings.size / static_cast<float>(cells);
+    const float first = weights ? kTexelCentre : 0.0f;
+    const int last = weights ? cells - 1 : cells;
+    const auto alongX = indicesWithin(low.x, high.x, step, first, last);
+    const auto alongZ = indicesWithin(low.y, high.y, step, first, last);
+    if (!alongX || !alongZ) {
+        return std::nullopt;
+    }
+
+    return TerrainRegion{
+        .x = alongX->first,
+        .z = alongZ->first,
+        .width = alongX->second - alongX->first + 1,
+        .height = alongZ->second - alongZ->first + 1,
+    };
 }
 
 } // namespace
@@ -191,6 +248,57 @@ std::optional<Terrain::Hit> Terrain::raycast(const Vec3& origin, const Vec3& dir
         .normal = normal.value_or(math::kWorldUp),
         .distance = glm::length(point - origin),
     };
+}
+
+std::optional<TerrainRegion> Terrain::heightRegionAround(float x, float z, float radius) const
+{
+    return regionAround(*this, x, z, radius, false);
+}
+
+std::optional<TerrainRegion> Terrain::weightRegionAround(float x, float z, float radius) const
+{
+    return regionAround(*this, x, z, radius, true);
+}
+
+std::optional<Vec3> Terrain::heightSamplePosition(int x, int z) const
+{
+    const TerrainData* terrain = terrainData();
+    const auto* node = dynamic_cast<const Node3D*>(owner());
+    if (!terrain || !node) {
+        return std::nullopt;
+    }
+    const TerrainSettings& settings = terrain->settings;
+    const int samples = terrainSamples(settings);
+    if (x < 0 || z < 0 || x >= samples || z >= samples) {
+        return std::nullopt;
+    }
+    const float spacing = settings.size / static_cast<float>(settings.resolution);
+    const float height = terrainHeight(settings, terrain->heights[static_cast<std::size_t>(z * samples + x)]);
+    const Vec3 local(static_cast<float>(x) * spacing, height, static_cast<float>(z) * spacing);
+
+    return Vec3(node->worldMatrix() * Vec4(local, 1.0f));
+}
+
+std::optional<Vec3> Terrain::weightTexelPosition(int x, int z) const
+{
+    const TerrainData* terrain = terrainData();
+    const auto* node = dynamic_cast<const Node3D*>(owner());
+    if (!terrain || !node) {
+        return std::nullopt;
+    }
+    const TerrainSettings& settings = terrain->settings;
+    const int texels = settings.weightResolution;
+    if (x < 0 || z < 0 || x >= texels || z >= texels) {
+        return std::nullopt;
+    }
+    const float step = settings.size / static_cast<float>(texels);
+    const Vec2 local((static_cast<float>(x) + kTexelCentre) * step, (static_cast<float>(z) + kTexelCentre) * step);
+    const std::optional<TerrainSurfacePoint> point = terrainSurfaceAt(*terrain, local);
+    if (!point) {
+        return std::nullopt;
+    }
+
+    return Vec3(node->worldMatrix() * Vec4(local.x, point->height, local.y, 1.0f));
 }
 
 bool Terrain::setHeights(const TerrainRegion& region, std::span<const float> heights)

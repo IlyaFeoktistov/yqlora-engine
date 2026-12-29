@@ -70,6 +70,17 @@ public:
     // поэтому годится и в редакторе. nullopt - мимо.
     std::optional<Hit> raycast(const Vec3& origin, const Vec3& direction, float maxDistance) const;
 
+    // Где править из кода: отсчёты сетки высот (или тексели карты весов)
+    // в квадрате мира со стороной 2 * radius вокруг (x, z), обрезанные по
+    // карте; nullopt - квадрат мимо ландшафта или ресурса нет.
+    std::optional<TerrainRegion> heightRegionAround(float x, float z, float radius) const;
+    std::optional<TerrainRegion> weightRegionAround(float x, float z, float radius) const;
+    // Точка мира отсчёта сетки высот: его место и высота; nullopt - вне
+    // карты или ресурса нет.
+    std::optional<Vec3> heightSamplePosition(int x, int z) const;
+    // Точка мира на земле посередине текселя карты весов.
+    std::optional<Vec3> weightTexelPosition(int x, int z) const;
+
     // Правки из кода (воронки, копание, выжженная трава); строки области
     // вдоль +X осей ландшафта. false - области нет в карте или значений не
     // width * height, тогда ничего не меняется. Высоты в метрах -

@@ -93,5 +93,8 @@ YQLORA_API const PhysicsSettings& physicsSettingsOf(const EngineServices& servic
 // коллайдера или материал по умолчанию раздела. nullptr - поверхность без
 // коллайдера (звено цепи тел): материал по умолчанию.
 YQLORA_API ResourceId colliderMaterial(const PhysicsSettings& settings, const Collider* collider);
+// То же под точкой мира: у ландшафта - материал слоя под ней (шаги и удары
+// по льду и по траве одного ландшафта звучат по-разному).
+YQLORA_API ResourceId colliderMaterial(const PhysicsSettings& settings, const Collider* collider, const Vec3& point);
 
 } // namespace yqlora

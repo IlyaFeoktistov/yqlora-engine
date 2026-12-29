@@ -252,8 +252,8 @@ its weight to the others).
   their old proportion); the top of a picture is the +Z side, a picture
   of another size is stretched over the grid, an import is one undo
   step (`TerrainImages`).
-- **"Create > Terrain"**: an empty terrain with a new `.yterrain` next to
-  the scene and the default layer.
+- **"Create > Terrain"**: a flat terrain with a new `.yterrain` next to
+  the scene, without layers (a plain white surface until layers are added).
 
 ## Soft ground: mud and snow
 
@@ -301,7 +301,12 @@ in mud, footprints and tracks in snow - that fill up again over time.
   over a `TerrainRegion` (samples of the height grid, texels of the weight
   maps) for games that change the ground (craters, digging), applied to
   the GPU copy and the collision in the same frame; the changes of a
-  running game are not written to the file.
+  running game are not written to the file. Where to change:
+  `heightRegionAround(x, z, radius)` and `weightRegionAround` give the
+  samples or texels under a square of the world clipped to the maps,
+  `heightSamplePosition(x, z)` and `weightTexelPosition(x, z)` the world
+  point of each (with its height), so a game needs neither the size nor
+  the grid of the resource.
 - `Foliage`: `instances()`, `add`, `remove`, `removeInRadius` (cutting
   trees, clearing a path), `instanceAt(hit)`: a `RaycastHit` on an instance
   names the `Foliage` and its index.

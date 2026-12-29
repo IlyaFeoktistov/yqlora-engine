@@ -167,7 +167,7 @@ std::optional<FootstepSounds::Ground> FootstepSounds::findGround(const Vec3& fro
     }
     const PhysicsSettings& settings = physicsSettingsOf(scene->services());
 
-    return Ground{.point = hit->point, .material = colliderMaterial(settings, scene->find(hit->collider))};
+    return Ground{.point = hit->point, .material = colliderMaterial(settings, scene->find(hit->collider), hit->point)};
 }
 
 bool FootstepSounds::play(float volume)

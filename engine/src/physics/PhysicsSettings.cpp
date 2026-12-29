@@ -3,6 +3,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/physics/Collider.hpp"
 #include "yqlora/project/Project.hpp"
+#include "yqlora/terrain/TerrainCollider.hpp"
 
 #include <algorithm>
 
@@ -39,6 +40,11 @@ const PhysicsSettings& physicsSettingsOf(const EngineServices& services)
 ResourceId colliderMaterial(const PhysicsSettings& settings, const Collider* collider)
 {
     return settings.materialFor(collider ? collider->material() : Ref<PhysicsMaterialData>{});
+}
+
+ResourceId colliderMaterial(const PhysicsSettings& settings, const Collider* collider, const Vec3& point)
+{
+    return settings.materialFor(collider ? surfaceMaterialAt(*collider, point) : Ref<PhysicsMaterialData>{});
 }
 
 } // namespace yqlora

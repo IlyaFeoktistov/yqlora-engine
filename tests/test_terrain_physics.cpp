@@ -9,6 +9,7 @@
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
+#include <yqlora/physics/PhysicsSettings.hpp>
 #include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/RigidBody.hpp>
 #include <yqlora/physics/SphereCollider.hpp>
@@ -495,4 +496,76 @@ TEST_CASE_FIXTURE(Fixture, "Terrain rendering: an edit from code writes its regi
         )
         == 1
     );
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Terrain from code: the region around a point and its positions dig a crater and paint a spot there, also on a "
+    "moved and turned terrain"
+)
+{
+    Terrain& terrain = addTerrain(terrainFile("ground.yterrain"));
+    auto& node = static_cast<Node3D&>(*terrain.owner());
+    node.transform().setPosition({100.0f, 0.0f, 50.0f});
+    node.transform().setRotation(glm::angleAxis(glm::radians(90.0f), Vec3(0.0f, 1.0f, 0.0f)));
+    // Угол в (100, 50), +X ландшафта смотрит в -Z мира, +Z - в +X: точка
+    // (110, 30) - в x 20 и z 10 ландшафта, на траве (лёд с z 32).
+    const Vec2 centre(110.0f, 30.0f);
+    constexpr float kRadius = 3.0f;
+    constexpr float kDepth = 1.0f;
+    REQUIRE(terrain.heightAt(centre.x, centre.y));
+    REQUIRE(terrain.layerAt(centre.x, centre.y) == kGrassLayer);
+
+    const std::optional<TerrainRegion> samples = terrain.heightRegionAround(centre.x, centre.y, kRadius);
+    REQUIRE(samples);
+    std::vector<float> heights;
+    for (int z = samples->z; z < samples->z + samples->height; ++z) {
+        for (int x = samples->x; x < samples->x + samples->width; ++x) {
+            const std::optional<Vec3> at = terrain.heightSamplePosition(x, z);
+            REQUIRE(at);
+            CHECK(std::abs(at->x - centre.x) <= kRadius + 0.001f);
+            CHECK(std::abs(at->z - centre.y) <= kRadius + 0.001f);
+            const float distance = glm::length(Vec2(at->x, at->z) - centre);
+            heights.push_back(distance < kRadius ? at->y - kDepth * (1.0f - distance / kRadius) : at->y);
+        }
+    }
+    REQUIRE(terrain.setHeights(*samples, heights));
+    CHECK(*terrain.heightAt(centre.x, centre.y) == doctest::Approx(kGround - kDepth).epsilon(0.01));
+    CHECK(*terrain.heightAt(centre.x + kRadius + 1.0f, centre.y) == doctest::Approx(kGround).epsilon(0.001));
+
+    constexpr float kSpot = 2.0f;
+    const std::optional<TerrainRegion> texels = terrain.weightRegionAround(centre.x, centre.y, kSpot);
+    REQUIRE(texels);
+    std::vector<float> ice;
+    for (int z = texels->z; z < texels->z + texels->height; ++z) {
+        for (int x = texels->x; x < texels->x + texels->width; ++x) {
+            const std::optional<Vec3> at = terrain.weightTexelPosition(x, z);
+            REQUIRE(at);
+            CHECK(at->y == doctest::Approx(*terrain.heightAt(at->x, at->z)).epsilon(0.001));
+            ice.push_back(glm::length(Vec2(at->x, at->z) - centre) < kSpot ? 1.0f : 0.0f);
+        }
+    }
+    REQUIRE(terrain.setLayerWeights(kIceLayer, *texels, ice));
+    CHECK(terrain.layerAt(centre.x, centre.y) == kIceLayer);
+    CHECK(terrain.layerAt(centre.x + kSpot + 1.0f, centre.y) == kGrassLayer);
+
+    CHECK_FALSE(terrain.heightRegionAround(0.0f, 0.0f, kRadius));
+    CHECK_FALSE(terrain.heightSamplePosition(-1, 0));
+    CHECK_FALSE(terrain.weightTexelPosition(kMinTerrainWeightResolution, 0));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Terrain collider: the material for steps and hits is the one of the layer under the point, as in the contacts"
+)
+{
+    Terrain& terrain = addTerrain(terrainFile("ground.yterrain"));
+    const auto* collider = terrain.owner()->getComponent<TerrainCollider>();
+    const PhysicsSettings& settings = physicsSettingsOf(services);
+    const ResourceId ice = project->resources().id("ice.yphysmat");
+
+    CHECK(colliderMaterial(settings, collider, {10.0f, kGround, kIceFrom + 10.0f}) == ice);
+    // Трава без своего материала: материал коллайдера, тут - по умолчанию.
+    CHECK(colliderMaterial(settings, collider, {10.0f, kGround, 10.0f}) == settings.materialFor({}));
+    CHECK(colliderMaterial(settings, collider) == settings.materialFor({}));
 }

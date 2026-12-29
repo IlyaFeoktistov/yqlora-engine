@@ -18,6 +18,7 @@
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/Transform3D.hpp"
 #include "yqlora/terrain/Terrain.hpp"
+#include "yqlora/terrain/TerrainCollider.hpp"
 #include "yqlora/terrain/TerrainData.hpp"
 #include "yqlora/terrain/TerrainLayerData.hpp"
 
@@ -299,9 +300,7 @@ std::vector<const JPH::PhysicsMaterial*> PhysicsBodies::terrainMaterials(
     const PhysicsSettings& physics = physicsSettingsOf(m_scene.services());
     std::vector<const JPH::PhysicsMaterial*> materials;
     for (const Ref<TerrainLayerData>& layer : data.settings.layers) {
-        const LoadedData<TerrainLayerData> loaded = m_resources.get<TerrainLayerData>(layer.id);
-        const bool own = loaded && loaded.data->physicsMaterial.id != 0;
-        const Ref<PhysicsMaterialData> material = own ? loaded.data->physicsMaterial : collider.material();
+        const Ref<PhysicsMaterialData> material = terrainLayerMaterial(m_resources, layer, collider);
         materials.push_back(m_materials.material(m_resources, physics.materialFor(material)));
     }
 

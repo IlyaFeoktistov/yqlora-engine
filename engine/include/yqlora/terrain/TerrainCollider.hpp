@@ -4,6 +4,9 @@
 
 namespace yqlora {
 
+class ResourceCache;
+struct TerrainLayerData;
+
 // Земля ландшафта своего узла для столкновений: те же высоты, что видно,
 // дыры без столкновений, у каждой клетки - физический материал слоя с
 // наибольшим весом (песок, лёд, асфальт); у слоя без своего - material
@@ -21,5 +24,17 @@ public:
 // Слой ландшафта под точкой мира point, если collider - TerrainCollider;
 // иначе kNoTerrainLayer.
 YQLORA_API int terrainLayerAt(const Collider* collider, const Vec3& point);
+
+// Свой физический материал поверхности collider под точкой мира: у
+// ландшафта - материал слоя под ней, как у столкновений клетки; у слоя без
+// своего и у остальных коллайдеров - material коллайдера.
+YQLORA_API Ref<PhysicsMaterialData> surfaceMaterialAt(const Collider& collider, const Vec3& point);
+// Материал клеток слоя layer у collider: свой материал слоя, а у слоя без
+// своего - material коллайдера.
+YQLORA_API Ref<PhysicsMaterialData> terrainLayerMaterial(
+    ResourceCache& resources,
+    const Ref<TerrainLayerData>& layer,
+    const Collider& collider
+);
 
 } // namespace yqlora

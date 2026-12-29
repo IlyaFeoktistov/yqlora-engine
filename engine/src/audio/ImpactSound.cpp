@@ -100,9 +100,9 @@ void ImpactSound::hit(const Collision& collision)
     }
     const Scene& scene = *owner()->scene();
     const Collider* other = scene.find(collision.otherCollider);
-    const ResourceId material = colliderMaterial(physicsSettingsOf(scene.services()), other);
     const auto* node = dynamic_cast<const Node3D*>(owner());
     const Vec3 point = !collision.points.empty() ? collision.points.front() : node ? node->worldPosition() : Vec3{0.0f};
+    const ResourceId material = colliderMaterial(physicsSettingsOf(scene.services()), other, point);
     if (play(collision.impulse, point, Ref<PhysicsMaterialData>{material})) {
         m_sinceSound = 0.0f;
     }

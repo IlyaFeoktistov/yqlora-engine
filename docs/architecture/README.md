@@ -111,9 +111,9 @@ The rest of the MVP, in this order; each stage has its plan with phases
 15. **Splines** **[done]**: [splines](splines.md), the guide [a road and a train](../guide/splines.md);
    curves with roll and an even pace, movers and cameras along them, meshes
    and prefabs along them, editing in the viewport.
-16. **Terrain** **[next]**: [terrain](terrain.md) (TR.1 to TR.4): heights, level of detail, collisions,
-   brushes.
-17. **Noise and wind**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
+16. **Terrain** **[done]**: [terrain](terrain.md), the guide [a valley with a cave](../guide/terrain.md);
+   heights, level of detail, collisions, brushes.
+17. **Noise and wind** **[next]**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
    particles), [wind](wind.md) (WD.1 to WD.3): vegetation and cloth sway in it.
 18. **Vegetation**: [terrain](terrain.md) (FO.1 to FO.3): grass, bushes, trees and rocks
    painted on the terrain and on any surface.
