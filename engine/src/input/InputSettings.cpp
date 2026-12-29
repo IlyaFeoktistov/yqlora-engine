@@ -1,5 +1,7 @@
 #include "yqlora/input/InputSettings.hpp"
 
+#include "yqlora/debug/StatsOverlay.hpp"
+
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/project/Project.hpp"
 
@@ -53,6 +55,8 @@ std::vector<InputAction> defaultInputActions()
         // Без группы: открывает меню паузы и закрывает его, поэтому работает
         // под любым контекстом.
         button("Pause", {{"Escape"}, {"GamepadStart"}}, {}),
+        // Оверлей статистики кадра (FrameStats): тоже под любым контекстом.
+        button(std::string(kStatisticsAction), {{"F3"}}, {}),
         button(std::string(kUiUpAction), {{"Up"}, {"GamepadDpadUp"}}, kUiInputGroup),
         button(std::string(kUiDownAction), {{"Down"}, {"GamepadDpadDown"}}, kUiInputGroup),
         button(std::string(kUiLeftAction), {{"Left"}, {"GamepadDpadLeft"}}, kUiInputGroup),

@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <span>
@@ -22,8 +23,15 @@ public:
 
     std::span<Component* const> ofType(std::string_view typeName) const;
 
+    // Компонентов в индексе.
+    std::size_t size() const
+    {
+        return m_count;
+    }
+
 private:
     std::map<std::string, std::vector<Component*>, std::less<>> m_byType;
+    std::size_t m_count = 0;
 };
 
 } // namespace yqlora

@@ -3,7 +3,11 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/core/FrameClock.hpp"
 
+#include <optional>
+
 namespace yqlora {
+
+class FrameStats;
 
 // Стадии одного кадра. Что делает каждая, решает владелец цикла (игра,
 // редактор, тест), а порядок знает только FrameLoop.
@@ -43,9 +47,18 @@ public:
         m_clock.setMaxFrameSeconds(seconds);
     }
 
+    // Статистика, куда идут длина кадра и время стадий (пока она active), и
+    // которой цикл заканчивает кадр после present; nullptr - без неё.
+    void setStats(FrameStats* stats)
+    {
+        m_stats = stats;
+    }
+
 private:
     FrameStages& m_stages;
     FrameClock m_clock;
+    FrameStats* m_stats = nullptr;
+    std::optional<double> m_lastFrameStart;
 };
 
 } // namespace yqlora

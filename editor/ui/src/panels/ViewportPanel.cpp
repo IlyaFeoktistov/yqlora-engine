@@ -25,6 +25,8 @@
 #include "yqlora/editor/ui/widgets/IconButton.hpp"
 #include "yqlora/editor/ui/widgets/PlayFrame.hpp"
 
+#include "yqlora/debug/FrameStats.hpp"
+#include "yqlora/debug/StatsOverlay.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/Picking.hpp"
@@ -289,6 +291,10 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
         frame.views.front().passes.push_back(m_background.get());
     }
     m_gizmos.prepareView(frame.views.front(), host.renderer().context(), gizmoContext);
+    // Статистика кадра поверх сцены, в пикселях окна.
+    const ImVec2 pixels = m_view.pixelSize();
+    frame.ui.screenSize = Vec2(pixels.x, pixels.y);
+    extractStats(scene, frame);
     m_view.render(host.renderer(), frame);
 }
 
@@ -362,6 +368,15 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
         top
     );
 
+    // Статистика кадра общая на программу (FrameStats): кнопка показывает её полностью.
+    FrameStats& stats = context.session.services().stats();
+    bool statistics = stats.active();
+    const bool
+        overStatistics = drawToggle(context, icons::kStatistics, statistics, "editor.viewport.statistics", right, top);
+    if (statistics != stats.active()) {
+        stats.setLevel(statistics ? StatsLevel::Full : StatsLevel::Off);
+    }
+
     const bool overColliders = drawChannelToggle(
         context,
         icons::kShowColliders,
@@ -373,7 +388,8 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
     );
     const bool overDebug = drawDebugMenu(context, settings.sceneDebugChannels, right, top);
 
-    return overPreview || overSky || overPostProcess || overLighting || overCascades || overColliders || overDebug;
+    return overPreview || overSky || overPostProcess || overLighting || overCascades || overStatistics || overColliders
+           || overDebug;
 }
 
 bool ViewportPanel::drawParticlePanel(EditorContext& context, const ImVec2& origin, const ImVec2& size)

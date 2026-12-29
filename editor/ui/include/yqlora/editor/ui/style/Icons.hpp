@@ -20,6 +20,7 @@ inline constexpr const char* kPick = "\uE345";           // circle-dot: окно
 inline constexpr const char* kShadowCascades = "\uE529"; // layers-3: отладка каскадов теней
 inline constexpr const char* kDebugGizmos = "\uE4B3";    // shapes: меню отладочной отрисовки
 inline constexpr const char* kShowColliders = "\uE1CB";  // box-select: коллайдеры в окне сцены
+inline constexpr const char* kStatistics = "\uE1BF";     // gauge: статистика кадра
 
 // Игра в редакторе.
 inline constexpr const char* kPlay = "\uE13C";        // play

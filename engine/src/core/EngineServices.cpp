@@ -1,5 +1,7 @@
 #include "yqlora/core/EngineServices.hpp"
 
+#include "yqlora/debug/FrameStats.hpp"
+
 #include "yqlora/audio/AudioChoice.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 
@@ -36,6 +38,7 @@ EngineServices::EngineServices(const Input& input, const TypeRegistry& registry)
     , m_physics(std::make_shared<PhysicsRuntime>())
     , m_audio(std::make_shared<AudioRuntime>())
     , m_saveData(std::make_shared<SaveData>())
+    , m_stats(std::make_shared<FrameStats>())
 {
     addEngineLoaders(*m_resources);
 }
@@ -57,6 +60,7 @@ EngineServices::EngineServices(const Input& input, const EngineServices& shared)
     , m_physics(shared.m_physics)
     , m_audio(shared.m_audio)
     , m_saveData(shared.m_saveData)
+    , m_stats(shared.m_stats)
 {
 }
 

@@ -80,7 +80,6 @@ public:
     void endRenderPass() override;
     void setViewport(const rhi::Viewport& viewport) override;
     void setScissor(const rhi::ScissorRect& rect) override;
-    void bindPipeline(const rhi::Pipeline& pipeline) override;
     void setVertexBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
     void setIndexBuffer(const rhi::Buffer& buffer) override;
     void setUniformBuffer(
@@ -97,19 +96,31 @@ public:
         const rhi::Sampler& sampler
     ) override;
     void generateMipmaps(rhi::Texture& texture) override;
-    void draw(std::uint32_t vertexCount, std::uint32_t firstVertex) override;
-    void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) override;
     void setInstanceBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
     void setSecondVertexBuffer(const rhi::Buffer& buffer, std::size_t offset) override;
-    void drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex) override;
-    void drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t firstIndex) override;
 
     bool inPass() const
     {
         return m_inPass;
     }
 
+    void beginGpuZone(std::string_view name) override;
+    void endGpuZone() override;
+
 protected:
+    void recordBindPipeline(const rhi::Pipeline& pipeline) override;
+    void recordDraw(std::uint32_t vertexCount, std::uint32_t firstVertex) override;
+    void recordDrawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) override;
+    void recordDrawInstanced(
+        std::uint32_t vertexCount,
+        std::uint32_t instanceCount,
+        std::uint32_t firstVertex
+    ) override;
+    void recordDrawIndexedInstanced(
+        std::uint32_t indexCount,
+        std::uint32_t instanceCount,
+        std::uint32_t firstIndex
+    ) override;
     void recordTransition(rhi::Texture& texture, rhi::ResourceState from, rhi::ResourceState to) override;
 
 private:
@@ -188,6 +199,14 @@ public:
         return true;
     }
 
+    // Видеокарты нет: замеров тоже.
+    std::vector<rhi::GpuZoneTime> takeGpuZones() override
+    {
+        return {};
+    }
+
+    // Имена начатых зон времени видеокарты всех кадров.
+    std::vector<std::string> gpuZones;
     // Записанные команды всех кадров.
     std::vector<Command> recorded;
     // Описания всех созданных текстур по порядку.

@@ -72,8 +72,13 @@ PreparedView prepareView(
     const Frustum frustum = frustumFromMatrix(view.camera.projection * view.camera.view);
     std::vector<Visible> opaque;
     std::vector<Visible> transparent;
+    std::size_t culled = 0;
     for (const DrawItem& item : items) {
-        if (item.shadowOnly || !inMask(view.mask, item.layer) || !intersects(frustum, item.bounds)) {
+        if (item.shadowOnly || !inMask(view.mask, item.layer)) {
+            continue;
+        }
+        if (!intersects(frustum, item.bounds)) {
+            ++culled;
             continue;
         }
         const FrameMaterial& material = materials[item.material];
@@ -99,7 +104,7 @@ PreparedView prepareView(
     // равном расстоянии порядок кадра, картинка не мерцает.
     std::ranges::stable_sort(transparent, std::ranges::greater{}, &Visible::distance);
 
-    PreparedView result{.opaqueCount = opaque.size()};
+    PreparedView result{.opaqueCount = opaque.size(), .culled = culled};
     result.items.reserve(opaque.size() + transparent.size());
     for (const Visible& visible : opaque) {
         result.items.push_back(visible.item);

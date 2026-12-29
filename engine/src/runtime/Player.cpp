@@ -1,5 +1,8 @@
 #include "yqlora/runtime/Player.hpp"
 
+#include "yqlora/debug/DebugSettings.hpp"
+#include "yqlora/debug/FrameStats.hpp"
+
 #include "yqlora/core/EngineTypes.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/core/LogSettings.hpp"
@@ -200,6 +203,8 @@ void Player::onStart()
         log::info("Player: no importer ({}), only cooked resources are read", YQLORA_IMPORT_LIBRARY_FILE);
     }
     services().setProject(&*m_project);
+    // Статистика по F3 - в игре из папки проекта, а в собранной - если проект разрешил.
+    services().stats().setToggleAllowed(!packaged || debugSettingsOf(services()).statisticsInBuiltGame);
     setTitleDetail(m_project->settings().get<GeneralSettings>().gameName);
     // Модуль - до сцены: в ней компоненты его типов. У пакета модуль только
     // указанный: собранной игре его называет builtGameOptions.

@@ -99,6 +99,7 @@ add_executable(yqlora_tests
     test_play_document.cpp
     test_project_manager.cpp
     test_frame_clock.cpp
+    test_frame_stats.cpp
     test_game_module.cpp
     test_missing_types.cpp
     test_log_buffer.cpp

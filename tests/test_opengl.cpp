@@ -7,6 +7,8 @@
 
 #include <doctest/doctest.h>
 
+#include <yqlora/debug/FrameStats.hpp>
+
 #include <yqlora/core/EngineServices.hpp>
 #include <yqlora/editor/render/BackgroundPass.hpp>
 #include <yqlora/editor/render/GridPass.hpp>
@@ -1618,6 +1620,49 @@ TEST_CASE("OpenGL: 100 instances of a cube stand at their places, each with its 
     ++scene.frame.drawItems.back().instancesRevision;
     scene.render(*gl->renderer);
     CHECK(gl->renderer->context().meshes.instanceUploads() == uploads + 2);
+}
+
+TEST_CASE("OpenGL: a frame counts its draws and objects; GPU pass times come frames later, without waiting")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Плоскость и три куба перед камерой, четвёртый куб вне её пирамиды.
+    ShadowScene scene;
+    scene.frame.lights = {shadowSun(Vec3(0.0f, -1.0f, 0.0f), ShadowMode::None)};
+    for (const float x : {-2.0f, 0.0f, 2.0f}) {
+        scene.add(Vec3(x, 0.5f, 0.0f), Vec3(1.0f), 0);
+    }
+    scene.add(Vec3(0.0f, 0.5f, 50.0f), Vec3(1.0f), 0);
+    Renderer& renderer = *gl->renderer;
+    FrameSample discarded;
+    renderer.collectStats(discarded);
+
+    scene.render(renderer);
+    FrameSample sample;
+    renderer.collectStats(sample);
+    CHECK(sample.objectsDrawn == 4);
+    CHECK(sample.objectsCulled == 1);
+    CHECK(sample.drawCalls >= 4);
+    CHECK(sample.triangles >= 4 * 12);
+    CHECK(sample.gpuPasses.empty());
+
+    renderer.setGpuZones(true);
+    std::vector<GpuPassTime> passes;
+    for (int frame = 0; frame < 10 && passes.empty(); ++frame) {
+        scene.render(renderer);
+        renderer.present();
+        FrameSample timed;
+        renderer.collectStats(timed);
+        passes = timed.gpuPasses;
+    }
+    REQUIRE_FALSE(passes.empty());
+    for (const GpuPassTime& pass : passes) {
+        CHECK_FALSE(pass.name.empty());
+        CHECK(pass.milliseconds >= 0.0f);
+    }
+    renderer.setGpuZones(false);
 }
 
 TEST_CASE("OpenGL: two levels of detail in their fade band cover each pixel once, in colour and in shadow")

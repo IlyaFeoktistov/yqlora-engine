@@ -111,6 +111,9 @@
         "PhysicsSettings": {
             "description": "Physics: gravity, solver iterations, the default physics material and which layers collide."
         },
+        "DebugSettings": {
+            "description": "What of debugging is in the built game: in the editor, in Play and in a game run from the project folder it is always there."
+        },
         "CharacterController": {
             "description": "A character the game moves: the capsule slides along walls, takes steps, keeps to the ground and rides platforms.",
             "name": "Character controller"
@@ -813,6 +816,7 @@
             "sky": "Scene sky behind objects",
             "postProcess": "Post-processing of the main camera and of the volumes where the editor camera is",
             "shadowCascades": "Sun shadow cascades in colour",
+            "statistics": "Frame statistics: frame rate, CPU and GPU times by pass, draw calls (F3 in the game)",
             "previewLighting": "Preview lighting: a prefab without its own sky and sun is lit by the sun and sky of a new scene",
             "showColliders": "Show all colliders (the same as Gizmos > Physics: colliders)"
         },
@@ -1002,6 +1006,7 @@
             "ScriptsSettings": "Scripts",
             "InputSettings": "Input",
             "PhysicsSettings": "Physics",
+            "DebugSettings": "Debug",
             "DisplaySettings": "Display",
             "noFactions": "Add factions above first."
         },
@@ -1421,6 +1426,7 @@
         "windowsApi": "API on Windows",
         "linuxApi": "API on Linux",
         "vsync": "Vertical sync",
+        "statisticsInBuiltGame": "Statistics in the built game",
         "configuration": "Configuration",
         "actions": "Actions",
         "kind": "Kind",
@@ -2586,6 +2592,9 @@
             "positionSteps": "Solver iterations that push overlapping bodies apart: more is less sinking into each other. 2 is usual.",
             "defaultMaterial": "The physics material of colliders without their own. Empty - the built-in one: no bounce, friction like wood.",
             "ignoredCollisions": "Pairs of layers whose nodes pass through each other: for example the player and their own bullets."
+        },
+        "DebugSettings": {
+            "statisticsInBuiltGame": "F3 (the Statistics action) shows the frame statistics in the built game too: frame rate, CPU and GPU times, draw calls. Off - players cannot open it."
         },
         "LayerPair": {
             "first": "The first layer of the pair.",
@@ -4089,7 +4098,8 @@
         "Fire": "Fire",
         "Aim": "Aim",
         "Interact": "Interact",
-        "Pause": "Pause"
+        "Pause": "Pause",
+        "Statistics": "Statistics"
     },
     "menu": {
         "settings": "Settings",

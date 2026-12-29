@@ -15,6 +15,8 @@
 
 namespace yqlora {
 
+struct FrameSample;
+
 class GpuMaterialCache;
 class GpuMeshCache;
 class GpuTextureCache;
@@ -82,6 +84,13 @@ public:
 
     // Показывает нарисованный кадр на экране.
     void present();
+
+    // Счётчики рисования с прошлого вызова и пришедшие замеры видеокарты -
+    // в sample (FrameStats), счётчики с нуля.
+    void collectStats(FrameSample& sample);
+
+    // Мерить ли проходы временем видеокарты (статистику смотрят).
+    void setGpuZones(bool enabled);
 
     // Размер области вывода в пикселях изменился.
     void resize(int width, int height);

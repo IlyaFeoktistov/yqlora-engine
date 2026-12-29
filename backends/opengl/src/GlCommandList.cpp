@@ -113,7 +113,17 @@ void GlCommandList::setScissor(const rhi::ScissorRect& rect)
     glScissor(rect.x, m_targetHeight - rect.y - rect.height, rect.width, rect.height);
 }
 
-void GlCommandList::bindPipeline(const rhi::Pipeline& pipeline)
+void GlCommandList::beginGpuZone(std::string_view name)
+{
+    m_device.gpuTimers().begin(name);
+}
+
+void GlCommandList::endGpuZone()
+{
+    m_device.gpuTimers().end();
+}
+
+void GlCommandList::recordBindPipeline(const rhi::Pipeline& pipeline)
 {
     requireThat(m_inPass, "bindPipeline: outside a render pass");
     const rhi::PipelineDesc& desc = pipeline.desc();
@@ -252,7 +262,11 @@ void GlCommandList::setInstanceBuffer(const rhi::Buffer& buffer, std::size_t off
     m_layoutDirty = true;
 }
 
-void GlCommandList::drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex)
+void GlCommandList::recordDrawInstanced(
+    std::uint32_t vertexCount,
+    std::uint32_t instanceCount,
+    std::uint32_t firstVertex
+)
 {
     applyVertexLayout();
     glDrawArraysInstanced(
@@ -263,7 +277,7 @@ void GlCommandList::drawInstanced(std::uint32_t vertexCount, std::uint32_t insta
     );
 }
 
-void GlCommandList::drawIndexedInstanced(
+void GlCommandList::recordDrawIndexedInstanced(
     std::uint32_t indexCount,
     std::uint32_t instanceCount,
     std::uint32_t firstIndex
@@ -280,13 +294,13 @@ void GlCommandList::drawIndexedInstanced(
     );
 }
 
-void GlCommandList::draw(std::uint32_t vertexCount, std::uint32_t firstVertex)
+void GlCommandList::recordDraw(std::uint32_t vertexCount, std::uint32_t firstVertex)
 {
     applyVertexLayout();
     glDrawArrays(primitiveMode(), static_cast<GLint>(firstVertex), static_cast<GLsizei>(vertexCount));
 }
 
-void GlCommandList::drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex)
+void GlCommandList::recordDrawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex)
 {
     applyVertexLayout();
     const auto offset = static_cast<std::uintptr_t>(firstIndex) * sizeof(std::uint32_t);

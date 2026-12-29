@@ -199,6 +199,9 @@ add_library(yqlora SHARED
     src/debug/DebugDraw.cpp
     src/debug/DebugLines.cpp
     src/debug/DebugTypes.cpp
+    src/debug/DebugSettings.cpp
+    src/debug/FrameStats.cpp
+    src/debug/StatsOverlay.cpp
     src/i18n/Language.cpp
     src/i18n/Localization.cpp
     src/i18n/GameLanguage.cpp

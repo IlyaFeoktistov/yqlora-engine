@@ -1,10 +1,13 @@
 #pragma once
 
 #include "yqlora/math/Math.hpp"
+#include "yqlora/rhi/Pipeline.hpp"
+#include "yqlora/rhi/RhiTypes.hpp"
 #include "yqlora/rhi/Texture.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace yqlora::rhi {
 
@@ -78,7 +81,11 @@ public:
     virtual void endRenderPass() = 0;
 
     // Конвейер с форматами открытого прохода (checkPipelineTarget).
-    virtual void bindPipeline(const Pipeline& pipeline) = 0;
+    void bindPipeline(const Pipeline& pipeline)
+    {
+        m_topology = pipeline.desc().topology;
+        recordBindPipeline(pipeline);
+    }
 
     // Вершины - с offset байт от начала буфера.
     virtual void setVertexBuffer(const Buffer& buffer, std::size_t offset = 0) = 0;
@@ -112,23 +119,76 @@ public:
     virtual void generateMipmaps(Texture& texture) = 0;
 
     // Треугольники.
-    virtual void draw(std::uint32_t vertexCount, std::uint32_t firstVertex = 0) = 0;
-    virtual void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex = 0) = 0;
+    void draw(std::uint32_t vertexCount, std::uint32_t firstVertex = 0)
+    {
+        count(vertexCount, 1);
+        recordDraw(vertexCount, firstVertex);
+    }
+
+    void drawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex = 0)
+    {
+        count(indexCount, 1);
+        recordDrawIndexed(indexCount, firstIndex);
+    }
+
     // Те же треугольники instanceCount раз: экземпляр i берёт i-ю запись
     // буфера экземпляров. Конвейеру с instanceLayout нужен setInstanceBuffer.
-    virtual void drawInstanced(
-        std::uint32_t vertexCount,
-        std::uint32_t instanceCount,
-        std::uint32_t firstVertex = 0
-    ) = 0;
-    virtual void drawIndexedInstanced(
-        std::uint32_t indexCount,
-        std::uint32_t instanceCount,
-        std::uint32_t firstIndex = 0
-    ) = 0;
+    void drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t firstVertex = 0)
+    {
+        count(vertexCount, instanceCount);
+        recordDrawInstanced(vertexCount, instanceCount, firstVertex);
+    }
+
+    void drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t firstIndex = 0)
+    {
+        count(indexCount, instanceCount);
+        recordDrawIndexedInstanced(indexCount, instanceCount, firstIndex);
+    }
+
+    // Замер времени видеокарты на команды между beginGpuZone и endGpuZone
+    // (зоны вкладываются). Результат приходит кадрами позже
+    // (Device::takeGpuZones): видеокарту никто не ждёт.
+    virtual void beginGpuZone(std::string_view name) = 0;
+    virtual void endGpuZone() = 0;
+
+    // Вызовы рисования и треугольники с прошлого resetDrawCounters.
+    const DrawCounters& drawCounters() const
+    {
+        return m_counters;
+    }
+
+    void resetDrawCounters()
+    {
+        m_counters = {};
+    }
 
 protected:
     virtual void recordTransition(Texture& texture, ResourceState from, ResourceState to) = 0;
+    virtual void recordBindPipeline(const Pipeline& pipeline) = 0;
+    virtual void recordDraw(std::uint32_t vertexCount, std::uint32_t firstVertex) = 0;
+    virtual void recordDrawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex) = 0;
+    virtual void recordDrawInstanced(
+        std::uint32_t vertexCount,
+        std::uint32_t instanceCount,
+        std::uint32_t firstVertex
+    ) = 0;
+    virtual void recordDrawIndexedInstanced(
+        std::uint32_t indexCount,
+        std::uint32_t instanceCount,
+        std::uint32_t firstIndex
+    ) = 0;
+
+private:
+    void count(std::uint32_t vertices, std::uint32_t instances)
+    {
+        ++m_counters.drawCalls;
+        if (m_topology == Topology::Triangles) {
+            m_counters.triangles += std::uint64_t{vertices} / 3 * instances;
+        }
+    }
+
+    DrawCounters m_counters{};
+    Topology m_topology = Topology::Triangles;
 };
 
 } // namespace yqlora::rhi

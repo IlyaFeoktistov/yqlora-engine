@@ -103,6 +103,16 @@ Vec3 PhysicsWorld::gravity() const
     return m_impl ? fromJolt(m_impl->system.GetGravity()) : m_gravity;
 }
 
+std::size_t PhysicsWorld::bodyCount() const
+{
+    return m_impl ? m_impl->system.GetNumBodies() : 0;
+}
+
+std::size_t PhysicsWorld::awakeBodyCount() const
+{
+    return m_impl ? m_impl->system.GetNumActiveBodies(JPH::EBodyType::RigidBody) : 0;
+}
+
 void PhysicsWorld::setGravity(const Vec3& gravity)
 {
     m_gravity = gravity;

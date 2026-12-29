@@ -16,19 +16,31 @@ before baked lighting. Measuring comes first: the statistics and the
 profiler are the first phases, so every optimization after them is checked
 by numbers, not by eye.
 
-- **Frame statistics** (`FrameStats`): each part fills its own counters
-  every frame, nothing is computed twice. The frame loop gives the CPU time
-  of every stage; the render graph the GPU time of every pass (timer
-  queries, read two frames later, so the CPU never waits for the GPU); the
-  renderer draw calls, triangles, objects drawn and culled; the scene
-  nodes, components and scripts; physics bodies awake and asleep; the
-  resource cache and the RHI the memory of resources and of the GPU by
-  kind. The last 300 frames are kept for graphs.
-- **The overlay** is drawn by the player interface renderer, not by ImGui,
-  so it works the same in a built game, in Play and in the Game window:
-  FPS, a graph of frame times (CPU and GPU), the counters; three levels
-  (off, short, full) switched by the action `Statistics` (F3 by default)
-  or the console variable `stats`.
+- **Frame statistics** (`FrameStats`, one per program in `EngineServices`,
+  shared with the Play copy) **[done]**: each part fills its own fields of
+  the current frame (`FrameSample`), `FrameLoop` ends the frame after
+  `present` and keeps the last 300 frames for the graph. The frame loop
+  gives the length of the frame and the CPU time of every stage; the RHI
+  counts draw calls and triangles (in `CommandList` itself, for every
+  backend); `prepareView` counts objects drawn and culled; the render
+  graph measures every pass as a GPU zone (`beginGpuZone`, timestamps read
+  when ready - usually two frames later - so the CPU never waits for the
+  GPU); the scene gives its nodes and components, physics its bodies and
+  the awake ones. What costs time - stage times, GPU zones, walking the
+  scene, the history and the overlay - is collected only while the
+  statistics are watched (`FrameStats::active`); the draw counters are a
+  sum per draw call and always run. Memory of resources and of the GPU by
+  kind comes with texture streaming (PE.7).
+- **The overlay** **[done]** is drawn by the player interface renderer, not
+  by ImGui, so it works the same in a built game, in Play and in the Game
+  window: FPS (average of 60 frames), frame time, CPU without the wait in
+  `present`, GPU, draw calls and triangles; in full - the time of every
+  stage, objects, nodes, bodies, the most expensive GPU passes and a graph
+  of the frames with lines at 60 and 30 FPS. Three levels (off, short,
+  full) switched by the action `Statistics` (F3 by default); in the editor
+  also by a button of the scene window. In a built game F3 works only if
+  the project allows it (Debug section, `statisticsInBuiltGame`); the
+  console variable `stats` comes with the console (PE.3).
 - **The profiler**: zones in the engine and in scripts with one macro,
   `YQLORA_PROFILE_ZONE("name")` (public, so a game measures its own code),
   recorded per thread into a ring buffer of the last frames; nested zones,
@@ -155,7 +167,7 @@ the console in a released game.
 
 ## Phases (a commit per phase)
 
-### PE.1 Frame statistics and the overlay
+### PE.1 Frame statistics and the overlay [done]
 
 - `FrameStats` with the counters above, CPU times of the frame stages, GPU
   times of the render passes by timer queries in the RHI, the overlay in

@@ -111,7 +111,16 @@ void RecordingCommandList::setScissor(const rhi::ScissorRect& rect)
     m_device.recorded.push_back({.kind = CommandKind::SetScissor, .scissor = rect});
 }
 
-void RecordingCommandList::bindPipeline(const rhi::Pipeline& pipeline)
+void RecordingCommandList::beginGpuZone(std::string_view name)
+{
+    m_device.gpuZones.emplace_back(name);
+}
+
+void RecordingCommandList::endGpuZone()
+{
+}
+
+void RecordingCommandList::recordBindPipeline(const rhi::Pipeline& pipeline)
 {
     requireThat(m_inPass, "bindPipeline: outside a render pass");
     rhi::checkPipelineTarget(pipeline.desc(), m_target);
@@ -191,13 +200,13 @@ void RecordingCommandList::generateMipmaps(rhi::Texture& texture)
     m_device.recorded.push_back({CommandKind::GenerateMipmaps});
 }
 
-void RecordingCommandList::draw(std::uint32_t vertexCount, std::uint32_t)
+void RecordingCommandList::recordDraw(std::uint32_t vertexCount, std::uint32_t)
 {
     checkDrawable();
     m_device.recorded.push_back({CommandKind::Draw, vertexCount});
 }
 
-void RecordingCommandList::drawIndexed(std::uint32_t indexCount, std::uint32_t)
+void RecordingCommandList::recordDrawIndexed(std::uint32_t indexCount, std::uint32_t)
 {
     checkDrawable();
     requireThat(m_hasIndexBuffer, "drawIndexed: no index buffer");
@@ -218,13 +227,17 @@ void RecordingCommandList::setSecondVertexBuffer(const rhi::Buffer& buffer, std:
     m_device.recorded.push_back({CommandKind::SetSecondVertexBuffer});
 }
 
-void RecordingCommandList::drawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t)
+void RecordingCommandList::recordDrawInstanced(std::uint32_t vertexCount, std::uint32_t instanceCount, std::uint32_t)
 {
     checkDrawable();
     m_device.recorded.push_back({.kind = CommandKind::DrawInstanced, .value = vertexCount, .instances = instanceCount});
 }
 
-void RecordingCommandList::drawIndexedInstanced(std::uint32_t indexCount, std::uint32_t instanceCount, std::uint32_t)
+void RecordingCommandList::recordDrawIndexedInstanced(
+    std::uint32_t indexCount,
+    std::uint32_t instanceCount,
+    std::uint32_t
+)
 {
     checkDrawable();
     requireThat(m_hasIndexBuffer, "drawIndexedInstanced: no index buffer");

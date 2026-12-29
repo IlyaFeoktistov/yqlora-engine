@@ -7,6 +7,7 @@
 #include "yqlora/reflection/TypeName.hpp"
 #include "yqlora/scene/SceneSystem.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -52,6 +53,10 @@ public:
     // меняет её до конца сцены, изменение настроек ставит снова их значение.
     Vec3 gravity() const;
     void setGravity(const Vec3& gravity);
+
+    // Тела мира: все и те, что не спят (статистика кадра).
+    std::size_t bodyCount() const;
+    std::size_t awakeBodyCount() const;
 
     // Запросы. Видят тела такими, какими их оставил последний шаг, а в
     // сцене, которая не шагает (редактор), - на месте их узлов; изменённые

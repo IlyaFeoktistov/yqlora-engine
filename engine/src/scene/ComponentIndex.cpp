@@ -7,12 +7,13 @@ namespace yqlora {
 void ComponentIndex::add(Component& component)
 {
     m_byType[std::string(component.typeName())].push_back(&component);
+    ++m_count;
 }
 
 void ComponentIndex::remove(Component& component)
 {
     if (const auto it = m_byType.find(component.typeName()); it != m_byType.end()) {
-        std::erase(it->second, &component);
+        m_count -= std::erase(it->second, &component);
     }
 }
 

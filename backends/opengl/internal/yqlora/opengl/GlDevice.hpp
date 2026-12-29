@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/opengl/GlGpuTimers.hpp"
 #include "yqlora/rhi/Device.hpp"
 
 #include <deque>
@@ -63,6 +64,12 @@ public:
     rhi::CommandList& commands() override;
     std::vector<std::byte> readPixels(rhi::Texture& texture) override;
     void present() override;
+    std::vector<rhi::GpuZoneTime> takeGpuZones() override;
+
+    GlGpuTimers& gpuTimers()
+    {
+        return m_gpuTimers;
+    }
     bool setVsync(bool enabled) override;
 
     SDL_GLContextState* context() const
@@ -99,6 +106,7 @@ private:
     std::map<FramebufferKey, unsigned int> m_framebuffers;
     // Метки конца показанных кадров, которые видеокарта, может быть, ещё рисует.
     std::deque<__GLsync*> m_frameFences;
+    GlGpuTimers m_gpuTimers;
 };
 
 } // namespace yqlora::opengl

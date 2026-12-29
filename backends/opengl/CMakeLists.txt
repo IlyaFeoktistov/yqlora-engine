@@ -8,6 +8,7 @@ add_library(yqlora_opengl STATIC
     src/GlBuffer.cpp
     src/GlCommandList.cpp
     src/GlDevice.cpp
+    src/GlGpuTimers.cpp
     src/GlShader.cpp
     src/GlslTranslator.cpp
     src/GlUiIntegration.cpp

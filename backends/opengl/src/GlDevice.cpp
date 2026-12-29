@@ -167,6 +167,7 @@ rhi::CommandList& GlDevice::commands()
 void GlDevice::present()
 {
     SDL_GL_SwapWindow(m_window.sdlWindow());
+    m_gpuTimers.finishFrame();
     m_frameFences.push_back(glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0));
     while (m_frameFences.size() > static_cast<std::size_t>(rhi::kFramesInFlight - 1)) {
         GLsync fence = m_frameFences.front();
@@ -219,6 +220,11 @@ std::vector<std::byte> GlDevice::readPixels(rhi::Texture& texture)
     }
 
     return pixels;
+}
+
+std::vector<rhi::GpuZoneTime> GlDevice::takeGpuZones()
+{
+    return m_gpuTimers.take();
 }
 
 bool GlDevice::setVsync(bool enabled)

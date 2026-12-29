@@ -157,7 +157,7 @@ void SceneRenderer::draw(
             .clearColor = kNoViewColor,
         });
         m_uiPass->addTo(graph, frame, colorId);
-        graph.execute(m_context.device.commands());
+        graph.execute(m_context.device.commands(), m_context.gpuZones);
 
         return;
     }
@@ -232,6 +232,8 @@ void SceneRenderer::draw(
     for (std::size_t i = 0; i < frame.views.size(); ++i) {
         const ViewData& view = frame.views[i];
         prepared[i] = prepareView(frame.drawItems, frame.materials, view);
+        m_context.objectsDrawn += static_cast<std::uint32_t>(prepared[i].items.size());
+        m_context.objectsCulled += static_cast<std::uint32_t>(prepared[i].culled);
         preparedParticles[i] = prepareParticles(frame.particles, frame.materials, view);
         motions[i] = m_motion.advance(frame, view, &color, IVec2(width, height), taa);
         const Mat4 viewProjection = view.camera.projection * view.camera.view;
@@ -576,7 +578,7 @@ void SceneRenderer::draw(
         }
     }
     m_uiPass->addTo(graph, frame, colorId);
-    graph.execute(m_context.device.commands());
+    graph.execute(m_context.device.commands(), m_context.gpuZones);
 }
 
 } // namespace yqlora

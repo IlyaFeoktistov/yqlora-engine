@@ -61,6 +61,11 @@ public:
     // кадров не больше kFramesInFlight - 1 (см. kFramesInFlight).
     virtual void present() = 0;
 
+    // Зоны времени видеокарты (CommandList::beginGpuZone) последнего кадра,
+    // чьи замеры уже готовы, по порядку начала; пусто, если новых нет.
+    // Готовы они обычно через два кадра; не готовые не ждутся.
+    virtual std::vector<GpuZoneTime> takeGpuZones() = 0;
+
     // false, если система не даёт переключить.
     virtual bool setVsync(bool enabled) = 0;
 };

@@ -161,7 +161,7 @@ std::vector<std::size_t> RenderGraph::order() const
     return result;
 }
 
-void RenderGraph::execute(rhi::CommandList& commands)
+void RenderGraph::execute(rhi::CommandList& commands, bool gpuZones)
 {
     const std::vector<std::size_t> passes = order();
     const auto use = [&](TextureId id, rhi::ResourceState state) -> rhi::Texture& {
@@ -182,8 +182,14 @@ void RenderGraph::execute(rhi::CommandList& commands)
         rhi::Texture* color = pass.color.texture != kNoTexture
                                   ? &use(pass.color.texture, rhi::ResourceState::ColorTarget)
                                   : nullptr;
+        if (gpuZones) {
+            commands.beginGpuZone(pass.name);
+        }
         if (pass.generateMipmaps) {
             commands.generateMipmaps(*color);
+            if (gpuZones) {
+                commands.endGpuZone();
+            }
             continue;
         }
         rhi::Texture* depth = pass.depth ? &use(pass.depth->texture, rhi::ResourceState::DepthTarget) : nullptr;
@@ -201,6 +207,9 @@ void RenderGraph::execute(rhi::CommandList& commands)
             pass.record(commands, *this);
         }
         commands.endRenderPass();
+        if (gpuZones) {
+            commands.endGpuZone();
+        }
     }
 
     for (const Texture& entry : m_textures) {

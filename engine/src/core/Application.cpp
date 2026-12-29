@@ -1,5 +1,6 @@
 #include "yqlora/core/Application.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
+#include "yqlora/debug/FrameStats.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -256,7 +257,11 @@ public:
     {
         // Язык могли переключить за кадр.
         m_app.updateTitle();
+        FrameStats& stats = m_app.m_services.stats();
         m_app.m_renderer->present();
+        m_app.m_renderer->collectStats(stats.current());
+        // Замеры видеокарты - со следующего кадра и только пока статистику смотрят.
+        m_app.m_renderer->setGpuZones(stats.active());
     }
 
 protected:
@@ -489,6 +494,7 @@ void Application::mainLoop()
         stages = std::make_unique<GameStages>(*this);
     }
     FrameLoop loop(*stages, timeSettingsOf(m_services).maxFrame());
+    loop.setStats(&m_services.stats());
 
     loop.reset(platform::timeSeconds());
     while (m_running) {

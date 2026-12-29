@@ -1,5 +1,7 @@
 #include "yqlora/render/Renderer.hpp"
 
+#include "yqlora/debug/FrameStats.hpp"
+
 #include "yqlora/core/Log.hpp"
 #include "yqlora/render/GpuMaterial.hpp"
 #include "yqlora/render/GpuMesh.hpp"
@@ -126,6 +128,34 @@ UiIntegration& Renderer::ui() const
     }
 
     return *m_ui;
+}
+
+void Renderer::collectStats(FrameSample& sample)
+{
+    rhi::CommandList& commands = m_device->commands();
+    sample.drawCalls += commands.drawCounters().drawCalls;
+    sample.triangles += commands.drawCounters().triangles;
+    commands.resetDrawCounters();
+    sample.objectsDrawn += m_context->objectsDrawn;
+    sample.objectsCulled += m_context->objectsCulled;
+    m_context->objectsDrawn = 0;
+    m_context->objectsCulled = 0;
+    std::vector<rhi::GpuZoneTime> zones = m_device->takeGpuZones();
+    if (!zones.empty()) {
+        sample.gpuPasses.clear();
+        sample.gpuMs = 0.0f;
+        for (rhi::GpuZoneTime& zone : zones) {
+            if (zone.depth == 0) {
+                sample.gpuMs += zone.milliseconds;
+            }
+            sample.gpuPasses.push_back({std::move(zone.name), zone.milliseconds, zone.depth});
+        }
+    }
+}
+
+void Renderer::setGpuZones(bool enabled)
+{
+    m_context->gpuZones = enabled;
 }
 
 void Renderer::present()

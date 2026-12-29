@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/scene/NodeId.hpp"
 
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <span>
@@ -34,6 +35,12 @@ public:
     Node* find(NodeId id) const;
 
     std::span<Node* const> group(std::string_view name) const;
+
+    // Узлов в индексе.
+    std::size_t size() const
+    {
+        return m_byId.size();
+    }
 
 private:
     void addToGroups(Node& node, std::span<const std::string> groups);

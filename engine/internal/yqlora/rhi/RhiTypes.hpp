@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace yqlora::rhi {
 
@@ -113,6 +114,23 @@ enum class BlendMode {
 enum class Topology {
     Triangles,
     Lines,
+};
+
+// Вызовы рисования и треугольники (у конвейеров с Topology::Triangles), с
+// экземплярами.
+struct DrawCounters {
+    std::uint64_t drawCalls = 0;
+    std::uint64_t triangles = 0;
+
+    bool operator==(const DrawCounters&) const = default;
+};
+
+// Время видеокарты одной зоны (CommandList::beginGpuZone) в миллисекундах;
+// depth - вложенность (0 - верхняя).
+struct GpuZoneTime {
+    std::string name;
+    float milliseconds = 0.0f;
+    int depth = 0;
 };
 
 // Ограничения устройства, которые нужны рендереру.

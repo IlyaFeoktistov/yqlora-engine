@@ -167,6 +167,17 @@ public:
     // которых нет своего C++-класса (все скрипты Luau - один LuauScript).
     std::span<Component* const> componentsOfType(std::string_view typeName) const;
 
+    // Узлов и компонентов в сцене (статистика кадра).
+    std::size_t nodeCount() const
+    {
+        return m_nodes.size();
+    }
+
+    std::size_t componentCount() const
+    {
+        return m_components.size();
+    }
+
     // Модуль типов module сейчас выгрузят: системы отпускают объекты его
     // типов, которые держат сами (узлы деревьев поведения), пока код ещё
     // загружен. Компоненты модуля снимает тот, кто выгружает.

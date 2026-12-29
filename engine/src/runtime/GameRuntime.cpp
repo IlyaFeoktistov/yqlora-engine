@@ -1,5 +1,7 @@
 #include "yqlora/runtime/GameRuntime.hpp"
 
+#include "yqlora/debug/StatsOverlay.hpp"
+
 #include "yqlora/debug/DebugDraw.hpp"
 #include "yqlora/render/FrameBuilder.hpp"
 #include "yqlora/render/FrameExtract.hpp"
@@ -52,6 +54,7 @@ FrameData GameRuntime::extract(float aspect)
         extractDebugLines(m_scene, debug->gameChannels(), frame);
     }
     extractUi(m_scene, frame);
+    extractStats(m_scene, frame);
 
     return frame;
 }

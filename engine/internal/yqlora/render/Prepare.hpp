@@ -33,6 +33,8 @@ struct PreparedView {
     std::vector<const DrawItem*> items{};
     // Первые opaqueCount элементов items непрозрачные.
     std::size_t opaqueCount = 0;
+    // Элементы слоёв вида, отсечённые пирамидой его камеры.
+    std::size_t culled = 0;
 };
 
 // Prepare одного вида: что из кадра вид рисует и в каком порядке. Слой в

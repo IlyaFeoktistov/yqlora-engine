@@ -111,8 +111,9 @@ public:
     // Порядок проходов по зависимостям (индексы в порядке добавления).
     std::vector<std::size_t> order() const;
 
-    // Исполняет проходы в порядке order() в commands.
-    void execute(rhi::CommandList& commands);
+    // Исполняет проходы в порядке order() в commands; с gpuZones каждый
+    // проход - зона времени видеокарты под своим именем.
+    void execute(rhi::CommandList& commands, bool gpuZones = false);
 
 private:
     struct Texture {

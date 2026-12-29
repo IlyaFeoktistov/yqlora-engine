@@ -19,6 +19,7 @@ class InputContexts;
 class PhysicsRuntime;
 class PrefabBases;
 class Project;
+class FrameStats;
 class SaveData;
 class ResourceCache;
 class TypeRegistry;
@@ -151,6 +152,13 @@ public:
         return *m_saveData;
     }
 
+    // Статистика кадров программы: одна на программу, общая с копией Play
+    // (окно Game показывает те же кадры).
+    FrameStats& stats() const
+    {
+        return *m_stats;
+    }
+
 private:
     const Input& m_input;
     const TypeRegistry& m_registry;
@@ -169,6 +177,7 @@ private:
     std::shared_ptr<PhysicsRuntime> m_physics;
     std::shared_ptr<AudioRuntime> m_audio;
     std::shared_ptr<SaveData> m_saveData;
+    std::shared_ptr<FrameStats> m_stats;
 };
 
 } // namespace yqlora

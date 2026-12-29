@@ -8,6 +8,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/debug/DebugDraw.hpp"
+#include "yqlora/debug/StatsOverlay.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/ui/core/EditorHost.hpp"
@@ -191,6 +192,7 @@ void GamePanel::draw(EditorContext& context)
     }
     // Интерфейс игрока виден и без камеры: меню на чёрном фоне.
     extractUi(scene, frame);
+    extractStats(scene, frame);
     if (hasCamera || !frame.ui.empty()) {
         m_view.render(context.host.renderer(), frame);
     } else {

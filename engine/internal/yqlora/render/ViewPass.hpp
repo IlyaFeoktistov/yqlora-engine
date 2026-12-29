@@ -4,6 +4,7 @@
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/UniformRing.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <span>
 
@@ -27,6 +28,12 @@ struct RenderContext {
     GpuTextureCache& textures;
     GpuMaterialCache& materials;
     PipelineCache& pipelines;
+    // Проходы графа меряются зонами времени видеокарты (статистика открыта).
+    bool gpuZones = false;
+    // Объекты, которые виды кадра нарисовали и отсекли (Prepare), с
+    // прошлого Renderer::collectStats.
+    mutable std::uint32_t objectsDrawn = 0;
+    mutable std::uint32_t objectsCulled = 0;
 };
 
 // Вид кадра, каким его видит дополнительный проход.
