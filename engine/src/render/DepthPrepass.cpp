@@ -31,8 +31,10 @@ void DepthPrepass::draw(
     for (const DrawItem* item : opaque) {
         const FrameMaterial* material = &frame.materials[item->material];
         const bool skinned = item->skinCount > 0;
-        const MaterialPass pass = motion ? (skinned ? MaterialPass::SkinnedVelocity : MaterialPass::Velocity)
-                                         : (skinned ? MaterialPass::SkinnedDepthPrepass : MaterialPass::DepthPrepass);
+        const MaterialPass pass = meshPass(
+            motion ? MaterialPass::Velocity : MaterialPass::DepthPrepass,
+            meshVerticesOf(*item)
+        );
         // Без глубины подмеш не нарисовал бы и основной проход: вариант,
         // который не собрался, заменяет вариант материала Error.
         const rhi::Pipeline* pipeline = m_context.pipelines.get(*material, pass, color, kDepthFormat);
@@ -63,12 +65,7 @@ void DepthPrepass::draw(
         );
         const auto index = static_cast<std::size_t>(item - frame.drawItems.data());
         const bool known = motion && index < motion->previousWorlds.size();
-        const ObjectUniforms object{
-            .model = item->world,
-            .normalMatrix = Mat4(glm::transpose(glm::inverse(Mat3(item->world)))),
-            .previousModel = known ? motion->previousWorlds[index] : item->world,
-            .receiveShadows = item->receiveShadows ? 1 : 0,
-        };
+        const ObjectUniforms object = objectUniforms(frame, *item, known ? motion->previousWorlds[index] : item->world);
         setUniforms(commands, kObjectBlock, m_context.uniforms.push(object));
         if (skinned && boundSkin != item->skinOffset) {
             setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, *item));
@@ -81,7 +78,7 @@ void DepthPrepass::draw(
             }
             boundSkin = item->skinOffset;
         }
-        drawMesh(commands, m_context.meshes.get(*item), item->firstIndex, item->indexCount);
+        drawItem(commands, m_context.meshes, *item);
     }
 }
 

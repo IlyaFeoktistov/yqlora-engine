@@ -12,6 +12,7 @@
 #include <yqlora/gi.glsl>
 #include <yqlora/velocity.glsl>
 #include <yqlora/harmonics.glsl>
+#include <yqlora/instance.glsl>
 #include <yqlora/occlusion.glsl>
 #include <yqlora/screen_gi.glsl>
 #include <yqlora/shadows.glsl>
@@ -332,6 +333,7 @@ vec4 shade(Surface surface)
 #ifndef YQLORA_SHADES_COLOR
     return uncoloredResult(surface.alpha);
 #else
+    surface.baseColor *= instanceTint();
     applyDecals(surface);
     return finishShading(surfaceLight(surface), surface);
 #endif

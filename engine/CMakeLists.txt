@@ -21,6 +21,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/cube.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/exposure.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/harmonics.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/instance.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/shadows.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/lighting.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/output.glsl

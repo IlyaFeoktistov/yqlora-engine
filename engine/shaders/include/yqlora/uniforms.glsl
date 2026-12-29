@@ -96,6 +96,11 @@ layout(set = 3, binding = 0, std140) uniform Object {
     mat4 normalMatrix;
     // Мировая матрица прошлого кадра (векторы движения).
     mat4 previousModel;
+    // Меш экземплярами (YQLORA_INSTANCED): от точки fadeCamera.xyz
+    // экземпляры сжимаются в ничто между fadeRange.x и fadeRange.y метров;
+    // fadeRange.y <= 0 - не сжимаются.
+    vec4 fadeCamera;
+    vec2 fadeRange;
     // 0 - тени на объект не падают (MeshRenderer::receiveShadows).
     int receiveShadows;
     // Слой объекта битом: декали, в чьих слоях этот бит, ложатся на него

@@ -31,6 +31,7 @@
 #include <yqlora/render/FrameFormats.hpp>
 #include <yqlora/render/FrameMaterials.hpp>
 #include <yqlora/render/GiVolume.hpp>
+#include <yqlora/render/GpuMesh.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
 #include <yqlora/render/LensPass.hpp>
@@ -1519,6 +1520,132 @@ TEST_CASE("OpenGL: a skinned box bends with its bone, and its shadow too")
     const float lit = scene.at(pixels, 3.0f, 0.0f);
     CHECK(scene.at(pixels, -0.6f, 2.85f) < lit * 0.5f);
     CHECK(scene.at(pixels, -0.6f, -0.4f) > lit * 0.5f);
+}
+
+namespace {
+
+// Экземпляры куба сеткой side x side с шагом step на плоскости y = height
+// сцены теней, кубы со стороной size; оттенок у каждого tint.
+std::vector<MeshInstance> cubeGrid(int side, float step, float size, float height, const Vec3& tint)
+{
+    std::vector<MeshInstance> instances;
+    const float start = -0.5f * step * static_cast<float>(side - 1);
+    for (int z = 0; z < side; ++z) {
+        for (int x = 0; x < side; ++x) {
+            const Vec3 at(start + step * static_cast<float>(x), height, start + step * static_cast<float>(z));
+            instances.push_back(meshInstance(glm::scale(glm::translate(Mat4(1.0f), at), Vec3(size)), tint));
+        }
+    }
+
+    return instances;
+}
+
+// Элемент сцены теней: куб экземплярами instances в осях мира.
+DrawItem& addInstanced(ShadowScene& scene, const std::vector<MeshInstance>& instances, std::uint64_t id)
+{
+    Bounds bounds{Vec3(std::numeric_limits<float>::max()), Vec3(std::numeric_limits<float>::lowest())};
+    for (const MeshInstance& instance : instances) {
+        const Mat4 matrix = glm::transpose(
+            Mat4(instance.rows[0], instance.rows[1], instance.rows[2], Vec4(0, 0, 0, 1))
+        );
+        const Bounds each = transformBounds(scene.cube.bounds, matrix);
+        bounds.min = glm::min(bounds.min, each.min);
+        bounds.max = glm::max(bounds.max, each.max);
+    }
+    DrawItem& item = scene.add(Vec3(0.0f), Vec3(1.0f), 0);
+    item.world = Mat4(1.0f);
+    item.bounds = bounds;
+    item.instances = &instances;
+    item.instancesId = id;
+    item.instancesRevision = 1;
+
+    return item;
+}
+
+Vec3 colourAt(const ShadowScene& scene, const std::vector<std::byte>& pixels, const Vec3& point)
+{
+    const CameraData& camera = scene.frame.views.front().camera;
+    const Vec4 clip = camera.projection * camera.view * Vec4(point, 1.0f);
+    const Vec2 ndc = Vec2(clip) / clip.w;
+    const int column = static_cast<int>((ndc.x * 0.5f + 0.5f) * ShadowScene::kTargetSize);
+    const int row = static_cast<int>((0.5f - ndc.y * 0.5f) * ShadowScene::kTargetSize);
+    const Pixel pixel = pixelAt(pixels, column, row, ShadowScene::kTargetSize);
+
+    return {linearOf(pixel[0]), linearOf(pixel[1]), linearOf(pixel[2])};
+}
+
+} // namespace
+
+TEST_CASE("OpenGL: 100 instances of a cube stand at their places, each with its own tint")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Сетка 10 x 10 кубов по 0.3 м через 0.6 м; все красные, первый синий.
+    constexpr int kSide = 10;
+    constexpr float kStep = 0.6f;
+    ShadowScene scene;
+    scene.frame.lights = {shadowSun(Vec3(0.0f, -1.0f, 0.0f), ShadowMode::None)};
+    std::vector<MeshInstance> instances = cubeGrid(kSide, kStep, 0.3f, 0.15f, Vec3(1.0f, 0.0f, 0.0f));
+    instances.front().tint = Vec4(0.0f, 0.0f, 1.0f, 1.0f);
+    addInstanced(scene, instances, 77);
+    const std::uint64_t uploads = gl->renderer->context().meshes.instanceUploads();
+    const auto pixels = scene.render(*gl->renderer);
+
+    const float start = -0.5f * kStep * static_cast<float>(kSide - 1);
+    int red = 0;
+    for (int z = 0; z < kSide; ++z) {
+        for (int x = 0; x < kSide; ++x) {
+            const Vec3 top(start + kStep * static_cast<float>(x), 0.3f, start + kStep * static_cast<float>(z));
+            const Vec3 colour = colourAt(scene, pixels, top);
+            if (x == 0 && z == 0) {
+                CHECK(colour.b > 4.0f * colour.r);
+                continue;
+            }
+            red += colour.r > 4.0f * colour.g && colour.r > 4.0f * colour.b ? 1 : 0;
+            // Между кубами - белая плоскость.
+            const Vec3 gap = colourAt(scene, pixels, top + Vec3(0.5f * kStep, -0.3f, 0.0f));
+            CHECK(gap.g == doctest::Approx(gap.r).epsilon(0.1));
+        }
+    }
+    CHECK(red == kSide * kSide - 1);
+    CHECK(gl->renderer->context().meshes.instanceUploads() == uploads + 1);
+
+    // Тот же список той же ревизии больше не грузится, новая ревизия - грузится.
+    scene.render(*gl->renderer);
+    CHECK(gl->renderer->context().meshes.instanceUploads() == uploads + 1);
+    ++scene.frame.drawItems.back().instancesRevision;
+    scene.render(*gl->renderer);
+    CHECK(gl->renderer->context().meshes.instanceUploads() == uploads + 2);
+}
+
+TEST_CASE("OpenGL: an instance casts its shadow where it stands and fades out with the distance")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Как коробка над плоскостью: экземпляр на высоте 2, тень на x = -2.
+    ShadowScene scene;
+    scene.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+    const std::vector<MeshInstance> instances{meshInstance(glm::translate(Mat4(1.0f), Vec3(0.0f, 2.0f, 0.0f)))};
+    DrawItem& item = addInstanced(scene, instances, 78);
+    auto pixels = scene.render(*gl->renderer);
+    const float lit = scene.at(pixels, 2.0f, 0.0f);
+    CHECK(lit > 0.2f);
+    CHECK(scene.at(pixels, -2.0f, 0.0f) < lit * 0.1f);
+
+    // Камера в 8 м от экземпляра: до начала исчезания он целый, за концом -
+    // нет ни его, ни тени.
+    item.fade = Vec2(20.0f, 30.0f);
+    pixels = scene.render(*gl->renderer);
+    CHECK(scene.at(pixels, -2.0f, 0.0f) < lit * 0.1f);
+    CHECK(scene.at(pixels, 0.0f, 0.0f) == doctest::Approx(lit).epsilon(0.05));
+    item.fade = Vec2(3.0f, 6.0f);
+    pixels = scene.render(*gl->renderer);
+    CHECK(scene.at(pixels, -2.0f, 0.0f) == doctest::Approx(lit).epsilon(0.05));
+    CHECK(scene.at(pixels, 0.0f, 0.0f) == doctest::Approx(lit).epsilon(0.05));
 }
 
 TEST_CASE("OpenGL: a point light casts shadows in every direction")

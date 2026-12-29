@@ -19,19 +19,6 @@ MeshPass::MeshPass(const RenderContext& context)
 
 MeshPass::~MeshPass() = default;
 
-namespace {
-
-MaterialPass surfacePass(bool skinned, MeshPass::Depth depth)
-{
-    if (depth == MeshPass::Depth::Written) {
-        return skinned ? MaterialPass::SkinnedDepthWritingSurface : MaterialPass::DepthWritingSurface;
-    }
-
-    return skinned ? MaterialPass::SkinnedSurface : MaterialPass::Surface;
-}
-
-} // namespace
-
 void MeshPass::draw(
     rhi::CommandList& commands,
     const FrameData& frame,
@@ -45,7 +32,10 @@ void MeshPass::draw(
     for (const DrawItem* item : visible) {
         const FrameMaterial* material = &frame.materials[item->material];
         const bool skinned = item->skinCount > 0;
-        const MaterialPass pass = surfacePass(skinned, depth);
+        const MaterialPass pass = meshPass(
+            depth == Depth::Written ? MaterialPass::DepthWritingSurface : MaterialPass::Surface,
+            meshVerticesOf(*item)
+        );
         const rhi::Pipeline* pipeline = m_context.pipelines.get(*material, pass, kHdrColorFormat, kDepthFormat);
         if (!pipeline) {
             material = &m_error.material();
@@ -78,21 +68,13 @@ void MeshPass::draw(
             }
         );
 
-        // Нормали поворачиваются вместе с объектом, но неравномерный масштаб
-        // их бы исказил: для этого и нужна обратная транспонированная матрица.
-        const ObjectUniforms object{
-            .model = item->world,
-            .normalMatrix = Mat4(glm::transpose(glm::inverse(Mat3(item->world)))),
-            .receiveShadows = item->receiveShadows ? 1 : 0,
-            .layers = static_cast<int>(maskOf(item->layer)),
-        };
-        setUniforms(commands, kObjectBlock, m_context.uniforms.push(object));
+        setUniforms(commands, kObjectBlock, m_context.uniforms.push(objectUniforms(frame, *item, item->world)));
         // Матрицы костей скина - одни на все его подмеши.
         if (skinned && boundSkin != item->skinOffset) {
             setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, *item));
             boundSkin = item->skinOffset;
         }
-        drawMesh(commands, m_context.meshes.get(*item), item->firstIndex, item->indexCount);
+        drawItem(commands, m_context.meshes, *item);
     }
 }
 

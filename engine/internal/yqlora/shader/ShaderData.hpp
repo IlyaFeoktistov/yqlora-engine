@@ -113,6 +113,12 @@ struct ShaderData {
     // скином), для векторов движения (DepthPrepass).
     std::optional<rhi::ShaderDesc> velocityDesc{};
     std::optional<rhi::ShaderDesc> skinnedVelocityDesc{};
+    // У поверхностного шейдера: он же, его вариант глубины и векторов
+    // движения с определением YQLORA_INSTANCED, для мешей экземплярами
+    // (DrawItem::instances).
+    std::optional<rhi::ShaderDesc> instancedDesc{};
+    std::optional<rhi::ShaderDesc> instancedDepthDesc{};
+    std::optional<rhi::ShaderDesc> instancedVelocityDesc{};
     // Размер блока Material; 0 - блока нет.
     std::uint32_t materialSize = 0;
     // В порядке объявления в шейдере.
@@ -120,7 +126,7 @@ struct ShaderData {
     std::vector<MaterialTexture> textures{};
 
     // Все варианты по порядку: так их пишет и читает кэш.
-    std::array<std::optional<rhi::ShaderDesc>*, 7> variants()
+    std::array<std::optional<rhi::ShaderDesc>*, 10> variants()
     {
         return {
             &captureDesc,
@@ -130,10 +136,13 @@ struct ShaderData {
             &skinnedDepthDesc,
             &velocityDesc,
             &skinnedVelocityDesc,
+            &instancedDesc,
+            &instancedDepthDesc,
+            &instancedVelocityDesc,
         };
     }
 
-    std::array<const std::optional<rhi::ShaderDesc>*, 7> variants() const
+    std::array<const std::optional<rhi::ShaderDesc>*, 10> variants() const
     {
         return {
             &captureDesc,
@@ -143,6 +152,9 @@ struct ShaderData {
             &skinnedDepthDesc,
             &velocityDesc,
             &skinnedVelocityDesc,
+            &instancedDesc,
+            &instancedDepthDesc,
+            &instancedVelocityDesc,
         };
     }
 

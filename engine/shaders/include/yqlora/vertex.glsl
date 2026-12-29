@@ -17,5 +17,11 @@
 #define YQLORA_WEIGHTS_LOCATION 9
 // Вход экземпляра ландшафта (terrain.glsl): четверть узла.
 #define YQLORA_TERRAIN_QUADRANT_LOCATION 10
+// Входы экземпляра меша (YQLORA_INSTANCED): строки аффинной матрицы в осях
+// владельца и оттенок.
+#define YQLORA_INSTANCE_ROW0_LOCATION 11
+#define YQLORA_INSTANCE_ROW1_LOCATION 12
+#define YQLORA_INSTANCE_ROW2_LOCATION 13
+#define YQLORA_INSTANCE_TINT_LOCATION 14
 
 #endif

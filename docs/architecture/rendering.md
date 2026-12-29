@@ -347,7 +347,9 @@ profile below are checked on every target API when its backend arrives.
   - vertex inputs by fixed location: 0 position, 1 normal, 2 `uv0`,
     3 tangent (`vec4`, `w` is the bitangent sign), 4..7 the instance of a
     particle, 8 and 9 the joints and weights of a skinned mesh, 10 the
-    quadrant of a terrain node;
+    quadrant of a terrain node, 11..14 the instance of a mesh (three rows
+    of its matrix and its tint, the variant `YQLORA_INSTANCED`; the
+    varying 11 is taken by it, as 12 and 13 by motion vectors);
   - limits: at most 32 textures per shader (what every desktop video card
     with OpenGL 3.3 or later reads per stage; the standard itself promises
     16, too few for the lighting of a frame, and the renderer warns when a

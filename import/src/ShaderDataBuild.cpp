@@ -155,6 +155,34 @@ ShaderDataResult buildShaderData(
             result.errors.insert(result.errors.end(), skinned.errors.begin(), skinned.errors.end());
             (depthOnly ? data.skinnedDepthDesc : data.skinnedDesc) = std::move(skinned.desc);
         }
+        // Варианты для мешей экземплярами: тот же файл с YQLORA_INSTANCED,
+        // цвет, глубина и векторы движения.
+        struct Instanced {
+            const char* stage;
+            std::optional<rhi::ShaderDesc> ShaderData::* desc;
+        };
+        for (const Instanced& variant : {
+                 Instanced{nullptr, &ShaderData::instancedDesc},
+                 Instanced{kDepthDefine, &ShaderData::instancedDepthDesc},
+                 Instanced{kVelocityDefine, &ShaderData::instancedVelocityDesc},
+             }) {
+            std::vector<ShaderDefine> defines{{.name = kInstancedDefine}};
+            if (variant.stage) {
+                defines.push_back({.name = variant.stage});
+            }
+            ShaderBuildResult instanced = buildShader(
+                compiler,
+                {
+                    .name = built.desc->name,
+                    .vertexPath = path,
+                    .fragmentPath = path,
+                    .defines = std::move(defines),
+                    .layouts = layouts,
+                }
+            );
+            result.errors.insert(result.errors.end(), instanced.errors.begin(), instanced.errors.end());
+            data.*variant.desc = std::move(instanced.desc);
+        }
     }
     if (data.kind == ShaderKind::Surface || data.kind == ShaderKind::Terrain) {
         for (const bool skinned : {false, true}) {

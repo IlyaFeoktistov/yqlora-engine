@@ -103,6 +103,22 @@ struct FrameOverrides {
     std::vector<FrameTexture> textures{};
 };
 
+// Экземпляр меша (вариант шейдера YQLORA_INSTANCED): три строки аффинной
+// матрицы в осях владельца элемента и линейный оттенок, на который
+// умножается базовый цвет (a не используется).
+struct MeshInstance {
+    Vec4 rows[3]{Vec4(1.0f, 0.0f, 0.0f, 0.0f), Vec4(0.0f, 1.0f, 0.0f, 0.0f), Vec4(0.0f, 0.0f, 1.0f, 0.0f)};
+    Vec4 tint{1.0f};
+};
+
+// Экземпляр с матрицей matrix (последняя строка - 0, 0, 0, 1) и оттенком.
+inline MeshInstance meshInstance(const Mat4& matrix, const Vec3& tint = Vec3(1.0f))
+{
+    const Mat4 rows = glm::transpose(matrix);
+
+    return {.rows = {rows[0], rows[1], rows[2]}, .tint = Vec4(tint, 1.0f)};
+}
+
 // Один подмеш в кадре. Данные меша живут в кэше ресурсов до конца кадра.
 struct DrawItem {
     static constexpr std::size_t kNoOverrides = static_cast<std::size_t>(-1);
@@ -133,6 +149,16 @@ struct DrawItem {
     // с skinOffset, skinCount штук. 0 - меш неподвижный.
     std::uint32_t skinOffset = 0;
     std::uint32_t skinCount = 0;
+    // Меш экземплярами: подмеш рисуется одним вызовом на каждый экземпляр
+    // списка, world - матрица владельца, bounds - вокруг всех экземпляров.
+    // Список живёт у владельца до конца кадра; по instancesId и ревизии
+    // видеокарта узнаёт, что её копия устарела. nullptr - один меш в world.
+    const std::vector<MeshInstance>* instances = nullptr;
+    std::uint64_t instancesId = 0;
+    std::uint64_t instancesRevision = 0;
+    // Экземпляры сжимаются в ничто от fade.x до fade.y метров от камеры
+    // главного вида (и в тенях); fade.y <= 0 - не сжимаются.
+    Vec2 fade{0.0f};
 };
 
 // Слой ландшафта в кадре (TerrainLayerData) с его текстурами; ресурса нет
@@ -481,5 +507,12 @@ struct FrameData {
     // Пусто, пока кадр не попросил интерфейс (extractUi).
     UiFrameData ui;
 };
+
+// Точка, от которой исчезают экземпляры мешей (DrawItem::fade) во всех
+// видах и тенях кадра: камера главного (первого) вида.
+inline Vec3 fadeCameraOf(const FrameData& frame)
+{
+    return frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
+}
 
 } // namespace yqlora

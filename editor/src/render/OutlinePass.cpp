@@ -88,10 +88,11 @@ OutlinePass::OutlinePass(const RenderContext& context)
 
 void OutlinePass::addTo(RenderGraph& graph, const ViewPassInput& input)
 {
-    // Контур только у видимого: за пределами вида обводить нечего.
+    // Контур только у видимого: за пределами вида обводить нечего. Меши
+    // экземплярами (трава ландшафта) не обводятся: выделяется их владелец.
     std::vector<const DrawItem*> selected;
     for (const DrawItem* item : input.visible) {
-        if (std::ranges::find(m_selected, item->node) != m_selected.end()) {
+        if (!item->instances && std::ranges::find(m_selected, item->node) != m_selected.end()) {
             selected.push_back(item);
         }
     }

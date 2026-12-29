@@ -97,6 +97,9 @@ private:
     // Та же глубина для меша со скином.
     std::unique_ptr<rhi::Shader> m_skinnedShader;
     std::unique_ptr<rhi::Pipeline> m_skinnedPipeline;
+    // И для меша экземплярами.
+    std::unique_ptr<rhi::Shader> m_instancedShader;
+    std::unique_ptr<rhi::Pipeline> m_instancedPipeline;
     // Конвейер, привязанный последним в записи прохода.
     const rhi::Pipeline* m_bound = nullptr;
     // Скин (DrawItem::skinOffset), чьи матрицы костей привязаны последними.

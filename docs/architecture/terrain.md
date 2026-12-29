@@ -414,21 +414,50 @@ crater under an explosion and digging are the game, built on
   stretched; an 8-bit weight map comes back the same and keeps the
   weights whole.
 
-### FO.1 Details
+Details and instances sway from WD.2 (wind comes after vegetation).
 
-- Detail kinds, density maps, cells around the camera filled in a
-  background job from density and a hash, instanced drawing, fading;
-  the detail brush. Details and instances sway from WD.2 (wind comes after
-  vegetation).
+### FO.1a Instanced meshes [done]
+
+- A draw item may carry a list of instances (a transform in the axes of
+  its owner and a tint each): one instanced draw of its mesh and material
+  in the depth prepass, the main pass, the shadows and the probe captures.
+  Every surface shader gets the variants `YQLORA_INSTANCED` (colour,
+  depth, motion vectors); `standardVertex` takes the instance's transform,
+  `instanceTint()` its tint. Instances shrink to nothing between a fade
+  start and end from the camera of the main view (in shadows too, so a
+  shadow does not outlive its blade). The GPU keeps the instances of an
+  item by its ID and revision, so still grass is uploaded once. PE.5
+  later groups equal `MeshRenderer`s into the same draws.
+- Tests: on OpenGL 100 instances of a cube give 100 cubes at their places;
+  an instance's shadow falls where the instance is; the tint colours its
+  instance only; an instance past the fade end is not drawn (nor its
+  shadow), before the start it has its full size; a list with a new
+  revision is uploaded again, an unchanged one is not.
+
+### FO.1b Details
+
+- Detail kinds and density maps in the `.yterrain` (one more key of the
+  header and maps after the weights, without a new version: a file without
+  them has no details), cells of `kDetailCell` metres around the camera
+  filled in a background job from the density and a hash of the cell,
+  drawn as instanced items, fading; `Terrain::setDetailDensity`.
 - Tests: the same cell gives the same instances every time; zero
   density gives none; the cells follow the camera and the far ones are
   freed; the number of instances in a cell follows the density within a
-  tolerance.
+  tolerance; detail kinds and densities go through the file and back.
+
+### FO.1c The detail brush
+
+- The detail kinds in the `.yterrain` inspector, painting and erasing the
+  density of the selected kind in the Terrain panel, one undo step per
+  stroke.
+- Tests: a stroke raises the density under the brush by its strength and
+  not outside; erase lowers it to zero; undo puts the tiles back.
 
 ### FO.2 Instances
 
 - `Foliage` with its list, instanced drawing by mesh and material, LODs
-  and distance culling, compound static bodies per cell, the instance
+  and impostors (PE.4, PE.4b, done just before) and distance culling, compound static bodies per cell, the instance
   brush on any surface, `instanceAt`, `remove`, `removeInRadius`.
 - Tests: painted instances stand on the surface and keep the slope and
   height limits; a ray hits an instance and names it; a removed instance

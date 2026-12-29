@@ -81,4 +81,31 @@ const GpuMesh& GpuMeshCache::get(ResourceId id, std::uint64_t revision, const Me
     });
 }
 
+const rhi::Buffer& GpuMeshCache::instances(const DrawItem& item)
+{
+    return m_instances.get(item.instancesId, item.instancesRevision, [&] {
+        ++m_instanceUploads;
+        const std::span<const std::byte> bytes = std::as_bytes(std::span(*item.instances));
+
+        return m_device.createBuffer({.size = bytes.size(), .usage = rhi::BufferUsage::Vertex}, bytes);
+    });
+}
+
+void drawItem(rhi::CommandList& commands, GpuMeshCache& meshes, const DrawItem& item)
+{
+    const GpuMesh& mesh = meshes.get(item);
+    if (!item.instances) {
+        drawMesh(commands, mesh, item.firstIndex, item.indexCount);
+
+        return;
+    }
+    if (item.instances->empty() || item.indexCount == 0 || item.firstIndex + item.indexCount > mesh.indexCount) {
+        return;
+    }
+    commands.setVertexBuffer(*mesh.vertices);
+    commands.setIndexBuffer(*mesh.indices);
+    commands.setInstanceBuffer(meshes.instances(item));
+    commands.drawIndexedInstanced(item.indexCount, static_cast<std::uint32_t>(item.instances->size()), item.firstIndex);
+}
+
 } // namespace yqlora

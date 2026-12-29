@@ -29,6 +29,8 @@ namespace programs {
 inline constexpr std::string_view kShadowDepth = "shadow depth";
 // Та же глубина для меша со скином (YQLORA_SKINNED).
 inline constexpr std::string_view kShadowDepthSkinned = "shadow depth skinned";
+// Та же глубина для меша экземплярами (YQLORA_INSTANCED).
+inline constexpr std::string_view kShadowDepthInstanced = "shadow depth instanced";
 inline constexpr std::string_view kDebugLines = "debug lines";
 inline constexpr std::string_view kUi = "ui";
 inline constexpr std::string_view kTransmittance = "atmosphere/transmittance.frag";

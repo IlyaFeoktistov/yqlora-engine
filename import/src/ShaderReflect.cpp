@@ -261,12 +261,12 @@ std::vector<std::string> checkShaderProfile(const rhi::ShaderReflection& reflect
     for (const rhi::VertexInput& input : reflection.vertexInputs) {
         // Места 4..7 - данные экземпляра частицы (particles.glsl), 8 и 9 -
         // кости и веса меша со скином (standard.glsl), 10 - четверть узла
-        // ландшафта (terrain.glsl).
-        if (input.location > kTerrainQuadrantLocation) {
+        // ландшафта (terrain.glsl), 11..14 - экземпляр меша (instance.glsl).
+        if (input.location > kLastVertexInputLocation) {
             errors.push_back(
                 "vertex input '" + input.name + "': location " + std::to_string(input.location)
                 + " is outside the shader profile (0 position, 1 normal, 2 uv0, 3 tangent, 4..7 particle instance, "
-                  "8 joints, 9 weights, 10 terrain quadrant)"
+                  "8 joints, 9 weights, 10 terrain quadrant, 11..14 mesh instance)"
             );
         }
     }

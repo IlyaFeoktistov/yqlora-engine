@@ -23,6 +23,57 @@ PipelineCache::~PipelineCache()
     m_pipelines.clear();
 }
 
+MeshVertices meshVerticesOf(const DrawItem& item)
+{
+    if (item.instances) {
+        return MeshVertices::Instanced;
+    }
+
+    return item.skinCount > 0 ? MeshVertices::Skinned : MeshVertices::Plain;
+}
+
+MaterialPass meshPass(MaterialPass plain, MeshVertices vertices)
+{
+    struct Variants {
+        MaterialPass plain;
+        MaterialPass skinned;
+        MaterialPass instanced;
+    };
+    static constexpr Variants kVariants[] = {
+        {MaterialPass::Surface, MaterialPass::SkinnedSurface, MaterialPass::InstancedSurface},
+        {MaterialPass::DepthWritingSurface,
+         MaterialPass::SkinnedDepthWritingSurface,
+         MaterialPass::InstancedDepthWritingSurface},
+        {MaterialPass::ShadowDepth, MaterialPass::SkinnedShadowDepth, MaterialPass::InstancedShadowDepth},
+        {MaterialPass::Velocity, MaterialPass::SkinnedVelocity, MaterialPass::InstancedVelocity},
+        {MaterialPass::DepthPrepass, MaterialPass::SkinnedDepthPrepass, MaterialPass::InstancedDepthPrepass},
+    };
+    for (const Variants& variants : kVariants) {
+        if (variants.plain == plain) {
+            switch (vertices) {
+            case MeshVertices::Plain: return variants.plain;
+            case MeshVertices::Skinned: return variants.skinned;
+            case MeshVertices::Instanced: return variants.instanced;
+            }
+        }
+    }
+
+    return plain;
+}
+
+rhi::VertexLayout meshInstanceLayout()
+{
+    return {
+        .stride = sizeof(MeshInstance),
+        .attributes = {
+            {kInstanceRow0Location, rhi::VertexFormat::Float4, offsetof(MeshInstance, rows)},
+            {kInstanceRow1Location, rhi::VertexFormat::Float4, offsetof(MeshInstance, rows) + sizeof(Vec4)},
+            {kInstanceRow2Location, rhi::VertexFormat::Float4, offsetof(MeshInstance, rows) + 2 * sizeof(Vec4)},
+            {kInstanceTintLocation, rhi::VertexFormat::Float4, offsetof(MeshInstance, tint)},
+        },
+    };
+}
+
 namespace {
 
 rhi::VertexLayout particleInstanceLayout()
@@ -59,11 +110,13 @@ rhi::PipelineDesc passPipelineDesc(const FrameMaterial& material, MaterialPass p
         // В грань куба целиком, без глубины.
         return {.depthTest = false, .depthWrite = false, .cull = rhi::CullMode::None};
     }
-    if (pass == MaterialPass::ShadowDepth || pass == MaterialPass::SkinnedShadowDepth) {
+    if (pass == MaterialPass::ShadowDepth || pass == MaterialPass::SkinnedShadowDepth
+        || pass == MaterialPass::InstancedShadowDepth) {
         // Как общий шейдер глубины ShadowPass: тень отбрасывают и тонкие
         // поверхности, видимые с одной стороны.
         return {
             .vertexLayout = meshVertexLayout(),
+            .instanceLayout = pass == MaterialPass::InstancedShadowDepth ? meshInstanceLayout() : rhi::VertexLayout{},
             .secondVertexLayout = pass == MaterialPass::SkinnedShadowDepth ? skinVertexLayout() : rhi::VertexLayout{},
             .depthTest = true,
             .depthWrite = true,
@@ -72,11 +125,14 @@ rhi::PipelineDesc passPipelineDesc(const FrameMaterial& material, MaterialPass p
         };
     }
     if (pass == MaterialPass::Velocity || pass == MaterialPass::SkinnedVelocity || pass == MaterialPass::DepthPrepass
-        || pass == MaterialPass::SkinnedDepthPrepass) {
+        || pass == MaterialPass::SkinnedDepthPrepass || pass == MaterialPass::InstancedVelocity
+        || pass == MaterialPass::InstancedDepthPrepass) {
         const bool skinned = pass == MaterialPass::SkinnedVelocity || pass == MaterialPass::SkinnedDepthPrepass;
+        const bool instanced = pass == MaterialPass::InstancedVelocity || pass == MaterialPass::InstancedDepthPrepass;
 
         return {
             .vertexLayout = meshVertexLayout(),
+            .instanceLayout = instanced ? meshInstanceLayout() : rhi::VertexLayout{},
             .secondVertexLayout = skinned ? skinVertexLayout() : rhi::VertexLayout{},
             .depthTest = true,
             .depthWrite = true,
@@ -111,11 +167,14 @@ rhi::PipelineDesc passPipelineDesc(const FrameMaterial& material, MaterialPass p
     // Без предпрохода непрозрачное пишет глубину само.
     const bool transparent = blendsOver(material.data->blend);
     const bool writesDepth = pass == MaterialPass::DepthWritingSurface
-                             || pass == MaterialPass::SkinnedDepthWritingSurface;
+                             || pass == MaterialPass::SkinnedDepthWritingSurface
+                             || pass == MaterialPass::InstancedDepthWritingSurface;
     const bool skinned = pass == MaterialPass::SkinnedSurface || pass == MaterialPass::SkinnedDepthWritingSurface;
+    const bool instanced = pass == MaterialPass::InstancedSurface || pass == MaterialPass::InstancedDepthWritingSurface;
 
     return {
         .vertexLayout = meshVertexLayout(),
+        .instanceLayout = instanced ? meshInstanceLayout() : rhi::VertexLayout{},
         .secondVertexLayout = skinned ? skinVertexLayout() : rhi::VertexLayout{},
         .depthTest = true,
         .depthWrite = writesDepth && !transparent,
@@ -185,6 +244,15 @@ const rhi::Pipeline* PipelineCache::get(
         if (material.shader->skinnedVelocityDesc) {
             created->skinnedVelocity = createShader(m_device, *material.shader->skinnedVelocityDesc);
         }
+        if (material.shader->instancedDesc) {
+            created->instanced = createShader(m_device, *material.shader->instancedDesc);
+        }
+        if (material.shader->instancedDepthDesc) {
+            created->instancedDepth = createShader(m_device, *material.shader->instancedDepthDesc);
+        }
+        if (material.shader->instancedVelocityDesc) {
+            created->instancedVelocity = createShader(m_device, *material.shader->instancedVelocityDesc);
+        }
 
         return created;
     });
@@ -207,6 +275,11 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::SkinnedDepthPrepass: shader = shaders.skinnedDepth.get(); break;
     case MaterialPass::Velocity: shader = shaders.velocity.get(); break;
     case MaterialPass::SkinnedVelocity: shader = shaders.skinnedVelocity.get(); break;
+    case MaterialPass::InstancedSurface:
+    case MaterialPass::InstancedDepthWritingSurface: shader = shaders.instanced.get(); break;
+    case MaterialPass::InstancedShadowDepth:
+    case MaterialPass::InstancedDepthPrepass: shader = shaders.instancedDepth.get(); break;
+    case MaterialPass::InstancedVelocity: shader = shaders.instancedVelocity.get(); break;
     }
     if (!shader) {
         return nullptr;

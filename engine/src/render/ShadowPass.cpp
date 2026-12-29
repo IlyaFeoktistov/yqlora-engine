@@ -63,6 +63,16 @@ ShadowPass::ShadowPass(const RenderContext& context, TerrainPass& terrains)
           .colorFormat = rhi::Format::None,
           .depthFormat = kFormat,
       }))
+    , m_instancedShader(context.device.createShader(engineProgram(programs::kShadowDepthInstanced, kEngineBlocks)))
+    , m_instancedPipeline(context.device.createPipeline({
+          .shader = m_instancedShader.get(),
+          .vertexLayout = meshVertexLayout(),
+          .instanceLayout = meshInstanceLayout(),
+          .depthBias = kDepthBias,
+          .cull = rhi::CullMode::None,
+          .colorFormat = rhi::Format::None,
+          .depthFormat = kFormat,
+      }))
     , m_compareSampler(context.device.createSampler(
           {.filter = rhi::Filter::Linear, .wrap = rhi::Wrap::Clamp, .mipmaps = false, .compare = true}
       ))
@@ -209,16 +219,18 @@ void ShadowPass::drawCaster(
 {
     const DrawItem& item = *caster.item;
     const bool skinned = item.skinCount > 0;
-    const rhi::Pipeline* pipeline = caster.material
-                                        ? m_context.pipelines.get(
-                                              *caster.material,
-                                              skinned ? MaterialPass::SkinnedShadowDepth : MaterialPass::ShadowDepth,
-                                              rhi::Format::None,
-                                              kFormat
-                                          )
-                                        : nullptr;
+    const MeshVertices vertices = meshVerticesOf(item);
+    const rhi::Pipeline* pipeline = caster.material ? m_context.pipelines.get(
+                                                          *caster.material,
+                                                          meshPass(MaterialPass::ShadowDepth, vertices),
+                                                          rhi::Format::None,
+                                                          kFormat
+                                                      )
+                                                    : nullptr;
     // Вариант глубины бэкенд не собрал - тень сплошная, как у остальных.
-    const rhi::Pipeline* solid = skinned ? m_skinnedPipeline.get() : m_pipeline.get();
+    const rhi::Pipeline* solid = vertices == MeshVertices::Instanced ? m_instancedPipeline.get()
+                                 : skinned                           ? m_skinnedPipeline.get()
+                                                                     : m_pipeline.get();
     if (!pipeline) {
         pipeline = solid;
     }
@@ -234,8 +246,8 @@ void ShadowPass::drawCaster(
         setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, item));
         m_boundSkin = item.skinOffset;
     }
-    setUniforms(commands, kObjectBlock, m_context.uniforms.push(ObjectUniforms{.model = item.world}));
-    drawMesh(commands, m_context.meshes.get(item), item.firstIndex, item.indexCount);
+    setUniforms(commands, kObjectBlock, m_context.uniforms.push(objectUniforms(frame, item, item.world)));
+    drawItem(commands, m_context.meshes, item);
 }
 
 } // namespace yqlora

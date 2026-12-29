@@ -128,12 +128,34 @@ struct alignas(16) ObjectUniforms {
     Mat4 normalMatrix{1.0f};
     // Мировая матрица прошлого кадра (векторы движения).
     Mat4 previousModel{1.0f};
+    // Меш экземплярами (YQLORA_INSTANCED): от этой точки (камера главного
+    // вида, у теней тоже) экземпляры сжимаются в ничто между fadeRange.x и
+    // fadeRange.y метров; fadeRange.y <= 0 - не сжимаются.
+    Vec4 fadeCamera{0.0f};
+    Vec2 fadeRange{0.0f};
     // MeshRenderer::receiveShadows: 0 - тени на объект не падают.
     int receiveShadows = 1;
     // Слой объекта битом (как в LayerMask): декали, в чьих слоях этот бит,
     // ложатся на него; 0 - никакие.
     int layers = 0;
 };
+
+// Блок Object элемента кадра: матрицы, исчезание экземпляров, тени и слой.
+// previousWorld - мировая матрица прошлого кадра (векторы движения).
+inline ObjectUniforms objectUniforms(const FrameData& frame, const DrawItem& item, const Mat4& previousWorld)
+{
+    // Нормали поворачиваются вместе с объектом, но неравномерный масштаб
+    // их бы исказил: для этого и нужна обратная транспонированная матрица.
+    return {
+        .model = item.world,
+        .normalMatrix = Mat4(glm::transpose(glm::inverse(Mat3(item.world)))),
+        .previousModel = previousWorld,
+        .fadeCamera = Vec4(fadeCameraOf(frame), 0.0f),
+        .fadeRange = item.fade,
+        .receiveShadows = item.receiveShadows ? 1 : 0,
+        .layers = static_cast<int>(maskOf(item.layer)),
+    };
+}
 
 // Матрицы костей меша со скином (блок Skin в uniforms.glsl): из пространства
 // меша в пространство меша по позе костей. Блок занят целиком; кости за
@@ -304,6 +326,8 @@ inline const UniformLayout kObjectBlock{
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, model),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, normalMatrix),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, previousModel),
+        YQLORA_UNIFORM_MEMBER(ObjectUniforms, fadeCamera),
+        YQLORA_UNIFORM_MEMBER(ObjectUniforms, fadeRange),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, receiveShadows),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, layers),
     },

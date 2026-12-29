@@ -4,6 +4,7 @@
 #ifndef YQLORA_STANDARD_GLSL
 #define YQLORA_STANDARD_GLSL
 
+#include <yqlora/instance.glsl>
 #include <yqlora/lighting.glsl>
 #include <yqlora/uniforms.glsl>
 #include <yqlora/velocity.glsl>
@@ -59,6 +60,15 @@ void standardVertex()
     // касательные идут той же матрицей, без обратной транспонированной.
     vec3 normal = mat3(bones) * aNormal;
     vec3 tangent = mat3(bones) * aTangent.xyz;
+#elif defined(YQLORA_INSTANCED)
+    // Нормали - по матрице экземпляра без исчезания: сжатие к нулю её
+    // не обратило бы.
+    mat4 instance = fadedInstanceMatrix();
+    mat3 turn = mat3(instanceMatrix());
+    vec4 local = instance * vec4(aPosition, 1.0);
+    vec3 normal = transpose(inverse(turn)) * aNormal;
+    vec3 tangent = turn * aTangent.xyz;
+    vInstanceTint = aInstanceTint.rgb;
 #else
     vec4 local = vec4(aPosition, 1.0);
     vec3 normal = aNormal;
@@ -73,6 +83,8 @@ void standardVertex()
 #ifdef YQLORA_VELOCITY
 #ifdef YQLORA_SKINNED
     vec4 previousLocal = previousSkinMatrix() * vec4(aPosition, 1.0);
+#elif defined(YQLORA_INSTANCED)
+    vec4 previousLocal = local;
 #else
     vec4 previousLocal = vec4(aPosition, 1.0);
 #endif

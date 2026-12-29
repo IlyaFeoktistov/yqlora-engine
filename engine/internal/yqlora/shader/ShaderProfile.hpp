@@ -39,6 +39,14 @@ inline constexpr std::uint32_t kJointsLocation = 8;
 inline constexpr std::uint32_t kWeightsLocation = 9;
 // Вход экземпляра ландшафта (terrain.glsl, TerrainInstance): четверть узла.
 inline constexpr std::uint32_t kTerrainQuadrantLocation = 10;
+// Входы экземпляра меша (MeshInstance, вариант YQLORA_INSTANCED): три
+// строки аффинной матрицы в осях владельца и оттенок.
+inline constexpr std::uint32_t kInstanceRow0Location = 11;
+inline constexpr std::uint32_t kInstanceRow1Location = 12;
+inline constexpr std::uint32_t kInstanceRow2Location = 13;
+inline constexpr std::uint32_t kInstanceTintLocation = 14;
+// Последнее место входов вершин профиля.
+inline constexpr std::uint32_t kLastVertexInputLocation = kInstanceTintLocation;
 
 // Текстур на шейдер: столько дают на стадию все настольные видеокарты с
 // OpenGL 3.3 и новее (сам стандарт обещает 16, а освещению кадра их мало).
@@ -48,6 +56,9 @@ inline constexpr std::uint32_t kMaxUniformBlockSize = 16 * 1024;
 // Вариант шейдера для мешей со скином: вершина гнётся матрицами костей
 // блока Skin (standard.glsl, shadow/depth.vert).
 inline constexpr char kSkinnedDefine[] = "YQLORA_SKINNED";
+// Вариант шейдера для меша экземплярами: вершина идёт матрицей экземпляра,
+// потом матрицей владельца (standard.glsl, shadow/depth.vert).
+inline constexpr char kInstancedDefine[] = "YQLORA_INSTANCED";
 // Костей в блоке Skin: столько матриц влезает в наименьший блок uniform,
 // который даёт любая видеокарта профиля (YQLORA_MAX_BONES в uniforms.glsl).
 inline constexpr std::size_t kMaxSkinBones = kMaxUniformBlockSize / (16 * sizeof(float));

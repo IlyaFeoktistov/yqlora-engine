@@ -40,7 +40,8 @@ YQLORA_API void drawMesh(
     std::uint32_t indexCount
 );
 
-// Копии мешей кадра в видеопамяти, см. GpuResourceCache.
+// Копии мешей кадра в видеопамяти и списков их экземпляров
+// (DrawItem::instances), см. GpuResourceCache.
 class YQLORA_API GpuMeshCache {
 public:
     explicit GpuMeshCache(rhi::Device& device)
@@ -50,15 +51,31 @@ public:
 
     const GpuMesh& get(const DrawItem& item);
     const GpuMesh& get(ResourceId id, std::uint64_t revision, const MeshData& mesh);
+    // Экземпляры элемента с непустым списком: грузятся, когда их ещё нет
+    // или ревизия другая.
+    const rhi::Buffer& instances(const DrawItem& item);
+
+    // Сколько раз списки экземпляров грузились в видеопамять (тесты).
+    std::uint64_t instanceUploads() const
+    {
+        return m_instanceUploads;
+    }
 
     void endFrame()
     {
         m_meshes.endFrame();
+        m_instances.endFrame();
     }
 
 private:
     rhi::Device& m_device;
     GpuResourceCache<GpuMesh> m_meshes;
+    GpuResourceCache<rhi::Buffer> m_instances;
+    std::uint64_t m_instanceUploads = 0;
 };
+
+// Подмеш элемента кадра: один меш или все его экземпляры одним вызовом;
+// конвейер уже выбран.
+YQLORA_API void drawItem(rhi::CommandList& commands, GpuMeshCache& meshes, const DrawItem& item);
 
 } // namespace yqlora

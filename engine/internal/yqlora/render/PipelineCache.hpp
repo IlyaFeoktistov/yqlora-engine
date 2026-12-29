@@ -48,7 +48,30 @@ enum class MaterialPass : std::uint8_t {
     // Облака неба (вариант YQLORA_SKY_CLOUDS) в цель облаков: по всему кадру,
     // без глубины.
     SkyClouds,
+    // Меш экземплярами: вариант YQLORA_INSTANCED и данные экземпляров
+    // (MeshInstance), в тех же проходах, что и обычный меш.
+    InstancedSurface,
+    InstancedDepthWritingSurface,
+    InstancedShadowDepth,
+    InstancedVelocity,
+    InstancedDepthPrepass,
 };
+
+// Какие вершины у подмеша: обычные, со скином или экземплярами.
+enum class MeshVertices : std::uint8_t {
+    Plain,
+    Skinned,
+    Instanced,
+};
+
+YQLORA_API MeshVertices meshVerticesOf(const DrawItem& item);
+
+// Проход меша (Surface, DepthWritingSurface, ShadowDepth, Velocity,
+// DepthPrepass) для его вершин: со скином или экземплярами - свой вариант.
+YQLORA_API MaterialPass meshPass(MaterialPass plain, MeshVertices vertices);
+
+// Раскладка MeshInstance для конвейеров мешей экземплярами.
+YQLORA_API rhi::VertexLayout meshInstanceLayout();
 
 // Конвейеры материалов: по шейдеру и его ревизии, смешиванию, отсечению и
 // форматам цели - один конвейер на состояние. Шейдер в видеопамяти - один на
@@ -91,6 +114,9 @@ private:
         std::unique_ptr<rhi::Shader> skinnedDepth;
         std::unique_ptr<rhi::Shader> velocity;
         std::unique_ptr<rhi::Shader> skinnedVelocity;
+        std::unique_ptr<rhi::Shader> instanced;
+        std::unique_ptr<rhi::Shader> instancedDepth;
+        std::unique_ptr<rhi::Shader> instancedVelocity;
     };
 
     GpuResourceCache<Shaders> m_shaders;

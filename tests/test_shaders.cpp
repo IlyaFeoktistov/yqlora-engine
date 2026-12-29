@@ -127,11 +127,13 @@ TEST_CASE("Shaders: reflection of the Standard shader")
     CHECK(object->kind == rhi::BindingKind::UniformBlock);
     // Фрагментная стадия читает receiveShadows.
     CHECK(object->stages == (rhi::stageBit(rhi::ShaderStage::Vertex) | rhi::stageBit(rhi::ShaderStage::Fragment)));
-    REQUIRE(object->fields.size() == 5);
+    REQUIRE(object->fields.size() == 7);
     CHECK(object->fields[1].name == "normalMatrix");
     CHECK(object->fields[2].name == "previousModel");
-    CHECK(object->fields[3].name == "receiveShadows");
-    CHECK(object->fields[4].name == "layers");
+    CHECK(object->fields[3].name == "fadeCamera");
+    CHECK(object->fields[4].name == "fadeRange");
+    CHECK(object->fields[5].name == "receiveShadows");
+    CHECK(object->fields[6].name == "layers");
 
     const rhi::ShaderBinding* material = reflection.find({kMaterialSet, 0});
     REQUIRE(material);
@@ -405,9 +407,9 @@ TEST_CASE("Shaders: resources outside the profile are rejected")
     }
     SUBCASE("vertex input at an unknown location")
     {
-        // 8 и 9 - кости и веса мешей со скином, 10 - четверть узла ландшафта;
-        // 11 - уже за профилем.
-        files.files["a.vert"] = "#version 450\nlayout(location = 11) in vec3 aOther;\n"
+        // 8 и 9 - кости и веса мешей со скином, 10 - четверть узла ландшафта,
+        // 11..14 - экземпляр меша; 15 - уже за профилем.
+        files.files["a.vert"] = "#version 450\nlayout(location = 15) in vec3 aOther;\n"
                                 "void main() { gl_Position = vec4(aOther, 1.0); }\n";
         files.files["a.frag"] = kPlainFragment;
         ShaderCompiler compiler(files.reader());
@@ -416,7 +418,7 @@ TEST_CASE("Shaders: resources outside the profile are rejected")
             {.name = "a", .vertexPath = "a.vert", .fragmentPath = "a.frag"}
         );
         CHECK_FALSE(result.desc);
-        CHECK(hasError(result.errors, "location 11"));
+        CHECK(hasError(result.errors, "location 15"));
     }
 }
 
