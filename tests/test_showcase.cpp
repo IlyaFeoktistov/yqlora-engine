@@ -52,6 +52,8 @@
 #include <yqlora/editor/BodyChainBuilder.hpp>
 #include <yqlora/editor/ChainBuilder.hpp>
 #include <yqlora/editor/NewScene.hpp>
+#include <yqlora/editor/TerrainBrushes.hpp>
+#include <yqlora/editor/TerrainErosion.hpp>
 #include <yqlora/gameplay/Checkpoint.hpp>
 #include <yqlora/gameplay/DamageZone.hpp>
 #include <yqlora/gameplay/Health.hpp>
@@ -69,6 +71,8 @@
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/import/NavigationBake.hpp>
 #include <yqlora/import/PackageBuild.hpp>
+#include <yqlora/import/TerrainFileWriter.hpp>
+#include <yqlora/import/TextureImport.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/input/InputContext.hpp>
 #include <yqlora/material/MaterialData.hpp>
@@ -113,6 +117,7 @@
 #include <yqlora/render/GiVolume.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/Light3D.hpp>
+#include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/render/PointLight3D.hpp>
 #include <yqlora/render/PostProcessSystem.hpp>
@@ -133,6 +138,12 @@
 #include <yqlora/splines/Spline.hpp>
 #include <yqlora/splines/SplineMesh.hpp>
 #include <yqlora/splines/SplineScatter.hpp>
+#include <yqlora/terrain/Terrain.hpp>
+#include <yqlora/terrain/TerrainCollider.hpp>
+#include <yqlora/terrain/TerrainData.hpp>
+#include <yqlora/terrain/TerrainEditing.hpp>
+#include <yqlora/terrain/TerrainLayerData.hpp>
+#include <yqlora/terrain/TerrainLayerFile.hpp>
 #include <yqlora/ui/BoxContainer.hpp>
 #include <yqlora/ui/Button.hpp>
 #include <yqlora/ui/Center.hpp>
@@ -172,19 +183,55 @@ namespace {
 
 const fs::path kShowcase = YQLORA_SHOWCASE_DIR;
 constexpr const char* kMenuScene = "scenes/Menu.yscene";
-constexpr const char* kVillageScene = "scenes/Village.yscene";
-constexpr const char* kWorkshopScene = "scenes/Workshop.yscene";
+constexpr const char* kWorldScene = "scenes/World.yscene";
 constexpr const char* kSunsetScene = "scenes/Sunset.yscene";
-constexpr const char* kLooksScene = "scenes/Looks.yscene";
-constexpr const char* kRangeScene = "scenes/Range.yscene";
-constexpr const char* kRailsScene = "scenes/Rails.yscene";
 constexpr const char* kGladeScene = "scenes/Glade.yscene";
 constexpr const char* kGladeProbes = "scenes/Glade.yprobes";
-constexpr const char* kYardScene = "scenes/Yard.yscene";
-constexpr const char* kPathsScene = "scenes/Paths.yscene";
 constexpr const char* kPathsMap = "scenes/Paths Navigation.ynavmesh";
 constexpr const char* kStrategyScene = "scenes/Strategy.yscene";
-constexpr const char* kAiYardScene = "scenes/AI Yard.yscene";
+// Кварталы общего мира: середины их узлов. Узлы кварталов - дети корня без
+// поворота, поэтому точка квартала в мире - середина плюс точка (worldOf).
+constexpr Vec3 kVillageAt{0.0f, 0.0f, 0.0f};
+constexpr Vec3 kWorkshopAt{-60.0f, 0.0f, 0.0f};
+constexpr Vec3 kPathsAt{60.0f, 0.0f, 0.0f};
+constexpr Vec3 kLooksAt{0.0f, 0.0f, -60.0f};
+constexpr Vec3 kRailsAt{-60.0f, 0.0f, -60.0f};
+constexpr Vec3 kRangeAt{60.0f, 0.0f, -60.0f};
+constexpr Vec3 kYardAt{-60.0f, 0.0f, 60.0f};
+constexpr Vec3 kAiYardAt{60.0f, 0.0f, 60.0f};
+constexpr Vec3 kHillsAt{0.0f, 0.0f, 70.0f};
+// Площадки кварталов (полы под ними), метры по X и Z.
+constexpr Vec3 kVillageArea{64.0f, 0.0f, 64.0f};
+constexpr Vec3 kSmallArea{40.0f, 0.0f, 40.0f};
+constexpr Vec3 kLooksArea{60.0f, 0.0f, 30.0f};
+constexpr Vec3 kHillsArea{60.0f, 0.0f, 56.0f};
+// Квартал мира: узел name с серединой at, площадка size, табличка sign у
+// входа со стороны деревни (пусто - без неё). Из этой таблицы - и узлы, и
+// ровная земля ландшафта под площадками, и дороги к ним из деревни.
+struct WorldArea {
+    const char* name;
+    Vec3 at;
+    Vec3 size;
+    const char* sign;
+};
+
+constexpr WorldArea kWorldAreas[] = {
+    {"Village", kVillageAt, kVillageArea, ""},
+    {"Workshop", kWorkshopAt, kSmallArea, "showcase.sign.workshop"},
+    {"Paths", kPathsAt, kSmallArea, "showcase.sign.paths"},
+    {"Looks", kLooksAt, kLooksArea, "showcase.sign.looks"},
+    {"Rails", kRailsAt, kSmallArea, "showcase.sign.rails"},
+    {"Range", kRangeAt, kSmallArea, "showcase.sign.range"},
+    {"Yard", kYardAt, kSmallArea, "showcase.sign.yard"},
+    {"AI Yard", kAiYardAt, kSmallArea, "showcase.sign.aiYard"},
+    {"Hills", kHillsAt, kHillsArea, "showcase.sign.hills"},
+};
+// Земля между кварталами чуть ниже их полов: полы не мерцают в ней.
+constexpr float kGroundBelowFloors = 0.02f;
+// Узлы мира, у которых встаёт игрок, вернувшись из отдельной сцены.
+constexpr const char* kFromSunset = "From Sunset";
+constexpr const char* kFromGlade = "From Glade";
+constexpr const char* kFromStrategy = "From Strategy";
 constexpr const char* kAiYardMap = "scenes/AI Yard Navigation.ynavmesh";
 constexpr const char* kGuardTree = "ai/Guard.ybehavior";
 constexpr const char* kFollowerTree = "ai/Follower.ybehavior";
@@ -251,6 +298,9 @@ constexpr Text kTexts[] = {
      "В хижине вид от первого лица; здесь темнее, свет из двери отражается от стен"},
     {"showcase.hint.topDown", "In the yard the camera looks from above", "Во дворе камера смотрит сверху"},
     {"showcase.hint.portal", "The portal leads to the rainy sunset", "Портал ведёт к закату под дождём"},
+    {"showcase.sign.workshop",
+     "The workshop: physics, carrying and boxing rings",
+     "Мастерская: физика, переноска и ринги"},
     {"showcase.hint.workshop",
      "The workshop: ropes, joints, ice and bounce",
      "Мастерская: верёвки, скрепления, лёд и прыгучесть"},
@@ -273,9 +323,9 @@ constexpr Text kTexts[] = {
      "sun - flares and drops on the lens light up; the searchlight cone is seen in the haze of rain",
      "Закат под дождём: со стороны низкого солнца облака рыжие, с другой - тёмно-синие. Посмотрите на солнце - "
      "загораются блики и капли на объективе; в дымке дождя виден конус прожектора"},
-    {"showcase.hint.looksPortal", "The gallery of looks", "Галерея вида кадра"},
-    {"showcase.hint.rangePortal", "The shooting range: decals", "Тир: декали"},
-    {"showcase.hint.railsPortal", "The rails: splines", "Рельсы: сплайны"},
+    {"showcase.sign.looks", "The gallery of looks", "Галерея вида кадра"},
+    {"showcase.sign.range", "The shooting range: decals", "Тир: декали"},
+    {"showcase.sign.rails", "The rails: splines", "Рельсы: сплайны"},
     {"showcase.hint.rails",
      "The rails: the train rides a closed spline and stops at the station; the bed under it is a cube laid along "
      "the curve",
@@ -348,7 +398,7 @@ constexpr Text kTexts[] = {
     {"showcase.hint.tower",
      "Glued crates: fixed joints that break under a hit - throw a crate",
      "Склеенные ящики: скрепления ломаются от удара - бросьте ящик"},
-    {"showcase.hint.aiYardPortal",
+    {"showcase.sign.aiYard",
      "The AI yard: stealth past guards and dummies that follow a carrot",
      "Двор ИИ: стелс мимо стражников и манекены, которые идут за морковкой"},
     {"showcase.hint.stealth",
@@ -385,8 +435,28 @@ constexpr Text kTexts[] = {
      "Barrels are cylinder colliders, the rock is a convex one",
      "У бочек цилиндрические коллайдеры, у камня - выпуклый"},
     {"showcase.hint.gladePortal", "The portal leads to the sound glade", "Портал ведёт на звуковую поляну"},
-    {"showcase.hint.yardPortal", "The portal leads to the animation yard", "Портал ведёт во двор анимации"},
-    {"showcase.hint.pathsPortal", "The portal leads to the paths: navigation", "Портал ведёт к тропам: навигация"},
+    {"showcase.sign.yard", "The animation yard", "Двор анимации"},
+    {"showcase.sign.hills", "The hills: terrain", "Холмы: ландшафт"},
+    {"showcase.hint.hills",
+     "The whole world stands on one terrain: flat under the quarters and roads, hills between them, mountains at the "
+     "edge",
+     "Весь мир стоит на одном ландшафте: ровно под кварталами и дорогами, холмы между ними, горы по краю"},
+    {"showcase.hint.terraces",
+     "Terraces: the brush splits a hill into flat steps; rock shows on the steep risers",
+     "Террасы: кисть делит холм на ровные ступени; на крутых подъёмах проступает камень"},
+    {"showcase.hint.erosion",
+     "Water erosion: rain drops ran down the peak and cut gullies; snow lies above 9 m",
+     "Размыв водой: капли дождя стекли с вершины и прорезали промоины; выше 9 м лежит снег"},
+    {"showcase.hint.scree",
+     "Scree: loose ground slid off the cliff until no slope was steeper than 34 degrees",
+     "Осыпь: рыхлая земля сползла с обрыва, пока склон не стал не круче 34 градусов"},
+    {"showcase.hint.layers",
+     "Layers by rules: rock on slopes steeper than 30 degrees, snow up high, dirt on the roads, grass elsewhere",
+     "Слои по правилам: камень на склонах круче 30 градусов, снег наверху, грунт на дорогах, остальное - трава"},
+    {"showcase.hint.cave",
+     "A cave of blockout shapes under the hill: the terrain has a hole where its meshes pass through the ground",
+     "Пещера из фигур блокаута под холмом: в ландшафте дыра там, где её меши проходят сквозь землю"},
+    {"showcase.sign.paths", "The paths: navigation", "Тропы: навигация"},
     {"showcase.hint.paths",
      "Paths: characters walk a baked navigation map. Blue lines are the map, yellow - their paths",
      "Тропы: персонажи ходят по запечённой карте навигации. Голубые линии - карта, жёлтые - их пути"},
@@ -526,12 +596,11 @@ constexpr Text kTexts[] = {
 // Всё, на что ссылаются сцены.
 struct Assets {
     ResourceId menu = 0;
-    ResourceId village = 0;
-    ResourceId workshop = 0;
+    // Общий мир со всеми кварталами; отдельно - сцены, где меняется всё
+    // окружение (дождь на закате, звуковая поляна) или управление (стратегия).
+    ResourceId world = 0;
     ResourceId sunset = 0;
-    ResourceId looks = 0;
     ResourceId glade = 0;
-    ResourceId yard = 0;
     // Манекен для краш-тестов (tools/make_dummy.py) и его анимации по имени.
     ResourceId dummy = 0;
     std::map<std::string, ResourceId, std::less<>> dummyAnimations;
@@ -554,9 +623,7 @@ struct Assets {
     ResourceId targetMaterial = 0;
     ResourceId paintSplatMaterial = 0;
     ResourceId puddleMaterial = 0;
-    ResourceId range = 0;
-    // Рельсы: сцена сплайнов, столб забора, искры провода.
-    ResourceId rails = 0;
+    // Рельсы: столб забора, искры провода.
     ResourceId post = 0;
     ResourceId wireSparks = 0;
     ResourceId coinMaterial = 0;
@@ -573,9 +640,7 @@ struct Assets {
     ResourceId ice = 0;
     ResourceId bouncy = 0;
     ResourceId crate = 0;
-    ResourceId paths = 0;
     ResourceId strategy = 0;
-    ResourceId aiYard = 0;
     ResourceId carrotMaterial = 0;
     ResourceId stoneMaterial = 0;
     // Повторяющееся в сценах - префабы: портал, монетка, прыгучий мяч, камень.
@@ -584,6 +649,10 @@ struct Assets {
     ResourceId ball = 0;
     ResourceId rock = 0;
     ResourceId pauseMenu = 0;
+    // Глобальный узел перехода между сценами (Travel).
+    ResourceId travel = 0;
+    // Слои ландшафта мира по порядку весов: трава, камень, грунт, снег.
+    std::vector<ResourceId> terrainLayers;
     ResourceId pondMesh = 0;
     ResourceId splash = 0;
     // Физические материалы поверхностей: по ним шаги и удары звучат по-разному.
@@ -1360,7 +1429,14 @@ Node3D& placePrefab(Scene& scene, Node& parent, ResourceId prefab, const Vec3& p
 
 // Портал в сцену target (экземпляр префаба портала): затемнение при входе и
 // подсказка text у арки.
-void addPortal(const Generator& generator, Node& parent, const Vec3& position, ResourceId target, const char* text)
+void addPortal(
+    const Generator& generator,
+    Node& parent,
+    const Vec3& position,
+    ResourceId target,
+    const char* text,
+    const char* arrival = ""
+)
 {
     Scene& scene = *parent.scene();
     Node3D& portal = placePrefab(scene, parent, generator.assets.portal, position);
@@ -1369,6 +1445,7 @@ void addPortal(const Generator& generator, Node& parent, const Vec3& position, R
     REQUIRE(gate);
     REQUIRE(hintZone);
     REQUIRE(setProperty(scriptOf(*gate, "Portal"), "target", ResourceRef{target}, generator.registry));
+    REQUIRE(setProperty(scriptOf(*gate, "Portal"), "arrival", std::string(arrival), generator.registry));
     REQUIRE(setProperty(scriptOf(*hintZone, "HintZone"), "text", std::string(text), generator.registry));
 }
 
@@ -1534,7 +1611,9 @@ PostProcessSettings& sceneLook(const Generator& generator, Scene& scene)
     return frameLook;
 }
 
-// Отражённый свет над всей площадкой сцены: сетка GI последним узлом.
+// Отражённый свет над всей площадкой ветки (сцены или квартала мира): сетка
+// GI её последним узлом; в мире у каждого квартала своя, а не одна на все
+// кварталы с полями между ними.
 // Кадр берёт первый по порядку объём GI, где стоит камера, поэтому объёмы
 // домов (indoorLook), вошедшие в сцену раньше, внутри берут верх.
 // Коробка - по всем мешам сцены с запасом; высота - от земли до крыш.
@@ -1553,17 +1632,18 @@ void meshExtent(const Node& node, Vec3& low, Vec3& high)
     }
 }
 
-void addBouncedLight(Scene& scene)
+void addBouncedLight(Node& branch)
 {
-    scene.updateTransforms();
+    branch.scene()->updateTransforms();
     Vec3 low(std::numeric_limits<float>::max());
     Vec3 high(std::numeric_limits<float>::lowest());
-    meshExtent(*scene.root(), low, high);
+    meshExtent(branch, low, high);
     if (low.x > high.x) {
         return;
     }
-    const Vec3 center = (low + high) * 0.5f;
-    auto& light = at(*scene.root(), "Bounced Light", {center.x, kSceneGiHeight * 0.5f - 1.0f, center.z})
+    const auto* spatial = dynamic_cast<const Node3D*>(&branch);
+    const Vec3 center = (low + high) * 0.5f - (spatial ? spatial->worldPosition() : Vec3(0.0f));
+    auto& light = at(branch, "Bounced Light", {center.x, kSceneGiHeight * 0.5f - 1.0f, center.z})
                       .addComponent<GiVolume>();
     light.size = {high.x - low.x + 2.0f * kSceneGiMargin, kSceneGiHeight, high.z - low.z + 2.0f * kSceneGiMargin};
     light.spacing = kSceneGiSpacing;
@@ -1633,21 +1713,89 @@ Camera3D& addArms(const Generator& generator, Scene& scene, const PlayerRigs& ri
     return arms;
 }
 
-void buildVillage(const Generator& generator, Scene& scene)
+// Точка мира для точки local квартала area (узел квартала - ребёнок корня
+// без поворота): деревьям поведения нужны точки мира.
+Vec3 worldOf(const Node3D& area, const Vec3& local)
 {
-    const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Village");
-    Node& root = *scene.root();
-    sceneLook(generator, scene);
+    return area.transform().position() + local;
+}
+
+// Пол квартала: площадка size с верхом на его высоте.
+void areaFloor(Node3D& area, const Vec3& size)
+{
     block(
-        root,
-        "Ground",
+        area,
+        "Floor",
         BlockoutKind::Box,
-        {80.0f, 1.0f, 80.0f},
+        {size.x, 1.0f, size.z},
         {0.0f, -1.0f, 0.0f},
         builtin::kBlockoutFloorMaterial
     );
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 6.0f});
+}
+
+// Вид квартала: объём постобработки над его площадкой size, плавно
+// смешанный с видом мира на краю. Настройки - чтобы квартал добавил своё.
+constexpr float kAreaLookHeight = 12.0f;
+constexpr float kAreaLookBlend = 6.0f;
+
+PostProcessSettings& areaLook(Node3D& area, const Vec3& size)
+{
+    Node3D& look = at(area, "Area Look", {0.0f, kAreaLookHeight * 0.5f, 0.0f});
+    auto& volume = look.addComponent<PostProcessVolume>();
+    volume.shape =
+        {.type = ZoneShapeType::Box, .size = {size.x, kAreaLookHeight, size.z}, .blendDistance = kAreaLookBlend};
+
+    return volume.settings;
+}
+
+// Табличка квартала area на дороге из деревни: столб с доской у края его
+// площадки size и подсказка text, пока игрок рядом.
+constexpr float kSignBeyondFloor = 3.0f;
+constexpr float kSignZone = 5.0f;
+
+void areaSign(const Generator& generator, Node& root, const Node3D& area, const Vec3& size, const char* text)
+{
+    const Vec3 centre = area.transform().position();
+    const Vec3 towardVillage = glm::normalize(kVillageAt - centre);
+    // Луч из середины к деревне выходит из площадки на ближней стороне.
+    const float toEdge = std::min(
+        towardVillage.x != 0.0f ? size.x * 0.5f / std::abs(towardVillage.x) : std::numeric_limits<float>::max(),
+        towardVillage.z != 0.0f ? size.z * 0.5f / std::abs(towardVillage.z) : std::numeric_limits<float>::max()
+    );
+    Node3D& sign = at(root, std::string(area.name()) + " Sign", centre + towardVillage * (toEdge + kSignBeyondFloor));
+    // Доска поперёк дороги из деревни.
+    sign.transform().setRotation(glm::quatLookAt(towardVillage, math::kWorldUp));
+    block(sign, "Post", BlockoutKind::Box, {0.15f, 1.6f, 0.15f}, Vec3(0.0f), builtin::kBlockoutDarkMaterial);
+    block(sign, "Board", BlockoutKind::Box, {1.4f, 0.6f, 0.08f}, {0.0f, 1.3f, 0.0f}, builtin::kBlockoutOrangeMaterial);
+    hint(generator, sign, "Sign Hint", Vec3(0.0f), Vec3(kSignZone, 3.0f, kSignZone), text);
+}
+
+// Зона, где у игрока включён скрипт script (автомат тира, удары двора).
+void abilityZone(
+    const Generator& generator,
+    Node3D& area,
+    const std::string& name,
+    const Vec3& size,
+    const char* script
+)
+{
+    Node3D& zone = at(area, name, {0.0f, 0.0f, 0.0f});
+    trigger(zone, size);
+    REQUIRE(setProperty(
+        generator.script(zone, "AbilityZone"),
+        "scripts",
+        PropertyValue{ListValue{.items = {std::string(script)}}},
+        generator.registry
+    ));
+}
+
+// Деревня - середина мира: монетки, костёр, лава, ящики, хижина, двор с
+// видом сверху, платформа и порталы в отдельные сцены.
+void buildVillage(const Generator& generator, Scene& scene, Node3D& area, const PlayerRigs& rigs)
+{
+    const Assets& assets = generator.assets;
+    Node& root = area;
+    areaFloor(area, kVillageArea);
     hint(generator, root, "Controls Hint", {0.0f, 0.0f, 6.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.controls");
 
     addCoins(generator, root, {-2.0f, 0.0f, 2.0f}, {1.0f, 0.0f, -1.0f}, 5);
@@ -1730,35 +1878,10 @@ void buildVillage(const Generator& generator, Scene& scene)
     checkpoint.addComponent<Checkpoint>();
     hint(generator, root, "Platform Hint", {12.0f, 0.0f, 6.5f}, {4.0f, 3.0f, 2.0f}, "showcase.hint.platform");
 
-    Node3D& abyss = at(root, "Abyss", {0.0f, -20.0f, 0.0f});
-    trigger(abyss, {400.0f, 2.0f, 400.0f});
-    abyss.addComponent<KillZone>();
-
     addPortal(generator, root, {0.0f, 0.0f, -20.0f}, assets.sunset, "showcase.hint.portal");
-    Node3D& workshopDoor = at(root, "Workshop Door", {-20.0f, 0.0f, 2.0f});
-    workshopDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
-    addPortal(generator, workshopDoor, Vec3(0.0f), assets.workshop, "showcase.hint.workshop");
     Node3D& gladeDoor = at(root, "Glade Door", {20.0f, 0.0f, 12.0f});
     gladeDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
     addPortal(generator, gladeDoor, Vec3(0.0f), assets.glade, "showcase.hint.gladePortal");
-    Node3D& yardDoor = at(root, "Yard Door", {-20.0f, 0.0f, 12.0f});
-    yardDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
-    addPortal(generator, yardDoor, Vec3(0.0f), assets.yard, "showcase.hint.yardPortal");
-    Node3D& pathsDoor = at(root, "Paths Door", {20.0f, 0.0f, 2.0f});
-    pathsDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
-    addPortal(generator, pathsDoor, Vec3(0.0f), assets.paths, "showcase.hint.pathsPortal");
-    Node3D& aiDoor = at(root, "AI Yard Door", {-20.0f, 0.0f, -4.0f});
-    aiDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
-    addPortal(generator, aiDoor, Vec3(0.0f), assets.aiYard, "showcase.hint.aiYardPortal");
-    Node3D& looksDoor = at(root, "Looks Door", {20.0f, 0.0f, -4.0f});
-    looksDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
-    addPortal(generator, looksDoor, Vec3(0.0f), assets.looks, "showcase.hint.looksPortal");
-    Node3D& rangeDoor = at(root, "Range Door", {20.0f, 0.0f, -10.0f});
-    rangeDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, -90.0f, 0.0f))));
-    addPortal(generator, rangeDoor, Vec3(0.0f), assets.range, "showcase.hint.rangePortal");
-    Node3D& railsDoor = at(root, "Rails Door", {-20.0f, 0.0f, -10.0f});
-    railsDoor.transform().setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
-    addPortal(generator, railsDoor, Vec3(0.0f), assets.rails, "showcase.hint.railsPortal");
 }
 
 // Мастерская: верёвка на скреплениях, калитка на петле, ящик на пружине,
@@ -1771,6 +1894,8 @@ void buildVillage(const Generator& generator, Scene& scene)
 void bakeInto(const Generator& generator, Scene& scene, NavigationRegion3D& region, const char* file)
 {
     std::string error;
+    // Квартал мира сдвинут: карта печётся по точкам мира.
+    scene.updateTransforms();
     const auto map = bakeNavigation(scene, region, error);
     INFO(error);
     REQUIRE(map);
@@ -1827,13 +1952,13 @@ void addBoxingRing(
     const PlayerRigs& rigs,
     Camera3D& arms,
     NodeRef sparks,
-    Scene& scene,
+    Node3D& area,
     const Vec3& position
 )
 {
     const Assets& assets = generator.assets;
     constexpr float kHalf = kRingHalf;
-    Node3D& ring = at(*scene.root(), "Boxing Ring", position);
+    Node3D& ring = at(area, "Boxing Ring", position);
     ringPlatform(ring, ring);
 
     // Стрела за задними канатами, груша висит на крюке под её концом: на
@@ -1959,13 +2084,14 @@ void addFighterRing(
     const PlayerRigs& rigs,
     Camera3D& arms,
     NodeRef sparks,
-    Scene& scene,
+    Node3D& area,
     const Vec3& position
 )
 {
     const Assets& assets = generator.assets;
+    Scene& scene = *area.scene();
     constexpr float kHalf = kRingHalf;
-    Node3D& ring = at(*scene.root(), "Fighter Ring", position);
+    Node3D& ring = at(area, "Fighter Ring", position);
     auto& region = at<NavigationRegion3D>(ring, "Ring Navigation", Vec3(0.0f));
     ringPlatform(ring, region);
     Node3D& centre = at(ring, "Ring Centre", {0.0f, kRingFloor, 0.0f});
@@ -2007,7 +2133,7 @@ void addFighterRing(
     thud.setPlayOnStart(false);
     thud.setLoop(false);
     auto& agent = fighter.addComponent<BehaviorAgent>();
-    agent.tree = {writeFighterTree(generator, position + Vec3(0.0f, kRingFloor, 0.0f))};
+    agent.tree = {writeFighterTree(generator, worldOf(area, position + Vec3(0.0f, kRingFloor, 0.0f)))};
     generator.script(
         fighter,
         "MeleeFighter",
@@ -2192,13 +2318,12 @@ Node3D& addBrawlerDummy(
 // ящиком не видно, бег слышно дальше), бросает камни, чтобы отвлечь, и
 // дерётся. Юго-восток - загон: манекены бродят и идут за морковкой, которую
 // игрок держит в руках, по лестнице на уступ, в обход болота и ящика.
-void buildAiYard(const Generator& generator, Scene& scene)
+void buildAiYard(const Generator& generator, Scene& scene, Node3D& area)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "AI Yard");
-    Node& root = *scene.root();
+    Node& root = area;
     // Стелс: прохладнее, края кадра темнее.
-    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    PostProcessSettings& frameLook = areaLook(area, kSmallArea);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, -8.0f);
     frameLook.set(&PostProcessEffects::vignette, &Vignette::enabled, true);
@@ -2221,14 +2346,11 @@ void buildAiYard(const Generator& generator, Scene& scene)
          }) {
         block(region, name, BlockoutKind::Box, size, offset, builtin::kBlockoutDarkMaterial);
     }
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 15.0f});
-    (void)rigs;
-    addPortal(generator, root, {0.0f, 0.0f, 18.5f}, assets.village, "showcase.hint.back");
-    at(root, "Gizmos", Vec3(0.0f));
-    generator.script(*root.find("Gizmos"), "NavigationGizmos", {{"perception", true}});
+    generator.script(at(root, "Gizmos", Vec3(0.0f)), "NavigationGizmos", {{"perception", true}});
 
-    // Игрок: крадётся, шумит шагами, бьёт от третьего лица.
-    Node3D& player = *static_cast<Node3D*>(root.find("Player"));
+    // Игрок: крадётся, шумит шагами, бьёт от третьего лица - только во дворе:
+    // в остальном мире та же кнопка бросает и стреляет.
+    Node3D& player = *static_cast<Node3D*>(scene.root()->find("Player"));
     auto* body = player.findComponentInChildren<AnimationPlayer>();
     REQUIRE(body);
     Node* bodySpine = body->owner()->find("Dummy/Hips/Spine");
@@ -2238,11 +2360,14 @@ void buildAiYard(const Generator& generator, Scene& scene)
     sparks.setPlayOnStart(false);
     const NodeRef sparksNode{sparks.owner()->id()};
     generator.script(player, "Sneak");
-    generator.script(
-        player,
-        "PlayerPunch",
-        {{"punch", ResourceRef{assets.dummyAnimations.at("Punch")}}, {"sparks", sparksNode}}
-    );
+    generator
+        .script(
+            player,
+            "PlayerPunch",
+            {{"punch", ResourceRef{assets.dummyAnimations.at("Punch")}}, {"sparks", sparksNode}}
+        )
+        .setEnabled(false);
+    abilityZone(generator, area, "Punch Zone", {kSmallArea.x, 4.0f, kSmallArea.z}, "PlayerPunch");
     hint(generator, root, "Stealth Hint", {0.0f, 0.0f, 13.0f}, {8.0f, 3.0f, 5.0f}, "showcase.hint.stealth");
 
     // Укрытия: низкие ящики (за ними прячет присед) и высокие стенки.
@@ -2416,9 +2541,9 @@ void buildAiYard(const Generator& generator, Scene& scene)
     hint(generator, root, "Carrot Hint", pen + Vec3(-5.0f, 0.0f, 3.5f), {4.0f, 3.0f, 3.0f}, "showcase.hint.carrot");
 
     const std::array<Vec3, 3> spots{
-        pen + Vec3(-3.5f, 0.0f, -2.5f),
-        pen + Vec3(3.0f, 0.0f, 3.0f),
-        pen + Vec3(-4.5f, 0.0f, 3.5f)
+        worldOf(area, pen + Vec3(-3.5f, 0.0f, -2.5f)),
+        worldOf(area, pen + Vec3(3.0f, 0.0f, 3.0f)),
+        worldOf(area, pen + Vec3(-4.5f, 0.0f, 3.5f))
     };
     const ResourceId followerTree = writeFollowerTree(generator, spots);
     for (int i = 0; i < 4; ++i) {
@@ -2448,18 +2573,16 @@ void buildAiYard(const Generator& generator, Scene& scene)
     bakeInto(generator, scene, region, kAiYardMap);
 }
 
-void buildWorkshop(const Generator& generator, Scene& scene)
+void buildWorkshop(const Generator& generator, Scene& scene, Node3D& area, const PlayerRigs& rigs)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Workshop");
-    Node& root = *scene.root();
+    Node& root = area;
     // Пасмурно: холоднее и чуть бледнее.
-    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    PostProcessSettings& frameLook = areaLook(area, kSmallArea);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::temperature, -12.0f);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 0.9f);
-    block(root, "Floor", BlockoutKind::Box, {40.0f, 1.0f, 40.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 8.0f});
+    areaFloor(area, kSmallArea);
     hint(generator, root, "Workshop Hint", {0.0f, 0.0f, 8.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.workshop");
 
     // Перекладина и верёвка из построителя цепей редактора с фонарём на конце.
@@ -2600,7 +2723,7 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     root.addChild(std::move(bridge));
     Node3D& watchRig = at(root, "Bridge Camera", {19.0f, 4.0f, 4.0f});
     auto& watch = watchRig.addComponent<StaticCamera>();
-    watch.setTarget({root.find("Player")->id()});
+    watch.setTarget({scene.root()->find("Player")->id()});
     watch.setPriority(0);
     Node3D& bridgeArea = at(root, "Bridge Area", {14.0f, 0.0f, -2.0f});
     cameraZone(generator, bridgeArea, "Watch Zone", {5.0f, 3.0f, 10.0f}, rigs, watchRig);
@@ -2779,9 +2902,8 @@ void buildWorkshop(const Generator& generator, Scene& scene)
     auto& sparks = addEmitter(root, "Punch Sparks", assets.punchImpact, Vec3(0.0f, -5.0f, 0.0f));
     sparks.setPlayOnStart(false);
     const NodeRef sparksNode{sparks.owner()->id()};
-    addBoxingRing(generator, rigs, arms, sparksNode, scene, {-12.0f, 0.0f, 9.0f});
-    addFighterRing(generator, rigs, arms, sparksNode, scene, {-12.0f, 0.0f, 2.5f});
-    addPortal(generator, root, {0.0f, 0.0f, 14.0f}, assets.village, "showcase.hint.back");
+    addBoxingRing(generator, rigs, arms, sparksNode, area, {-12.0f, 0.0f, 9.0f});
+    addFighterRing(generator, rigs, arms, sparksNode, area, {-12.0f, 0.0f, 2.5f});
 }
 
 void buildSunset(const Generator& generator, Scene& scene)
@@ -2861,9 +2983,9 @@ void buildSunset(const Generator& generator, Scene& scene)
     spot.setOuterAngleDegrees(25.0f);
 
     addPlayer(generator, scene, {0.0f, 0.1f, 5.0f});
+    addPortal(generator, root, {0.0f, 0.0f, 9.0f}, assets.world, "showcase.hint.back", kFromSunset);
     hint(generator, root, "Sunset Hint", {0.0f, 0.0f, 5.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.sunset");
     hint(generator, root, "Sunset Look Hint", {0.0f, 0.0f, 0.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.sunsetLook");
-    addPortal(generator, root, {0.0f, 0.0f, 9.0f}, assets.village, "showcase.hint.back");
 }
 
 // Будки галереи вида: ряд вдоль X, открытой стороной к игроку (+Z).
@@ -2938,18 +3060,14 @@ PostProcessVolume& lookBooth(
 // Галерея вида: в каждой будке объём постобработки показывает одно: затенение
 // окружением, глубину резкости, мультяшный вид, ретро, нуар, туман в
 // комнате, отражённый свет.
-void buildLooks(const Generator& generator, Scene& scene)
+void buildLooks(const Generator& generator, Scene& scene, Node3D& area, const PlayerRigs& rigs)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Looks");
-    Node& root = *scene.root();
-    sceneLook(generator, scene);
-    block(root, "Floor", BlockoutKind::Box, {60.0f, 1.0f, 30.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 8.0f});
-    auto* player = dynamic_cast<Node3D*>(root.find("Player"));
+    Node& root = area;
+    areaFloor(area, kLooksArea);
+    auto* player = dynamic_cast<Node3D*>(scene.root()->find("Player"));
     REQUIRE(player);
     hint(generator, root, "Looks Hint", {0.0f, 0.0f, 8.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.looks");
-    addPortal(generator, root, {0.0f, 0.0f, 12.0f}, assets.village, "showcase.hint.back");
 
     // Затенение окружением вдвое сильнее обычного: ящики в углу и у стен.
     PostProcessVolume& occlusion = lookBooth(generator, root, "Occlusion", -3, "showcase.hint.lookOcclusion");
@@ -3157,7 +3275,7 @@ void buildGlade(const Generator& generator, Scene& scene)
     surface(root, "Ground South", {6.0f, 3.0f, 59.0f}, {16.0f, -3.0f, 10.5f}, green, assets.grass);
 
     addPlayer(generator, scene, {0.0f, 0.1f, 20.0f});
-    addPortal(generator, root, {0.0f, 0.0f, 24.0f}, assets.village, "showcase.hint.back");
+    addPortal(generator, root, {0.0f, 0.0f, 24.0f}, assets.world, "showcase.hint.back", kFromGlade);
     hint(generator, root, "Glade Hint", {0.0f, 0.0f, 20.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.glade");
 
     // Лес над всей поляной: ветер и птицы, плоский фон без направления.
@@ -3416,25 +3534,15 @@ void buildGlade(const Generator& generator, Scene& scene)
 
 // Двор анимации: игрок - манекен с аниматором, реквизит на анимациях .yanim,
 // ряд манекенов со всеми анимациями модели.
-void buildYard(const Generator& generator, Scene& scene)
+void buildYard(const Generator& generator, Scene& scene, Node3D& area)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Yard");
-    Node& root = *scene.root();
+    Node& root = area;
     // Ясный ветреный день: краски ярче.
-    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    PostProcessSettings& frameLook = areaLook(area, kSmallArea);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::enabled, true);
     frameLook.set(&PostProcessEffects::colorGrading, &ColorGrading::saturation, 1.12f);
-    block(
-        root,
-        "Ground",
-        BlockoutKind::Box,
-        {40.0f, 1.0f, 40.0f},
-        {0.0f, -1.0f, 0.0f},
-        builtin::kBlockoutFloorMaterial
-    );
-    addPlayer(generator, scene, {0.0f, 0.1f, 12.0f});
-    addPortal(generator, root, {0.0f, 0.0f, 16.0f}, assets.village, "showcase.hint.back");
+    areaFloor(area, kSmallArea);
     hint(generator, root, "Yard Hint", {0.0f, 0.0f, 12.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.yard");
 
     // Дверь: петля - узел с проигрывателем, створка сдвинута от петли.
@@ -3693,13 +3801,12 @@ Node3D& addWalker(
 // коридоре, лезут по лестнице на уступ и спрыгивают, обходят болото; ящик
 // (подвижное препятствие) можно перенести им на дорогу; в углу - ходьба по
 // щелчку с видом сверху. Гизмо навигации включены.
-void buildPaths(const Generator& generator, Scene& scene)
+void buildPaths(const Generator& generator, Scene& scene, Node3D& area, const PlayerRigs& rigs)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Paths");
-    Node& root = *scene.root();
+    Node& root = area;
     // Свечение шире обычного: зоны ходьбы по щелчку светятся мягче.
-    PostProcessSettings& frameLook = sceneLook(generator, scene);
+    PostProcessSettings& frameLook = areaLook(area, kSmallArea);
     frameLook.set(&PostProcessEffects::bloom, &Bloom::intensity, 0.07f);
     auto& region = root.addChild<NavigationRegion3D>("Navigation");
     block(
@@ -3710,8 +3817,6 @@ void buildPaths(const Generator& generator, Scene& scene)
         {0.0f, -1.0f, 0.0f},
         builtin::kBlockoutFloorMaterial
     );
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 14.0f});
-    addPortal(generator, root, {0.0f, 0.0f, 18.0f}, assets.village, "showcase.hint.back");
     hint(generator, root, "Paths Hint", {0.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.paths");
     generator.script(at(root, "Gizmos", Vec3(0.0f)), "NavigationGizmos");
     Node3D& routes = at(root, "Routes", Vec3(0.0f));
@@ -3829,7 +3934,11 @@ void buildPaths(const Generator& generator, Scene& scene)
 
     // Угол ходьбы по щелчку: вид сверху, курсор, метка цели.
     Node3D& player = *static_cast<Node3D*>(scene.root()->find("Player"));
-    player.addComponent<NavigationAgent>().speed = kDummyWalkSpeed;
+    // Агент игрока - только в углу щелчков: толпа навигации расталкивает
+    // агентов, и боец ринга или стражник не подошли бы к игроку вплотную.
+    auto& clickAgent = player.addComponent<NavigationAgent>();
+    clickAgent.speed = kDummyWalkSpeed;
+    clickAgent.setEnabled(false);
     Node3D& marker = meshNode(root, "Click Marker", builtin::kCylinderMesh, assets.coinMaterial, Vec3(0.0f));
     marker.transform().setScale({0.5f, 0.02f, 0.5f});
     marker.setActive(false);
@@ -3842,6 +3951,7 @@ void buildPaths(const Generator& generator, Scene& scene)
     withoutShadows(pad);
     Node3D& zone = cameraZone(generator, clicks, "Click Zone", {8.0f, 3.0f, 8.0f}, rigs, *rigs.top);
     generator.script(zone, "ClickZone");
+    abilityZone(generator, clicks, "Click Agent Zone", {8.0f, 3.0f, 8.0f}, "NavigationAgent");
     hint(generator, clicks, "Click Hint", Vec3(0.0f), {8.0f, 3.0f, 8.0f}, "showcase.hint.pathsClick");
 
     addPortal(generator, root, {-16.0f, 0.0f, 14.0f}, assets.strategy, "showcase.hint.strategyPortal");
@@ -3965,8 +4075,11 @@ void buildStrategy(const Generator& generator, Scene& scene)
     back.rectTransform().setOffsetMin({16.0f, 16.0f});
     back.rectTransform().setOffsetMax({176.0f, 60.0f});
     auto& actions = back.addComponent<MenuActions>();
-    actions.targetScene = {assets.paths};
+    actions.targetScene = {assets.world};
     actions.inBackground = true;
+    // Назад - к порталу стратегии в квартале путей, а не в начало мира.
+    auto& note = generator.script(back, "TravelNote", {{"arrival", std::string(kFromStrategy)}});
+    connect(back, "onPressed", note, "note", generator.registry);
     connect(back, "onPressed", actions, "loadScene", generator.registry);
     auto& help = label(canvas, "Help", "showcase.hint.strategy", 20.0f);
     help.setTranslate(true);
@@ -3982,30 +4095,30 @@ void buildStrategy(const Generator& generator, Scene& scene)
 // краскомёт кидает шарики краски, и их брызги остаются на стене (декали
 // ударов частиц); лужа на полу темнее и блестит, кольца мишеней -
 // декали-узлы своего шейдера.
-void buildRange(const Generator& generator, Scene& scene)
+void buildRange(const Generator& generator, Scene& scene, Node3D& area, const PlayerRigs& rigs)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Range");
-    Node& root = *scene.root();
-    sceneLook(generator, scene);
+    Node& root = area;
     const ResourceId wall = builtin::kBlockoutWallMaterial;
-    block(root, "Floor", BlockoutKind::Box, {60.0f, 1.0f, 60.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
+    areaFloor(area, kSmallArea);
     block(root, "Back Wall", BlockoutKind::Box, {24.0f, 5.0f, 0.4f}, {0.0f, 0.0f, -14.0f}, wall);
     block(root, "Paint Wall", BlockoutKind::Box, {0.4f, 4.0f, 14.0f}, {11.0f, 0.0f, -5.0f}, wall);
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 8.0f});
-    auto* player = dynamic_cast<Node3D*>(root.find("Player"));
+    auto* player = dynamic_cast<Node3D*>(scene.root()->find("Player"));
     REQUIRE(player);
-    // Весь тир - от первого лица: точка прицела HUD - куда летит выстрел.
-    cameraZone(generator, root, "Range First Person", {24.0f, 6.0f, 30.0f}, rigs, *rigs.first);
-    const ParticleEmitter& shotSparks = addEmitter(root, "Shot Sparks", assets.punchImpact, Vec3(0.0f, -5.0f, 0.0f));
-    const Node& sparks = *shotSparks.owner();
-    generator.script(
-        *player,
-        "PlayerGun",
-        {{"hole", ResourceRef{assets.bulletHoleMaterial}}, {"sparks", NodeRef{sparks.id()}}}
-    );
+    // Весь тир - от первого лица: точка прицела HUD - куда летит выстрел;
+    // автомат - только здесь.
+    constexpr Vec3 kRangeZone{24.0f, 6.0f, 30.0f};
+    cameraZone(generator, root, "Range First Person", kRangeZone, rigs, *rigs.first);
+    abilityZone(generator, area, "Gun Zone", kRangeZone, "PlayerGun");
+    const Node& sparks = *addEmitter(root, "Shot Sparks", assets.punchImpact, Vec3(0.0f, -5.0f, 0.0f)).owner();
+    generator
+        .script(
+            *player,
+            "PlayerGun",
+            {{"hole", ResourceRef{assets.bulletHoleMaterial}}, {"sparks", NodeRef{sparks.id()}}}
+        )
+        .setEnabled(false);
     hint(generator, root, "Range Hint", {0.0f, 0.0f, 8.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.range");
-    addPortal(generator, root, {0.0f, 0.0f, 13.0f}, assets.village, "showcase.hint.back");
 
     // Мишени: щиты на стойках, кольца - декаль-узел шейдера TargetRings.
     for (int i = 0; i < 3; ++i) {
@@ -4059,18 +4172,14 @@ void buildRange(const Generator& generator, Scene& scene)
 // столбов (SplineScatter), и камера едет по рельсу рядом с игроком
 // (FollowCamera с track); по проводу между опорами бегут искры (фигура
 // частиц Spline).
-void buildRails(const Generator& generator, Scene& scene)
+void buildRails(const Generator& generator, Scene& scene, Node3D& area, const PlayerRigs& rigs)
 {
     const Assets& assets = generator.assets;
-    editor::buildNewScene(scene, "Rails");
-    Node& root = *scene.root();
-    sceneLook(generator, scene);
-    block(root, "Floor", BlockoutKind::Box, {60.0f, 1.0f, 60.0f}, {0.0f, -1.0f, 0.0f}, builtin::kBlockoutFloorMaterial);
-    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 14.0f});
-    auto* player = dynamic_cast<Node3D*>(root.find("Player"));
+    Node& root = area;
+    areaFloor(area, kSmallArea);
+    auto* player = dynamic_cast<Node3D*>(scene.root()->find("Player"));
     REQUIRE(player);
     hint(generator, root, "Rails Hint", {0.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.rails");
-    addPortal(generator, root, {0.0f, 0.0f, 18.0f}, assets.village, "showcase.hint.back");
 
     // Кольцо рельсов с виражами; полотно - куб 3 x 0.1 x 2 м кусками.
     Node3D& loop = at(root, "Rail Loop", {0.0f, 0.05f, -6.0f});
@@ -4160,6 +4269,460 @@ void buildRails(const Generator& generator, Scene& scene)
     hint(generator, root, "Wire Hint", {13.0f, 0.0f, -4.0f}, {4.0f, 3.0f, 6.0f}, "showcase.hint.railsWire");
 }
 
+// Ландшафт мира: квадрат kTerrainSide с серединой в начале координат.
+// Под площадками кварталов и вдоль дорог к ним из деревни земля ровная, на
+// kGroundBelowFloors ниже полов; между ними холмы, к краю горы со снегом,
+// закрывающие горизонт.
+constexpr float kTerrainSide = 448.0f;
+constexpr int kTerrainResolution = 1024;
+constexpr int kTerrainWeightResolution = 512;
+constexpr float kTerrainMinHeight = -10.0f;
+constexpr float kTerrainMaxHeight = 70.0f;
+constexpr const char* kTerrainFile = "scenes/World Terrain.yterrain";
+// Ровно на столько метров шире площадок; дорога - полоса такой полуширины.
+constexpr float kFlatMargin = 3.0f;
+constexpr float kRoadHalfWidth = 3.0f;
+// За столько метров от ровного земля поднимается до холмов.
+constexpr float kHillRise = 12.0f;
+// Горы: от этого расстояния до края по большей оси, метры.
+constexpr float kMountainsFrom = 140.0f;
+constexpr float kMountainsFull = 205.0f;
+// Слои ландшафта по порядку весов.
+constexpr int kGrassLayer = 0;
+constexpr int kRockLayer = 1;
+constexpr int kDirtLayer = 2;
+constexpr int kSnowLayer = 3;
+// Камень - на склонах круче этого, снег - выше этого (в горах и на вершине
+// холмов), с плавной границей.
+constexpr float kRockSlopeFrom = 30.0f;
+constexpr float kRockSlopeFull = 38.0f;
+constexpr float kMountainSnow = 30.0f;
+constexpr float kPeakSnow = 9.0f;
+constexpr float kSnowFade = 3.0f;
+
+// Квартал "Холмы": что лепит ландшафт, места относительно его середины.
+constexpr Vec3 kTerracedHill{-16.0f, 0.0f, -12.0f};
+constexpr Vec3 kErodedPeak{16.0f, 0.0f, -12.0f};
+constexpr Vec3 kCliff{-16.0f, 0.0f, 14.0f};
+constexpr Vec3 kCaveHill{16.0f, 0.0f, 16.0f};
+// Тоннель пещеры: от устья вдоль +Z, ширина и высота внутри, длина.
+constexpr Vec3 kCaveMouth{16.0f, 0.0f, 7.0f};
+constexpr float kCaveWidth = 3.0f;
+constexpr float kCaveHeight = 2.6f;
+constexpr float kCaveLength = 12.0f;
+
+float smoothstep01(float from, float to, float value)
+{
+    const float t = std::clamp((value - from) / (to - from), 0.0f, 1.0f);
+
+    return t * t * (3.0f - 2.0f * t);
+}
+
+// Шум значений 0..1 на клетках по метру, одна картина на зерно seed.
+float latticeValue(int x, int z, std::uint32_t seed)
+{
+    std::uint32_t h = static_cast<std::uint32_t>(x) * 374761393u + static_cast<std::uint32_t>(z) * 668265263u
+                      + seed * 2246822519u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    h ^= h >> 16;
+
+    return static_cast<float>(h) / static_cast<float>(std::numeric_limits<std::uint32_t>::max());
+}
+
+float valueNoise(float x, float z, std::uint32_t seed)
+{
+    const float fx = std::floor(x);
+    const float fz = std::floor(z);
+    const int ix = static_cast<int>(fx);
+    const int iz = static_cast<int>(fz);
+    const float sx = smoothstep01(0.0f, 1.0f, x - fx);
+    const float sz = smoothstep01(0.0f, 1.0f, z - fz);
+    const float top = glm::mix(latticeValue(ix, iz, seed), latticeValue(ix + 1, iz, seed), sx);
+    const float bottom = glm::mix(latticeValue(ix, iz + 1, seed), latticeValue(ix + 1, iz + 1, seed), sx);
+
+    return glm::mix(top, bottom, sz);
+}
+
+// Сумма октав шума 0..1 с первой волной wavelength метров.
+float fbm(float x, float z, float wavelength, int octaves, std::uint32_t seed)
+{
+    float value = 0.0f;
+    float amplitude = 1.0f;
+    float total = 0.0f;
+    float frequency = 1.0f / wavelength;
+    for (int octave = 0; octave < octaves; ++octave) {
+        value += valueNoise(x * frequency, z * frequency, seed + static_cast<std::uint32_t>(octave)) * amplitude;
+        total += amplitude;
+        amplitude *= 0.5f;
+        frequency *= 2.0f;
+    }
+
+    return value / total;
+}
+
+float distanceToSegment(const Vec2& point, const Vec2& from, const Vec2& to)
+{
+    const Vec2 along = to - from;
+    const float length = glm::dot(along, along);
+    const float t = length > 0.0f ? std::clamp(glm::dot(point - from, along) / length, 0.0f, 1.0f) : 0.0f;
+
+    return glm::length(point - (from + along * t));
+}
+
+// Расстояние до ровной земли: площадок кварталов с запасом и дорог из
+// деревни к их серединам; 0 - на ровном.
+float distanceToFlat(const Vec2& point)
+{
+    float nearest = std::numeric_limits<float>::max();
+    for (const WorldArea& area : kWorldAreas) {
+        const Vec2 centre(area.at.x, area.at.z);
+        const Vec2 outside = glm::max(
+            glm::abs(point - centre) - Vec2(area.size.x, area.size.z) * 0.5f - Vec2(kFlatMargin),
+            Vec2(0.0f)
+        );
+        nearest = std::min(nearest, glm::length(outside));
+        nearest = std::min(
+            nearest,
+            std::max(distanceToSegment(point, Vec2(kVillageAt.x, kVillageAt.z), centre) - kRoadHalfWidth, 0.0f)
+        );
+    }
+
+    return nearest;
+}
+
+// На дороге ли точка: 1 - посередине, к обочине плавно до 0.
+float roadAt(const Vec2& point)
+{
+    float road = 0.0f;
+    for (const WorldArea& area : kWorldAreas) {
+        const float distance = distanceToSegment(point, Vec2(kVillageAt.x, kVillageAt.z), Vec2(area.at.x, area.at.z));
+        road = std::max(road, 1.0f - smoothstep01(kRoadHalfWidth - 1.0f, kRoadHalfWidth + 0.5f, distance));
+    }
+
+    return road;
+}
+
+float gaussian(const Vec2& offset, const Vec2& sigma)
+{
+    const Vec2 scaled = offset / sigma;
+
+    return std::exp(-0.5f * glm::dot(scaled, scaled));
+}
+
+// Высота мира без того, что лепит квартал "Холмы": ровное, холмы и горы.
+float worldGroundHeight(const Vec2& point)
+{
+    const float rim = std::max(std::abs(point.x), std::abs(point.y));
+    const float hills = 1.0f + 8.0f * fbm(point.x, point.y, 70.0f, 4, 101);
+    const float mountains = smoothstep01(kMountainsFrom, kMountainsFull, rim)
+                            * (30.0f + 30.0f * fbm(point.x, point.y, 45.0f, 5, 202));
+    const float rise = smoothstep01(0.0f, kHillRise, distanceToFlat(point));
+
+    return -kGroundBelowFloors + rise * (hills + mountains);
+}
+
+// Холмы квартала "Холмы" поверх ровного: холм под террасы, вершина под
+// водную эрозию, плато с обрывом под осыпь и холм с ущельем к устью пещеры.
+float hillsShape(const Vec2& point)
+{
+    const Vec2 centre(kHillsAt.x, kHillsAt.z);
+    const auto at = [&](const Vec3& local) {
+        return centre + Vec2(local.x, local.z);
+    };
+    const float terraced = 9.0f * gaussian(point - at(kTerracedHill), Vec2(6.5f));
+    // Вершина с гребнями: эрозия прорежет по ним промоины.
+    const float ridges = 0.75f + 0.5f * fbm(point.x, point.y, 6.0f, 3, 303);
+    const float peak = 15.0f * gaussian(point - at(kErodedPeak), Vec2(5.5f)) * ridges;
+    // Плато 12 x 6 м высотой 6 м с почти отвесным краем.
+    const Vec2 fromCliff = glm::abs(point - at(kCliff)) - Vec2(6.0f, 3.0f);
+    const float plateau = 6.0f * (1.0f - smoothstep01(0.0f, 0.6f, glm::length(glm::max(fromCliff, Vec2(0.0f)))));
+    // Холм пещеры; перед устьем - ущелье шириной в тоннель, по нему входят.
+    float cave = 7.5f * gaussian(point - at(kCaveHill), Vec2(6.5f, 5.0f));
+    const Vec2 mouth = at(kCaveMouth);
+    if (point.y < mouth.y + 0.5f) {
+        cave *= smoothstep01(kCaveWidth * 0.6f, kCaveWidth * 1.4f, std::abs(point.x - mouth.x));
+    }
+
+    return terraced + peak + plateau + cave;
+}
+
+// Пещера квартала "Холмы": тоннель из фигур блокаута под холмом, с полом,
+// стенами, потолком и фонарём в глубине. Дыру в ландшафте над устьем режут
+// её меши (addWorldTerrain).
+void buildHills(const Generator& generator, Node3D& area)
+{
+    Node3D& cave = at(area, "Cave", kCaveMouth);
+    const ResourceId stone = builtin::kBlockoutGreyMaterial;
+    const float half = kCaveWidth * 0.5f;
+    constexpr float kThick = 0.3f;
+    block(
+        cave,
+        "Floor",
+        BlockoutKind::Box,
+        {kCaveWidth + 2.0f * kThick, 0.2f, kCaveLength},
+        {0.0f, -0.2f, kCaveLength * 0.5f},
+        stone
+    );
+    for (const float side : {-1.0f, 1.0f}) {
+        block(
+            cave,
+            side < 0.0f ? "Wall Left" : "Wall Right",
+            BlockoutKind::Box,
+            {kThick, kCaveHeight, kCaveLength},
+            {side * (half + kThick * 0.5f), 0.0f, kCaveLength * 0.5f},
+            stone
+        );
+    }
+    block(
+        cave,
+        "Ceiling",
+        BlockoutKind::Box,
+        {kCaveWidth + 2.0f * kThick, kThick, kCaveLength},
+        {0.0f, kCaveHeight, kCaveLength * 0.5f},
+        stone
+    );
+    block(
+        cave,
+        "Back",
+        BlockoutKind::Box,
+        {kCaveWidth, kCaveHeight, kThick},
+        {0.0f, 0.0f, kCaveLength - kThick * 0.5f},
+        stone
+    );
+    auto& lantern = at<PointLight3D>(cave, "Lantern", {0.0f, 2.0f, kCaveLength - 1.5f});
+    lantern.setColor({1.0f, 0.75f, 0.45f});
+    lantern.setIntensity(120.0f);
+    lantern.setRange(9.0f);
+
+    const Vec3 sign(0.0f, 0.0f, -kHillsArea.z * 0.5f + 4.0f);
+    hint(generator, area, "Hills Hint", sign, {8.0f, 3.0f, 5.0f}, "showcase.hint.hills");
+    hint(
+        generator,
+        area,
+        "Terraces Hint",
+        kTerracedHill + Vec3(9.0f, 0.0f, -6.0f),
+        {6.0f, 3.0f, 6.0f},
+        "showcase.hint.terraces"
+    );
+    hint(
+        generator,
+        area,
+        "Erosion Hint",
+        kErodedPeak + Vec3(-9.0f, 0.0f, -4.0f),
+        {6.0f, 3.0f, 6.0f},
+        "showcase.hint.erosion"
+    );
+    hint(generator, area, "Scree Hint", kCliff + Vec3(8.0f, 0.0f, -2.0f), {6.0f, 3.0f, 6.0f}, "showcase.hint.scree");
+    hint(generator, area, "Layers Hint", Vec3(0.0f, 0.0f, 2.0f), {6.0f, 3.0f, 6.0f}, "showcase.hint.layers");
+    hint(generator, area, "Cave Hint", kCaveMouth + Vec3(0.0f, 0.0f, -2.5f), {4.0f, 3.0f, 4.0f}, "showcase.hint.cave");
+}
+
+// Участок сетки высот field (side отсчётов через step) вокруг точки мира
+// centre стороной size для эрозии; force - сила кисти, гаснет к краю.
+editor::ErosionGrid erosionGrid(
+    const std::vector<float>& field,
+    int side,
+    float step,
+    const Vec2& corner,
+    const Vec2& centre,
+    float size,
+    TerrainRegion& region
+)
+{
+    const auto index = [&](float world) {
+        return static_cast<int>(std::round(world / step));
+    };
+    region = {
+        .x = index(centre.x - size * 0.5f - corner.x),
+        .z = index(centre.y - size * 0.5f - corner.y),
+        .width = index(size),
+        .height = index(size),
+    };
+    editor::ErosionGrid grid{.width = region.width, .height = region.height, .step = step};
+    for (int z = 0; z < region.height; ++z) {
+        for (int x = 0; x < region.width; ++x) {
+            grid.heights.push_back(field[static_cast<std::size_t>((region.z + z) * side + region.x + x)]);
+            const Vec2 offset = Vec2(static_cast<float>(x), static_cast<float>(z))
+                                    / Vec2(static_cast<float>(region.width))
+                                - 0.5f;
+            grid.force.push_back(1.0f - smoothstep01(0.3f, 0.5f, std::max(std::abs(offset.x), std::abs(offset.y))));
+        }
+    }
+
+    return grid;
+}
+
+void putErosionGrid(std::vector<float>& field, int side, const TerrainRegion& region, const editor::ErosionGrid& grid)
+{
+    for (int z = 0; z < region.height; ++z) {
+        for (int x = 0; x < region.width; ++x) {
+            field[static_cast<std::size_t>(
+                (region.z + z) * side + region.x + x
+            )] = grid.heights[static_cast<std::size_t>(z * region.width + x)];
+        }
+    }
+}
+
+// Ландшафт под всем миром: высоты, эрозия и террасы квартала "Холмы",
+// слои по склону, высоте и дорогам, дыра над устьем пещеры по её мешам.
+void addWorldTerrain(const Generator& generator, Scene& scene)
+{
+    TerrainSettings settings;
+    settings.size = kTerrainSide;
+    settings.resolution = kTerrainResolution;
+    settings.weightResolution = kTerrainWeightResolution;
+    settings.minHeight = kTerrainMinHeight;
+    settings.maxHeight = kTerrainMaxHeight;
+    for (const ResourceId layer : generator.assets.terrainLayers) {
+        settings.layers.push_back({layer});
+    }
+    TerrainData data = makeTerrain(settings);
+    const int side = terrainSamples(settings);
+    const float step = kTerrainSide / static_cast<float>(kTerrainResolution);
+    const Vec2 corner(-kTerrainSide * 0.5f);
+    const auto worldOfSample = [&](int x, int z) {
+        return corner + Vec2(static_cast<float>(x), static_cast<float>(z)) * step;
+    };
+
+    std::vector<float> field(static_cast<std::size_t>(side * side));
+    for (int z = 0; z < side; ++z) {
+        for (int x = 0; x < side; ++x) {
+            const Vec2 point = worldOfSample(x, z);
+            field[static_cast<std::size_t>(z * side + x)] = worldGroundHeight(point) + hillsShape(point);
+        }
+    }
+    const Vec2 hills(kHillsAt.x, kHillsAt.z);
+    // Террасы: ступени по 1.5 м, две трети ступени - ровная площадка.
+    const Vec2 terraced = hills + Vec2(kTerracedHill.x, kTerracedHill.z);
+    for (int z = 0; z < side; ++z) {
+        for (int x = 0; x < side; ++x) {
+            const Vec2 point = worldOfSample(x, z);
+            if (glm::length(point - terraced) < 14.0f) {
+                float& height = field[static_cast<std::size_t>(z * side + x)];
+                height = editor::terraceHeight(height, 1.5f, 0.65f);
+            }
+        }
+    }
+    // Вода прорезает промоины на вершине, осыпь ложится под обрывом плато.
+    TerrainRegion region;
+    editor::ErosionGrid
+        peak = erosionGrid(field, side, step, corner, hills + Vec2(kErodedPeak.x, kErodedPeak.z), 24.0f, region);
+    editor::erodeHydraulic(peak, 8.0f, 7);
+    putErosionGrid(field, side, region, peak);
+    editor::ErosionGrid cliff = erosionGrid(field, side, step, corner, hills + Vec2(kCliff.x, kCliff.z), 24.0f, region);
+    editor::erodeThermal(cliff, 34.0f, 4.0f);
+    putErosionGrid(field, side, region, cliff);
+    for (std::size_t i = 0; i < field.size(); ++i) {
+        data.heights[i] = terrainHeightValue(settings, field[i]);
+    }
+
+    // Слои по текселям: снег выше своего порога, камень на крутом, грунт на
+    // дорогах, остальное - трава.
+    const int texels = kTerrainWeightResolution;
+    const float texel = kTerrainSide / static_cast<float>(texels);
+    const auto heightAt = [&](const Vec2& point) {
+        const Vec2 grid = glm::clamp((point - corner) / step, Vec2(0.0f), Vec2(static_cast<float>(side - 1)));
+        return field[static_cast<std::size_t>(static_cast<int>(grid.y) * side + static_cast<int>(grid.x))];
+    };
+    for (int z = 0; z < texels; ++z) {
+        for (int x = 0; x < texels; ++x) {
+            const Vec2 point = corner + (Vec2(static_cast<float>(x), static_cast<float>(z)) + 0.5f) * texel;
+            const float height = heightAt(point);
+            const float dx = heightAt(point + Vec2(texel, 0.0f)) - heightAt(point - Vec2(texel, 0.0f));
+            const float dz = heightAt(point + Vec2(0.0f, texel)) - heightAt(point - Vec2(0.0f, texel));
+            const float slope = glm::degrees(std::atan(std::sqrt(dx * dx + dz * dz) / (2.0f * texel)));
+            const Vec2 fromHills = glm::abs(point - hills) - Vec2(kHillsArea.x, kHillsArea.z) * 0.5f;
+            const float snowLine = fromHills.x < 0.0f && fromHills.y < 0.0f ? kPeakSnow : kMountainSnow;
+            const float snow = smoothstep01(snowLine, snowLine + kSnowFade, height);
+            const float rock = smoothstep01(kRockSlopeFrom, kRockSlopeFull, slope) * (1.0f - snow);
+            const float dirt = roadAt(point) * (1.0f - snow - rock);
+            const float weights[] = {1.0f - snow - rock - dirt, rock, dirt, snow};
+            int given = 0;
+            for (int layer = kSnowLayer; layer >= kGrassLayer; --layer) {
+                const int value = layer == kGrassLayer
+                                      ? kFullTerrainWeight - given
+                                      : static_cast<int>(std::round(weights[layer] * kFullTerrainWeight));
+                data.weights[static_cast<std::size_t>(layer)]
+                            [static_cast<std::size_t>(z * texels + x)] = static_cast<std::uint8_t>(value);
+                given += value;
+            }
+        }
+    }
+
+    // Дыра над устьем пещеры: где её меши проходят сквозь землю.
+    scene.updateTransforms();
+    Node* cave = scene.root()->find("Hills/Cave");
+    REQUIRE(cave);
+    std::vector<Vec3> triangles;
+    const Vec3 origin(corner.x, 0.0f, corner.y);
+    for (const auto& child : cave->children()) {
+        const auto* renderer = child->getComponent<MeshRenderer>();
+        const auto* node = dynamic_cast<const Node3D*>(child.get());
+        const MeshData* mesh = renderer ? generator.services.resources().find<MeshData>(renderer->drawnMesh().id)
+                                        : nullptr;
+        if (!node || !mesh) {
+            continue;
+        }
+        for (const std::uint32_t index : mesh->indices) {
+            triangles.push_back(Vec3(node->worldMatrix() * Vec4(mesh->vertices[index].position, 1.0f)) - origin);
+        }
+    }
+    REQUIRE_FALSE(triangles.empty());
+    const auto holes = editor::meshHoleTerrain(data, triangles, 0.2f, true);
+    REQUIRE(holes);
+    REQUIRE(setTerrainHoles(data, holes->region, holes->holes));
+
+    TerrainFileWriter writer;
+    REQUIRE(writer.write(kShowcase / kTerrainFile, data));
+    Node3D& ground = at(*scene.root(), "Terrain", origin);
+    ground.addComponent<Terrain>().data = {generator.add(kTerrainFile)};
+    ground.addComponent<TerrainCollider>();
+}
+
+// Общий мир: деревня в середине, вокруг неё кварталы (мастерская, тир,
+// рельсы, галерея видов, двор анимации, пути, двор стражников), всё под
+// одним небом и с одним игроком; отражённый свет - у каждого квартала свой.
+// Отдельные сцены - только с другим окружением или управлением, туда ведут
+// порталы, а обратно игрок встаёт у них же (From ...).
+void buildWorld(const Generator& generator, Scene& scene)
+{
+    editor::buildNewScene(scene, "World");
+    Node& root = *scene.root();
+    sceneLook(generator, scene);
+    const PlayerRigs rigs = addPlayer(generator, scene, {0.0f, 0.1f, 6.0f});
+    generator.script(*root.find("Player"), "Arrival");
+    Node3D& abyss = at(root, "Abyss", {0.0f, -20.0f, 0.0f});
+    trigger(abyss, {400.0f, 2.0f, 400.0f});
+    abyss.addComponent<KillZone>();
+
+    std::map<std::string, Node3D*, std::less<>> areas;
+    for (const WorldArea& each : kWorldAreas) {
+        areas[each.name] = &at(root, each.name, each.at);
+        if (*each.sign) {
+            areaSign(generator, root, *areas[each.name], each.size, each.sign);
+        }
+    }
+    buildVillage(generator, scene, *areas.at("Village"), rigs);
+    buildWorkshop(generator, scene, *areas.at("Workshop"), rigs);
+    buildPaths(generator, scene, *areas.at("Paths"), rigs);
+    buildLooks(generator, scene, *areas.at("Looks"), rigs);
+    buildRails(generator, scene, *areas.at("Rails"), rigs);
+    buildRange(generator, scene, *areas.at("Range"), rigs);
+    buildYard(generator, scene, *areas.at("Yard"));
+    buildAiYard(generator, scene, *areas.at("AI Yard"));
+    buildHills(generator, *areas.at("Hills"));
+    addWorldTerrain(generator, scene);
+
+    // Обратно из отдельных сцен - у их порталов, лицом от арки.
+    at(root, kFromSunset, kVillageAt + Vec3(0.0f, 0.1f, -16.5f))
+        .transform()
+        .setRotation(Quat(glm::radians(Vec3(0.0f, 180.0f, 0.0f))));
+    at(root, kFromGlade, kVillageAt + Vec3(16.5f, 0.1f, 12.0f))
+        .transform()
+        .setRotation(Quat(glm::radians(Vec3(0.0f, 90.0f, 0.0f))));
+    at(root, kFromStrategy, kPathsAt + Vec3(-16.0f, 0.1f, 10.5f));
+}
+
 void buildMenu(const Generator& generator, Scene& scene)
 {
     auto& root = scene.createRoot<Node>("Menu");
@@ -4207,7 +4770,7 @@ void buildMenu(const Generator& generator, Scene& scene)
         button.rectTransform().setMinSize({260.0f, 48.0f});
         auto& actions = button.addComponent<MenuActions>();
         if (std::string_view(name) == "Play") {
-            actions.targetScene = {generator.assets.village};
+            actions.targetScene = {generator.assets.world};
             actions.inBackground = true;
         }
         connect(button, "onPressed", actions, method, generator.registry);
@@ -4332,6 +4895,18 @@ T* findInLevel(Showcase& showcase, const std::string& path)
     }
 }
 
+// Мир с одним включённым кварталом area: проверка квартала идёт в
+// настоящем мире, но не считает каждый кадр остальные.
+void startInArea(Showcase& showcase, const char* area)
+{
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorldScene)}));
+    for (const WorldArea& other : kWorldAreas) {
+        Node* node = findInLevel<Node>(showcase, other.name);
+        REQUIRE(node);
+        node->setActive(std::string_view(other.name) == area);
+    }
+}
+
 } // namespace
 
 TEST_CASE("Showcase: regenerate" * doctest::skip())
@@ -4348,7 +4923,16 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     // Своё (скрипты, шейдер, картинка, сетка) остаётся; пишется заново
     // только то, что делает генератор, и все .meta.
     for (const char* folder :
-         {"scenes", "effects", "materials", "physics", "prefabs", "ui", "translations", "settings", ".build"}) {
+         {"scenes",
+          "effects",
+          "materials",
+          "physics",
+          "prefabs",
+          "terrain",
+          "ui",
+          "translations",
+          "settings",
+          ".build"}) {
         fs::remove_all(kShowcase / folder);
     }
     for (const auto& entry : fs::recursive_directory_iterator(kShowcase)) {
@@ -4356,7 +4940,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
             fs::remove(entry.path());
         }
     }
-    for (const char* folder : {"scenes", "effects", "materials", "physics", "prefabs", "ui", "translations"}) {
+    for (const char* folder :
+         {"scenes", "effects", "materials", "physics", "prefabs", "terrain", "ui", "translations"}) {
         fs::create_directories(kShowcase / folder);
     }
     auto project = Project::create(kShowcase, "Showcase", registry);
@@ -4458,17 +5043,10 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         float windSpeed;
     };
     constexpr SkyLook kSkies[] = {
-        {"Village", 0.35f, 0.85f, 1.0f, 8.0f},
-        {"Workshop", 0.75f, 0.1f, 1.2f, 6.0f},
+        {"World", 0.35f, 0.85f, 1.0f, 8.0f},
         {"Sunset", 0.5f, 0.6f, 1.4f, 12.0f},
-        {"Looks", 0.25f, 0.5f, 1.0f, 10.0f},
-        {"Range", 0.3f, 0.7f, 1.0f, 9.0f},
-        {"Rails", 0.4f, 0.8f, 1.0f, 7.0f},
         {"Glade", 0.32f, 0.35f, 0.8f, 4.0f},
-        {"Yard", 0.2f, 0.0f, 0.7f, 25.0f},
-        {"Paths", 0.45f, 0.5f, 1.0f, 10.0f},
         {"Strategy", 0.3f, 0.7f, 1.0f, 15.0f},
-        {"AI Yard", 0.6f, 0.95f, 1.5f, 6.0f},
     };
     for (const SkyLook& look : kSkies) {
         MaterialData sky{.shader = builtin::kPhysicalSkyShader};
@@ -4501,6 +5079,36 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.wood = physics("Wood", {.acoustic = AcousticPreset::Wood});
     assets.stone = physics("Stone", {.acoustic = AcousticPreset::Stone});
     assets.glass = physics("Glass", {.acoustic = AcousticPreset::Glass});
+
+    // Слои ландшафта мира. Текстуры рисует tools/showcase_assets.py; нормали
+    // и маска - данные, а не цвет.
+    const auto texture = [&](const std::string& file, const TextureImport& import) {
+        const ResourceId id = generator.add(fs::path("textures") / file);
+        REQUIRE(generator.project.resources().setImportSettings(id, toJson(import).dump()));
+
+        return id;
+    };
+    TextureImport linear;
+    linear.sampling.colorSpace = ColorSpace::Linear;
+    TextureImport normals = linear;
+    normals.usage = TextureUsage::NormalMap;
+    for (const auto& [name, surface, tiling, triplanar] : std::vector<std::tuple<std::string, ResourceId, float, bool>>{
+             {"Grass", assets.grass, 4.0f, false},
+             {"Rock", assets.stone, 6.0f, true},
+             {"Dirt", 0, 3.0f, false},
+             {"Snow", 0, 5.0f, false},
+         }) {
+        TerrainLayerData layer;
+        layer.albedo = {texture(name + " Albedo.png", {})};
+        layer.normal = {texture(name + " Normal.png", normals)};
+        layer.mask = {texture(name + " Mask.png", linear)};
+        layer.tiling = tiling;
+        layer.triplanar = triplanar;
+        layer.physicsMaterial = {surface};
+        const fs::path file = fs::path("terrain") / (name + ".yterrainlayer");
+        REQUIRE(writeTerrainLayerFile(kShowcase / file, layer));
+        assets.terrainLayers.push_back(generator.add(file));
+    }
 
     // Звуки делает tools/generate_showcase_sounds.py; здесь только ID.
     for (const auto& entry : fs::directory_iterator(kShowcase / "sounds")) {
@@ -4656,6 +5264,10 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         shape.setRadius(0.08f);
         shape.setHeight(1.2f);
     });
+    // Переход между сценами: глобальный узел, живёт всю игру.
+    assets.travel = savePrefab("Travel", [&](Node3D& root) {
+        generator.script(root, "Travel");
+    });
     // Камень пещеры: цилиндр блокаута, размер - у экземпляра.
     assets.rock = savePrefab("Rock", [&](Node3D& root) {
         root.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutGreyMaterial}});
@@ -4664,34 +5276,16 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     });
 
     // Сцены ссылаются друг на друга: сначала пустые файлы ради ID.
-    for (const char* file :
-         {kMenuScene,
-          kVillageScene,
-          kWorkshopScene,
-          kSunsetScene,
-          kLooksScene,
-          kRangeScene,
-          kRailsScene,
-          kGladeScene,
-          kYardScene,
-          kPathsScene,
-          kStrategyScene}) {
+    for (const char* file : {kMenuScene, kWorldScene, kSunsetScene, kGladeScene, kStrategyScene}) {
         Scene empty{services};
         empty.createRoot<Node>("Empty");
         REQUIRE(serializer.save(empty, kShowcase / file));
     }
     assets.menu = generator.add(kMenuScene);
-    assets.village = generator.add(kVillageScene);
-    assets.workshop = generator.add(kWorkshopScene);
+    assets.world = generator.add(kWorldScene);
     assets.sunset = generator.add(kSunsetScene);
-    assets.looks = generator.add(kLooksScene);
-    assets.range = generator.add(kRangeScene);
-    assets.rails = generator.add(kRailsScene);
     assets.glade = generator.add(kGladeScene);
-    assets.yard = generator.add(kYardScene);
-    assets.paths = generator.add(kPathsScene);
     assets.strategy = generator.add(kStrategyScene);
-    assets.aiYard = generator.add(kAiYardScene);
     writePauseMenu(generator);
 
     auto& ai = project->settings().get<AiSettings>();
@@ -4706,43 +5300,33 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     const auto build = [&](const char* file, void (*make)(const Generator&, Scene&)) {
         Scene scene{services};
         make(generator, scene);
+        if (std::string_view(file) == kWorldScene) {
+            for (const WorldArea& area : kWorldAreas) {
+                Node* branch = scene.root()->find(area.name);
+                REQUIRE(branch);
+                addBouncedLight(*branch);
+            }
+        } else if (std::string_view(file) != kMenuScene) {
+            addBouncedLight(*scene.root());
+        }
         if (std::string_view(file) != kMenuScene) {
-            addBouncedLight(scene);
             softShadows(*scene.root());
         }
         REQUIRE(serializer.save(scene, kShowcase / file));
     };
-    build(kVillageScene, buildVillage);
-    build(kWorkshopScene, buildWorkshop);
+    build(kWorldScene, buildWorld);
     build(kSunsetScene, buildSunset);
-    build(kLooksScene, buildLooks);
-    build(kRangeScene, buildRange);
-    build(kRailsScene, buildRails);
     build(kGladeScene, buildGlade);
-    build(kYardScene, buildYard);
-    build(kPathsScene, buildPaths);
     build(kStrategyScene, buildStrategy);
-    build(kAiYardScene, buildAiYard);
     build(kMenuScene, buildMenu);
 
     auto& general = project->settings().get<GeneralSettings>();
     general.gameName = "Yqlora Showcase";
     general.startupScene = {assets.menu};
     general.translations = translations;
+    general.globalNodes = {{assets.travel}};
     auto& buildSettings = project->settings().get<BuildSettings>();
-    buildSettings.scenes = {
-        {assets.village},
-        {assets.workshop},
-        {assets.sunset},
-        {assets.looks},
-        {assets.range},
-        {assets.rails},
-        {assets.glade},
-        {assets.yard},
-        {assets.paths},
-        {assets.strategy},
-        {assets.aiYard}
-    };
+    buildSettings.scenes = {{assets.world}, {assets.sunset}, {assets.glade}, {assets.strategy}};
     REQUIRE(project->settings().save(general));
     REQUIRE(project->settings().save(project->settings().get<AudioSettings>()));
     REQUIRE(project->settings().save(buildSettings));
@@ -4758,7 +5342,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     services.setProject(nullptr);
 }
 
-TEST_CASE("Showcase: Play in the menu opens the village, its portals the rainy sunset and the workshop, and back")
+TEST_CASE("Showcase: Play in the menu opens the world, its portals the rainy sunset and the glade, and back to them")
 {
     Showcase showcase;
     REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kMenuScene)}));
@@ -4766,7 +5350,7 @@ TEST_CASE("Showcase: Play in the menu opens the village, its portals the rainy s
     auto* play = findInLevel<Button>(showcase, "Canvas/Center/Column/Play");
     REQUIRE(play);
     play->onPressed.emit();
-    REQUIRE(waitForLevel(showcase, "Village"));
+    REQUIRE(waitForLevel(showcase, "World"));
 
     // Портал: игрок входит в его ворота - затемнение и загрузка.
     const auto walkInto = [&](const char* gate) {
@@ -4776,22 +5360,37 @@ TEST_CASE("Showcase: Play in the menu opens the village, its portals the rainy s
         REQUIRE(target);
         player->setWorldPosition(target->worldPosition() + Vec3(0.0f, 0.1f, 0.0f));
     };
+    // Вернувшись, игрок стоит у портала, через который ушёл, а не в начале мира.
+    const auto standsAt = [&](const char* arrival) {
+        auto* player = findInLevel<Node3D>(showcase, "Player");
+        auto* point = findInLevel<Node3D>(showcase, arrival);
+        REQUIRE(player);
+        REQUIRE(point);
+        CHECK(glm::length(player->worldPosition() - point->worldPosition()) < 1.0f);
+    };
     showcase.run(0.5f);
-    walkInto("Portal/Gate");
+    walkInto("Village/Portal/Gate");
     REQUIRE(waitForLevel(showcase, "Sunset"));
     showcase.run(0.5f);
     walkInto("Portal/Gate");
-    REQUIRE(waitForLevel(showcase, "Village"));
+    REQUIRE(waitForLevel(showcase, "World"));
+    showcase.run(0.1f);
+    standsAt(kFromSunset);
     showcase.run(0.5f);
-    walkInto("Workshop Door/Portal/Gate");
-    REQUIRE(waitForLevel(showcase, "Workshop"));
+    walkInto("Village/Glade Door/Portal/Gate");
+    REQUIRE(waitForLevel(showcase, "Glade"));
+    showcase.run(0.5f);
+    walkInto("Portal/Gate");
+    REQUIRE(waitForLevel(showcase, "World"));
+    showcase.run(0.1f);
+    standsAt(kFromGlade);
 }
 
 TEST_CASE("Showcase: in the village the player stands, coins are picked, the fire burns, lava hurts")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kVillageScene)}));
-    auto* platform = findInLevel<Node3D>(showcase, "Platform");
+    startInArea(showcase, "Village");
+    auto* platform = findInLevel<Node3D>(showcase, "Village/Platform");
     REQUIRE(platform);
     const Vec3 platformStart = platform->worldPosition();
     showcase.run(2.0f);
@@ -4800,10 +5399,11 @@ TEST_CASE("Showcase: in the village the player stands, coins are picked, the fir
     REQUIRE(player);
     CHECK(player->worldPosition().y > -0.2f);
     CHECK(player->worldPosition().y < 0.5f);
-    auto* crate = findInLevel<Node3D>(showcase, "Crate 4");
+    auto* crate = findInLevel<Node3D>(showcase, "Village/Crate 4");
     REQUIRE(crate);
     CHECK(crate->worldPosition().y > 0.3f);
-    for (const char* emitter : {"Campfire/Flames", "Campfire/Smoke", "Campfire/Embers", "Portal/Swirl"}) {
+    for (const char* emitter :
+         {"Village/Campfire/Flames", "Village/Campfire/Smoke", "Village/Campfire/Embers", "Village/Portal/Swirl"}) {
         CAPTURE(emitter);
         auto* fire = findInLevel<ParticleEmitter>(showcase, emitter);
         REQUIRE(fire);
@@ -4812,17 +5412,17 @@ TEST_CASE("Showcase: in the village the player stands, coins are picked, the fir
     showcase.run(1.0f);
     CHECK(glm::length(platform->worldPosition() - platformStart) > 0.5f);
 
-    auto* coin = findInLevel<Node3D>(showcase, "Coin 1");
+    auto* coin = findInLevel<Node3D>(showcase, "Village/Coin 1");
     REQUIRE(coin);
     player->setWorldPosition(coin->worldPosition() - Vec3(0.0f, 1.0f, 0.0f));
     showcase.run(0.3f);
-    CHECK(findInLevel<Node3D>(showcase, "Coin 1") == nullptr);
+    CHECK(findInLevel<Node3D>(showcase, "Village/Coin 1") == nullptr);
     auto* coins = findInLevel<Label>(showcase, "HUD/Coins");
     REQUIRE(coins);
     CHECK(coins->text().find('1') != std::string::npos);
 
     auto* health = player->getComponent<Health>();
-    auto* lava = findInLevel<Node3D>(showcase, "Lava");
+    auto* lava = findInLevel<Node3D>(showcase, "Village/Lava");
     REQUIRE(health);
     REQUIRE(lava);
     const float before = health->health();
@@ -4834,14 +5434,14 @@ TEST_CASE("Showcase: in the village the player stands, coins are picked, the fir
 TEST_CASE("Showcase: the hut switches to first person, the yard to the top view")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kVillageScene)}));
+    startInArea(showcase, "Village");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
     auto* first = findInLevel<FirstPersonCamera>(showcase, "Player/First Person Rig");
     auto* third = findInLevel<ThirdPersonCamera>(showcase, "Third Person Rig");
     auto* top = findInLevel<FollowCamera>(showcase, "Top Down Rig");
-    auto* hut = findInLevel<Node3D>(showcase, "Hut");
-    auto* yard = findInLevel<Node3D>(showcase, "Yard");
+    auto* hut = findInLevel<Node3D>(showcase, "Village/Hut");
+    auto* yard = findInLevel<Node3D>(showcase, "Village/Yard");
     REQUIRE(player);
     REQUIRE(first);
     REQUIRE(third);
@@ -4857,7 +5457,7 @@ TEST_CASE("Showcase: the hut switches to first person, the yard to the top view"
     showcase.run(0.3f);
     CHECK(top->priority() > third->priority());
     CHECK(top->priority() > first->priority());
-    player->setWorldPosition({0.0f, 0.1f, 6.0f});
+    player->setWorldPosition(kVillageAt + Vec3(0.0f, 0.1f, 6.0f));
     showcase.run(0.3f);
     CHECK(third->priority() > top->priority());
 }
@@ -4865,9 +5465,9 @@ TEST_CASE("Showcase: the hut switches to first person, the yard to the top view"
 TEST_CASE("Showcase: the workshop's rope hangs, the spring holds, the balls bounce, the ice crate slides")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorkshopScene)}));
-    auto* ball = findInLevel<Node3D>(showcase, "Ball 3");
-    auto* sled = findInLevel<Node3D>(showcase, "Ice Crate");
+    startInArea(showcase, "Workshop");
+    auto* ball = findInLevel<Node3D>(showcase, "Workshop/Ball 3");
+    auto* sled = findInLevel<Node3D>(showcase, "Workshop/Ice Crate");
     REQUIRE(ball);
     REQUIRE(sled);
     const Vec3 sledStart = sled->worldPosition();
@@ -4884,11 +5484,11 @@ TEST_CASE("Showcase: the workshop's rope hangs, the spring holds, the balls boun
     CHECK(highestAfterFloor > 1.5f);
     CHECK(glm::length(sled->worldPosition() - sledStart) > 2.0f);
 
-    auto* lantern = findInLevel<Node3D>(showcase, "Lantern");
+    auto* lantern = findInLevel<Node3D>(showcase, "Workshop/Lantern");
     REQUIRE(lantern);
     CHECK(lantern->worldPosition().y > 0.5f);
     CHECK(lantern->worldPosition().y < 4.5f);
-    auto* weight = findInLevel<Node3D>(showcase, "Spring Crate");
+    auto* weight = findInLevel<Node3D>(showcase, "Workshop/Spring Crate");
     REQUIRE(weight);
     CHECK(weight->worldPosition().y > 2.5f);
 }
@@ -4896,14 +5496,14 @@ TEST_CASE("Showcase: the workshop's rope hangs, the spring holds, the balls boun
 TEST_CASE("Showcase: in the boxing ring the arms show in first person, punches swing the bag")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorkshopScene)}));
+    startInArea(showcase, "Workshop");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
     auto* camera = findInLevel<Camera3D>(showcase, "Camera");
     auto* arms = findInLevel<Camera3D>(showcase, "Camera/Arms Camera");
     auto* first = findInLevel<FirstPersonCamera>(showcase, "Player/First Person Rig");
-    auto* bag = findInLevel<RigidBody>(showcase, "Boxing Ring/Heavy Bag");
-    auto* zone = findInLevel<Node>(showcase, "Boxing Ring/Ring Zone");
+    auto* bag = findInLevel<RigidBody>(showcase, "Workshop/Boxing Ring/Heavy Bag");
+    auto* zone = findInLevel<Node>(showcase, "Workshop/Boxing Ring/Ring Zone");
     REQUIRE(player);
     REQUIRE(camera);
     REQUIRE(arms);
@@ -4923,7 +5523,7 @@ TEST_CASE("Showcase: in the boxing ring the arms show in first person, punches s
     CHECK_FALSE(inMask(camera->cullingMask(), kArmsLayer));
 
     // На ринге, лицом к груше (она к -Z от середины).
-    auto* ring = findInLevel<Node3D>(showcase, "Boxing Ring");
+    auto* ring = findInLevel<Node3D>(showcase, "Workshop/Boxing Ring");
     REQUIRE(ring);
     player->setWorldPosition(ring->worldPosition() + Vec3(0.0f, 0.3f, -0.1f));
     // Камера переходит с вида сзади на вид от первого лица плавно.
@@ -4933,7 +5533,7 @@ TEST_CASE("Showcase: in the boxing ring the arms show in first person, punches s
     CHECK_FALSE(inMask(camera->cullingMask(), kPlayerBodyLayer));
 
     // Прямой левой, потом правой: груша качается от каждого.
-    auto* bagNode = findInLevel<Node3D>(showcase, "Boxing Ring/Heavy Bag");
+    auto* bagNode = findInLevel<Node3D>(showcase, "Workshop/Boxing Ring/Heavy Bag");
     REQUIRE(bagNode);
     const Vec3 rest = bagNode->worldPosition();
     CHECK(callMethod(*boxer, "punchLeft", {}, showcase.registry).called);
@@ -4956,12 +5556,12 @@ TEST_CASE(
 )
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorkshopScene)}));
+    startInArea(showcase, "Workshop");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
-    auto* ring = findInLevel<Node3D>(showcase, "Fighter Ring");
-    auto* fighter = findInLevel<Node3D>(showcase, "Fighter Ring/Fighter");
-    auto* zone = findInLevel<Node>(showcase, "Fighter Ring/Ring Zone");
+    auto* ring = findInLevel<Node3D>(showcase, "Workshop/Fighter Ring");
+    auto* fighter = findInLevel<Node3D>(showcase, "Workshop/Fighter Ring/Fighter");
+    auto* zone = findInLevel<Node>(showcase, "Workshop/Fighter Ring/Ring Zone");
     REQUIRE(player);
     REQUIRE(ring);
     REQUIRE(fighter);
@@ -5014,7 +5614,7 @@ TEST_CASE(
     // Попадание - анимация верха тела и полшага назад, тело не разваливается.
     CHECK(fighter->getComponent<Ragdoll>()->mode() == RagdollMode::Animated);
     // В точке удара вспыхнули частицы: эмиттер вспышки перенесён к бойцу.
-    auto* sparks = findInLevel<Node3D>(showcase, "Punch Sparks");
+    auto* sparks = findInLevel<Node3D>(showcase, "Workshop/Punch Sparks");
     REQUIRE(sparks);
     CHECK(glm::length(sparks->worldPosition() - fighter->worldPosition()) < 2.5f);
 
@@ -5052,10 +5652,10 @@ TEST_CASE(
 )
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kAiYardScene)}));
+    startInArea(showcase, "AI Yard");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
-    auto* guard = findInLevel<Node3D>(showcase, "Guard 1");
+    auto* guard = findInLevel<Node3D>(showcase, "AI Yard/Guard 1");
     REQUIRE(player);
     REQUIRE(guard);
     auto* agent = guard->getComponent<BehaviorAgent>();
@@ -5079,9 +5679,9 @@ TEST_CASE(
     // Стражник стоит у ящика лицом на север; игрок за ящиком.
     agent->setPaused(true);
     guard->getComponent<NavigationAgent>()->stop();
-    guard->setWorldPosition({-1.0f, 0.1f, -5.0f});
+    guard->setWorldPosition(kAiYardAt + Vec3(-1.0f, 0.1f, -5.0f));
     guard->transform().setRotation(Quat(1.0f, 0.0f, 0.0f, 0.0f));
-    player->setWorldPosition({-1.0f, 0.1f, -10.3f});
+    player->setWorldPosition(kAiYardAt + Vec3(-1.0f, 0.1f, -10.3f));
     auto* walker = player->getComponent<PlayerController>();
     REQUIRE(walker);
     // Присед из кода: ввод игрока его не сбросит.
@@ -5101,9 +5701,9 @@ TEST_CASE(
     CHECK(health->health() < health->maxHealth());
 
     // Камень, упавший рядом, слышно: ключ heard у стражника.
-    player->setWorldPosition({0.0f, 0.1f, 15.0f});
+    player->setWorldPosition(kAiYardAt + Vec3(0.0f, 0.1f, 15.0f));
     showcase.run(1.0f);
-    auto* stone = findInLevel<Node3D>(showcase, "Stone 1");
+    auto* stone = findInLevel<Node3D>(showcase, "AI Yard/Stone 1");
     REQUIRE(stone);
     stone->setWorldPosition(guard->worldPosition() + Vec3(3.0f, 3.0f, 0.0f));
     showcase.run(1.5f);
@@ -5113,16 +5713,16 @@ TEST_CASE(
 TEST_CASE("Showcase: in the AI yard the player punches a guard down in third person, the guard comes back")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kAiYardScene)}));
+    startInArea(showcase, "AI Yard");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
-    auto* guard = findInLevel<Node3D>(showcase, "Guard 2");
+    auto* guard = findInLevel<Node3D>(showcase, "AI Yard/Guard 2");
     REQUIRE(player);
     REQUIRE(guard);
     guard->getComponent<BehaviorAgent>()->setPaused(true);
     guard->getComponent<NavigationAgent>()->stop();
-    guard->setWorldPosition({-10.0f, 0.1f, 8.0f});
-    player->setWorldPosition({-10.0f, 0.1f, 9.0f});
+    guard->setWorldPosition(kAiYardAt + Vec3(-10.0f, 0.1f, 8.0f));
+    player->setWorldPosition(kAiYardAt + Vec3(-10.0f, 0.1f, 9.0f));
     player->transform().setRotation(Quat(1.0f, 0.0f, 0.0f, 0.0f));
     showcase.run(0.5f);
     Component* punch = scriptComponent(*player, "PlayerPunch");
@@ -5150,15 +5750,15 @@ TEST_CASE("Showcase: in the AI yard the player punches a guard down in third per
 TEST_CASE("Showcase: in the AI yard the dummies follow the carrot in the player's hands, not the one lying")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kAiYardScene)}));
+    startInArea(showcase, "AI Yard");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
-    auto* carrot = findInLevel<Node3D>(showcase, "Carrot");
+    auto* carrot = findInLevel<Node3D>(showcase, "AI Yard/Carrot");
     REQUIRE(player);
     REQUIRE(carrot);
     std::vector<Node3D*> followers;
     for (int i = 1; i <= 4; ++i) {
-        auto* follower = findInLevel<Node3D>(showcase, "Follower " + std::to_string(i));
+        auto* follower = findInLevel<Node3D>(showcase, "AI Yard/Follower " + std::to_string(i));
         REQUIRE(follower);
         followers.push_back(follower);
     }
@@ -5195,10 +5795,10 @@ TEST_CASE("Showcase: in the AI yard the dummies follow the carrot in the player'
 TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, the bridge hangs, the snake crawls")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorkshopScene)}));
+    startInArea(showcase, "Workshop");
     showcase.run(1.0f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
-    auto* crate = findInLevel<Node3D>(showcase, "Crate 2");
+    auto* crate = findInLevel<Node3D>(showcase, "Workshop/Crate 2");
     auto* interactor = findInLevel<Interactor>(showcase, "Player");
     REQUIRE(player);
     REQUIRE(crate);
@@ -5228,8 +5828,8 @@ TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, th
     showcase.run(0.3f);
     CHECK(glm::length(crate->worldPosition() - held) > 1.5f);
 
-    auto* lever = findInLevel<Interactable>(showcase, "Lever");
-    auto* portcullis = findInLevel<Node3D>(showcase, "Portcullis");
+    auto* lever = findInLevel<Interactable>(showcase, "Workshop/Lever");
+    auto* portcullis = findInLevel<Node3D>(showcase, "Workshop/Portcullis");
     REQUIRE(lever);
     REQUIRE(portcullis);
     const float closed = portcullis->worldPosition().y;
@@ -5238,7 +5838,7 @@ TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, th
     CHECK(portcullis->worldPosition().y > closed + 1.5f);
 
     // Мост провисает, но держится за столбы.
-    auto* bridge = findInLevel<Node3D>(showcase, "Chain Bridge");
+    auto* bridge = findInLevel<Node3D>(showcase, "Workshop/Chain Bridge");
     REQUIRE(bridge);
     REQUIRE(!bridge->children().empty());
     const auto* middle = dynamic_cast<const Node3D*>(bridge->children()[bridge->children().size() / 2].get());
@@ -5246,8 +5846,8 @@ TEST_CASE("Showcase: a crate is carried and thrown, the lever lifts the gate, th
     CHECK(middle->worldPosition().y < 2.45f);
     CHECK(middle->worldPosition().y > 0.5f);
 
-    auto* snake = findInLevel<Node3D>(showcase, "Snake");
-    auto* tower = findInLevel<Node3D>(showcase, "Glued Crate 3");
+    auto* snake = findInLevel<Node3D>(showcase, "Workshop/Snake");
+    auto* tower = findInLevel<Node3D>(showcase, "Workshop/Glued Crate 3");
     REQUIRE(snake);
     REQUIRE(tower);
     const Vec3 snakeStart = snake->worldPosition();
@@ -5319,7 +5919,7 @@ TEST_CASE("Showcase: the sound glade sounds, a crate hits loud, the pool muffles
 TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the door swings, the lift rides")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+    startInArea(showcase, "Yard");
     showcase.run(0.5f);
     auto* animator = findInLevel<CharacterAnimator>(showcase, "Player");
     auto* walker = findInLevel<PlayerController>(showcase, "Player");
@@ -5337,38 +5937,38 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
 
     // Дверь открыта к 1.2 с своей анимации, лифт наверху к 5 с.
     showcase.run(0.7f);
-    auto* hinge = findInLevel<Node3D>(showcase, "Door Hinge");
+    auto* hinge = findInLevel<Node3D>(showcase, "Yard/Door Hinge");
     REQUIRE(hinge);
     CHECK(hinge->transform().rotationDegrees().y == doctest::Approx(-100.0f).epsilon(0.05));
     showcase.run(3.4f);
-    auto* lift = findInLevel<Node3D>(showcase, "Lift Shaft/Lift");
+    auto* lift = findInLevel<Node3D>(showcase, "Yard/Lift Shaft/Lift");
     REQUIRE(lift);
     CHECK(lift->worldPosition().y == doctest::Approx(2.7f).epsilon(0.05));
 
     // Ряд: у бегущего манекена кость бедра в шаге, последний машет поверх ходьбы.
-    auto* runner = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips/Thigh.R");
+    auto* runner = findInLevel<Node3D>(showcase, "Yard/Dummy 3/Dummy/Hips/Thigh.R");
     REQUIRE(runner);
     CHECK(glm::angle(runner->transform().rotation()) > glm::radians(3.0f));
-    auto* waver = findInLevel<AnimationPlayer>(showcase, "Dummy 8");
+    auto* waver = findInLevel<AnimationPlayer>(showcase, "Yard/Dummy 8");
     REQUIRE(waver);
     REQUIRE(waver->layers.size() == 1);
-    auto* arm = findInLevel<Node3D>(showcase, "Dummy 8/Dummy/Hips/Spine/Chest/UpperArm.R");
+    auto* arm = findInLevel<Node3D>(showcase, "Yard/Dummy 8/Dummy/Hips/Spine/Chest/UpperArm.R");
     REQUIRE(arm);
     CHECK(glm::angle(arm->transform().rotation()) > glm::radians(60.0f));
     // Присевший ниже стоящего, и таз опустился, а не ушёл вбок; бегущий
     // наклонён вперёд, туда, куда смотрит.
-    auto* standing = findInLevel<Node3D>(showcase, "Dummy 1/Dummy/Hips");
-    auto* crouched = findInLevel<Node3D>(showcase, "Dummy 4/Dummy/Hips");
-    auto* crouchedRoot = findInLevel<Node3D>(showcase, "Dummy 4");
+    auto* standing = findInLevel<Node3D>(showcase, "Yard/Dummy 1/Dummy/Hips");
+    auto* crouched = findInLevel<Node3D>(showcase, "Yard/Dummy 4/Dummy/Hips");
+    auto* crouchedRoot = findInLevel<Node3D>(showcase, "Yard/Dummy 4");
     REQUIRE(standing);
     REQUIRE(crouched);
     REQUIRE(crouchedRoot);
     CHECK(crouched->worldPosition().y < standing->worldPosition().y - 0.2f);
     const Vec3 drift = crouched->worldPosition() - crouchedRoot->worldPosition();
     CHECK(glm::length(Vec2(drift.x, drift.z)) < 0.1f);
-    auto* runnerRoot = findInLevel<Node3D>(showcase, "Dummy 3");
-    auto* runnerHips = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips");
-    auto* runnerHead = findInLevel<Node3D>(showcase, "Dummy 3/Dummy/Hips/Spine/Chest/Neck/Head");
+    auto* runnerRoot = findInLevel<Node3D>(showcase, "Yard/Dummy 3");
+    auto* runnerHips = findInLevel<Node3D>(showcase, "Yard/Dummy 3/Dummy/Hips");
+    auto* runnerHead = findInLevel<Node3D>(showcase, "Yard/Dummy 3/Dummy/Hips/Spine/Chest/Neck/Head");
     REQUIRE(runnerRoot);
     REQUIRE(runnerHips);
     REQUIRE(runnerHead);
@@ -5377,9 +5977,9 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     // Ходьба вперёд, а не назад: нога, которая проносится вперёд, поднята
     // (колено согнуто), а опорная, уходящая назад, идёт низко.
     {
-        auto* walkerRoot = findInLevel<Node3D>(showcase, "Dummy 2");
-        auto* leftFoot = findInLevel<Node3D>(showcase, "Dummy 2/Dummy/Hips/Thigh.L/Shin.L/Foot.L");
-        auto* rightFoot = findInLevel<Node3D>(showcase, "Dummy 2/Dummy/Hips/Thigh.R/Shin.R/Foot.R");
+        auto* walkerRoot = findInLevel<Node3D>(showcase, "Yard/Dummy 2");
+        auto* leftFoot = findInLevel<Node3D>(showcase, "Yard/Dummy 2/Dummy/Hips/Thigh.L/Shin.L/Foot.L");
+        auto* rightFoot = findInLevel<Node3D>(showcase, "Yard/Dummy 2/Dummy/Hips/Thigh.R/Shin.R/Foot.R");
         REQUIRE(walkerRoot);
         REQUIRE(leftFoot);
         REQUIRE(rightFoot);
@@ -5413,26 +6013,26 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
     }
 
     // Кабель тянется к шару: конец цепочки у шара.
-    auto* tip = findInLevel<Node3D>(showcase, "Cable/Link 1/Link 2/Link 3/Link 4/Link 5/Link 6/Tip");
-    auto* lure = findInLevel<Node3D>(showcase, "Lure");
+    auto* tip = findInLevel<Node3D>(showcase, "Yard/Cable/Link 1/Link 2/Link 3/Link 4/Link 5/Link 6/Tip");
+    auto* lure = findInLevel<Node3D>(showcase, "Yard/Lure");
     REQUIRE(tip);
     REQUIRE(lure);
     CHECK(glm::length(tip->worldPosition() - lure->worldPosition()) < 0.05f);
 
     // Рэгдоллы по мешу манекена: тело на каждую из 17 костей, бедро - капсула.
     // Обмякший упал с ящика, у того, что с мышцами, голова на месте.
-    auto* sleeper = findInLevel<Ragdoll>(showcase, "Sleeper");
-    auto* puppet = findInLevel<Ragdoll>(showcase, "Puppet");
+    auto* sleeper = findInLevel<Ragdoll>(showcase, "Yard/Sleeper");
+    auto* puppet = findInLevel<Ragdoll>(showcase, "Yard/Puppet");
     REQUIRE(sleeper);
     REQUIRE(puppet);
     CHECK(puppet->parts().size() == 17);
-    Node* thighBone = findInLevel<Node>(showcase, "Puppet/Dummy/Hips/Thigh.L");
+    Node* thighBone = findInLevel<Node>(showcase, "Yard/Puppet/Dummy/Hips/Thigh.L");
     REQUIRE(thighBone);
     const int thighPart = puppet->partOf(NodeRef{thighBone->id()});
     REQUIRE(thighPart >= 0);
     CHECK(puppet->parts()[static_cast<std::size_t>(thighPart)].shape == RagdollShape::Capsule);
-    auto* sleeperHips = findInLevel<Node3D>(showcase, "Sleeper/Dummy/Hips");
-    auto* puppetHead = findInLevel<Node3D>(showcase, "Puppet/Dummy/Hips/Spine/Chest/Neck/Head");
+    auto* sleeperHips = findInLevel<Node3D>(showcase, "Yard/Sleeper/Dummy/Hips");
+    auto* puppetHead = findInLevel<Node3D>(showcase, "Yard/Puppet/Dummy/Hips/Spine/Chest/Neck/Head");
     REQUIRE(sleeperHips);
     REQUIRE(puppetHead);
     CHECK(sleeperHips->worldPosition().y < 0.6f);
@@ -5450,7 +6050,7 @@ TEST_CASE("Showcase: in the animation yard the dummy walks by its animator, the 
 TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the ledge and keep off the swamp")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kPathsScene)}));
+    startInArea(showcase, "Paths");
     showcase.run(0.5f);
     auto* navigation = showcase.game.system<NavigationWorld>();
     REQUIRE(navigation);
@@ -5464,14 +6064,17 @@ TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the 
     screen->layout();
     CHECK(pointer->controlAt({640.0f, 360.0f}) == nullptr);
     // Карта запечена и загружена: путь вдоль коридора есть.
-    CHECK_FALSE(navigation->findPath({-12.0f, 0.0f, 4.0f}, {12.0f, 0.0f, 4.0f}).empty());
+    CHECK_FALSE(navigation->findPath(kPathsAt + Vec3(-12.0f, 0.0f, 4.0f), kPathsAt + Vec3(12.0f, 0.0f, 4.0f)).empty());
     // Болото дорогое: путь через него длиннее прямой (обходит его концы).
-    const std::vector<Vec3> around = navigation->findPath({1.5f, 0.0f, -8.0f}, {10.5f, 0.0f, -8.0f});
+    const std::vector<Vec3> around = navigation->findPath(
+        kPathsAt + Vec3(1.5f, 0.0f, -8.0f),
+        kPathsAt + Vec3(10.5f, 0.0f, -8.0f)
+    );
     REQUIRE(around.size() > 2);
 
-    auto* eastbound = findInLevel<Node3D>(showcase, "Eastbound 1");
-    auto* climber = findInLevel<Node3D>(showcase, "Climber");
-    auto* swampWalker = findInLevel<Node3D>(showcase, "Swamp Walker");
+    auto* eastbound = findInLevel<Node3D>(showcase, "Paths/Eastbound 1");
+    auto* climber = findInLevel<Node3D>(showcase, "Paths/Climber");
+    auto* swampWalker = findInLevel<Node3D>(showcase, "Paths/Swamp Walker");
     REQUIRE(eastbound);
     REQUIRE(climber);
     REQUIRE(swampWalker);
@@ -5483,7 +6086,7 @@ TEST_CASE("Showcase: in the paths room characters walk the baked map, climb the 
         showcase.run(kFrame);
         highest = std::max(highest, climber->worldPosition().y);
         // Болото - x от 4 до 8, z от -12 до -4: пешеход ходит в обход.
-        const Vec3 p = swampWalker->worldPosition();
+        const Vec3 p = swampWalker->worldPosition() - kPathsAt;
         if (p.x > 4.3f && p.x < 7.7f && p.z > -11.7f && p.z < -4.3f) {
             ++inSwamp;
         }
@@ -5549,20 +6152,81 @@ TEST_CASE("Showcase: in the strategy room a frame selects units and an order sen
     CHECK_FALSE(ring->active());
 }
 
+TEST_CASE(
+    "Showcase: the world stands on a terrain - flat under the quarters, rock on the terraces, snow on the "
+    "peak, a hole over the cave, and the player walks on it"
+)
+{
+    Showcase showcase;
+    startInArea(showcase, "Hills");
+    showcase.run(0.5f);
+    auto* terrain = findInLevel<Terrain>(showcase, "Terrain");
+    REQUIRE(terrain);
+    // Под площадками кварталов земля чуть ниже их полов.
+    for (const WorldArea& area : kWorldAreas) {
+        if (std::string_view(area.name) == "Hills") {
+            continue;
+        }
+        CAPTURE(area.name);
+        const auto height = terrain->heightAt(area.at.x, area.at.z);
+        REQUIRE(height);
+        CHECK(*height == doctest::Approx(-kGroundBelowFloors).epsilon(0.01));
+    }
+    // Между кварталами холмы, у края горы.
+    CHECK(*terrain->heightAt(-45.0f, -30.0f) > 1.0f);
+    CHECK(*terrain->heightAt(0.0f, -200.0f) > 20.0f);
+
+    // На вершине (самой высокой точке у её середины) лежит снег.
+    Vec3 peak = kHillsAt + kErodedPeak;
+    float top = 0.0f;
+    for (float dx = -4.0f; dx <= 4.0f; dx += 0.25f) {
+        for (float dz = -4.0f; dz <= 4.0f; dz += 0.25f) {
+            const Vec3 point = kHillsAt + kErodedPeak + Vec3(dx, 0.0f, dz);
+            if (const float height = *terrain->heightAt(point.x, point.z); height > top) {
+                top = height;
+                peak = point;
+            }
+        }
+    }
+    CHECK(top > kPeakSnow + kSnowFade);
+    CHECK(terrain->layerAt(peak.x, peak.z) == kSnowLayer);
+    CHECK(terrain->layerAt(kHillsAt.x, kHillsAt.z) == kDirtLayer);
+    // На террасах есть и ровные площадки (трава), и крутые подъёмы (камень).
+    bool grass = false;
+    bool rock = false;
+    for (float x = -8.0f; x <= 8.0f; x += 0.25f) {
+        const Vec3 point = kHillsAt + kTerracedHill + Vec3(x, 0.0f, 0.0f);
+        grass = grass || terrain->layerAt(point.x, point.z) == kGrassLayer;
+        rock = rock || terrain->layerAt(point.x, point.z) == kRockLayer;
+    }
+    CHECK(grass);
+    CHECK(rock);
+    // Над устьем пещеры дыра, внутри тоннеля и перед ним - нет.
+    const Vec3 mouth = kHillsAt + kCaveMouth;
+    CHECK(terrain->holeAt(mouth.x, mouth.z + 0.5f));
+    CHECK_FALSE(terrain->holeAt(mouth.x, mouth.z - 4.0f));
+
+    // Игрок стоит на холме, а в пещере - на её полу, а не на холме над ней.
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    REQUIRE(player);
+    const Vec3 hill = kHillsAt + kTerracedHill;
+    player->setWorldPosition({hill.x, *terrain->heightAt(hill.x, hill.z) + 0.5f, hill.z});
+    showcase.run(1.0f);
+    CHECK(player->worldPosition().y == doctest::Approx(*terrain->heightAt(hill.x, hill.z)).epsilon(0.05));
+    player->setWorldPosition(mouth + Vec3(0.0f, 0.1f, -3.0f));
+    for (int i = 0; i < 2 * kFramesPerSecond; ++i) {
+        player->setWorldPosition(player->worldPosition() + Vec3(0.0f, 0.0f, 3.0f * kFrame));
+        showcase.run(kFrame);
+    }
+    CHECK(player->worldPosition().z > mouth.z + 2.0f);
+    CHECK(player->worldPosition().y < 0.5f);
+}
+
 TEST_CASE("Showcase: every level has its own clouds, sun rays, lens light and bounced light")
 {
     Showcase showcase;
     std::set<ResourceId> skies;
-    for (const char* file :
-         {kVillageScene,
-          kWorkshopScene,
-          kSunsetScene,
-          kLooksScene,
-          kGladeScene,
-          kYardScene,
-          kPathsScene,
-          kStrategyScene,
-          kAiYardScene}) {
+    for (const char* file : {kWorldScene, kSunsetScene, kGladeScene, kStrategyScene}) {
         CAPTURE(file);
         REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(file)}));
         showcase.run(0.1f);
@@ -5574,9 +6238,11 @@ TEST_CASE("Showcase: every level has its own clouds, sun rays, lens light and bo
         REQUIRE(camera);
         CHECK(camera->postProcess().overridden("lightShafts.enabled"));
         CHECK(camera->postProcess().overridden("lensFlare.enabled"));
-        CHECK(findInLevel<GiVolume>(showcase, "Bounced Light") != nullptr);
+        // В мире отражённый свет - у каждого квартала свой.
+        const bool world = std::string_view(file) == kWorldScene;
+        CHECK(findInLevel<GiVolume>(showcase, world ? "Workshop/Bounced Light" : "Bounced Light") != nullptr);
     }
-    CHECK(skies.size() == 9);
+    CHECK(skies.size() == 4);
 }
 
 TEST_CASE(
@@ -5584,7 +6250,7 @@ TEST_CASE(
 )
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kRangeScene)}));
+    startInArea(showcase, "Range");
     auto* player = findInLevel<Node3D>(showcase, "Player");
     REQUIRE(player);
     Component* gun = scriptComponent(*player, "PlayerGun");
@@ -5592,7 +6258,7 @@ TEST_CASE(
     DecalSystem* decals = player->scene()->system<DecalSystem>();
     REQUIRE(decals);
     // Перед средней мишенью, взгляд от первого лица вдоль -Z.
-    player->setWorldPosition({0.0f, 0.1f, -4.0f});
+    player->setWorldPosition(kRangeAt + Vec3(0.0f, 0.1f, -4.0f));
     showcase.run(1.0f);
     const std::size_t before = decals->count();
     REQUIRE(callMethod(*gun, "shoot", {}, showcase.registry).called);
@@ -5601,14 +6267,14 @@ TEST_CASE(
     const DecalSystem::Pooled& shot = decals->pooled().back();
     const auto* board = dynamic_cast<const Node3D*>(player->scene()->find(shot.attached));
     REQUIRE(board);
-    const Vec3 hole(board->worldMatrix() * shot.box[3]);
+    const Vec3 hole = Vec3(board->worldMatrix() * shot.box[3]) - kRangeAt;
     CHECK(std::abs(hole.x) < 0.3f);
     CHECK(hole.z == doctest::Approx(-8.95f).epsilon(0.01));
 
     // Перед средним ящиком на полке: выстрел толкает его, след едет с ним.
-    player->setWorldPosition({-8.0f, 0.1f, 1.0f});
+    player->setWorldPosition(kRangeAt + Vec3(-8.0f, 0.1f, 1.0f));
     showcase.run(1.0f);
-    auto* crate = findInLevel<Node3D>(showcase, "Shelf/Crate 2");
+    auto* crate = findInLevel<Node3D>(showcase, "Range/Shelf/Crate 2");
     REQUIRE(crate);
     const Vec3 crateBefore = crate->worldPosition();
     showcase.run(0.2f);
@@ -5620,7 +6286,7 @@ TEST_CASE(
     // Краскомёт за несколько секунд оставляет на стене справа брызги.
     showcase.run(4.0f);
     const bool painted = std::ranges::any_of(decals->pooled(), [](const DecalSystem::Pooled& decal) {
-        return decal.box[3].x > 10.0f;
+        return decal.box[3].x > kRangeAt.x + 10.0f;
     });
     CHECK(painted);
 }
@@ -5628,14 +6294,14 @@ TEST_CASE(
 TEST_CASE("Showcase: on the rails the train goes round its spline, the fence stands, the wire sparks, the dolly rides")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kRailsScene)}));
-    auto* train = findInLevel<Node3D>(showcase, "Train");
-    auto* rails = findInLevel<Spline>(showcase, "Rail Loop");
+    startInArea(showcase, "Rails");
+    auto* train = findInLevel<Node3D>(showcase, "Rails/Train");
+    auto* rails = findInLevel<Spline>(showcase, "Rails/Rail Loop");
     REQUIRE(train);
     REQUIRE(rails);
     // Полотно уложено, столбы расставлены (созданы кодом при входе в сцену).
-    CHECK(findInLevel<MeshRenderer>(showcase, "Rail Loop")->runtimeMesh().id != 0);
-    CHECK(findInLevel<SplineScatter>(showcase, "Fence")->instances().size() > 10);
+    CHECK(findInLevel<MeshRenderer>(showcase, "Rails/Rail Loop")->runtimeMesh().id != 0);
+    CHECK(findInLevel<SplineScatter>(showcase, "Rails/Fence")->instances().size() > 10);
     showcase.run(1.0f);
     const Vec3 start = train->worldPosition();
     float farthest = 0.0f;
@@ -5646,31 +6312,32 @@ TEST_CASE("Showcase: on the rails the train goes round its spline, the fence sta
     }
     CHECK(glm::length(train->worldPosition() - start) > 2.0f);
     CHECK(farthest < 0.05f);
-    CHECK(findInLevel<ParticleEmitter>(showcase, "Wire")->particleCount() > 0);
+    CHECK(findInLevel<ParticleEmitter>(showcase, "Rails/Wire")->particleCount() > 0);
 
     // В зоне у забора камера на рельсе: стоит на его прямой x = -19, y = 3.
     auto* player = findInLevel<Node3D>(showcase, "Player");
-    auto* dolly = findInLevel<Node3D>(showcase, "Dolly Rig");
+    auto* dolly = findInLevel<Node3D>(showcase, "Rails/Dolly Rig");
     REQUIRE(player);
     REQUIRE(dolly);
-    player->setWorldPosition({-14.0f, 0.1f, -4.0f});
+    player->setWorldPosition(kRailsAt + Vec3(-14.0f, 0.1f, -4.0f));
     showcase.run(1.0f);
-    CHECK(dolly->worldPosition().x == doctest::Approx(-19.0f).epsilon(0.01));
-    CHECK(dolly->worldPosition().y == doctest::Approx(3.0f).epsilon(0.01));
-    CHECK(dolly->worldPosition().z == doctest::Approx(-4.0f).epsilon(0.05));
+    const Vec3 onTrack = dolly->worldPosition() - kRailsAt;
+    CHECK(onTrack.x == doctest::Approx(-19.0f).epsilon(0.01));
+    CHECK(onTrack.y == doctest::Approx(3.0f).epsilon(0.01));
+    CHECK(onTrack.z == doctest::Approx(-4.0f).epsilon(0.05));
 }
 
 TEST_CASE("Showcase: each booth of the looks gallery changes the picture by its own volume")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kLooksScene)}));
+    startInArea(showcase, "Looks");
     showcase.run(0.1f);
     auto* camera = findInLevel<Camera3D>(showcase, "Camera");
     REQUIRE(camera);
     const PostProcessSystem* system = camera->scene()->system<PostProcessSystem>();
     REQUIRE(system);
     const auto inside = [&](const char* booth) {
-        auto* node = findInLevel<Node3D>(showcase, booth);
+        auto* node = findInLevel<Node3D>(showcase, std::string("Looks/") + booth);
         REQUIRE(node);
 
         return system->settingsAt(camera, node->worldPosition() + Vec3(0.0f, 1.0f, 0.0f));
@@ -5682,10 +6349,10 @@ TEST_CASE("Showcase: each booth of the looks gallery changes the picture by its 
     CHECK(inside("Retro").posterize.enabled);
     CHECK(inside("Noir").colorGrading.saturation == doctest::Approx(0.0f));
     CHECK(inside("Noir").filmGrain.enabled);
-    CHECK(findInLevel<FogVolume>(showcase, "Fog Room/Fog") != nullptr);
-    CHECK(findInLevel<GiVolume>(showcase, "Light Room/Bounced Light") != nullptr);
+    CHECK(findInLevel<FogVolume>(showcase, "Looks/Fog Room/Fog") != nullptr);
+    CHECK(findInLevel<GiVolume>(showcase, "Looks/Light Room/Bounced Light") != nullptr);
     // У входа ни одна будка не действует.
-    const PostProcessEffects start = system->settingsAt(camera, Vec3(0.0f, 1.0f, 8.0f));
+    const PostProcessEffects start = system->settingsAt(camera, kLooksAt + Vec3(0.0f, 1.0f, 8.0f));
     CHECK_FALSE(start.outline.enabled);
     CHECK_FALSE(start.pixelate.enabled);
     CHECK_FALSE(start.depthOfField.enabled);
@@ -5705,10 +6372,11 @@ TEST_CASE("Showcase: the game package holds every scene, effect, shader and tran
     CHECK(contents.errors.empty());
     for (const char* file :
          {kMenuScene,
-          kVillageScene,
-          kWorkshopScene,
+          kWorldScene,
           kSunsetScene,
-          kLooksScene,
+          kGladeScene,
+          kStrategyScene,
+          "prefabs/Travel.yprefab",
           "effects/Flames.yparticles",
           "shaders/Water.yshader",
           "textures/Flames.png",
@@ -5785,7 +6453,7 @@ TEST_CASE("Showcase: on the yard stairs both legs step forward and a jump is as 
     for (const float fps : {20.0f, 60.0f, 144.0f, 240.0f}) {
         CAPTURE(fps);
         Showcase showcase;
-        REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+        startInArea(showcase, "Yard");
         showcase.run(0.5f);
         auto* player = findInLevel<Node3D>(showcase, "Player");
         auto* walker = findInLevel<PlayerController>(showcase, "Player");
@@ -5795,7 +6463,7 @@ TEST_CASE("Showcase: on the yard stairs both legs step forward and a jump is as 
         REQUIRE(walker);
         REQUIRE(left);
         REQUIRE(right);
-        player->setWorldPosition({-12.0f, 0.1f, 11.2f});
+        player->setWorldPosition(kYardAt + Vec3(-12.0f, 0.1f, 11.2f));
         showcase.run(0.3f);
         walker->setInputEnabled(false);
         walker->setMoveInput(0.0f, 1.0f);
@@ -5813,7 +6481,7 @@ TEST_CASE("Showcase: on the yard stairs both legs step forward and a jump is as 
         CHECK(rightAhead < -0.15f);
 
         walker->setMoveInput(0.0f, 0.0f);
-        player->setWorldPosition({0.0f, 0.1f, 14.0f});
+        player->setWorldPosition(kYardAt + Vec3(0.0f, 0.1f, 14.0f));
         for (int i = 0; i < static_cast<int>(fps); ++i) {
             showcase.game.advance(1.0f / fps);
         }
@@ -5833,13 +6501,13 @@ TEST_CASE("Showcase: on the yard stairs both legs step forward and a jump is as 
 TEST_CASE("Showcase: stairs frames" * doctest::skip())
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+    startInArea(showcase, "Yard");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
     auto* walker = findInLevel<PlayerController>(showcase, "Player");
     REQUIRE(player);
     REQUIRE(walker);
-    player->setWorldPosition({-12.0f, 0.1f, 11.2f});
+    player->setWorldPosition(kYardAt + Vec3(-12.0f, 0.1f, 11.2f));
     Node3D& side = at(*player->scene()->root(), "Side Rig", Vec3(0.0f));
     auto& follow = side.addComponent<FollowCamera>();
     follow.setTarget({player->id()});
@@ -5861,11 +6529,11 @@ TEST_CASE("Showcase: stairs frames" * doctest::skip())
 TEST_CASE("Showcase: looks snapshots" * doctest::skip())
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kLooksScene)}));
+    startInArea(showcase, "Looks");
     showcase.run(0.5f);
     for (const char* booth : {"Occlusion", "Focus", "Toon", "Retro", "Noir", "Fog Room", "Light Room"}) {
         auto* player = findInLevel<Node3D>(showcase, "Player");
-        auto* target = findInLevel<Node3D>(showcase, booth);
+        auto* target = findInLevel<Node3D>(showcase, std::string("Looks/") + booth);
         REQUIRE(player);
         REQUIRE(target);
         player->setWorldPosition(target->worldPosition() + Vec3(0.0f, 0.1f, 0.5f));
@@ -5880,17 +6548,46 @@ TEST_CASE("Showcase: looks snapshots" * doctest::skip())
     }
 }
 
+// Мир с высоты из нескольких точек: ландшафт, холмы, кварталы вдали.
+TEST_CASE("Showcase: world snapshots" * doctest::skip())
+{
+    Showcase showcase;
+    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kWorldScene)}));
+    showcase.run(0.5f);
+    Node* level = showcase.scenes().current();
+    REQUIRE(level);
+    auto& look = at(*level, "Snapshot Target", Vec3(0.0f));
+    auto& eye = at(*level, "Snapshot Eye", Vec3(0.0f));
+    auto& rig = eye.addComponent<StaticCamera>();
+    rig.setTarget({look.id()});
+    rig.setPriority(100);
+    int shot = 0;
+    for (const auto& [from, to] : std::vector<std::pair<Vec3, Vec3>>{
+             // Вход в "Холмы" с дороги: террасы слева, вершина справа.
+             {kHillsAt + Vec3(0.0f, 3.0f, -30.0f), kHillsAt + Vec3(0.0f, 2.0f, 0.0f)},
+             // Сверху на весь квартал.
+             {kHillsAt + Vec3(0.0f, 40.0f, -45.0f), kHillsAt},
+             // Устье пещеры по ущелью.
+             {kHillsAt + kCaveMouth + Vec3(0.0f, 2.0f, -10.0f), kHillsAt + kCaveMouth + Vec3(0.0f, 1.0f, 0.0f)},
+             // Обрыв с осыпью.
+             {kHillsAt + kCliff + Vec3(10.0f, 3.0f, -12.0f), kHillsAt + kCliff},
+             // Мир с высоты: деревня и кварталы, горы по краю.
+             {{0.0f, 70.0f, 150.0f}, Vec3(0.0f)},
+             {{-110.0f, 30.0f, -20.0f}, Vec3(40.0f, 0.0f, 0.0f)},
+         }) {
+        eye.transform().setPosition(from);
+        look.transform().setPosition(to);
+        showcase.run(2.0f);
+        const fs::path file = fs::temp_directory_path() / ("showcase-world-" + std::to_string(++shot) + ".png");
+        if (snapshot(showcase.game, file)) {
+            MESSAGE("written " << file.string());
+        }
+    }
+}
+
 TEST_CASE("Showcase: snapshots" * doctest::skip())
 {
-    for (const char* scene :
-         {kVillageScene,
-          kWorkshopScene,
-          kSunsetScene,
-          kGladeScene,
-          kYardScene,
-          kAiYardScene,
-          kPathsScene,
-          kStrategyScene}) {
+    for (const char* scene : {kWorldScene, kSunsetScene, kGladeScene, kStrategyScene}) {
         Showcase showcase;
         REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(scene)}));
         showcase.run(2.0f);
@@ -5906,7 +6603,7 @@ TEST_CASE("Showcase: snapshots" * doctest::skip())
 TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hopping")
 {
     Showcase showcase;
-    REQUIRE(showcase.scenes().start(Ref<SceneFile>{showcase.id(kYardScene)}));
+    startInArea(showcase, "Yard");
     showcase.run(0.5f);
     auto* player = findInLevel<Node3D>(showcase, "Player");
     auto* walker = findInLevel<PlayerController>(showcase, "Player");
@@ -5919,7 +6616,7 @@ TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hoppin
     REQUIRE(left);
     REQUIRE(right);
     // У подножия лестницы, лицом к ней: ступени поднимаются к -Z.
-    player->setWorldPosition({-12.0f, 0.1f, 11.2f});
+    player->setWorldPosition(kYardAt + Vec3(-12.0f, 0.1f, 11.2f));
     showcase.run(0.3f);
     walker->setInputEnabled(false);
     walker->setMoveInput(0.0f, 1.0f);

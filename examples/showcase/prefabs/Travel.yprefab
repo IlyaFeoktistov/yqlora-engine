@@ -1,0 +1,45 @@
+{
+    "root": {
+        "children": [],
+        "components": [
+            {
+                "id": "dfe87301f5e5d0c5",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "6002fe99d94f8195",
+                "properties": {
+                    "arrival": "",
+                    "enabled": true
+                },
+                "type": "Travel"
+            }
+        ],
+        "id": "416a969a7aed2800",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Travel"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

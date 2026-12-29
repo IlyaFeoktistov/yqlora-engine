@@ -104,9 +104,10 @@
         {
             "bounce": 0.5,
             "dampen": 0.0,
-            "decal": "1ff19ce9586c4058",
+            "decal": "a74a1f037be340e3",
             "decalChance": 1.0,
             "decalLifetime": 30.0,
+            "decalReplaceShare": 0.5,
             "decalSize": 0.699999988079071,
             "decalsPerSecond": 3.0,
             "enabled": true,

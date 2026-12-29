@@ -188,7 +188,7 @@ character falls forward.
 - **Order in a frame**: the animation writes the pose, IK corrects it,
   then the ragdoll takes it as the target of its bodies. A script in
   `onLateUpdate` sees the final pose of the bones.
-- **The animation yard** of the showcase (the portal at the west wall of
+- **The animation yard** of the showcase (south-west of
   the village) has all of it: the stairs, a watcher that follows you, a
   dummy reaching for a floating ball, a cable after a lure, a dummy with
   muscles under a swinging ball, and a sleeper falling off a crate.

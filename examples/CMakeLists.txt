@@ -4,6 +4,8 @@ add_subdirectory(scripts)
 # открывает проект; здесь они собираются вместе с движком, чтобы тесты
 # витрины грузили их и проверяли, что они собираются.
 yqlora_add_game_module(yqlora_showcase_scripts
+    showcase/scripts/AbilityZone.cpp
+    showcase/scripts/Arrival.cpp
     showcase/scripts/Bait.cpp
     showcase/scripts/BlackboardPoints.cpp
     showcase/scripts/Boxer.cpp
@@ -26,6 +28,7 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/ShowcaseHud.cpp
     showcase/scripts/Sneak.cpp
     showcase/scripts/Snake.cpp
+    showcase/scripts/Travel.cpp
 )
 set_target_properties(yqlora_showcase_scripts PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples/showcase

@@ -107,6 +107,7 @@
             "decal": "0000000000000000",
             "decalChance": 1.0,
             "decalLifetime": 10.0,
+            "decalReplaceShare": 0.5,
             "decalSize": 0.20000000298023224,
             "decalsPerSecond": 20.0,
             "enabled": true,
@@ -132,7 +133,7 @@
         },
         {
             "count": 3,
-            "effect": "00371adbaa5bf2ef",
+            "effect": "14b0675d6f39acbf",
             "enabled": true,
             "event": "Collision",
             "inheritVelocity": 0.0,

@@ -143,7 +143,7 @@ come without bones) is a whole character:
    from code: `player.playLayer("Wave", wave, 0.2f)`.
 4. A smooth change from code: `player.crossFade(run, 0.3f)`.
 
-The animation yard of the showcase (the portal at the west wall of the
+The animation yard of the showcase (south-west of the
 village) has all of it: you are a crash test dummy with bones
 (`tools/make_dummy.py` builds it in Blender), with a row of dummies
 playing every animation.

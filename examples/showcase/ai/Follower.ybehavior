@@ -18,27 +18,27 @@
             "name": "spot1",
             "type": "Vector3",
             "value": [
-                8.5,
+                68.5,
                 0.0,
-                8.5
+                68.5
             ]
         },
         {
             "name": "spot2",
             "type": "Vector3",
             "value": [
-                15.0,
+                75.0,
                 0.0,
-                14.0
+                74.0
             ]
         },
         {
             "name": "spot3",
             "type": "Vector3",
             "value": [
-                7.5,
+                67.5,
                 0.0,
-                14.5
+                74.5
             ]
         }
     ],

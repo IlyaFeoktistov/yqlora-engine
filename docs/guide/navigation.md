@@ -136,7 +136,7 @@ of the screen into a ray and back.
 
 ## What else
 
-- **The showcase**: the paths room (the portal at the east wall of the
+- **The showcase**: the paths quarter (east of the
   village) has all of it - groups passing in a corridor, a climber, a
   swamp, a crate to carry and a corner walked by a click; from there a
   portal leads to the strategy room, where a frame selects units and the

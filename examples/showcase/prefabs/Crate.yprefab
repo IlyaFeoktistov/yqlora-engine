@@ -3,7 +3,7 @@
         "children": [],
         "components": [
             {
-                "id": "b466d5b156d9c698",
+                "id": "a118511e1e0cc1ce",
                 "properties": {
                     "position": [
                         0.0,
@@ -24,12 +24,12 @@
                 "type": "Transform3D"
             },
             {
-                "id": "cfb60b5de11bbd2a",
+                "id": "b46aa97145eb61a2",
                 "properties": {
                     "castShadows": true,
                     "enabled": true,
                     "materials": [
-                        "e5e9e4ea4e53c550"
+                        "1ee4e66833a5f367"
                     ],
                     "mesh": "0000000000000001",
                     "receiveShadows": true
@@ -37,7 +37,7 @@
                 "type": "MeshRenderer"
             },
             {
-                "id": "2848336acad5f85f",
+                "id": "47ce47a1b05e1c1c",
                 "properties": {
                     "angularDamping": 0.05000000074505806,
                     "continuousCollision": false,
@@ -65,7 +65,7 @@
                 "type": "RigidBody"
             },
             {
-                "id": "bc3e101e30d5c32a",
+                "id": "a18389addcc079b4",
                 "properties": {
                     "center": [
                         0.0,
@@ -92,7 +92,7 @@
                 "type": "BoxCollider"
             },
             {
-                "id": "5b1ab02acd59916c",
+                "id": "de8e0d0e830ce927",
                 "properties": {
                     "enabled": true,
                     "holdTime": 0.0,
@@ -105,13 +105,13 @@
                 "type": "Interactable"
             },
             {
-                "id": "a68d2cfaf388193c",
+                "id": "4d02fd3328b1c46b",
                 "properties": {
                     "airAbsorption": true,
                     "bus": "Effects",
                     "clips": [
-                        "ea47ac55bcb170cd",
-                        "5570bba00529c1ca"
+                        "e1839d1c3fc58c4b",
+                        "20c84fbdeb991918"
                     ],
                     "coneInnerAngle": 360.0,
                     "coneOuterAngle": 360.0,
@@ -139,14 +139,14 @@
                 "type": "ImpactSound"
             },
             {
-                "id": "9b9fcca3fed12fc4",
+                "id": "5b3b09df3de274c6",
                 "properties": {
                     "enabled": true
                 },
                 "type": "Carriable"
             }
         ],
-        "id": "1b585334f48bb538",
+        "id": "56142ba2ed3ae997",
         "properties": {
             "active": true,
             "groups": [],

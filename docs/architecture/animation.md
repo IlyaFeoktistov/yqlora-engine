@@ -468,8 +468,8 @@ writes their transforms in turn within a frame.
 
 ### SK.3 The animation corner of the showcase [done]
 
-A scene "Animation yard" of the showcase, through a portal from the
-village, with a sign by every place:
+A quarter "Animation yard" of the showcase south-west of the village,
+with a sign by every place:
 
 - a door, a lift and a lamp animated by `.yanim` files made in the
   Animation panel (keys, curves, an event playing a sound);

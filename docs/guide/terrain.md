@@ -139,7 +139,15 @@ so the seam is not seen, and a stroke over the edge is undone in one step.
 - [Decals](decals.md) lie on a terrain just like on meshes: puddles, ruts,
   marks of explosions.
 
-## 9. From code
+## 9. In the showcase
+
+The whole world of the showcase stands on one terrain: flat under the
+quarters and the roads, hills between them, mountains with snow at the
+edge. The quarter "Hills" south of the village shows the brushes: a
+terraced hill, a peak cut by water, scree under a cliff, layers by the
+rules and a cave of blockout shapes under a hill.
+
+## 10. From code
 
 A shot into the ground leaves a crater:
 

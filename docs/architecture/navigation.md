@@ -235,8 +235,8 @@ character goes and why is the game: its [AI](ai.md) trees and scripts.
 
 ### NAV.5a The paths room [done]
 
-- A room "Paths" through a portal at the east wall of the village, its map
-  baked by the generator next to the scene: two groups of dummies pass in
+- A quarter "Paths" east of the village, its map baked by the generator
+  next to the scene: two groups of dummies pass in
   a 3 m corridor, one climbs a ladder onto a ledge and jumps down the
   other side, one keeps off a costly swamp, a crate (a moving obstacle)
   can be carried into the corridor, a corner walked by a click from above;

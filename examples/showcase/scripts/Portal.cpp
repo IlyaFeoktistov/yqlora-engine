@@ -1,6 +1,7 @@
 // Портал: игрок входит в его триггеры - экран темнеет и грузится сцена target.
 
 #include "ShowcaseHud.hpp"
+#include "Travel.hpp"
 
 #include <yqlora/gameplay/TriggerWatch.hpp>
 #include <yqlora/scene/Node.hpp>
@@ -8,6 +9,8 @@
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/SceneRequests.hpp>
 #include <yqlora/scripting/ModuleScripts.hpp>
+
+#include <string>
 
 namespace {
 
@@ -18,8 +21,13 @@ public:
     YQLORA_SCRIPT(Portal)
 
     yqlora::Ref<yqlora::SceneFile> target;
+    // Узел сцены target, у которого встаёт игрок (Travel); пусто - начало сцены.
+    std::string arrival;
 
-    YQLORA_FIELDS(field("target", &Portal::target).tooltip("The scene the portal leads to"))
+    YQLORA_FIELDS(
+        field("target", &Portal::target).tooltip("The scene the portal leads to"),
+        field("arrival", &Portal::arrival).tooltip("The node of the target scene the player appears at")
+    )
 
     void enter()
     {
@@ -27,6 +35,9 @@ public:
             return;
         }
         m_entered = true;
+        if (Travel* travel = Travel::of(scene())) {
+            travel->arrival = arrival;
+        }
         const auto go = [this] {
             scenes().loadAsync(target);
         };
