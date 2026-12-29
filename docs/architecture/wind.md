@@ -112,7 +112,7 @@ game, reading the same field.
   keep the global ones and the nearest to the view's camera; a material
   with `windBend` compiles with the standard library; with "Animate
   materials" off `time` of the edited scene stays still. Vegetation's
-  shaders (details and instances, FO.1 and FO.2) take `windBend` here; a
+  shaders (details and instances, FO.1b and FO.2) take `windBend` here; a
   grass blade in a 5 m/s wind leans downwind, a stiffer one less.
 
 ### WD.3 Readers and documents

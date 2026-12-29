@@ -40,6 +40,38 @@ Status marks: see [README](README.md).
   is a `FollowCamera` or `ThirdPersonCamera` rig.
 - **Debugging**: a debug channel draws wheels, suspension rays, contact
   points and slip.
+- **Damage: dents, loose parts, broken glass.** A `VehicleDamage` next
+  to `Vehicle` turns hits into visible and felt damage, all from physics
+  contacts, without game code:
+  - **Dents.** Every mesh under the vehicle's node is bent by one
+    deformation cage: a grid of points over the vehicle's bounds (about
+    half a metre apart) that each keep a displacement. A contact whose
+    impulse is above `dentThreshold` pushes the cage points near it along
+    the impulse, by the impulse over `stiffness`, fading over
+    `dentRadius`, never deeper than `maxDent`; the vertices take the
+    displacement of the cage around them (trilinear), the normals are
+    computed again, so the dent is lit right. Work is done only on a hit
+    and only in the touched part of the cage, on a worker thread, and the
+    meshes are uploaded as runtime meshes. Because the cage, not the
+    triangles, is bent, any model (a low or a detailed body, several
+    submeshes, the parts below) dents the same way and a seam between
+    parts does not open. The collider follows the cage too (the hull is
+    built again from the bent points), so a crushed bonnet is shorter for
+    physics as well.
+  - **Parts.** Child nodes marked `VehiclePart` (bumpers, doors,
+    bonnet, boot, mirrors, wheels) have `health`; hits take it by their
+    impulse near the part. Below `looseAt` a part hangs on a hinge joint
+    (a door swings, a bumper drags at one end), at zero it falls off as a
+    body of its own with its mesh and collider, the dents it had kept.
+  - **Glass.** A part of the kind `Glass` breaks at its threshold: its
+    material changes to the cracked one, a second hit removes it and
+    emits the shards effect.
+  - **What it changes in driving**: a damaged wheel gets a camber and
+    pulls the car aside, a hit engine (`engineHealth`) loses torque and
+    smokes below a share; `onDamaged(part, impulse, point)` and
+    `onPartLost(part)` let a game add sounds, a fire or a score.
+  - **Repair**: `repair()` puts the cage back to zero, the parts back on
+    their nodes and the glass back, at once or over a time.
 
 ## Where the engine ends and the game begins
 
@@ -84,7 +116,24 @@ controller. How a car sounds, which cars a game has and how they feel
 - Tests: the controller drives the car from simulated actions; reversing
   the throttle at speed brakes first, then reverses.
 
-### VH.4 Documents
+### VH.4 Damage
+
+- `VehicleDamage` with the deformation cage, dents on a worker thread,
+  the collider from the bent cage, `VehiclePart` with loosening and
+  falling off, glass, the effect on wheels and the engine, events,
+  `repair()`; the damage settings in the inspector and a "Hit here" test
+  in the editor.
+- Tests: a hit below the threshold leaves no dent; a hit above it moves
+  the vertices near the point along the impulse and not those a metre
+  away; a stronger hit dents deeper, never past `maxDent`; two touching
+  parts dent without a gap between them; a part loses health by its hits,
+  hangs at `looseAt` and falls off at zero as a body; a broken wheel pulls
+  the car aside; `repair()` gives back the original vertices exactly; a
+  dent costs no frame time on the main thread beyond the upload.
+
+### VH.5 Documents
 
 This file (marks [done]), physics (vehicles), input (the actions), the
-guide "A car you can drive", README.
+guide "A car you can drive" (with a crash), README. The showcase world
+gets cars at the village and at the far quarters: get in and drive along
+the roads to any stand faster than on foot, dents and all.

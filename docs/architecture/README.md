@@ -113,8 +113,10 @@ The rest of the MVP, in this order; each stage has its plan with phases
    and prefabs along them, editing in the viewport.
 16. **Terrain** **[done]**: [terrain](terrain.md), the guide [a valley with a cave](../guide/terrain.md);
    heights, level of detail, collisions, brushes.
-17. **Vegetation** **[next]**: [terrain](terrain.md) (FO.1 to FO.3): grass, bushes, trees and rocks
-   painted on the terrain and on any surface; they stand still until wind.
+17. **Vegetation** **[next]**: [terrain](terrain.md) (FO.1a to FO.3): grass, bushes, trees and rocks
+   painted on the terrain and on any surface; they stand still until wind. Before
+   the trees (FO.2) - levels of detail and impostors of
+   [performance](performance.md) (PE.4, PE.4b): far trees are baked pictures.
 18. **Noise and wind**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
    particles), [wind](wind.md) (WD.1 to WD.3): vegetation and cloth sway in it.
 19. **Cloth and ropes**: [cloth](cloth.md) (CL.1 to CL.4).
@@ -124,7 +126,8 @@ The rest of the MVP, in this order; each stage has its plan with phases
    anisotropic filtering, anti-aliasing, quality presets, every effect for the player.
 22. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
    and the moon, nights; the weather itself comes after the MVP.
-23. **Vehicles**: [vehicles](vehicles.md).
+23. **Vehicles**: [vehicles](vehicles.md), with damage: dents, loose and lost parts,
+   broken glass; cars to drive in the showcase world.
 24. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
 25. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
 26. **Baked lighting**: [materials](materials.md#baked-lighting-planned).

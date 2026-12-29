@@ -65,8 +65,13 @@ by numbers, not by eye.
   with a dithered crossfade between levels and a bias per renderer and in
   the Graphics section; shadows use one level lower.
 - **Impostors for far models**: the last level of detail is a flat
-  picture of the model instead of its triangles. The impostor baker (an
-  editor tool: "Bake impostor" on a model or prefab) renders the model
+  picture of the model instead of its triangles. Baking is a step of the
+  model's import, not a separate tool: the import setting "Impostor" of a
+  model (off for ordinary models; putting a prefab into the instance brush
+  of vegetation turns it on for its models, so every tree gets one without
+  asking) makes the editor bake it in the background, again whenever the
+  model or its materials change, and a built game takes it with the model.
+  The baker renders the model
   from many sides - directions on an octahedron (Ryan Brucks, "Octahedral
   Impostors", 2018): over the hemisphere for what stands on the ground
   (trees, houses), over the whole sphere for what is seen from below too -
@@ -83,8 +88,8 @@ by numbers, not by eye.
   change from the model to the impostor uses the same dithering as
   between levels; the distance is a share of the screen, as for levels,
   with a bias per renderer and in the Graphics section. An impostor is a
-  `.yimpostor` resource next to the model (atlas and sizes), rebuilt when
-  the model or its materials change.
+  `.yimpostor` resource next to the model (atlas and sizes), hidden in
+  Files like the other import products.
 - **Instancing**: objects with the same mesh, submesh and material in a
   pass are drawn with one instanced draw (the instancing of particles),
   found in Prepare, no flag needed. Material overrides of a renderer split
@@ -155,6 +160,8 @@ the console in a released game.
 
 ### PE.4 Mesh optimization and levels of detail
 
+Done in step 17 (vegetation), before FO.2: trees need levels and impostors.
+
 - meshoptimizer on import, the LOD chain in `MeshData` (cooked), import
   settings of levels, `_LODn` from files, choice by screen size, crossfade,
   the bias.
@@ -164,9 +171,12 @@ the console in a released game.
 
 ### PE.4b Impostors
 
+Done in step 17 (vegetation), after PE.4 and before FO.2.
+
 - The impostor baker (frames on an octahedron, atlases of colour, normal
   with depth and roughness with metallic), the `.yimpostor` resource,
-  "Bake impostor" in the editor and a rebuild when the model changes, the
+  the "Impostor" import setting baked in the background and again when the
+  model or its materials change, the
   impostor as the last level of `MeshRenderer` and of foliage instances: a
   quad facing the camera, picking and blending three frames, parallax by
   depth, lighting through `shade()`, shadows, the dithered change.
@@ -180,7 +190,8 @@ the console in a released game.
 ### PE.5 Instancing
 
 - Grouping in Prepare by mesh, submesh, material and overrides, one
-  instanced draw per group, in the main pass and in shadows.
+  instanced draw per group, in the main pass and in shadows; the draws
+  with instances are those of vegetation ([terrain](terrain.md), FO.1a).
 - Tests: 1000 equal cubes are one draw call; a renderer with an override is
   drawn on its own; the picture on OpenGL equals the one without
   instancing.
