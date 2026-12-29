@@ -9,6 +9,7 @@
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/editor/Snapping.hpp"
 #include "yqlora/import/TerrainFileWriter.hpp"
+#include "yqlora/render/TextureData.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -195,6 +196,28 @@ std::optional<Vec3> TerrainEditing::pointUnder(const Ray& ray) const
     return hit ? std::optional<Vec3>(hit->point) : std::nullopt;
 }
 
+std::shared_ptr<const TerrainStamp> TerrainEditing::stamp()
+{
+    if (stampTexture == 0) {
+        m_stamp = {};
+
+        return nullptr;
+    }
+    const auto [texture, revision] = m_session.resources().get<TextureData>(stampTexture);
+    if (!texture) {
+        return nullptr;
+    }
+    if (m_stamp.texture != stampTexture || m_stamp.revision != revision) {
+        m_stamp = {
+            .texture = stampTexture,
+            .revision = revision,
+            .stamp = makeTerrainStamp(texture->width, texture->height, displayPixels(*texture)),
+        };
+    }
+
+    return m_stamp.stamp;
+}
+
 Vec2 TerrainEditing::toLocal(const Terrain& terrain, const Vec3& world) const
 {
     const auto* node = static_cast<const Node3D*>(terrain.owner());
@@ -250,6 +273,7 @@ void TerrainEditing::continueStroke(const Vec3& world, float seconds)
     const float scale = glm::length(Vec3(node->worldMatrix()[0]));
     TerrainBrush local = brush;
     local.radius = brush.radius / std::max(scale, kMinTerrainBrushRadius);
+    local.stamp = stamp();
     const Vec2 center = toLocal(*terrain, world);
     switch (tool) {
     case TerrainTool::Paint:
@@ -267,12 +291,19 @@ void TerrainEditing::continueStroke(const Vec3& world, float seconds)
             terrain->setHoles(edit->region, edit->holes);
         }
         break;
-    default:
-        if (const auto edit = sculptTerrain(*data, tool, local, center, seconds, m_stroke->flattenHeight)) {
+    default: {
+        if (!m_stroke->heights) {
+            m_stroke->heights = terrainHeightField(*data);
+        }
+        const auto
+            edit = sculptTerrain(*m_stroke->heights, tool, local, center, seconds, m_stroke->flattenHeight, ++m_dabs);
+        if (edit) {
             remember(*data, kHeightsMap, edit->region);
+            applyTerrainHeightEdit(*m_stroke->heights, *edit);
             terrain->setHeights(edit->region, edit->heights);
         }
         break;
+    }
     }
 }
 

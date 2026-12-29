@@ -2,9 +2,11 @@
 
 #include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
+#include "yqlora/terrain/TerrainConstants.hpp"
 #include "yqlora/terrain/TerrainRegion.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -21,20 +23,55 @@ enum class TerrainTool : std::uint8_t {
     Smooth,
     Flatten,
     SetHeight,
+    Terrace,
+    ThermalErosion,
+    HydraulicErosion,
     Paint,
     CutHoles,
     FillHoles,
 };
 
+// Штамп кисти: маска 0..1, width x height, строки вдоль +X (тексель (0, 0)
+// - у угла с наименьшими x и z).
+struct TerrainStamp {
+    int width = 0;
+    int height = 0;
+    std::vector<float> mask{};
+};
+
+// Правила краски: слой ложится только там, где они пускают; у границы
+// правила вес гаснет плавно (kRuleSlopeFade, kRuleHeightFade).
+struct TerrainPaintRule {
+    bool bySlope = false;
+    float minSlope = 0.0f; // градусы
+    float maxSlope = 30.0f;
+    bool byHeight = false;
+    float minHeight = 0.0f; // метры
+    float maxHeight = 100.0f;
+    // Слой, поверх которого не красить (дорога под травой);
+    // kNoTerrainLayer - любой.
+    int avoidLayer = kNoTerrainLayer;
+};
+
 // Кисть: круг radius метров в осях ландшафта, сила 0..1, falloff - доля
 // радиуса у края, где сила плавно гаснет до нуля. height - высота для
-// SetHeight, layer - слой для Paint.
+// SetHeight, layer - слой для Paint. Террасы: ступени terraceStep метров,
+// terraceFlat - доля ступени, что остаётся ровной. reposeAngle - самый
+// крутой склон, что держится у термической эрозии. Со штампом сила - его
+// маска на квадрате со стороной 2 * radius, повёрнутом на stampRotation
+// градусов, а falloff не действует.
 struct TerrainBrush {
     float radius = 8.0f;
     float strength = 0.5f;
     float falloff = 0.5f;
     float height = 0.0f;
     int layer = 0;
+    float terraceStep = 2.0f;
+    float terraceFlat = 0.7f;
+    float reposeAngle = 35.0f;
+    std::shared_ptr<const TerrainStamp> stamp{};
+    float stampRotation = 0.0f;
+    TerrainPaintRule rule{};
 };
 
 inline constexpr float kMinTerrainBrushRadius = 0.25f;
@@ -45,29 +82,67 @@ inline constexpr float kMaxTerrainBrushRadius = 256.0f;
 inline constexpr float kTerrainRaiseRate = 4.0f;
 inline constexpr float kTerrainBlendRate = 6.0f;
 inline constexpr float kTerrainPaintRate = 3.0f;
+// Ширина плавной границы правил краски: градусы склона и метры высоты.
+inline constexpr float kRuleSlopeFade = 3.0f;
+inline constexpr float kRuleHeightFade = 1.0f;
 
-// Сила кисти на расстоянии distance от середины, 0..1 (без strength).
+// Сила кисти без штампа на расстоянии distance от середины, 0..1 (без
+// strength).
 float terrainBrushWeight(const TerrainBrush& brush, float distance);
+// Сила кисти в точке offset от середины (метры), 0..1 (без strength): по
+// штампу, если он есть, иначе по кругу.
+float terrainBrushWeight(const TerrainBrush& brush, const Vec2& offset);
+
+// Маска штампа из пикселей RGBA8 (width x height, строки сверху вниз, как
+// у картинки): красный канал, верх картинки - к +Z ландшафта. nullptr -
+// пикселей не хватает.
+std::shared_ptr<const TerrainStamp> makeTerrainStamp(int width, int height, const std::vector<std::uint8_t>& rgba);
+
+// Высоты ландшафта в метрах без шага 16 бит: их держит штрих, пока идёт,
+// иначе малые правки за кадр (сглаживание, эрозия) терялись бы при
+// округлении. side отсчётов на сторону через step метров.
+struct TerrainHeightField {
+    int side = 0;
+    float step = 1.0f;
+    float minHeight = 0.0f;
+    float maxHeight = 0.0f;
+    std::vector<float> heights{};
+
+    // Отсчёт (x, z), за краем - ближайший на краю.
+    float at(int x, int z) const;
+};
+
+TerrainHeightField terrainHeightField(const TerrainData& data);
 
 // Новые высоты отсчётов под кистью с серединой center (оси ландшафта, x и
 // z метров) за seconds секунд: Raise, Lower, Smooth, Flatten (к target),
-// SetHeight (к brush.height). nullopt - кисть вне ландшафта или инструмент
-// не про высоты.
+// SetHeight (к brush.height), Terrace, ThermalErosion, HydraulicErosion
+// (картина капель - по seed). Высоты в диапазоне ландшафта. nullopt -
+// кисть вне ландшафта или инструмент не про высоты.
 struct TerrainHeightEdit {
     TerrainRegion region;
-    std::vector<float> heights;
+    std::vector<float> heights{};
 };
 
 std::optional<TerrainHeightEdit> sculptTerrain(
-    const TerrainData& data,
+    const TerrainHeightField& field,
     TerrainTool tool,
     const TerrainBrush& brush,
     const Vec2& center,
     float seconds,
-    float target = 0.0f
+    float target = 0.0f,
+    std::uint32_t seed = 0
 );
 
-// Новые веса слоя brush.layer в текселях под кистью за seconds секунд.
+// Правка - в сетку высот.
+void applyTerrainHeightEdit(TerrainHeightField& field, const TerrainHeightEdit& edit);
+
+// Высота ступени террас для высоты height: ровная доля flat ступени step,
+// затем плавный подъём к следующей.
+float terraceHeight(float height, float step, float flat);
+
+// Новые веса слоя brush.layer в текселях под кистью за seconds секунд, по
+// правилам brush.rule.
 struct TerrainWeightEdit {
     TerrainRegion region;
     std::vector<float> weights;
@@ -103,6 +178,9 @@ YQLORA_ENUM_NAMES(
     "Smooth",
     "Flatten",
     "SetHeight",
+    "Terrace",
+    "ThermalErosion",
+    "HydraulicErosion",
     "Paint",
     "CutHoles",
     "FillHoles"

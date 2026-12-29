@@ -49,6 +49,40 @@ void drawGroundCircle(
     }
 }
 
+// Квадрат штампа со стороной 2 * radius, повёрнутый на degrees, по земле.
+void drawGroundSquare(
+    ImDrawList& list,
+    const GizmoContext& context,
+    const Terrain& terrain,
+    const Vec3& center,
+    float radius,
+    float degrees,
+    ImU32 color
+)
+{
+    constexpr int kSideSegments = kCircleSegments / 4;
+    const float angle = glm::radians(degrees);
+    const Vec2 axisX(std::cos(angle), std::sin(angle));
+    const Vec2 axisZ(-axisX.y, axisX.x);
+    const Vec2 corners[] = {{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}, {-1.0f, -1.0f}};
+    const auto pointAt = [&](const Vec2& share) {
+        const Vec2 offset = (axisX * share.x + axisZ * share.y) * radius;
+        Vec3 point = center + Vec3(offset.x, 0.0f, offset.y);
+        point.y = terrain.heightAt(point.x, point.z).value_or(center.y) + kCircleLift;
+
+        return point;
+    };
+    for (int side = 0; side < 4; ++side) {
+        Vec3 previous = pointAt(corners[side]);
+        for (int segment = 1; segment <= kSideSegments; ++segment) {
+            const float t = static_cast<float>(segment) / kSideSegments;
+            const Vec3 next = pointAt(glm::mix(corners[side], corners[side + 1], t));
+            drawWorldLine(list, context, previous, next, color);
+            previous = next;
+        }
+    }
+}
+
 } // namespace
 
 bool TerrainBrushGizmo::draw(GizmoContext& context)
@@ -95,6 +129,11 @@ bool TerrainBrushGizmo::draw(GizmoContext& context)
     ImDrawList& list = *ImGui::GetWindowDrawList();
     const ImU32 color = toImU32(context.theme.colors().terrainBrush);
     const TerrainBrush& brush = editing.brush;
+    if (editing.stampTexture != 0) {
+        drawGroundSquare(list, context, *terrain, *point, brush.radius, brush.stampRotation, color);
+
+        return context.mouseFree || editing.stroking();
+    }
     drawGroundCircle(list, context, *terrain, *point, brush.radius, color);
     const float inner = brush.radius * (1.0f - std::clamp(brush.falloff, 0.0f, 1.0f));
     if (inner > 0.0f && inner < brush.radius) {

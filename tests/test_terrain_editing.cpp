@@ -9,6 +9,7 @@
 #include <yqlora/editor/Snapping.hpp>
 #include <yqlora/editor/TerrainBrushes.hpp>
 #include <yqlora/editor/TerrainEditing.hpp>
+#include <yqlora/editor/TerrainErosion.hpp>
 #include <yqlora/import/TerrainFileWriter.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/Project.hpp>
@@ -150,7 +151,7 @@ TEST_CASE("Terrain brush: raising for a second lifts the centre by its rate, smo
     TerrainData data = makeTerrain(smallSettings(), kGround);
     const TerrainBrush brush{.radius = 6.0f, .strength = 1.0f, .falloff = 0.5f};
     const Vec2 center(32.0f, 32.0f);
-    const auto raised = sculptTerrain(data, TerrainTool::Raise, brush, center, 1.0f);
+    const auto raised = sculptTerrain(terrainHeightField(data), TerrainTool::Raise, brush, center, 1.0f);
     REQUIRE(raised);
     const TerrainRegion& region = raised->region;
     // Область - квадрат вокруг круга.
@@ -163,8 +164,8 @@ TEST_CASE("Terrain brush: raising for a second lifts the centre by its rate, smo
     CHECK(raised->heights[middle] == doctest::Approx(kGround + kTerrainRaiseRate).epsilon(0.001));
     // Угол квадрата - вне круга: не тронут.
     CHECK(raised->heights.front() == doctest::Approx(kGround).epsilon(0.001));
-    CHECK(sculptTerrain(data, TerrainTool::Raise, brush, {-50.0f, 10.0f}, 1.0f) == std::nullopt);
-    CHECK(sculptTerrain(data, TerrainTool::Paint, brush, center, 1.0f) == std::nullopt);
+    CHECK(sculptTerrain(terrainHeightField(data), TerrainTool::Raise, brush, {-50.0f, 10.0f}, 1.0f) == std::nullopt);
+    CHECK(sculptTerrain(terrainHeightField(data), TerrainTool::Paint, brush, center, 1.0f) == std::nullopt);
 
     // Пила: сглаживание уменьшает разброс высот.
     const int samples = terrainSamples(data.settings);
@@ -190,7 +191,7 @@ TEST_CASE("Terrain brush: raising for a second lifts the centre by its rate, smo
         return sum / static_cast<float>(heights.size());
     };
     const TerrainBrush wide{.radius = 6.0f, .strength = 1.0f, .falloff = 0.0f};
-    const auto smoothed = sculptTerrain(data, TerrainTool::Smooth, wide, center, 0.1f);
+    const auto smoothed = sculptTerrain(terrainHeightField(data), TerrainTool::Smooth, wide, center, 0.1f);
     REQUIRE(smoothed);
     std::vector<float> before;
     for (int row = 0; row < smoothed->region.height; ++row) {
@@ -201,12 +202,12 @@ TEST_CASE("Terrain brush: raising for a second lifts the centre by its rate, smo
     CHECK(variance(smoothed->heights) < variance(before) * 0.5f);
 
     // Выравнивание и высота кисти тянут к своей цели.
-    const auto flattened = sculptTerrain(data, TerrainTool::Flatten, wide, center, 2.0f, 30.0f);
+    const auto flattened = sculptTerrain(terrainHeightField(data), TerrainTool::Flatten, wide, center, 2.0f, 30.0f);
     REQUIRE(flattened);
     CHECK(flattened->heights[middle] == doctest::Approx(30.0f).epsilon(0.001));
     TerrainBrush high = wide;
     high.height = 50.0f;
-    const auto set = sculptTerrain(data, TerrainTool::SetHeight, high, center, 2.0f);
+    const auto set = sculptTerrain(terrainHeightField(data), TerrainTool::SetHeight, high, center, 2.0f);
     REQUIRE(set);
     CHECK(set->heights[middle] == doctest::Approx(50.0f).epsilon(0.001));
 }
@@ -351,4 +352,227 @@ TEST_CASE_FIXTURE(Fixture, "Terrain editing: Create > Terrain makes a node with 
         session.project()->resources().path(second->getComponent<Terrain>()->data.id)->filename()
         == "Terrain 2.yterrain"
     );
+}
+
+namespace {
+
+double totalOf(const std::vector<float>& heights)
+{
+    double sum = 0.0;
+    for (const float height : heights) {
+        sum += height;
+    }
+
+    return sum;
+}
+
+// Самый крутой уклон между соседями сетки, градусы.
+float steepestSlope(const ErosionGrid& grid)
+{
+    float steepest = 0.0f;
+    for (int z = 0; z < grid.height; ++z) {
+        for (int x = 0; x < grid.width; ++x) {
+            for (int dz = -1; dz <= 1; ++dz) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int nx = x + dx;
+                    const int nz = z + dz;
+                    if ((dx == 0 && dz == 0) || nx < 0 || nz < 0 || nx >= grid.width || nz >= grid.height) {
+                        continue;
+                    }
+                    const float rise = grid.heights[static_cast<std::size_t>(z * grid.width + x)]
+                                       - grid.heights[static_cast<std::size_t>(nz * grid.width + nx)];
+                    const float run = grid.step * std::sqrt(static_cast<float>(dx * dx + dz * dz));
+                    steepest = std::max(steepest, glm::degrees(std::atan(rise / run)));
+                }
+            }
+        }
+    }
+
+    return steepest;
+}
+
+ErosionGrid flatGrid(int side, float step, float height)
+{
+    const auto count = static_cast<std::size_t>(side * side);
+
+    return {
+        .width = side,
+        .height = side,
+        .step = step,
+        .heights = std::vector<float>(count, height),
+        .force = std::vector<float>(count, 1.0f),
+    };
+}
+
+} // namespace
+
+TEST_CASE("Terrain erosion: thermal erosion leaves no slope steeper than its angle of repose, the ground stays")
+{
+    // Столб 12 м на ровном месте, клетки по 0.5 м.
+    ErosionGrid grid = flatGrid(41, 0.5f, 5.0f);
+    for (int z = 18; z <= 22; ++z) {
+        for (int x = 18; x <= 22; ++x) {
+            grid.heights[static_cast<std::size_t>(z * grid.width + x)] = 17.0f;
+        }
+    }
+    const double before = totalOf(grid.heights);
+    REQUIRE(steepestSlope(grid) > 80.0f);
+    constexpr float kRepose = 35.0f;
+    erodeThermal(grid, kRepose, 20.0f);
+    CHECK(steepestSlope(grid) <= kRepose + 1.0f);
+    CHECK(totalOf(grid.heights) == doctest::Approx(before).epsilon(1e-6));
+    // Столб осел, а не исчез: середина всё ещё выше подножия.
+    CHECK(grid.heights[static_cast<std::size_t>(20 * grid.width + 20)] > 6.0f);
+
+    // Где сила кисти 0, земля не срывается.
+    ErosionGrid held = flatGrid(9, 1.0f, 0.0f);
+    held.heights[40] = 10.0f;
+    held.force[40] = 0.0f;
+    erodeThermal(held, kRepose, 1.0f);
+    CHECK(held.heights[40] == 10.0f);
+}
+
+TEST_CASE("Terrain erosion: water carries ground downhill without changing its total, one seed one picture")
+{
+    // Склон: вдоль +z поднимается на 0.5 м за метр, с буграми поперёк.
+    constexpr int kSide = 64;
+    ErosionGrid grid = flatGrid(kSide, 1.0f, 0.0f);
+    for (int z = 0; z < kSide; ++z) {
+        for (int x = 0; x < kSide; ++x) {
+            grid.heights[static_cast<std::size_t>(z * kSide + x)] = 0.5f * static_cast<float>(z)
+                                                                    + 0.5f * std::sin(static_cast<float>(x) * 0.7f);
+        }
+    }
+    const std::vector<float> start = grid.heights;
+    ErosionGrid same = grid;
+    constexpr std::uint32_t kSeed = 7;
+    erodeHydraulic(grid, 10.0f, kSeed);
+    erodeHydraulic(same, 10.0f, kSeed);
+    CHECK(same.heights == grid.heights);
+    CHECK(totalOf(grid.heights) == doctest::Approx(totalOf(start)).epsilon(1e-5));
+    // Земля переехала вниз по склону: первый момент вдоль z уменьшился.
+    double moment = 0.0;
+    float largest = 0.0f;
+    for (int z = 0; z < kSide; ++z) {
+        for (int x = 0; x < kSide; ++x) {
+            const auto index = static_cast<std::size_t>(z * kSide + x);
+            moment += static_cast<double>(z) * (grid.heights[index] - start[index]);
+            largest = std::max(largest, std::abs(grid.heights[index] - start[index]));
+        }
+    }
+    CHECK(moment < 0.0);
+    CHECK(largest > 0.01f);
+    // Другое зерно - другая картина.
+    ErosionGrid other = flatGrid(kSide, 1.0f, 0.0f);
+    other.heights = start;
+    erodeHydraulic(other, 10.0f, kSeed + 1);
+    CHECK(other.heights != grid.heights);
+}
+
+TEST_CASE("Terrain brush: a stamp raises by its mask, the top of the picture towards +Z")
+{
+    // 2 x 2: белый только верхний левый пиксель.
+    const std::vector<std::uint8_t> rgba{
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        255, //
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255,
+    };
+    TerrainBrush brush{.radius = 6.0f, .strength = 1.0f, .falloff = 0.0f};
+    brush.stamp = makeTerrainStamp(2, 2, rgba);
+    REQUIRE(brush.stamp);
+    CHECK(makeTerrainStamp(4, 4, rgba) == nullptr);
+    CHECK(terrainBrushWeight(brush, Vec2(-3.0f, 3.0f)) == doctest::Approx(1.0f));
+    CHECK(terrainBrushWeight(brush, Vec2(3.0f, 3.0f)) == doctest::Approx(0.0f));
+    CHECK(terrainBrushWeight(brush, Vec2(-3.0f, -3.0f)) == doctest::Approx(0.0f));
+    CHECK(terrainBrushWeight(brush, Vec2(-7.0f, 3.0f)) == 0.0f);
+    // Поворот на 90 градусов уводит белый угол из (-x, +z) в (-x, -z).
+    brush.stampRotation = 90.0f;
+    CHECK(terrainBrushWeight(brush, Vec2(-3.0f, -3.0f)) == doctest::Approx(1.0f));
+    brush.stampRotation = 0.0f;
+
+    const TerrainData data = makeTerrain(smallSettings(), kGround);
+    const Vec2 center(32.0f, 32.0f);
+    const auto raised = sculptTerrain(terrainHeightField(data), TerrainTool::Raise, brush, center, 1.0f);
+    REQUIRE(raised);
+    const auto heightAt = [&](float x, float z) {
+        const int column = sampleAt(x) - raised->region.x;
+        const int row = sampleAt(z) - raised->region.z;
+
+        return raised->heights[static_cast<std::size_t>(row * raised->region.width + column)];
+    };
+    CHECK(heightAt(29.0f, 35.0f) == doctest::Approx(kGround + kTerrainRaiseRate).epsilon(0.001));
+    CHECK(heightAt(35.0f, 35.0f) == doctest::Approx(kGround).epsilon(0.001));
+    CHECK(heightAt(29.0f, 29.0f) == doctest::Approx(kGround).epsilon(0.001));
+}
+
+TEST_CASE("Terrain brush: terraces make flat ledges, rules keep a layer off steep slopes and off another layer")
+{
+    CHECK(terraceHeight(2.5f, 2.0f, 0.5f) == doctest::Approx(2.0f));
+    CHECK(terraceHeight(3.0f, 2.0f, 0.5f) == doctest::Approx(2.0f));
+    CHECK(terraceHeight(3.99f, 2.0f, 0.5f) == doctest::Approx(4.0f).epsilon(0.01));
+    float previous = terraceHeight(0.0f, 2.0f, 0.7f);
+    for (float height = 0.0f; height < 10.0f; height += 0.05f) {
+        const float terraced = terraceHeight(height, 2.0f, 0.7f);
+        CHECK(terraced >= previous - 1e-4f);
+        previous = terraced;
+    }
+
+    // Ровно до x = 32 м, дальше склон 45 градусов.
+    TerrainData data = makeTerrain(smallSettings({{1}, {2}}), kGround);
+    const int samples = terrainSamples(data.settings);
+    const float step = kSize / static_cast<float>(kMinTerrainResolution);
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 0; x < samples; ++x) {
+            const float metres = static_cast<float>(x) * step;
+            data.heights[static_cast<std::size_t>(z * samples + x)] = terrainHeightValue(
+                data.settings,
+                kGround + std::max(metres - 32.0f, 0.0f)
+            );
+        }
+    }
+    TerrainBrush brush{.radius = 30.0f, .strength = 1.0f, .falloff = 0.0f, .layer = 1};
+    brush.rule.bySlope = true;
+    brush.rule.maxSlope = 30.0f;
+    const Vec2 center(32.0f, 32.0f);
+    const auto painted = paintTerrain(data, brush, center, 1.0f);
+    REQUIRE(painted);
+    const float texel = kSize / static_cast<float>(data.settings.weightResolution);
+    const auto weightAt = [&](const TerrainWeightEdit& edit, float x, float z) {
+        const int column = static_cast<int>(x / texel) - edit.region.x;
+        const int row = static_cast<int>(z / texel) - edit.region.z;
+
+        return edit.weights[static_cast<std::size_t>(row * edit.region.width + column)];
+    };
+    CHECK(weightAt(*painted, 16.0f, 32.0f) == doctest::Approx(1.0f));
+    CHECK(weightAt(*painted, 48.0f, 32.0f) == 0.0f);
+
+    // Слой 1 лежит слева; краска слоя 0 с "не поверх слоя 1" туда не идёт.
+    const int texels = data.settings.weightResolution;
+    for (int z = 0; z < texels; ++z) {
+        for (int x = 0; x < texels; ++x) {
+            const auto index = static_cast<std::size_t>(z * texels + x);
+            const bool left = x < texels / 2;
+            data.weights[0][index] = left ? 0 : kFullTerrainWeight;
+            data.weights[1][index] = left ? kFullTerrainWeight : 0;
+        }
+    }
+    TerrainBrush avoiding{.radius = 30.0f, .strength = 1.0f, .falloff = 0.0f, .layer = 0};
+    avoiding.rule.avoidLayer = 1;
+    const auto kept = paintTerrain(data, avoiding, center, 1.0f);
+    REQUIRE(kept);
+    CHECK(weightAt(*kept, 16.0f, 32.0f) == 0.0f);
+    CHECK(weightAt(*kept, 48.0f, 32.0f) == doctest::Approx(1.0f));
 }

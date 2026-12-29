@@ -2,12 +2,15 @@
 
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/widgets/IconButton.hpp"
+#include "yqlora/editor/ui/widgets/PropertyContext.hpp"
+#include "yqlora/editor/ui/widgets/ResourceField.hpp"
 
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
 #include "yqlora/editor/TerrainEditing.hpp"
 #include "yqlora/project/Project.hpp"
+#include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/terrain/Terrain.hpp"
 #include "yqlora/terrain/TerrainData.hpp"
 
@@ -30,12 +33,21 @@ constexpr ToolButton kTools[] = {
     {TerrainTool::Smooth, icons::kTerrainSmooth},
     {TerrainTool::Flatten, icons::kTerrainFlatten},
     {TerrainTool::SetHeight, icons::kTerrainSetHeight},
+    {TerrainTool::Terrace, icons::kTerrainTerrace},
+    {TerrainTool::ThermalErosion, icons::kTerrainThermal},
+    {TerrainTool::HydraulicErosion, icons::kTerrainHydraulic},
     {TerrainTool::Paint, icons::kTerrainPaint},
     {TerrainTool::CutHoles, icons::kTerrainCutHoles},
     {TerrainTool::FillHoles, icons::kTerrainFillHoles},
 };
 
 constexpr float kButtonSpacing = 2.0f;
+// Пределы полей кисти.
+constexpr float kMaxTerraceStep = 100.0f;
+constexpr float kMaxSlopeDegrees = 90.0f;
+constexpr float kMaxStampRotation = 180.0f;
+constexpr float kDragSpeed = 0.1f;
+constexpr float kSlopeDragSpeed = 0.5f;
 
 std::string toolKey(TerrainTool tool, const char* part)
 {
@@ -57,6 +69,60 @@ std::string layerName(const EditorSession& session, const Ref<TerrainLayerData>&
     const auto path = project && layer.id != 0 ? project->resources().path(layer.id) : std::nullopt;
 
     return path ? toUtf8(path->stem()) : std::string("-");
+}
+
+// Правила краски: склон, высота, слой, поверх которого не красить.
+void drawRules(EditorSession& session, TerrainPaintRule& rule, const TerrainSettings& settings)
+{
+    if (!ImGui::CollapsingHeader(tr("editor.terrain.rules").c_str())) {
+        return;
+    }
+    ImGui::Checkbox(tr("editor.terrain.bySlope").c_str(), &rule.bySlope);
+    fieldHelp("editor.terrain.bySlopeHelp");
+    if (rule.bySlope) {
+        ImGui::DragFloatRange2(
+            tr("editor.terrain.slopeRange").c_str(),
+            &rule.minSlope,
+            &rule.maxSlope,
+            kSlopeDragSpeed,
+            0.0f,
+            kMaxSlopeDegrees,
+            "%.0f"
+        );
+    }
+    ImGui::Checkbox(tr("editor.terrain.byHeight").c_str(), &rule.byHeight);
+    fieldHelp("editor.terrain.byHeightHelp");
+    if (rule.byHeight) {
+        ImGui::DragFloatRange2(
+            tr("editor.terrain.heightRange").c_str(),
+            &rule.minHeight,
+            &rule.maxHeight,
+            kDragSpeed,
+            settings.minHeight,
+            settings.maxHeight,
+            "%.1f"
+        );
+    }
+    const bool none = rule.avoidLayer < 0 || static_cast<std::size_t>(rule.avoidLayer) >= settings.layers.size();
+    const std::string current = none ? tr("editor.terrain.anyLayer")
+                                     : layerName(session, settings.layers[static_cast<std::size_t>(rule.avoidLayer)]);
+    if (ImGui::BeginCombo(tr("editor.terrain.avoidLayer").c_str(), current.c_str())) {
+        if (ImGui::Selectable(tr("editor.terrain.anyLayer").c_str(), none)) {
+            rule.avoidLayer = kNoTerrainLayer;
+        }
+        for (std::size_t layer = 0; layer < settings.layers.size(); ++layer) {
+            ImGui::PushID(static_cast<int>(layer));
+            if (ImGui::Selectable(
+                    layerName(session, settings.layers[layer]).c_str(),
+                    rule.avoidLayer == static_cast<int>(layer)
+                )) {
+                rule.avoidLayer = static_cast<int>(layer);
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    fieldHelp("editor.terrain.avoidLayerHelp");
 }
 
 } // namespace
@@ -129,6 +195,29 @@ void TerrainPanel::draw(EditorContext& context)
         );
         fieldHelp("editor.terrain.heightHelp");
     }
+    if (editing.tool == TerrainTool::Terrace) {
+        ImGui::DragFloat(
+            tr("editor.terrain.terraceStep").c_str(),
+            &brush.terraceStep,
+            kDragSpeed,
+            kMinTerrainBrushRadius,
+            kMaxTerraceStep,
+            "%.2f"
+        );
+        fieldHelp("editor.terrain.terraceStepHelp");
+        ImGui::SliderFloat(tr("editor.terrain.terraceFlat").c_str(), &brush.terraceFlat, 0.0f, 1.0f);
+        fieldHelp("editor.terrain.terraceFlatHelp");
+    }
+    if (editing.tool == TerrainTool::ThermalErosion) {
+        ImGui::SliderFloat(
+            tr("editor.terrain.reposeAngle").c_str(),
+            &brush.reposeAngle,
+            0.0f,
+            kMaxSlopeDegrees,
+            "%.0f"
+        );
+        fieldHelp("editor.terrain.reposeAngleHelp");
+    }
     if (editing.tool == TerrainTool::Paint) {
         if (settings.layers.empty()) {
             ImGui::TextWrapped("%s", tr("editor.terrain.noLayers").c_str());
@@ -143,6 +232,24 @@ void TerrainPanel::draw(EditorContext& context)
             }
             ImGui::EndListBox();
         }
+        drawRules(session, brush.rule, settings);
+    }
+    ImGui::Separator();
+    ImGui::TextUnformatted(tr("editor.terrain.stamp").c_str());
+    fieldHelp("editor.terrain.stampHelp");
+    ResourceRef stamp{editing.stampTexture};
+    if (resourceField(kinds::kTexture, {}, stamp, propertyEditorContext(context))) {
+        editing.stampTexture = stamp.id;
+    }
+    if (editing.stampTexture != 0) {
+        ImGui::SliderFloat(
+            tr("editor.terrain.stampRotation").c_str(),
+            &brush.stampRotation,
+            -kMaxStampRotation,
+            kMaxStampRotation,
+            "%.0f"
+        );
+        fieldHelp("editor.terrain.stampRotationHelp");
     }
     ImGui::Separator();
     ImGui::TextWrapped("%s", tr(editing.active ? "editor.terrain.hint" : "editor.terrain.off").c_str());

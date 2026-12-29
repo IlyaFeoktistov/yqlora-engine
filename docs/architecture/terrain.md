@@ -209,24 +209,36 @@ weights by the nearest sample, a new layer empty, a removed layer gives
 its weight to the others).
 
 - A brush has a radius in metres, `strength`, `falloff` (the share of the
-  radius where it fades smoothly) **[done]** and an optional stamp texture
-  (a mask: rocks, craters).
+  radius where it fades smoothly) and an optional stamp texture **[done]**:
+  with a stamp the brush works by the red channel of the texture over a
+  square two radii wide (rocks, craters, cave mouths), turned by its
+  rotation; the top of the picture faces +Z of the terrain.
 - **Sculpt**: raise and lower, smooth, flatten (to the height under the
-  start of the stroke or a set one), set height, terrace, noise (from
-  [noise](noise.md)), erosion: thermal (loose ground slides down until
-  the slope is stable) and hydraulic (water carries ground down along the
-  slopes and leaves it in valleys), so painted mountains get ridges,
-  gullies and screes.
-- **Paint**: a layer (weights stay normalized).
+  start of the stroke), set height **[done]**; terrace (steps of a set
+  height, a set share of each step stays flat) **[done]**; erosion
+  **[done]**: thermal (ground steeper than the angle of repose slides to
+  lower neighbours until no slope is steeper; 120 steps a second, so it
+  does not depend on the frame rate) and hydraulic (droplets after Beyer,
+  2015: they run down the slopes, wash ground away where they carry less
+  than they can and leave it where they slow down; a droplet lives 64
+  steps and evaporates 5% a step, so it leaves its load along the way
+  instead of a heap at the end), so painted mountains get ridges,
+  gullies and screes. Erosion only moves ground inside the square of the
+  brush, its total stays. A sculpting stroke keeps the heights in floats
+  until it ends: small changes per frame are not lost to the 16-bit step.
+  The noise brush comes with [noise](noise.md) (N.4).
+- **Paint**: a layer (weights stay normalized) **[done]**.
 - **Holes**: cut, fill, cut by mesh, fill all (see
   [holes and caves](#holes-and-caves)).
 - **Details**: paint and erase density of a detail kind.
 - **Instances**: paint and erase instances of the selected prefabs with
   density, random rotation and scale ranges, alignment to the normal,
   slope and height limits; a click puts one.
-- **Rules of placement** for paint: a layer or an instance only where the
-  slope, the height or another layer allow (cliffs get rock, grass not on
-  roads).
+- **Rules of placement** for paint **[done]**: a layer goes only where
+  the slope and the height are within their limits and not over a chosen
+  layer (cliffs get rock, grass not on roads); past a limit the weight
+  fades over `kRuleSlopeFade` degrees and `kRuleHeightFade` metres.
+  Instances (FO.2) will take the same rules.
 - **Import and export**: 16-bit PNG and RAW height maps, PNG weight maps.
 - **"Create > Terrain"**: an empty terrain with a new `.yterrain` next to
   the scene and the default layer.
@@ -359,14 +371,17 @@ crater under an explosion and digging are the game, built on
   keeps the relief, layers keep or give up their weights; "Create >
   Terrain" makes a node with a new file centred under the view.
 
-### TR.4b Brushes: terraces, noise, erosion, stamps, rules
+### TR.4b Brushes: terraces, erosion, stamps, rules [done]
 
-- Terrace and noise brushes, thermal and hydraulic erosion, stamps,
-  placement rules.
+- Terrace brush, thermal and hydraulic erosion (`TerrainErosion`),
+  stamps, placement rules for paint, the heights of a sculpting stroke in
+  floats; the noise brush moved to N.4.
 - Tests: thermal erosion leaves no slope steeper than its angle of
-  repose; hydraulic erosion moves ground downhill without changing its
-  total; a stamp raises by its mask; a rule keeps a layer off slopes
-  steeper than its limit.
+  repose and keeps the total; hydraulic erosion moves ground downhill
+  without changing its total, one seed gives one picture; a stamp raises
+  by its mask, turned by its rotation; terraces are flat ledges and never
+  go down; a rule keeps a layer off slopes steeper than its limit and off
+  another layer.
 
 ### TR.4c Brushes: edges, holes by mesh, import and export
 

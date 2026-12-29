@@ -50,7 +50,14 @@ public:
     // Кисти включены: окно сцены рисует кистью вместо выбора щелчком.
     bool active = false;
     TerrainTool tool = TerrainTool::Raise;
+    // brush.stamp сюда не пишут: его делает штрих из stampTexture.
     TerrainBrush brush;
+    // Текстура штампа кисти; 0 - кисть круглая.
+    ResourceId stampTexture = 0;
+
+    // Маска штампа из stampTexture (заново, когда текстура или её ревизия
+    // сменились); nullptr - штампа нет или текстура не загрузилась.
+    std::shared_ptr<const TerrainStamp> stamp();
 
     // Ландшафт, который правят кисти: Terrain на выбранном узле, чей ресурс -
     // свой файл проекта. nullptr - править нечего (или идёт игра).
@@ -90,12 +97,22 @@ private:
         ComponentId terrain = 0;
         ResourceId resource = 0;
         float flattenHeight = 0.0f;
+        // Высоты без округления до 16 бит - пока идёт штрих лепки.
+        std::optional<TerrainHeightField> heights{};
         // Плитки до штриха по (карта, плитка).
         std::map<std::pair<int, int>, std::vector<std::uint8_t>> before;
     };
 
     EditorSession& m_session;
     std::optional<Stroke> m_stroke;
+    // Своя картина капель у каждого мазка.
+    std::uint32_t m_dabs = 0;
+    struct StampCache {
+        ResourceId texture = 0;
+        std::uint64_t revision = 0;
+        std::shared_ptr<const TerrainStamp> stamp;
+    };
+    StampCache m_stamp;
     // По ресурсу: писатель помнит сжатые плитки прошлой записи.
     std::map<ResourceId, std::unique_ptr<TerrainFileWriter>> m_writers;
 };

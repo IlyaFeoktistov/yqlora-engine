@@ -1,5 +1,6 @@
 #include "yqlora/editor/TerrainBrushes.hpp"
 
+#include "yqlora/editor/TerrainErosion.hpp"
 #include "yqlora/terrain/TerrainData.hpp"
 #include "yqlora/terrain/TerrainSurface.hpp"
 
@@ -36,6 +37,82 @@ Grid texelGrid(const TerrainSettings& settings)
         .step = settings.size / static_cast<float>(settings.weightResolution),
         .offset = 0.5f,
     };
+}
+
+// Ступень террас ровная не вся: иначе подъёма между ступенями нет.
+constexpr float kMaxTerraceFlat = 0.95f;
+constexpr int kRgbaChannels = 4;
+constexpr float kFullByte = 255.0f;
+
+// Как далеко от середины достаёт кисть: повёрнутый квадрат штампа - на
+// полудиагональ.
+float brushReach(const TerrainBrush& brush)
+{
+    return brush.stamp ? brush.radius * glm::root_two<float>() : brush.radius;
+}
+
+// Маска штампа по прямой между текселями; uv вне 0..1 - ноль.
+float stampAt(const TerrainStamp& stamp, const Vec2& uv)
+{
+    if (uv.x < 0.0f || uv.y < 0.0f || uv.x > 1.0f || uv.y > 1.0f) {
+        return 0.0f;
+    }
+    const float gx = std::clamp(
+        uv.x * static_cast<float>(stamp.width) - 0.5f,
+        0.0f,
+        static_cast<float>(stamp.width - 1)
+    );
+    const float gz = std::clamp(
+        uv.y * static_cast<float>(stamp.height) - 0.5f,
+        0.0f,
+        static_cast<float>(stamp.height - 1)
+    );
+    const int x0 = static_cast<int>(gx);
+    const int z0 = static_cast<int>(gz);
+    const int x1 = std::min(x0 + 1, stamp.width - 1);
+    const int z1 = std::min(z0 + 1, stamp.height - 1);
+    const auto at = [&](int x, int z) {
+        return stamp.mask[static_cast<std::size_t>(z * stamp.width + x)];
+    };
+    const float fx = gx - static_cast<float>(x0);
+    const float fz = gz - static_cast<float>(z0);
+
+    return glm::mix(glm::mix(at(x0, z0), at(x1, z0), fx), glm::mix(at(x0, z1), at(x1, z1), fx), fz);
+}
+
+// Пускает ли правило значение value в [low, high]: внутри 1, за границей
+// гаснет до нуля за fade.
+float ruleBand(float value, float low, float high, float fade)
+{
+    const float below = std::clamp(1.0f - (low - value) / fade, 0.0f, 1.0f);
+    const float above = std::clamp(1.0f - (value - high) / fade, 0.0f, 1.0f);
+
+    return std::min(below, above);
+}
+
+// Насколько правила пускают краску в точку position (оси ландшафта) с
+// текселем texel карт весов.
+float ruleFactor(const TerrainData& data, const TerrainPaintRule& rule, const Vec2& position, std::size_t texel)
+{
+    float factor = 1.0f;
+    if (rule.bySlope || rule.byHeight) {
+        if (const std::optional<TerrainSurfacePoint> surface = terrainSurfaceAt(data, position)) {
+            if (rule.bySlope) {
+                const float slope = glm::degrees(std::acos(std::clamp(surface->normal.y, -1.0f, 1.0f)));
+                factor *= ruleBand(slope, rule.minSlope, rule.maxSlope, kRuleSlopeFade);
+            }
+            if (rule.byHeight) {
+                factor *= ruleBand(surface->height, rule.minHeight, rule.maxHeight, kRuleHeightFade);
+            }
+        }
+    }
+    if (rule.avoidLayer >= 0 && static_cast<std::size_t>(rule.avoidLayer) < data.weights.size()) {
+        factor *= 1.0f
+                  - static_cast<float>(data.weights[static_cast<std::size_t>(rule.avoidLayer)][texel])
+                        / static_cast<float>(kFullTerrainWeight);
+    }
+
+    return factor;
 }
 
 // Точки сетки в квадрате вокруг круга кисти; nullopt - вне карты.
@@ -75,7 +152,7 @@ void forEachUnder(
         for (int column = 0; column < region.width; ++column) {
             const int x = region.x + column;
             const int z = region.z + row;
-            const float weight = terrainBrushWeight(brush, glm::length(grid.position(x, z) - center));
+            const float weight = terrainBrushWeight(brush, grid.position(x, z) - center);
             each(static_cast<std::size_t>(row * region.width + column), x, z, weight * brush.strength);
         }
     }
@@ -98,34 +175,134 @@ float terrainBrushWeight(const TerrainBrush& brush, float distance)
     return edge * edge * (3.0f - 2.0f * edge);
 }
 
+float terrainBrushWeight(const TerrainBrush& brush, const Vec2& offset)
+{
+    const TerrainStamp* stamp = brush.stamp.get();
+    if (!stamp || stamp->width <= 0 || stamp->height <= 0) {
+        return terrainBrushWeight(brush, glm::length(offset));
+    }
+    const float angle = glm::radians(brush.stampRotation);
+    const float c = std::cos(angle);
+    const float s = std::sin(angle);
+    // Поворот точки назад - в оси штампа.
+    const Vec2 local(offset.x * c + offset.y * s, -offset.x * s + offset.y * c);
+    const float side = 2.0f * std::max(brush.radius, kMinTerrainBrushRadius);
+
+    return stampAt(*stamp, local / side + 0.5f);
+}
+
+std::shared_ptr<const TerrainStamp> makeTerrainStamp(int width, int height, const std::vector<std::uint8_t>& rgba)
+{
+    if (width <= 0 || height <= 0 || rgba.size() < static_cast<std::size_t>(width * height * kRgbaChannels)) {
+        return nullptr;
+    }
+    auto stamp = std::make_shared<TerrainStamp>();
+    stamp->width = width;
+    stamp->height = height;
+    stamp->mask.resize(static_cast<std::size_t>(width * height));
+    for (int z = 0; z < height; ++z) {
+        const int row = height - 1 - z;
+        for (int x = 0; x < width; ++x) {
+            stamp->mask[static_cast<std::size_t>(
+                z * width + x
+            )] = static_cast<float>(rgba[static_cast<std::size_t>((row * width + x) * kRgbaChannels)]) / kFullByte;
+        }
+    }
+
+    return stamp;
+}
+
+float TerrainHeightField::at(int x, int z) const
+{
+    x = std::clamp(x, 0, side - 1);
+    z = std::clamp(z, 0, side - 1);
+
+    return heights[static_cast<std::size_t>(z * side + x)];
+}
+
+TerrainHeightField terrainHeightField(const TerrainData& data)
+{
+    const TerrainSettings& settings = data.settings;
+    TerrainHeightField field{
+        .side = terrainSamples(settings),
+        .step = settings.size / static_cast<float>(settings.resolution),
+        .minHeight = settings.minHeight,
+        .maxHeight = settings.maxHeight,
+        .heights = {},
+    };
+    field.heights.reserve(data.heights.size());
+    for (const std::uint16_t value : data.heights) {
+        field.heights.push_back(terrainHeight(settings, value));
+    }
+
+    return field;
+}
+
+void applyTerrainHeightEdit(TerrainHeightField& field, const TerrainHeightEdit& edit)
+{
+    const TerrainRegion& region = edit.region;
+    for (int row = 0; row < region.height; ++row) {
+        for (int column = 0; column < region.width; ++column) {
+            field.heights[static_cast<std::size_t>(
+                (region.z + row) * field.side + region.x + column
+            )] = edit.heights[static_cast<std::size_t>(row * region.width + column)];
+        }
+    }
+}
+
+float terraceHeight(float height, float step, float flat)
+{
+    if (step <= 0.0f) {
+        return height;
+    }
+    const float base = std::floor(height / step) * step;
+    const float share = (height - base) / step;
+
+    return base + step * glm::smoothstep(std::clamp(flat, 0.0f, kMaxTerraceFlat), 1.0f, share);
+}
+
 std::optional<TerrainHeightEdit> sculptTerrain(
-    const TerrainData& data,
+    const TerrainHeightField& field,
     TerrainTool tool,
     const TerrainBrush& brush,
     const Vec2& center,
     float seconds,
-    float target
+    float target,
+    std::uint32_t seed
 )
 {
     if (tool == TerrainTool::Paint || tool == TerrainTool::CutHoles || tool == TerrainTool::FillHoles) {
         return std::nullopt;
     }
-    const TerrainSettings& settings = data.settings;
-    const Grid grid = sampleGrid(settings);
-    const std::optional<TerrainRegion> region = regionUnder(grid, center, brush.radius);
+    const Grid grid{.side = field.side, .step = field.step};
+    const std::optional<TerrainRegion> region = regionUnder(grid, center, brushReach(brush));
     if (!region) {
         return std::nullopt;
     }
-    const auto height = [&](int x, int z) {
-        x = std::clamp(x, 0, grid.side - 1);
-        z = std::clamp(z, 0, grid.side - 1);
-
-        return terrainHeight(settings, data.heights[static_cast<std::size_t>(z * grid.side + x)]);
-    };
     TerrainHeightEdit edit{.region = *region, .heights = {}};
-    edit.heights.resize(static_cast<std::size_t>(region->width * region->height));
+    const auto count = static_cast<std::size_t>(region->width * region->height);
+    edit.heights.resize(count);
+    if (tool == TerrainTool::ThermalErosion || tool == TerrainTool::HydraulicErosion) {
+        ErosionGrid erosion{.width = region->width, .height = region->height, .step = field.step};
+        erosion.heights.resize(count);
+        erosion.force.resize(count);
+        forEachUnder(grid, *region, brush, center, [&](std::size_t value, int x, int z, float force) {
+            erosion.heights[value] = field.at(x, z);
+            erosion.force[value] = force;
+        });
+        if (tool == TerrainTool::ThermalErosion) {
+            erodeThermal(erosion, brush.reposeAngle, seconds);
+        } else {
+            erodeHydraulic(erosion, seconds, seed);
+        }
+        for (std::size_t value = 0; value < count; ++value) {
+            edit.heights[value] = std::clamp(erosion.heights[value], field.minHeight, field.maxHeight);
+        }
+
+        return edit;
+    }
     forEachUnder(grid, *region, brush, center, [&](std::size_t value, int x, int z, float force) {
-        const float current = height(x, z);
+        const float current = field.at(x, z);
         const float blend = std::min(force * kTerrainBlendRate * seconds, 1.0f);
         float next = current;
         switch (tool) {
@@ -135,7 +312,7 @@ std::optional<TerrainHeightEdit> sculptTerrain(
             float sum = 0.0f;
             for (int dz = -1; dz <= 1; ++dz) {
                 for (int dx = -1; dx <= 1; ++dx) {
-                    sum += height(x + dx, z + dz);
+                    sum += field.at(x + dx, z + dz);
                 }
             }
             next = glm::mix(current, sum / 9.0f, blend);
@@ -143,9 +320,12 @@ std::optional<TerrainHeightEdit> sculptTerrain(
         }
         case TerrainTool::Flatten: next = glm::mix(current, target, blend); break;
         case TerrainTool::SetHeight: next = glm::mix(current, brush.height, blend); break;
+        case TerrainTool::Terrace:
+            next = glm::mix(current, terraceHeight(current, brush.terraceStep, brush.terraceFlat), blend);
+            break;
         default: break;
         }
-        edit.heights[value] = next;
+        edit.heights[value] = std::clamp(next, field.minHeight, field.maxHeight);
     });
 
     return edit;
@@ -162,7 +342,7 @@ std::optional<TerrainWeightEdit> paintTerrain(
         return std::nullopt;
     }
     const Grid grid = texelGrid(data.settings);
-    const std::optional<TerrainRegion> region = regionUnder(grid, center, brush.radius);
+    const std::optional<TerrainRegion> region = regionUnder(grid, center, brushReach(brush));
     if (!region) {
         return std::nullopt;
     }
@@ -170,9 +350,10 @@ std::optional<TerrainWeightEdit> paintTerrain(
     TerrainWeightEdit edit{.region = *region, .weights = {}};
     edit.weights.resize(static_cast<std::size_t>(region->width * region->height));
     forEachUnder(grid, *region, brush, center, [&](std::size_t value, int x, int z, float force) {
-        const float current = static_cast<float>(layer[static_cast<std::size_t>(z * grid.side + x)])
-                              / static_cast<float>(kFullTerrainWeight);
-        edit.weights[value] = std::min(current + force * kTerrainPaintRate * seconds, 1.0f);
+        const auto texel = static_cast<std::size_t>(z * grid.side + x);
+        const float current = static_cast<float>(layer[texel]) / static_cast<float>(kFullTerrainWeight);
+        const float allowed = force > 0.0f ? ruleFactor(data, brush.rule, grid.position(x, z), texel) : 0.0f;
+        edit.weights[value] = std::min(current + force * allowed * kTerrainPaintRate * seconds, 1.0f);
     });
 
     return edit;
@@ -186,17 +367,17 @@ std::optional<TerrainHoleEdit> holeTerrain(
 )
 {
     const Grid grid = sampleGrid(data.settings);
-    const std::optional<TerrainRegion> region = regionUnder(grid, center, brush.radius);
+    const std::optional<TerrainRegion> region = regionUnder(grid, center, brushReach(brush));
     if (!region) {
         return std::nullopt;
     }
     // Дыра - там, где кисть сильнее половины, без учёта strength: край дыры
-    // - круг, а не размытое пятно.
+    // - круг или край маски штампа, а не размытое пятно.
     constexpr float kHoleEdge = 0.5f;
     TerrainHoleEdit edit{.region = *region, .holes = {}};
     edit.holes.resize(static_cast<std::size_t>(region->width * region->height));
     forEachUnder(grid, *region, brush, center, [&](std::size_t value, int x, int z, float /*force*/) {
-        const bool inside = terrainBrushWeight(brush, glm::length(grid.position(x, z) - center)) > kHoleEdge;
+        const bool inside = terrainBrushWeight(brush, grid.position(x, z) - center) > kHoleEdge;
         const bool hole = data.holes[static_cast<std::size_t>(z * grid.side + x)] == kTerrainHole;
         edit.holes[value] = (inside ? cut : hole) ? std::uint8_t{1} : std::uint8_t{0};
     });

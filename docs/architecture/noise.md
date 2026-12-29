@@ -154,6 +154,7 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
   record and a preview image (256 x 256, made again after an edit, at most
   once per frame); edits go straight into the file, as with materials.
 - Files shows a noise texture with its image as the icon.
+- The noise brush of the Terrain panel takes a `.ynoise`.
 
 ## Phases (a commit per phase)
 
@@ -191,5 +192,9 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
 ### N.4 Editor and documents
 
 - Creating both resources in Files, inspectors with the preview, icons.
+- The noise brush of the Terrain panel (see [terrain](terrain.md)): it
+  raises and lowers the ground by a `.ynoise` in the world axes, so
+  neighbouring strokes join without seams. Test: a stroke adds the noise
+  values times the strength at the samples of a full-strength brush.
 - Documents: this file (marks [done]), resources, project (the two
   formats), the guide "Noise in scripts, materials and shaders", README.
