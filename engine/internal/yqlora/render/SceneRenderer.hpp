@@ -25,6 +25,7 @@ class HistoryTextures;
 class MotionHistory;
 class FxaaPass;
 class DecalAtlas;
+class DecalTable;
 class GiPass;
 class TaaPass;
 class AmbientOcclusionPass;
@@ -116,6 +117,7 @@ private:
     std::unique_ptr<GiPass> m_gi;
     std::unique_ptr<ScreenGiPass> m_screenGi;
     std::unique_ptr<DecalAtlas> m_decals;
+    std::unique_ptr<DecalTable> m_decalTable;
 };
 
 } // namespace yqlora

@@ -51,6 +51,7 @@ ViewMotion MotionHistory::advance(
     state.frames = known ? state.frames + 1 : 0;
     motion.frame = state.frames;
     motion.previousViewProjection = known ? state.viewProjection : viewProjection;
+    motion.previousCameraPosition = known ? state.cameraPosition : view.camera.position;
     if (jitter && size.x > 0 && size.y > 0) {
         motion.phase = state.phase;
         const Vec2 pixels = haltonJitter(state.phase);
@@ -95,6 +96,7 @@ ViewMotion MotionHistory::advance(
     }
 
     state.viewProjection = viewProjection;
+    state.cameraPosition = view.camera.position;
     state.size = size;
     state.cameraTeleports = view.cameraTeleports;
     state.lastUsedFrame = m_frame;

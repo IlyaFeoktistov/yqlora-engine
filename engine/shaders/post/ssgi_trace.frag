@@ -3,12 +3,14 @@
 // Экранное GI, шаг 1: из точки кадра несколько лучей по полусфере над её
 // нормалью (с весом косинуса) идут шагами по глубине кадра. Попавший луч
 // берёт свет прошлого кадра в точке попадания (перенесённой в прошлый кадр
-// по камере), без экспозиции. Выход: rgb - сумма света попавших лучей,
+// по камере), без экспозиции; если в прошлом кадре там было другое (по
+// расстоянию до камеры), луч считается промахом. Выход: rgb - сумма света попавших лучей,
 // делённая на число лучей, a - доля попавших. Шум лучей свой в каждом
 // кадре, его убирает ssgi_denoise.frag.
 layout(set = 2, binding = 0) uniform sampler2D sceneDepth;
 layout(set = 2, binding = 1) uniform sampler2D previousColor;
 layout(set = 2, binding = 2) uniform sampler2D drawnExposure;
+layout(set = 2, binding = 3) uniform sampler2D previousDistance;
 
 #include "ssgi.glsl"
 
@@ -122,7 +124,8 @@ void main()
             if (rayDistance > surfaceDistance && rayDistance - surfaceDistance < kThickness * length(point - start) + kMinThickness) {
                 vec4 previous = ssgi.previousViewProjection * vec4(surface, 1.0);
                 vec2 previousUv = previous.xy / previous.w * 0.5 + 0.5;
-                if (previous.w > 0.0 && all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)))) {
+                if (previous.w > 0.0 && all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)))
+                    && ssgiSeenBefore(previousDistance, surface, previousUv)) {
                     light += texture(previousColor, previousUv).rgb / exposure;
                     hits += 1.0;
                 }

@@ -80,19 +80,12 @@ void MeshPass::draw(
 
         // Нормали поворачиваются вместе с объектом, но неравномерный масштаб
         // их бы исказил: для этого и нужна обратная транспонированная матрица.
-        ObjectUniforms object{
+        const ObjectUniforms object{
             .model = item->world,
             .normalMatrix = Mat4(glm::transpose(glm::inverse(Mat3(item->world)))),
             .receiveShadows = item->receiveShadows ? 1 : 0,
-            .decalCount = static_cast<int>(item->decalCount),
+            .layers = static_cast<int>(maskOf(item->layer)),
         };
-        for (std::uint32_t i = 0; i < item->decalCount; ++i) {
-            const auto cell = static_cast<int>(i / kDecalsPerInt);
-            const auto shift = static_cast<unsigned>(i % kDecalsPerInt) * kDecalIndexBits;
-            object.decals[cell] |= static_cast<int>(
-                static_cast<unsigned>(frame.decalLists[item->decalOffset + i]) << shift
-            );
-        }
         setUniforms(commands, kObjectBlock, m_context.uniforms.push(object));
         // Матрицы костей скина - одни на все его подмеши.
         if (skinned && boundSkin != item->skinOffset) {

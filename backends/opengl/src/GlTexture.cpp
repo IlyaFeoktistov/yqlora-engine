@@ -25,6 +25,8 @@ GlFormat glFormat(rhi::Format format)
     case rhi::Format::R8: return {GL_R8, GL_RED, GL_UNSIGNED_BYTE};
     case rhi::Format::R16: return {GL_R16, GL_RED, GL_UNSIGNED_SHORT};
     case rhi::Format::R32Float: return {GL_R32F, GL_RED, GL_FLOAT};
+    case rhi::Format::R32Uint: return {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT};
+    case rhi::Format::Rgba32Uint: return {GL_RGBA32UI, GL_RGBA_INTEGER, GL_UNSIGNED_INT};
     case rhi::Format::Rg16Float: return {GL_RG16F, GL_RG, GL_HALF_FLOAT};
     case rhi::Format::Depth24Stencil8: return {GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8};
     case rhi::Format::Depth32Float: return {GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT};

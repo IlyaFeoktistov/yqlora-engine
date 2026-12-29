@@ -13,7 +13,7 @@
 #include <yqlora/material/MaterialFile.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/Decal.hpp>
-#include <yqlora/render/DecalListCache.hpp>
+#include <yqlora/render/DecalGrid.hpp>
 #include <yqlora/render/DecalSystem.hpp>
 #include <yqlora/render/FrameBuilder.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
@@ -84,7 +84,7 @@ Vec3 centerOf(const DecalData& decal)
 } // namespace
 
 TEST_CASE(
-    "Decals: a decal with a decal material lies only on the meshes its box touches, a surface material is no decal"
+    "Decals: a decal with a decal material lies in the grid cells its box touches, a surface material is no decal"
 )
 {
     const fs::path directory = test::freshDirectory("materials_decals");
@@ -113,15 +113,8 @@ TEST_CASE(
     FrameData frame = extractFrame(scene, 1.0f);
     REQUIRE(frame.decals.size() == 1);
     CHECK(frame.materials[frame.decals[0].material].id == dirt);
-    REQUIRE(frame.drawItems.size() == 2);
     const auto decalsOn = [&](float x) {
-        for (const DrawItem& item : frame.drawItems) {
-            if (item.world[3].x == x) {
-                return item.decalCount;
-            }
-        }
-
-        return std::uint32_t{99};
+        return decalsAt(frame.decalGrid, Vec3(x, 0.0f, 0.0f)).size();
     };
     CHECK(decalsOn(0.0f) == 1);
     CHECK(decalsOn(5.0f) == 0);
@@ -135,8 +128,11 @@ TEST_CASE(
 TEST_CASE_FIXTURE(DecalFixture, "Decals: a pooled decal beyond the limit fades the oldest out and removes it")
 {
     std::vector<DecalHandle> handles;
+    // Без замены соседних: все в одной точке.
     for (int i = 0; i <= kDefaultMaxDecals; ++i) {
-        handles.push_back(decals().spawn({dirt}, {0.0f, 0.0f, 0.5f}, {0.0f, 0.0f, 1.0f}, Vec3(0.2f), 0.0f));
+        handles.push_back(
+            decals().spawn({dirt}, {0.0f, 0.0f, 0.5f}, {0.0f, 0.0f, 1.0f}, Vec3(0.2f), 0.0f, {.replaceShare = 0.0f})
+        );
     }
     // Самая старая гаснет, а не пропадает разом.
     CHECK(decals().alive(handles.front()));
@@ -147,6 +143,33 @@ TEST_CASE_FIXTURE(DecalFixture, "Decals: a pooled decal beyond the limit fades t
     CHECK_FALSE(decals().alive(handles.front()));
     CHECK(decals().alive(handles[1]));
     CHECK(decals().count() == static_cast<std::size_t>(kDefaultMaxDecals));
+}
+
+TEST_CASE_FIXTURE(
+    DecalFixture,
+    "Decals: a pooled decal replaces those of its material nearer than its share, 0 piles up"
+)
+{
+    const Vec3 normal(0.0f, 0.0f, 1.0f);
+    const Vec3 size(0.2f);
+    const DecalHandle first = decals().spawn({dirt}, {0.0f, 0.0f, 0.5f}, normal, size, 0.0f);
+    // Ближе половины стороны (0.1 м) - вместо прежней.
+    const DecalHandle near = decals().spawn({dirt}, {0.05f, 0.0f, 0.5f}, normal, size, 0.0f);
+    CHECK_FALSE(decals().alive(first));
+    CHECK(decals().alive(near));
+    // Дальше - рядом с ней.
+    const DecalHandle far = decals().spawn({dirt}, {0.3f, 0.0f, 0.5f}, normal, size, 0.0f);
+    CHECK(decals().alive(near));
+    CHECK(decals().alive(far));
+    // Другой материал в той же точке не заменяет.
+    const DecalHandle other = decals().spawn({builtin::kDefaultDecalMaterial}, {0.3f, 0.0f, 0.5f}, normal, size, 0.0f);
+    CHECK(decals().alive(far));
+    CHECK(decals().alive(other));
+    // 0 - копятся.
+    const DecalHandle piled = decals().spawn({dirt}, {0.3f, 0.0f, 0.5f}, normal, size, 0.0f, {.replaceShare = 0.0f});
+    CHECK(decals().alive(far));
+    CHECK(decals().alive(piled));
+    CHECK(decals().count() == 4);
 }
 
 TEST_CASE_FIXTURE(DecalFixture, "Decals: a pooled decal fades in the last part of its life and goes away")
@@ -192,7 +215,7 @@ TEST_CASE_FIXTURE(DecalFixture, "Decals: a pooled decal on a moving crate moves 
 
 TEST_CASE_FIXTURE(
     DecalFixture,
-    "Decals: lists of still meshes under still decals are not rebuilt in frames without changes"
+    "Decals: the grid of still decals is not rebuilt in frames without changes, moving meshes do not rebuild it"
 )
 {
     auto& far = root->addChild<Node3D>("Far Cube");
@@ -201,24 +224,76 @@ TEST_CASE_FIXTURE(
     auto& decal = root->addChild<Node3D>("Decal").addComponent<Decal>();
     decal.material = {dirt};
     scene->updateTransforms();
-    const DecalListCache& lists = decals().listCache();
+    const DecalGridCache& grid = decals().gridCache();
 
     FrameData frame = extractFrame(*scene, 1.0f);
-    const std::uint64_t first = lists.rebuilt();
-    CHECK(first == 2);
+    const std::uint64_t first = grid.rebuilt();
+    CHECK(first == 1);
     for (int i = 0; i < 3; ++i) {
         frame = extractFrame(*scene, 1.0f);
     }
-    CHECK(lists.rebuilt() == first);
-    // Сдвинулся один куб - пересчитан только он.
+    CHECK(grid.rebuilt() == first);
+    // Сдвинулся куб - сетка декалей та же.
     far.transform().setPosition({5.0f, 1.0f, 0.0f});
     scene->updateTransforms();
     frame = extractFrame(*scene, 1.0f);
-    CHECK(lists.rebuilt() == first + 1);
-    // Выросла декаль - пересчитано всё.
+    CHECK(grid.rebuilt() == first);
+    // Выросла декаль - сетка строится заново.
     decal.size = Vec3(2.0f);
     frame = extractFrame(*scene, 1.0f);
-    CHECK(lists.rebuilt() == first + 3);
+    CHECK(grid.rebuilt() == first + 1);
+}
+
+TEST_CASE("Decals: the grid keeps every decal of a crowded floor, in blend order, and a huge one in the shared bucket")
+{
+    // 300 следов на полу 4 x 4 м (прежде на один меш ложилось не больше 16),
+    // под ними лужа 20 x 20 м с приоритетом ниже и пятно 400 м - шире
+    // предела кубов.
+    FrameData frame;
+    const auto add = [&](const Vec3& center, const Vec3& size, int priority) {
+        const Mat4 box = glm::scale(glm::translate(Mat4(1.0f), center), size);
+        frame.decals.push_back({
+            .worldToDecal = glm::inverse(box),
+            .bounds = {.min = center - size * 0.5f, .max = center + size * 0.5f},
+            .priority = priority,
+        });
+    };
+    constexpr int kHoles = 300;
+    for (int i = 0; i < kHoles; ++i) {
+        const float x = static_cast<float>(i % 20) * 0.2f;
+        const float z = static_cast<float>(i / 20) * 0.2f;
+        add(Vec3(x, 0.0f, z), Vec3(0.1f), 1);
+    }
+    add(Vec3(0.0f), Vec3(20.0f, 0.4f, 20.0f), 0);
+    add(Vec3(0.0f), Vec3(400.0f, 0.4f, 400.0f), 0);
+    buildDecalGrid(frame);
+
+    // Порядок наложения: сначала приоритет 0 (большая коробка раньше),
+    // потом следы.
+    CHECK(frame.decals[0].bounds.max.x == doctest::Approx(200.0f));
+    CHECK(frame.decals[1].bounds.max.x == doctest::Approx(10.0f));
+    std::size_t total = 0;
+    for (int i = 0; i < kHoles; ++i) {
+        const Vec3 at(static_cast<float>(i % 20) * 0.2f, 0.0f, static_cast<float>(i / 20) * 0.2f);
+        const std::vector<std::uint32_t> here = decalsAt(frame.decalGrid, at);
+        CAPTURE(i);
+        REQUIRE(here.size() >= 3);
+        CHECK(std::ranges::is_sorted(here));
+        CHECK(here[0] == 0);
+        CHECK(here[1] == 1);
+        // След в этой точке - среди номеров её ячейки.
+        const auto hole = std::ranges::find_if(here, [&](std::uint32_t index) {
+            const Vec3 local = Vec3(frame.decals[index].worldToDecal * Vec4(at, 1.0f));
+            return index > 1 && glm::all(glm::lessThanEqual(glm::abs(local), Vec3(0.5f)));
+        });
+        CHECK(hole != here.end());
+        total = std::max(total, here.size());
+    }
+    // Ячейка 2 x 2 м держит только свои следы, а не все 300.
+    CHECK(total < kHoles / 2);
+    // Далеко от следов - только лужа и пятно, за лужей - только пятно.
+    CHECK(decalsAt(frame.decalGrid, Vec3(8.0f, 0.0f, -8.0f)) == std::vector<std::uint32_t>{0, 1});
+    CHECK(decalsAt(frame.decalGrid, Vec3(50.0f, 0.0f, 0.0f)) == std::vector<std::uint32_t>{0});
 }
 
 TEST_CASE_FIXTURE(DecalFixture, "Decals: fadeOut dims a decal over time and then switches it off")

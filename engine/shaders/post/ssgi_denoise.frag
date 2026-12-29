@@ -3,10 +3,12 @@
 // Экранное GI, шаг 2: трасса (половина разрешения, шумная) размывается по
 // соседям 5 x 5 той же поверхности и поднимается до кадра, затем
 // смешивается с прошлыми кадрами, перенесёнными по камере и ограниченными
-// соседями этого кадра.
+// соседями этого кадра; где в прошлом кадре была другая поверхность,
+// прошлого нет.
 layout(set = 2, binding = 0) uniform sampler2D sceneDepth;
 layout(set = 2, binding = 1) uniform sampler2D traced;
 layout(set = 2, binding = 2) uniform sampler2D history;
+layout(set = 2, binding = 3) uniform sampler2D previousDistance;
 
 #include "ssgi.glsl"
 
@@ -14,9 +16,6 @@ layout(location = 0) out vec4 fragColor;
 
 const int kKernelRadius = 2;
 const float kSpatialSigma = 1.5;
-// Сосед - та же поверхность, если его расстояние до камеры отличается не
-// больше этой доли.
-const float kSameSurface = 0.05;
 const float kMinWeight = 1e-3;
 
 float distanceAt(ivec2 pixel)
@@ -49,7 +48,7 @@ void main()
         for (int x = -kKernelRadius; x <= kKernelRadius; ++x) {
             ivec2 at = clamp(nearest + ivec2(x, y), ivec2(0), last);
             float neighbour = distanceAt(min(at * ssgi.scale, depthLast));
-            if (abs(neighbour - distanceToCamera) > kSameSurface * distanceToCamera) {
+            if (!ssgiSameSurface(neighbour, distanceToCamera)) {
                 continue;
             }
             vec4 value = texelFetch(traced, at, 0);
@@ -65,7 +64,8 @@ void main()
     if (ssgi.historyWeight > 0.0 && weights > kMinWeight) {
         vec4 previous = ssgi.previousViewProjection * vec4(world, 1.0);
         vec2 previousUv = previous.xy / previous.w * 0.5 + 0.5;
-        if (previous.w > 0.0 && all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)))) {
+        if (previous.w > 0.0 && all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)))
+            && ssgiSeenBefore(previousDistance, world, previousUv)) {
             vec4 past = clamp(texture(history, previousUv), lo, hi);
             current = mix(current, past, ssgi.historyWeight);
         }

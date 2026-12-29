@@ -10,11 +10,12 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace yqlora {
 
-class DecalListCache;
+class DecalGridCache;
 class Node3D;
 
 inline constexpr int kDefaultMaxDecals = 256;
@@ -24,6 +25,9 @@ inline constexpr float kDecalLimitFadeSeconds = 0.3f;
 // В конце жизни декаль гаснет за долю жизни, но не дольше этого.
 inline constexpr float kDecalEndFadeShare = 0.25f;
 inline constexpr float kDecalEndFadeSeconds = 1.0f;
+// Новая декаль заменяет декали пула того же материала, чей центр ближе этой
+// доли её стороны: очередь в одну точку не копит след на следе.
+inline constexpr float kDefaultDecalReplaceShare = 0.5f;
 
 // Декаль из пула; 0 - нет декали.
 struct DecalHandle {
@@ -42,6 +46,10 @@ struct DecalSpawnOptions {
     float angleFade = 0.3f;
     int priority = 0;
     LayerMask layers = kAllLayers;
+    // Доля большей стороны картинки: декали пула того же материала с
+    // центром ближе неё убираются, новая ложится вместо них. 0 - не
+    // заменяет (кровь, которая копится).
+    float replaceShare = kDefaultDecalReplaceShare;
 };
 
 // Недолгие декали без узлов (следы пуль, кровь, брызги): spawn ставит
@@ -101,19 +109,20 @@ public:
         return m_pooled;
     }
 
-    // Списки декалей подмешей прошлых кадров (Extract берёт из них
-    // неизменившиеся).
-    DecalListCache& listCache() const
+    // Сетка декалей прошлого кадра (Extract берёт её, пока декали стоят).
+    DecalGridCache& gridCache() const
     {
-        return *m_lists;
+        return *m_grid;
     }
 
 private:
     std::size_t limit() const;
+    // Центр декали пула в мире сейчас; nullopt - её узла уже нет.
+    std::optional<Vec3> centerOf(const Pooled& pooled) const;
 
     std::vector<Pooled> m_pooled;
     std::uint64_t m_nextId = 1;
-    std::unique_ptr<DecalListCache> m_lists;
+    std::unique_ptr<DecalGridCache> m_grid;
 };
 
 // Видимость декали пула сейчас: opacity с угасанием в конце жизни и по

@@ -606,7 +606,10 @@ Lights give shadows, their meshes cast and receive them.
   takes the same angle from the frame block (`sunAngularRadius`).
 - **Softness**: `Hard` is one depth comparison with a linear filter (four
   texels). `Soft` is a penumbra by light size (PCSS): the average depth of
-  the blockers around the point gives the penumbra width (for the
+  the blockers around the point (only those whose penumbra cone holds the
+  point count, with a slack of half the spacing between samples: a tall
+  wall nearby does not blow up the shadow of feet) gives the penumbra
+  width (for the
   orthographic sun map 2 tan(radius) per metre from the blocker, for a
   perspective one the light radius times the ratio of distances), then a
   filter of comparisons of that width. Samples lie on a Vogel disc (golden

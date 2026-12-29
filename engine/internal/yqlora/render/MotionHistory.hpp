@@ -16,6 +16,8 @@ namespace yqlora {
 struct ViewMotion {
     // Вид-проекция прошлого кадра без дрожания.
     Mat4 previousViewProjection{1.0f};
+    // Место камеры в прошлом кадре.
+    Vec3 previousCameraPosition{0.0f};
     // Сдвиг проекции этого кадра для TAA, в долях экрана -1..1 (NDC); ноль -
     // без дрожания.
     Vec2 jitter{0.0f};
@@ -70,6 +72,7 @@ private:
 
     struct View {
         Mat4 viewProjection{1.0f};
+        Vec3 cameraPosition{0.0f};
         IVec2 size{0};
         std::uint64_t cameraTeleports = 0;
         std::uint32_t phase = 0;

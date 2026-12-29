@@ -639,7 +639,8 @@ TEST_CASE(
     CHECK(glm::dot(glm::normalize(Vec3(box[2])), Vec3(0.0f, 1.0f, 0.0f)) == doctest::Approx(1.0f));
     CHECK(glm::length(Vec3(box[0])) == doctest::Approx(0.3f));
 
-    // Ливень из 30 капель за раз - не больше пяти следов в секунду.
+    // Ливень из 30 капель за раз в одну точку - не больше пяти следов в
+    // секунду (без замены соседних следов).
     decals->clear();
     constexpr int kDrops = 30;
     constexpr float kPerSecond = 5.0f;
@@ -648,10 +649,19 @@ TEST_CASE(
         EmissionModule{.rate = constantValue(0.0f), .bursts = {{.time = 0.0f, .count = kDrops}}}
     );
     marking.decalsPerSecond = kPerSecond;
+    marking.decalReplaceShare = 0.0f;
     rain.modules.back() = makeParticleModule(marking);
     fixture.emitter(fixture.effect("rain", rain), kSeed, "Rain");
     fixture.run(1.5f);
     CHECK(decals->count() == static_cast<std::size_t>(kPerSecond));
+
+    // С заменой соседних следов новый ложится вместо прежнего.
+    decals->clear();
+    marking.decalReplaceShare = kDefaultDecalReplaceShare;
+    rain.modules.back() = makeParticleModule(marking);
+    fixture.emitter(fixture.effect("rain replacing", rain), kSeed, "Rain Replacing");
+    fixture.run(1.5f);
+    CHECK(decals->count() == 1);
 }
 
 TEST_CASE("Particle shapes: the Spline shape lays particles on the curve of the spline on the emitter's node")

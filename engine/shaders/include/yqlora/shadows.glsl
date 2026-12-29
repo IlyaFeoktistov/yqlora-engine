@@ -7,6 +7,7 @@
 #ifndef YQLORA_SHADOWS_GLSL
 #define YQLORA_SHADOWS_GLSL
 
+#include <yqlora/brdf.glsl>
 #include <yqlora/uniforms.glsl>
 
 // Повторяют константы FrameData.hpp.
@@ -99,9 +100,50 @@ vec2 shadowUv(ShadowRect rect, vec2 uv)
     return clamp(inside, rect.origin + margin, rect.origin + rect.size - margin);
 }
 
+// Расстояние от источника по глубине карты перспективной плитки (0..1).
+float shadowLinearDepth(float depth, float far)
+{
+    return YQLORA_SHADOW_NEAR * far / (far - depth * (far - YQLORA_SHADOW_NEAR));
+}
+
+// Как полутень растёт с зазором между заслоняющим и приёмником: у солнца
+// (ортогональная карта) линейно по глубине, у точечных и прожекторов - по
+// расстояниям от источника.
+struct PenumbraCone {
+    bool perspective;
+    // Половина ширины полутени в долях карты: на единицу глубины карты у
+    // солнца, на единицу (приёмник - заслоняющий) / заслоняющий у остальных.
+    float scale;
+    // Дальность плитки (для расстояния по глубине) и расстояние до приёмника.
+    float far;
+    float receiverDistance;
+    // Наименьший радиус фильтра - полтекселя карты.
+    float minRadius;
+};
+
+// Половина ширины полутени (доля карты) от заслоняющего на глубине blocker
+// для приёмника на глубине depth.
+float penumbraRadius(PenumbraCone cone, float depth, float blocker)
+{
+    if (!cone.perspective) {
+        return cone.scale * (depth - blocker);
+    }
+    float blockerDistance = shadowLinearDepth(blocker, cone.far);
+
+    return cone.scale * (cone.receiverDistance - blockerDistance) / blockerDistance;
+}
+
+// Доля шага между соседними отсчётами диска Фогеля, которая прощается
+// конусу заслоняющего: отсчёты редкие, и узкий конус низкого заслоняющего
+// иначе проходит между ними - край тени пропадает. В полной тени
+// заслоняющий находит отсчёт в самой точке.
+const float YQLORA_BLOCKER_CONE_SLACK = 0.5;
+
 // Средняя глубина заслоняющих в радиусе radius (доля карты) вокруг uv,
 // приведённая к точке uv; отрицательная - заслоняющих нет. Каждый отсчёт
 // сравнивается с глубиной плоскости поверхности под ним (receiverSlope).
+// Заслоняющий считается, только если точка в его конусе полутени: высокая
+// стена в метре от ног не раздувает их полутень.
 float findBlockers(
     sampler2D depthMap,
     ShadowRect rect,
@@ -109,17 +151,27 @@ float findBlockers(
     float depth,
     vec2 receiverSlope,
     float radius,
-    float rotation
+    float rotation,
+    PenumbraCone cone
 )
 {
+    // Шаг между соседними отсчётами: на каждый приходится площадь круга / их число.
+    float spacing = radius * sqrt(YQLORA_PI / float(shadows.blockerSamples));
+    float slack = max(spacing * YQLORA_BLOCKER_CONE_SLACK, cone.minRadius);
     float sum = 0.0;
     int found = 0;
+    float center = texture(depthMap, shadowUv(rect, uv)).r;
+    if (center < depth) {
+        sum += center;
+        ++found;
+    }
     for (int i = 0; i < shadows.blockerSamples; ++i) {
         vec2 offset = vogelDisc(i, shadows.blockerSamples, rotation) * radius;
         float planeShift = dot(receiverSlope, offset);
         float stored = texture(depthMap, shadowUv(rect, uv + offset)).r;
-        if (stored < depth + planeShift) {
-            sum += stored - planeShift;
+        float blocker = stored - planeShift;
+        if (blocker < depth && length(offset) <= penumbraRadius(cone, depth, blocker) + slack) {
+            sum += blocker;
             ++found;
         }
     }
@@ -252,13 +304,19 @@ float sunCascadeShadow(int cascade, vec3 position, vec3 normal, vec3 toLight)
     float maxRadius = shadowMaxRadius(perMeter);
     float rotation = shadowRotation();
     vec2 receiverSlope = receiverPlaneSlope(shadows.cascadeMatrices[cascade], shifted, normal, toLight);
-    float blocker = findBlockers(shadowCascadesDepth, rect, uv, depth, receiverSlope, maxRadius, rotation);
+    PenumbraCone cone;
+    cone.perspective = false;
+    // Зазор в метрах - глубина на её диапазон, полутень - 2 tg * зазор.
+    cone.scale = shadows.sunSourceTangent * shadows.sunShadowSoftness * shadows.cascadeDepthRanges[cascade]
+                 * perMeter;
+    cone.far = 0.0;
+    cone.receiverDistance = 0.0;
+    cone.minRadius = 0.5 / shadows.cascadeSize;
+    float blocker = findBlockers(shadowCascadesDepth, rect, uv, depth, receiverSlope, maxRadius, rotation, cone);
     if (blocker < 0.0) {
         return 1.0;
     }
-    float gap = (depth - blocker) * shadows.cascadeDepthRanges[cascade];
-    float penumbra = 2.0 * shadows.sunSourceTangent * gap * shadows.sunShadowSoftness * perMeter;
-    float radius = clamp(penumbra * 0.5, 0.5 / shadows.cascadeSize, maxRadius);
+    float radius = clamp(penumbraRadius(cone, depth, blocker), cone.minRadius, maxRadius);
 
     return filterShadow(shadowCascades, rect, uv, depth, receiverSlope, radius, rotation);
 }
@@ -330,12 +388,6 @@ float sunShadowInAir(vec3 position)
     float lit = texture(shadowCascades, vec3(shadowUv(cascadeRect(cascade), uv), depth));
 
     return mix(1.0, lit, shadows.sunShadowStrength);
-}
-
-// Расстояние от источника по глубине карты перспективной плитки (0..1).
-float shadowLinearDepth(float depth, float far)
-{
-    return YQLORA_SHADOW_NEAR * far / (far - depth * (far - YQLORA_SHADOW_NEAR));
 }
 
 // Плитка атласа, в которую смотрит точечный или прожектор номер light для
@@ -427,14 +479,18 @@ float punctualShadow(int light, vec3 position, vec3 normal, vec3 lightPosition)
         float maxRadius = shadowMaxRadius(perMeter);
         float rotation = shadowRotation();
         vec2 receiverSlope = receiverPlaneSlope(shadows.tileMatrices[tile], shifted, normal, toLight);
-        float blocker = findBlockers(shadowAtlasDepth, rect, uv, depth, receiverSlope, maxRadius, rotation);
+        PenumbraCone cone;
+        cone.perspective = true;
+        // Полутень растёт с расстоянием от заслоняющего и с размером источника.
+        cone.scale = sizes.x * params.y * perMeter;
+        cone.far = sizes.z;
+        cone.receiverDistance = receiverDistance;
+        cone.minRadius = 0.5 / shadows.tileSize;
+        float blocker = findBlockers(shadowAtlasDepth, rect, uv, depth, receiverSlope, maxRadius, rotation, cone);
         if (blocker < 0.0) {
             return 1.0;
         }
-        float blockerDistance = shadowLinearDepth(blocker, sizes.z);
-        // Полутень растёт с расстоянием от заслоняющего и с размером источника.
-        float penumbraMeters = 2.0 * sizes.x * (receiverDistance - blockerDistance) / blockerDistance * params.y;
-        float radius = clamp(penumbraMeters * perMeter * 0.5, 0.5 / shadows.tileSize, maxRadius);
+        float radius = clamp(penumbraRadius(cone, depth, blocker), cone.minRadius, maxRadius);
         lit = filterShadow(shadowAtlas, rect, uv, depth, receiverSlope, radius, rotation);
     }
 

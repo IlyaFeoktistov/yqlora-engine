@@ -36,11 +36,12 @@ void bindTexture(
 std::vector<RenderGraph::TextureId> EngineTextureIds::reads() const
 {
     std::vector<RenderGraph::TextureId> result;
-    for (const auto& id : {transmittance,   skyView,        aerialPerspective, ambientHarmonics, environmentSpecular,
-                           environmentBrdf, shadowCascades, shadowAtlas,       exposure,         ambientOcclusion,
-                           volumetricFog,   cloudShape,     cloudDetail,       clouds,           cloudShadow,
-                           giIrradiance,    giDistance,     screenGi,          surfaceDistance,  decalColor,
-                           decalSurface,    decalEmission,  terrainAlbedo,     terrainNormal,    terrainMask}) {
+    for (const auto& id :
+         {transmittance,   skyView,       aerialPerspective, ambientHarmonics, environmentSpecular, environmentBrdf,
+          shadowCascades,  shadowAtlas,   exposure,          ambientOcclusion, volumetricFog,       cloudShape,
+          cloudDetail,     clouds,        cloudShadow,       giIrradiance,     giDistance,          screenGi,
+          surfaceDistance, decalTable,    decalGrid,         decalColor,       decalSurface,        decalEmission,
+          terrainAlbedo,   terrainNormal, terrainMask}) {
         if (id) {
             result.push_back(*id);
         }
@@ -73,6 +74,8 @@ EngineResources withTextures(EngineResources resources, const RenderGraph& graph
     resources.giDistance = texture(ids.giDistance);
     resources.screenGi = texture(ids.screenGi);
     resources.surfaceDistance = texture(ids.surfaceDistance);
+    resources.decalTable = texture(ids.decalTable);
+    resources.decalGrid = texture(ids.decalGrid);
     resources.decalColor = texture(ids.decalColor);
     resources.decalSurface = texture(ids.decalSurface);
     resources.decalEmission = texture(ids.decalEmission);
@@ -116,7 +119,8 @@ void bindEngineResources(rhi::CommandList& commands, const rhi::Shader& shader, 
     bindTexture(commands, shader, kGiDistanceSlot, resources.giDistance, resources.giSampler);
     bindTexture(commands, shader, kScreenGiSlot, resources.screenGi, resources.screenGiSampler);
     bindTexture(commands, shader, kSurfaceDistanceSlot, resources.surfaceDistance, resources.screenGiSampler);
-    bindBlock(commands, shader, kDecalsBlock, resources.decals);
+    bindTexture(commands, shader, kDecalTableSlot, resources.decalTable, resources.decalTableSampler);
+    bindTexture(commands, shader, kDecalGridSlot, resources.decalGrid, resources.decalTableSampler);
     bindTexture(commands, shader, kDecalColorSlot, resources.decalColor, resources.decalSampler);
     bindTexture(commands, shader, kDecalSurfaceSlot, resources.decalSurface, resources.decalSampler);
     bindTexture(commands, shader, kDecalEmissionSlot, resources.decalEmission, resources.decalSampler);

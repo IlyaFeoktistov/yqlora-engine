@@ -293,7 +293,10 @@ void ParticleEmitter::spawnDecals(float deltaSeconds)
             event.normal,
             Vec3(module.decalSize),
             module.decalLifetime,
-            {.angleDegrees = m_decalRandom.range(0.0f, math::kFullTurnDegrees)}
+            {
+                .angleDegrees = m_decalRandom.range(0.0f, math::kFullTurnDegrees),
+                .replaceShare = module.decalReplaceShare,
+            }
         );
     }
 }

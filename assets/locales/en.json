@@ -1806,6 +1806,7 @@
         "decalLifetime": "Decal life, s",
         "decalChance": "Decal chance",
         "decalsPerSecond": "Decals per second",
+        "decalReplaceShare": "Decal replace share",
         "normal": "Normal",
         "point": "Point",
         "event": "Event",
@@ -3145,7 +3146,8 @@
             "decalSize": "Side of the hit decal in metres.",
             "decalLifetime": "How many seconds the hit decal lives; 0 - until the decal limit of the Graphics section pushes it out.",
             "decalChance": "Share of hits that leave a decal: 1 - every one.",
-            "decalsPerSecond": "At most this many hit decals a second per emitter: a downpour does not cover everything with marks."
+            "decalsPerSecond": "At most this many hit decals a second per emitter: a downpour does not cover everything with marks.",
+            "decalReplaceShare": "A new hit decal replaces earlier ones of the same material closer than this share of its side: a stream into one spot does not pile marks on marks. 0 - marks pile up."
         },
         "CollisionPlane": {
             "point": "A point on the plane, in the world.",

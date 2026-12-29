@@ -8,6 +8,7 @@
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/Record.hpp"
+#include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/scene/Layers.hpp"
 
@@ -220,7 +221,7 @@ inline constexpr float kDefaultParticleDecalsPerSecond = 20.0f;
 // половина её размера, умноженная на radiusScale. С материалом decal удар
 // оставляет декаль из пула (DecalSystem) в точке удара: капли, искры,
 // брызги - с вероятностью decalChance и не больше decalsPerSecond в секунду
-// у эмиттера.
+// у эмиттера; новый след заменяет свой прежний рядом (decalReplaceShare).
 struct CollisionModule {
     static constexpr std::string_view kModuleName = "Collision";
 
@@ -238,6 +239,9 @@ struct CollisionModule {
     float decalLifetime = kDefaultParticleDecalLifetime;
     float decalChance = 1.0f;
     float decalsPerSecond = kDefaultParticleDecalsPerSecond;
+    // Новая декаль заменяет свои прежние ближе этой доли стороны
+    // (DecalSpawnOptions::replaceShare); 0 - следы копятся.
+    float decalReplaceShare = kDefaultDecalReplaceShare;
 
     bool operator==(const CollisionModule&) const = default;
 };
@@ -291,7 +295,8 @@ YQLORA_RECORD(
     field("decalSize", &yqlora::CollisionModule::decalSize).min(0.0f),
     field("decalLifetime", &yqlora::CollisionModule::decalLifetime).min(0.0f),
     field("decalChance", &yqlora::CollisionModule::decalChance).range(0.0f, 1.0f),
-    field("decalsPerSecond", &yqlora::CollisionModule::decalsPerSecond).min(0.0f)
+    field("decalsPerSecond", &yqlora::CollisionModule::decalsPerSecond).min(0.0f),
+    field("decalReplaceShare", &yqlora::CollisionModule::decalReplaceShare).min(0.0f)
 )
 
 YQLORA_RECORD(

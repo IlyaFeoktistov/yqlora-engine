@@ -11,8 +11,10 @@ layout(set = 2, binding = 4, std140) uniform ScreenGi {
     vec3 cameraPosition;
     // Метры: дальше луч не идёт.
     float radius;
-    vec2 depthSize;
+    // Место камеры в прошлом кадре: с ним сверяется расстояние прошлого кадра.
+    vec3 previousCameraPosition;
     float intensity;
+    vec2 depthSize;
     // Доля прошлых кадров; 0 - их нет.
     float historyWeight;
     // Во сколько раз трасса меньше кадра по стороне.
@@ -20,6 +22,25 @@ layout(set = 2, binding = 4, std140) uniform ScreenGi {
     // Кадр вида: шум лучей свой в каждом.
     int frame;
 } ssgi;
+
+// Две точки - одна поверхность, если их расстояния до камеры отличаются не
+// больше этой доли.
+const float kSameSurface = 0.05;
+
+bool ssgiSameSurface(float a, float b)
+{
+    return abs(a - b) <= kSameSurface * b;
+}
+
+// Точка world видна в прошлом кадре в previousUv: расстояние до прошлой
+// камеры, записанное тогда (previousDistance), то же. Иначе там было другое
+// (персонаж, который ушёл, открыл стену) и брать прошлое нельзя.
+bool ssgiSeenBefore(sampler2D previousDistance, vec3 world, vec2 previousUv)
+{
+    float before = texture(previousDistance, previousUv).r;
+
+    return before > 0.0 && ssgiSameSurface(before, length(world - ssgi.previousCameraPosition));
+}
 
 vec3 ssgiWorld(vec2 uv, float depth)
 {

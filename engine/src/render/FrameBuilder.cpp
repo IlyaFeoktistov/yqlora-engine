@@ -2,7 +2,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/render/ColorLut.hpp"
-#include "yqlora/render/DecalListCache.hpp"
+#include "yqlora/render/DecalGrid.hpp"
 #include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/render/FrameExtract.hpp"
 #include "yqlora/render/FrameMaterials.hpp"
@@ -80,9 +80,9 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting)
     }
     extractDrawItems(scene, materials, frame);
     if (const DecalSystem* decals = scene.system<DecalSystem>()) {
-        decals->listCache().assign(frame);
+        decals->gridCache().assign(frame);
     } else {
-        assignDecals(frame);
+        buildDecalGrid(frame);
     }
     extractParticles(scene, materials, frame);
     extractTerrains(scene, materials, frame);

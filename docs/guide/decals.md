@@ -145,7 +145,16 @@ a decal from a picture. The engine reads the `affects*` and
 
 ## 7. How many decals
 
-Up to 16 decals lie on one object and up to 128 in a frame (the most
-important by `priority`, then the nearest to the camera). Still decals on
-still objects cost the processor nothing between frames: their lists are
-built once and rebuilt only for what moved.
+Up to 8192 decals fit in a frame (beyond that the most important by
+`priority` stay, then the nearest to the camera), and there is no limit
+per object: a floor under hundreds of marks shows every one. A pixel only
+checks the decals near it, so many decals spread over a level cost about
+as much as a few. Still decals cost the processor nothing between frames:
+the engine lays them out once and again only when a decal moves, grows
+or appears.
+
+Pool decals (`spawn`, particle hits) replace earlier ones of the same
+material closer than half their side, so a burst into one spot leaves one
+fresh mark, not a pile. Pass `replaceShare = 0` in the options (or set
+`decalReplaceShare` to 0 in the `Collision` module) to let marks pile up,
+for example blood.

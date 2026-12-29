@@ -443,7 +443,8 @@ add_library(yqlora SHARED
     src/terrain/TerrainSurface.cpp
     src/terrain/TerrainTypes.cpp
     src/render/DecalAtlas.cpp
-    src/render/DecalListCache.cpp
+    src/render/DecalTable.cpp
+    src/render/DecalGrid.cpp
     src/render/DecalSystem.cpp
     src/render/TerrainLayerAtlas.cpp
     src/render/TerrainPass.cpp

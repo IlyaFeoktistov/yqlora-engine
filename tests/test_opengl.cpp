@@ -22,6 +22,7 @@
 #include <yqlora/render/BuiltinTextures.hpp>
 #include <yqlora/render/ColorLut.hpp>
 #include <yqlora/render/Decal.hpp>
+#include <yqlora/render/DecalGrid.hpp>
 #include <yqlora/render/DepthPrepass.hpp>
 #include <yqlora/render/DofPass.hpp>
 #include <yqlora/render/DownsamplePass.hpp>
@@ -1576,6 +1577,30 @@ TEST_CASE("OpenGL: a soft shadow is sharper near its caster and softer for a lar
     CHECK(highLarge > lowLarge * 3.0f);
     CHECK(highLarge == doctest::Approx(2.0f * std::tan(glm::radians(kLargeSun * 0.5f)) * 4.0f).epsilon(0.5));
     CHECK(highLarge > highSmall * 2.0f);
+}
+
+TEST_CASE("OpenGL: a soft shadow of a low caster keeps its width beside a tall one")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Низкая коробка как в сцене выше, рядом столб 6 м в 1.1 м от её края:
+    // он не затеняет её полутень, но попадает в круг поиска заслоняющих
+    // (как стена рядом с ногами).
+    ShadowScene scene;
+    scene.add(Vec3(-2.0f, 0.8f, 0.0f), Vec3(1.0f));
+    scene.frame.lights = {shadowSun(Vec3(0.0f, -1.0f, 0.0f), ShadowMode::Soft, 10.0f)};
+    const auto widthAndShadow = [&] {
+        const auto pixels = scene.render(*gl->renderer);
+
+        return std::pair(scene.penumbra(pixels, -2.0f, -1.0f), scene.at(pixels, -2.0f, 0.0f));
+    };
+    const auto [alone, shadowAlone] = widthAndShadow();
+    scene.add(Vec3(-2.0f, 3.0f, 1.15f), Vec3(4.0f, 6.0f, 0.3f));
+    const auto [beside, shadowBeside] = widthAndShadow();
+    CHECK(beside == doctest::Approx(alone).epsilon(0.3));
+    CHECK(shadowBeside == doctest::Approx(shadowAlone).epsilon(0.1));
 }
 
 TEST_CASE("OpenGL: a soft shadow keeps its width with any cascade map size, the limit is in metres")
@@ -4510,6 +4535,54 @@ TEST_CASE("OpenGL: screen-space GI adds the light of a near sunlit wall that the
     CHECK(withScreen > probesOnly * 1.05f);
 }
 
+TEST_CASE("OpenGL: screen-space GI does not take the light of what was in front of a surface a frame ago")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    // Белые пол и стена при x = 1; перед стеной - жёлтая коробка, она
+    // закрывает от камеры пол и низ стены. Коробку убирают: открывшееся не
+    // должно взять жёлтый свет прошлого кадра с её места.
+    const Vec3 floorBehind(0.6f, 0.0f, 0.0f);
+    const Vec3 wallBehind(1.0f, 1.0f, 0.0f);
+    const auto blueShare = [&](bool box) {
+        GiScene scene(Vec3(-3.0f, 3.0f, 0.0f), Vec3(0.0f), Vec3(1.0f, -1.0f, 0.0f));
+        scene.addBox(Vec3(0.0f, -0.05f, 0.0f), Vec3(20.0f, 0.1f, 20.0f), scene.white);
+        scene.addBox(Vec3(1.1f, 2.0f, 0.0f), Vec3(0.2f, 4.0f, 10.0f), scene.white);
+        scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 4.0f, 4.0f), 1.0f, 512);
+        scene.frame.gi->screenIntensity = 1.0f;
+        scene.frame.gi->screenRadius = kDefaultScreenGiRadius;
+        if (box) {
+            const std::size_t
+                yellow = scene.materials.add(scene.frame, Vec4(1.0f, 1.0f, 0.02f, 1.0f), MaterialBlend::Opaque, kRough);
+            scene.addBox(Vec3(0.3f, 0.75f, 0.0f), Vec3(0.6f, 1.5f, 1.5f), yellow);
+            scene.draw(renderer, *target, 12);
+            scene.frame.drawItems.pop_back();
+        } else {
+            scene.draw(renderer, *target, 12);
+        }
+        const std::vector<std::byte> pixels = scene.draw(renderer, *target, 1);
+        const auto share = [&](const Vec3& world) {
+            const Vec3 color = scene.colorAt(pixels, world);
+
+            return color.b / std::max(0.5f * (color.r + color.g), 1e-4f);
+        };
+
+        return std::pair{share(floorBehind), share(wallBehind)};
+    };
+    const auto [floorPlain, wallPlain] = blueShare(false);
+    const auto [floorRevealed, wallRevealed] = blueShare(true);
+    CAPTURE(floorPlain);
+    CAPTURE(wallPlain);
+    CAPTURE(floorRevealed);
+    CAPTURE(wallRevealed);
+    CHECK(floorRevealed == doctest::Approx(floorPlain).epsilon(0.03));
+    CHECK(wallRevealed == doctest::Approx(wallPlain).epsilon(0.03));
+}
+
 // GI для глаз (по умолчанию пропущен): /tmp/gi-off.png, gi-probes.png и
 // gi-screen.png - белый пол и стены у красной стены на солнце.
 TEST_CASE("OpenGL: GI snapshots" * doctest::skip())
@@ -4588,7 +4661,7 @@ std::vector<std::byte> decalFrame(
         lux,
         [&](FrameData& frame) {
             decals(frame, materials);
-            assignDecals(frame);
+            buildDecalGrid(frame);
         }
     );
     std::vector<std::byte> pixels = renderer.device().readPixels(target.color());
@@ -4637,6 +4710,41 @@ TEST_CASE("OpenGL: a red decal on a white surface colours exactly its box")
     CHECK(neutral(pixelOf(pixels, {-0.25f, -0.25f, 0.5f})));
     CHECK(neutral(pixelOf(pixels, {0.25f, -0.1f, 0.5f})));
     CHECK(neutral(pixelOf(pixels, {-0.1f, 0.25f, 0.5f})));
+}
+
+TEST_CASE("OpenGL: every one of many decals on one face is drawn")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    auto target = gl->renderer->createRenderTarget(kSize, kSize);
+    // 7 x 7 красных пятен на лицевой грани куба (прежде на меш ложилось не
+    // больше 16), между ними грань белая.
+    constexpr int kSide = 7;
+    constexpr float kStep = 0.12f;
+    const auto spotAt = [](int i, int j) {
+        return Vec3(
+            (static_cast<float>(i) - (kSide - 1) * 0.5f) * kStep,
+            (static_cast<float>(j) - (kSide - 1) * 0.5f) * kStep,
+            0.5f
+        );
+    };
+    const std::vector<std::byte> pixels = decalFrame(*gl->renderer, *target, [&](FrameData& frame, auto& materials) {
+        for (int j = 0; j < kSide; ++j) {
+            for (int i = 0; i < kSide; ++i) {
+                frame.decals.push_back(decalOf(frame, materials, spotAt(i, j), {0.06f, 0.06f, 0.2f}, kRedDecal));
+            }
+        }
+    });
+    for (int j = 0; j < kSide; ++j) {
+        for (int i = 0; i < kSide; ++i) {
+            CAPTURE(i);
+            CAPTURE(j);
+            CHECK(reddish(pixelOf(pixels, spotAt(i, j))));
+        }
+    }
+    CHECK(neutral(pixelOf(pixels, spotAt(0, 0) + Vec3(kStep * 0.5f, kStep * 0.5f, 0.0f))));
 }
 
 TEST_CASE("OpenGL: a decal that changes only roughness keeps the colour and makes the surface glossy")

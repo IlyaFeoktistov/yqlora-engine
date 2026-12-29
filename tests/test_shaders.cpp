@@ -127,12 +127,11 @@ TEST_CASE("Shaders: reflection of the Standard shader")
     CHECK(object->kind == rhi::BindingKind::UniformBlock);
     // Фрагментная стадия читает receiveShadows.
     CHECK(object->stages == (rhi::stageBit(rhi::ShaderStage::Vertex) | rhi::stageBit(rhi::ShaderStage::Fragment)));
-    REQUIRE(object->fields.size() == 6);
+    REQUIRE(object->fields.size() == 5);
     CHECK(object->fields[1].name == "normalMatrix");
     CHECK(object->fields[2].name == "previousModel");
-    CHECK(object->fields[3].name == "decals");
-    CHECK(object->fields[4].name == "receiveShadows");
-    CHECK(object->fields[5].name == "decalCount");
+    CHECK(object->fields[3].name == "receiveShadows");
+    CHECK(object->fields[4].name == "layers");
 
     const rhi::ShaderBinding* material = reflection.find({kMaterialSet, 0});
     REQUIRE(material);

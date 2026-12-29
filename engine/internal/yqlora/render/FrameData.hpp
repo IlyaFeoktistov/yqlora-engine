@@ -133,10 +133,6 @@ struct DrawItem {
     // с skinOffset, skinCount штук. 0 - меш неподвижный.
     std::uint32_t skinOffset = 0;
     std::uint32_t skinCount = 0;
-    // Декали, которые ложатся на подмеш: FrameData::decalLists с
-    // decalOffset, decalCount номеров в FrameData::decals.
-    std::uint32_t decalOffset = 0;
-    std::uint32_t decalCount = 0;
 };
 
 // Слой ландшафта в кадре (TerrainLayerData) с его текстурами; ресурса нет
@@ -258,17 +254,26 @@ struct FogVolumeData {
     Vec3 noiseOffset{0.0f};
 };
 
-// Декалей на подмеш (блок Object) и в кадре (блок Decals): больше - самые
-// важные по приоритету, потом по размеру.
-inline constexpr std::size_t kMaxDecalsPerItem = 16;
-inline constexpr std::size_t kMaxFrameDecals = 128;
+// Декалей в кадре: больше - самые важные по приоритету, потом ближние к
+// камере.
+inline constexpr std::size_t kMaxFrameDecals = 8192;
+
+// Сетка декалей кадра (DecalGrid.hpp): по ячейкам мира номера декалей
+// FrameData::decals, которые их задевают.
+struct DecalGridData {
+    // Начало и число номеров каждой корзины, затем сами номера по порядку
+    // наложения; раскладка - в DecalGrid.hpp.
+    std::vector<std::uint32_t> cells;
+    // Меняется вместе с cells: по нему рендерер решает, загружать ли сетку
+    // заново.
+    std::uint64_t key = 0;
+};
 
 // Декаль кадра (Decal): коробка проекции и материал.
 struct DecalData {
     // Из мира в коробку декали -0.5..0.5 по осям (размер уже учтён).
     Mat4 worldToDecal{1.0f};
-    // Границы коробки в мире: с чьими границами пересекаются, на те подмеши
-    // и ложится.
+    // Границы коробки в мире: по ним декаль ложится в ячейки сетки.
     Bounds bounds{};
     // Индекс в FrameData::materials.
     std::size_t material = 0;
@@ -451,10 +456,10 @@ struct FrameData {
     std::vector<LightData> lights;
     // Не больше kMaxFogVolumes, в порядке входа в сцену.
     std::vector<FogVolumeData> fogVolumes;
-    // Не больше kMaxFrameDecals, самые важные; номера декалей подмешей
-    // подряд (DrawItem::decalOffset), по приоритету.
+    // Не больше kMaxFrameDecals, самые важные.
     std::vector<DecalData> decals;
-    std::vector<std::uint16_t> decalLists;
+    // Какие декали в какой ячейке мира (DecalGrid.hpp).
+    DecalGridData decalGrid;
     // Сетка GI: объём, в котором камера первого вида, иначе первый; nullopt -
     // GI нет.
     std::optional<GiVolumeData> gi;

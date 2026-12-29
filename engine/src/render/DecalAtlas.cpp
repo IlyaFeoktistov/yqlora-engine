@@ -38,10 +38,6 @@ std::uint64_t contentKey(const FrameMaterial& material)
 }
 
 // Число материала декали: без поля - fallback.
-float decalNumber(const FrameMaterial& material, std::string_view field, float fallback)
-{
-    return materialNumber(material, nullptr, field).value_or(fallback);
-}
 
 } // namespace
 
@@ -116,10 +112,8 @@ int DecalAtlas::takeLayer(ResourceId id, std::vector<ResourceId>& dirty)
 DecalAtlas::Frame DecalAtlas::addTo(RenderGraph& graph, const FrameData& frame)
 {
     ++m_frame;
-    DecalsUniforms values;
     if (frame.decals.empty()) {
         return {
-            .uniforms = m_context.uniforms.push(values),
             .color = graph.import(*m_none.color),
             .surface = graph.import(*m_none.surface),
             .emission = graph.import(*m_none.emission),
@@ -195,30 +189,17 @@ DecalAtlas::Frame DecalAtlas::addTo(RenderGraph& graph, const FrameData& frame)
         }
     }
 
-    for (std::size_t i = 0; i < frame.decals.size(); ++i) {
-        const DecalData& decal = frame.decals[i];
-        const FrameMaterial& material = frame.materials[decal.material];
-        const auto entry = m_entries.find(material.id);
-        // Слоя не хватило: декаль не видна.
-        const float opacity = entry != m_entries.end() ? decal.opacity : 0.0f;
-        values.decals[i] = {
-            .worldToDecal = decal.worldToDecal,
-            .params = Vec4(
-                opacity,
-                decal.angleFade,
-                entry != m_entries.end() ? static_cast<float>(entry->second.layer) : 0.0f,
-                std::max(decalNumber(material, "emissionIntensity", 0.0f), 0.0f)
-            ),
-            .affects = Vec4(
-                decalNumber(material, "affectsColor", 1.0f),
-                decalNumber(material, "affectsNormal", 1.0f),
-                decalNumber(material, "affectsRoughness", 1.0f),
-                decalNumber(material, "affectsMetallic", 1.0f)
-            ),
-        };
+    return {.color = color, .surface = surface, .emission = emission};
+}
+
+std::optional<int> DecalAtlas::layerOf(ResourceId material) const
+{
+    const auto found = m_entries.find(material);
+    if (found == m_entries.end()) {
+        return std::nullopt;
     }
 
-    return {.uniforms = m_context.uniforms.push(values), .color = color, .surface = surface, .emission = emission};
+    return found->second.layer;
 }
 
 } // namespace yqlora

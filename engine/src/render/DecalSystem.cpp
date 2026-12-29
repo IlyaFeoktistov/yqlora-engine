@@ -2,7 +2,7 @@
 
 #include "yqlora/math/Pose.hpp"
 #include "yqlora/render/Decal.hpp"
-#include "yqlora/render/DecalListCache.hpp"
+#include "yqlora/render/DecalGrid.hpp"
 #include "yqlora/render/GraphicsSettings.hpp"
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -28,7 +28,7 @@ float visibilityOf(const DecalSystem::Pooled& decal)
 
 DecalSystem::DecalSystem(Scene& scene)
     : SceneSystem(scene)
-    , m_lists(std::make_unique<DecalListCache>())
+    , m_grid(std::make_unique<DecalGridCache>())
 {
 }
 
@@ -56,6 +56,14 @@ DecalHandle DecalSystem::spawn(
     const Quat spin = glm::angleAxis(glm::radians(options.angleDegrees), Vec3(0.0f, 0.0f, 1.0f));
     const Mat4 world = glm::translate(Mat4(1.0f), position) * glm::mat4_cast(*facing * spin)
                        * glm::scale(Mat4(1.0f), glm::max(size, Vec3(kMinDecalSize)));
+    if (options.replaceShare > 0.0f) {
+        const float reach = options.replaceShare * std::max(size.x, size.y);
+        std::erase_if(m_pooled, [&](const Pooled& pooled) {
+            const std::optional<Vec3> center = centerOf(pooled);
+
+            return pooled.material.id == material.id && center && glm::distance(*center, position) < reach;
+        });
+    }
     Pooled decal{
         .handle = {m_nextId++},
         .material = material,
@@ -83,6 +91,19 @@ DecalHandle DecalSystem::spawn(
     }
 
     return decal.handle;
+}
+
+std::optional<Vec3> DecalSystem::centerOf(const Pooled& pooled) const
+{
+    if (pooled.attached == 0) {
+        return Vec3(pooled.box[3]);
+    }
+    const auto* node = dynamic_cast<const Node3D*>(scene().find(pooled.attached));
+    if (!node) {
+        return std::nullopt;
+    }
+
+    return Vec3(node->worldMatrix() * pooled.box[3]);
 }
 
 void DecalSystem::remove(DecalHandle handle)

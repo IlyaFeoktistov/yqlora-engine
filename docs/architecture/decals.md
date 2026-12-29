@@ -12,13 +12,27 @@ Status marks: see [README](README.md).
 - **Applied in the surface shader, before lighting** **[done]**. The
   renderer is forward and OpenGL 3.3 has no compute shaders, so a decal is
   not painted over the lit picture (it would be lit wrong and could not
-  change roughness or normals). Extract puts the decals of the frame
-  (`FrameData::decals`, at most 128: by priority, then nearer to the
-  camera) into the `Decals` block, and `assignDecals` gives each draw item
-  the decals whose boxes touch its bounds and whose layers hold it (at
-  most 16, in the order of blending: lower priority first, at equal
-  priority the larger box first, so a bullet hole lies over a dirt
-  patch); their numbers go into the `Object` block a byte each.
+  change roughness or normals). Extract takes the decals of the frame
+  (`FrameData::decals`, at most 8192: by priority, then nearer to the
+  camera) and puts them in the order of blending: lower priority first,
+  at equal priority the larger box first, so a bullet hole lies over a
+  dirt patch.
+- **A grid of decals in the world** **[done]** (`DecalGrid.hpp`). Space is
+  cut into cubes of 2 m, a cube hashes into one of 16384 buckets, and a
+  bucket holds the numbers of the decals whose boxes touch any of its
+  cubes, ascending (the number is the place in the order of blending). A
+  decal wider than 512 cubes goes into a shared bucket every pixel reads.
+  The grid does not depend on the camera: one for every view of the frame
+  (cameras, GI probes, reflections), and `DecalGridCache` keeps it while
+  the boxes and priorities of the decals stay the same, so still decals
+  are laid out once. `DecalTable` puts the decals into a texture (six
+  integers each: the axes of the box, opacity and layer of the picture,
+  what it changes, its layers) every frame and the grid into another
+  texture when it changes. A pixel takes the bucket of its cube and the
+  shared one and merges them by number, so its cost is the decals near
+  it, not all decals of the frame, and there is no limit per mesh;
+  terrains get decals too. The `Object` block carries the layer of the
+  object as a bit: a decal lies on it if its layers hold that bit.
   `shade()` and the toon lighting call `applyDecals` (`decals.glsl`),
   which blends them into the surface (base colour, normal, roughness,
   metallic, emission) before the light loop. Lighting, shadows,
@@ -47,7 +61,11 @@ Status marks: see [README](README.md).
   **[done]**: `DecalSystem::spawn(material, position, normal, size,
   seconds, options)` places one without a node on a surface point with its
   outward normal (options: a turn of the picture around the normal, the
-  node it rides on, opacity, angle fade, priority, layers). At most
+  node it rides on, opacity, angle fade, priority, layers, the replace
+  share). A new decal replaces the pool decals of its material whose
+  centres are closer than `replaceShare` (0.5 by default) of its larger
+  side: a burst into one spot does not pile mark on mark; 0 lets them
+  pile up (blood). At most
   `maxDecals` of the Graphics section (256 by default) live at once:
   beyond it the oldest fade out over 0.3 s; at the end of its life a decal
   fades over a quarter of its life, at most a second. Time is game time
@@ -60,7 +78,8 @@ Status marks: see [README](README.md).
   with its normal, `decalSize` across, living `decalLifetime`, turned at
   random around the normal; `decalChance` of the hits leave one, at most
   `decalsPerSecond` per emitter (the allowance builds up for at most a
-  second, so a lull does not end in a burst of marks).
+  second, so a lull does not end in a burst of marks); a new mark replaces
+  earlier ones closer than `decalReplaceShare` of its side.
 - **In the editor** **[done]**: "Create > Decal" in the scene tree puts a
   decal on the surface the scene view looks at, projecting into it (on the
   ground, projecting down, if the view misses every surface), with the
@@ -69,12 +88,6 @@ Status marks: see [README](README.md).
   projection. In Files, "Decal Material" makes a material that starts as a
   copy of `Default Decal` and "Decal Shader" a decal shader from its
   template.
-- **Still decals are cheap** **[done]**: `DecalListCache` keeps the
-  decal lists of draw items between frames. While the decals of the frame
-  are the same (their boxes, layers, priorities and order), a draw item
-  whose bounds and layer did not change takes its old list instead of
-  testing every decal again, so a still level under still decals builds
-  its lists once.
 - **[planned, with baked lighting]** Baked lighting sees decals with
   their base colour (the light map is baked with them). Live GI probes
   already see them: a probe capture draws surfaces through `shade()`.

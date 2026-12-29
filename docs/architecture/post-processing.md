@@ -361,9 +361,13 @@ code of a game.
     `screenRadius` metres against the depth of the frame; a ray that hits
     takes the light of the previous frame of the view at the hit point
     (moved to the previous frame by the camera; a copy of the view's HDR
-    target after its main pass, without exposure). `post/ssgi_denoise.frag`
-    blurs it 5 x 5 over the same surface, brings it up to the frame and
-    mixes it with the previous frames clamped to this frame's neighbours.
+    target after its main pass, without exposure). If something else was
+    there in the previous frame (the distance to the previous camera kept
+    by `post/surface_distance.frag` differs by more than 5 percent: a
+    character moved off and opened the wall), the ray counts as a miss.
+    `post/ssgi_denoise.frag` blurs it 5 x 5 over the same surface, brings
+    it up to the frame and mixes it with the previous frames clamped to
+    this frame's neighbours, with the same check of the previous surface.
     `shade()` takes the light of the rays that hit plus the light of the
     grid (or the sky) for the share that missed, only for the surface the
     texel is for (`post/surface_distance.frag` keeps the distance to it),

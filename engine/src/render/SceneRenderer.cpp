@@ -7,6 +7,7 @@
 #include "yqlora/render/ColorGrading.hpp"
 #include "yqlora/render/DebugLinePass.hpp"
 #include "yqlora/render/DecalAtlas.hpp"
+#include "yqlora/render/DecalTable.hpp"
 #include "yqlora/render/DepthPrepass.hpp"
 #include "yqlora/render/DofPass.hpp"
 #include "yqlora/render/DownsamplePass.hpp"
@@ -127,6 +128,7 @@ SceneRenderer::SceneRenderer(
     , m_gi(std::make_unique<GiPass>(context, *m_meshPass, *m_terrain))
     , m_screenGi(std::make_unique<ScreenGiPass>(context, history))
     , m_decals(std::make_unique<DecalAtlas>(context))
+    , m_decalTable(std::make_unique<DecalTable>(context))
 {
 }
 
@@ -190,6 +192,7 @@ void SceneRenderer::draw(
     uniforms.cloudShadow = CloudsPass::shadowArea(frame);
     GiPass::fillUniforms(frame.gi, uniforms);
     const DecalAtlas::Frame decals = m_decals->addTo(graph, frame);
+    const DecalTable::Frame decalTable = m_decalTable->addTo(graph, frame, *m_decals);
     const TerrainLayerAtlas::Frame terrainLayers = m_terrain->addTo(graph, frame);
     const EngineResources frameResources{
         .frame = m_context.uniforms.push(uniforms),
@@ -205,7 +208,7 @@ void SceneRenderer::draw(
         .cloudsSampler = &m_clouds->cloudsSampler(),
         .giSampler = &m_gi->sampler(),
         .screenGiSampler = &m_screenGi->sampler(),
-        .decals = decals.uniforms,
+        .decalTableSampler = &m_decalTable->sampler(),
         .decalSampler = &m_decals->sampler(),
         .terrainSampler = &m_terrain->layerSampler(),
     };
@@ -263,6 +266,8 @@ void SceneRenderer::draw(
             .shadowCascades = shadowCascades,
             .shadowAtlas = shadowAtlas,
             .exposure = exposures[i].drawn,
+            .decalTable = decalTable.table,
+            .decalGrid = decalTable.grid,
             .decalColor = decals.color,
             .decalSurface = decals.surface,
             .decalEmission = decals.emission,

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace yqlora {
@@ -35,16 +36,18 @@ public:
     ~DecalAtlas();
 
     struct Frame {
-        // Блок Decals кадра (декали frame.decals по порядку).
-        UniformSlice uniforms{};
         RenderGraph::TextureId color = 0;
         RenderGraph::TextureId surface = 0;
         RenderGraph::TextureId emission = 0;
     };
 
     // Слои декалей кадра: запекает новые и сменившиеся материалы, отдаёт
-    // массивы и блок Decals. Без декалей - массивы 1 x 1 из одного слоя.
+    // массивы. Без декалей - массивы 1 x 1 из одного слоя.
     Frame addTo(RenderGraph& graph, const FrameData& frame);
+
+    // Слой материала декали material в массивах; nullopt - слоя не хватило
+    // (декаль не видна).
+    std::optional<int> layerOf(ResourceId material) const;
 
     const rhi::Sampler& sampler() const
     {

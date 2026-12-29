@@ -230,6 +230,7 @@ void TerrainPass::draw(
             .normalMatrix = Mat4(glm::transpose(glm::inverse(Mat3(terrain.world)))),
             .previousModel = terrain.world,
             .receiveShadows = 1,
+            .layers = static_cast<int>(maskOf(terrain.layer)),
         };
         setUniforms(commands, kObjectBlock, m_context.uniforms.push(object));
 

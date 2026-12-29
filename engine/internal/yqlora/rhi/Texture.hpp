@@ -100,10 +100,12 @@ constexpr std::size_t formatUnitBytes(Format format)
     case Format::Rgba8:
     case Format::Rgba8Srgb:
     case Format::R32Float:
+    case Format::R32Uint:
     case Format::Rg16Float:
     case Format::Depth24Stencil8:
     case Format::Depth32Float: return 4;
     case Format::Rgba16Float: return 8;
+    case Format::Rgba32Uint: return 16;
     case Format::R8: return 1;
     case Format::R16: return 2;
     case Format::Bc7:

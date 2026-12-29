@@ -49,11 +49,6 @@ YQLORA_API std::vector<DecalData> extractDecals(
     const Vec3& camera
 );
 
-// Списки декалей подмешей кадра (DrawItem::decalOffset): декали, чьи
-// коробки касаются границ подмеша и в чьих слоях он лежит, не больше
-// kMaxDecalsPerItem, по приоритету, потом по объёму коробки.
-YQLORA_API void assignDecals(FrameData& frame);
-
 // Включённые MeshRenderer на пространственных узлах с загруженным мешем: по
 // DrawItem на подмеш, материалы слотов и их замены - в frame.
 YQLORA_API void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& frame);

@@ -61,8 +61,11 @@ struct EngineResources {
     const rhi::Texture* screenGi = nullptr;
     const rhi::Texture* surfaceDistance = nullptr;
     const rhi::Sampler* screenGiSampler = nullptr;
-    // Декали кадра (блок Decals), их слои и сэмплер (линейный, с мипами).
-    UniformSlice decals{};
+    // Декали кадра и их сетка (DecalTable) со своим сэмплером (ближайший),
+    // слои картинок и их сэмплер (линейный, с мипами).
+    const rhi::Texture* decalTable = nullptr;
+    const rhi::Texture* decalGrid = nullptr;
+    const rhi::Sampler* decalTableSampler = nullptr;
     const rhi::Texture* decalColor = nullptr;
     const rhi::Texture* decalSurface = nullptr;
     const rhi::Texture* decalEmission = nullptr;
@@ -95,6 +98,8 @@ struct EngineTextureIds {
     std::optional<RenderGraph::TextureId> giDistance{};
     std::optional<RenderGraph::TextureId> screenGi{};
     std::optional<RenderGraph::TextureId> surfaceDistance{};
+    std::optional<RenderGraph::TextureId> decalTable{};
+    std::optional<RenderGraph::TextureId> decalGrid{};
     std::optional<RenderGraph::TextureId> decalColor{};
     std::optional<RenderGraph::TextureId> decalSurface{};
     std::optional<RenderGraph::TextureId> decalEmission{};
