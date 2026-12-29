@@ -327,9 +327,10 @@ constexpr Text kTexts[] = {
     {"showcase.sign.range", "The shooting range: decals", "Тир: декали"},
     {"showcase.sign.rails", "The rails: splines", "Рельсы: сплайны"},
     {"showcase.hint.rails",
-     "The rails: the train rides a closed spline and stops at the station; the bed under it is a cube laid along "
-     "the curve",
-     "Рельсы: поезд едет по замкнутому сплайну и стоит на станции; полотно под ним - куб, уложенный вдоль кривой"},
+     "The rails: the train rides a closed spline round the whole world and stops at its four stations; the bed "
+     "under it is a cube laid along the curve",
+     "Рельсы: поезд едет по замкнутому сплайну вокруг всего мира и стоит на четырёх станциях; полотно под ним - "
+     "куб, уложенный вдоль кривой"},
     {"showcase.hint.railsFence",
      "The fence posts are placed along a spline at a step, a little out of line on purpose",
      "Столбы забора расставлены вдоль сплайна с шагом, нарочно чуть вразнобой"},
@@ -4179,37 +4180,8 @@ void buildRails(const Generator& generator, Scene& scene, Node3D& area, const Pl
     areaFloor(area, kSmallArea);
     auto* player = dynamic_cast<Node3D*>(scene.root()->find("Player"));
     REQUIRE(player);
-    hint(generator, root, "Rails Hint", {0.0f, 0.0f, 14.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.rails");
-
-    // Кольцо рельсов с виражами; полотно - куб 3 x 0.1 x 2 м кусками.
-    Node3D& loop = at(root, "Rail Loop", {0.0f, 0.05f, -6.0f});
-    loop.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutDarkMaterial}});
-    auto& rails = loop.addComponent<Spline>();
-    rails.setClosed(true);
-    rails.setPoints({
-        {.position = {-10.0f, 0.0f, 0.0f}},
-        {.position = {-4.0f, 0.0f, -8.0f}, .roll = 8.0f},
-        {.position = {6.0f, 0.0f, -8.0f}},
-        {.position = {10.0f, 0.0f, 0.0f}, .roll = 8.0f},
-        {.position = {4.0f, 0.0f, 8.0f}},
-        {.position = {-6.0f, 0.0f, 8.0f}},
-    });
-    auto& bed = loop.addComponent<SplineMesh>();
-    bed.setScale({3.0f, 0.1f, 2.0f});
-    bed.setSourceMesh({builtin::kCubeMesh});
-    // Поезд: по кольцу со станцией в первой точке, лицом по ходу.
-    Node3D& train = at(root, "Train", Vec3(0.0f));
-    Node3D& body = at(train, "Body", {0.0f, 0.75f, 0.0f});
-    body.transform().setScale({1.6f, 1.3f, 3.0f});
-    body.addComponent<MeshRenderer>().setMesh({builtin::kCubeMesh});
-    body.getComponent<MeshRenderer>()->setMaterials({{builtin::kBlockoutOrangeMaterial}});
-    auto& path = train.addComponent<PathMover>();
-    path.setSpline({loop.id(), rails.id()});
-    path.setMode(PathMode::Loop);
-    path.setSpeed(5.0f);
-    path.setWait(2.0f);
-    path.setRotate(true);
-    path.setEasing(Easing::Linear);
+    // У дальнего угла квартала мимо проходит кольцо поезда (buildRailway).
+    hint(generator, root, "Rails Hint", {-15.0f, 0.0f, -15.0f}, {8.0f, 3.0f, 8.0f}, "showcase.hint.rails");
 
     // Забор вдоль дорожки слева и камера на рельсе рядом.
     Node3D& fence = at(root, "Fence", {-16.0f, 0.0f, 12.0f});
@@ -4267,6 +4239,93 @@ void buildRails(const Generator& generator, Scene& scene, Node3D& area, const Pl
     cable.setSourceMesh({builtin::kCubeMesh});
     wire.addComponent<ParticleEmitter>().setEffect({assets.wireSparks});
     hint(generator, root, "Wire Hint", {13.0f, 0.0f, -4.0f}, {4.0f, 3.0f, 6.0f}, "showcase.hint.railsWire");
+}
+
+// Кольцо поезда вокруг всех кварталов: четыре станции посередине сторон
+// мира, между ними длинные касательные скругляют углы мимо углов кварталов
+// (в паре метров от их ровной земли). Под кольцом земля ровная.
+constexpr float kRailEast = 100.0f;
+constexpr float kRailNorth = 100.0f;
+constexpr float kRailSouth = 118.0f;
+constexpr float kRailCornerTangent = 280.0f;
+constexpr float kRailHalfWidth = 3.0f;
+constexpr const char* kRailLoop = "Railway/Rail Loop";
+
+std::vector<SplinePoint> railRing()
+{
+    const auto station = [](const Vec3& position, const Vec3& along) {
+        return SplinePoint{
+            .position = position,
+            .tangent = SplineTangent::Free,
+            .inTangent = along * kRailCornerTangent,
+            .outTangent = along * kRailCornerTangent,
+        };
+    };
+
+    return {
+        station({-kRailEast, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}),
+        station({0.0f, 0.0f, -kRailNorth}, {1.0f, 0.0f, 0.0f}),
+        station({kRailEast, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}),
+        station({0.0f, 0.0f, kRailSouth}, {-1.0f, 0.0f, 0.0f}),
+    };
+}
+
+// Поезд по кольцу railRing: полотно - куб 3 x 0.1 x 2 м кусками вдоль
+// кривой, на каждой станции стоянка.
+void buildRailway(Scene& scene)
+{
+    Node3D& railway = at(*scene.root(), "Railway", Vec3(0.0f));
+    Node3D& loop = at(railway, "Rail Loop", {0.0f, 0.05f, 0.0f});
+    loop.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutDarkMaterial}});
+    auto& rails = loop.addComponent<Spline>();
+    rails.setClosed(true);
+    rails.setPoints(railRing());
+    auto& bed = loop.addComponent<SplineMesh>();
+    bed.setScale({3.0f, 0.1f, 2.0f});
+    bed.setSourceMesh({builtin::kCubeMesh});
+    Node3D& train = at(railway, "Train", Vec3(0.0f));
+    Node3D& body = at(train, "Body", {0.0f, 1.1f, 0.0f});
+    body.transform().setScale({2.4f, 2.0f, 6.0f});
+    body.addComponent<MeshRenderer>().setMesh({builtin::kCubeMesh});
+    body.getComponent<MeshRenderer>()->setMaterials({{builtin::kBlockoutOrangeMaterial}});
+    auto& path = train.addComponent<PathMover>();
+    path.setSpline({loop.id(), rails.id()});
+    path.setMode(PathMode::Loop);
+    path.setSpeed(12.0f);
+    path.setWait(3.0f);
+    path.setRotate(true);
+    path.setEasing(Easing::Linear);
+}
+
+// Кольцо поезда в плоскости земли ломаной через шаг kRailLineStep метров:
+// под ним ландшафт ровный (distanceToFlat). Где все точки ломаной, знает
+// и её рамка rim - расстояния по большей оси от середины мира.
+constexpr float kRailLineStep = 8.0f;
+
+struct RailLine {
+    std::vector<Vec2> points;
+    float nearRim = 0.0f;
+    float farRim = 0.0f;
+};
+
+RailLine railLine(Scene& scene)
+{
+    const Node* rails = scene.root()->find(kRailLoop);
+    REQUIRE(rails);
+    const Spline* spline = rails->getComponent<Spline>();
+    REQUIRE(spline);
+    RailLine line;
+    line.nearRim = std::numeric_limits<float>::max();
+    const int steps = static_cast<int>(std::ceil(spline->length() / kRailLineStep));
+    for (int i = 0; i <= steps; ++i) {
+        const Vec3 at = spline->pointAt(spline->length() * static_cast<float>(i) / static_cast<float>(steps));
+        line.points.emplace_back(at.x, at.z);
+        const float rim = std::max(std::abs(at.x), std::abs(at.z));
+        line.nearRim = std::min(line.nearRim, rim);
+        line.farRim = std::max(line.farRim, rim);
+    }
+
+    return line;
 }
 
 // Ландшафт мира: квадрат kTerrainSide с серединой в начале координат.
@@ -4369,11 +4428,28 @@ float distanceToSegment(const Vec2& point, const Vec2& from, const Vec2& to)
     return glm::length(point - (from + along * t));
 }
 
-// Расстояние до ровной земли: площадок кварталов с запасом и дорог из
-// деревни к их серединам; 0 - на ровном.
-float distanceToFlat(const Vec2& point)
+// Расстояние от точки до ломаной кольца поезда, но не дальше beyond: рамка
+// rim отсекает далёкие точки без перебора отрезков (большая ось
+// сдвигается не больше, чем сама точка).
+float distanceToRail(const Vec2& point, const RailLine& rail, float beyond)
 {
-    float nearest = std::numeric_limits<float>::max();
+    const float rim = std::max(std::abs(point.x), std::abs(point.y));
+    if (rim < rail.nearRim - beyond || rim > rail.farRim + beyond) {
+        return beyond;
+    }
+    float nearest = beyond;
+    for (std::size_t i = 1; i < rail.points.size(); ++i) {
+        nearest = std::min(nearest, distanceToSegment(point, rail.points[i - 1], rail.points[i]));
+    }
+
+    return nearest;
+}
+
+// Расстояние до ровной земли: площадок кварталов с запасом, дорог из
+// деревни к их серединам и полосы под кольцом поезда; 0 - на ровном.
+float distanceToFlat(const Vec2& point, const RailLine& rail)
+{
+    float nearest = std::max(distanceToRail(point, rail, kHillRise + kRailHalfWidth) - kRailHalfWidth, 0.0f);
     for (const WorldArea& area : kWorldAreas) {
         const Vec2 centre(area.at.x, area.at.z);
         const Vec2 outside = glm::max(
@@ -4390,13 +4466,17 @@ float distanceToFlat(const Vec2& point)
     return nearest;
 }
 
-// На дороге ли точка: 1 - посередине, к обочине плавно до 0.
-float roadAt(const Vec2& point)
+// Грунт ли под точкой (дороги и полоса под рельсами): 1 - посередине, к
+// краю плавно до 0.
+float roadAt(const Vec2& point, const RailLine& rail)
 {
-    float road = 0.0f;
+    const auto band = [](float distance, float halfWidth) {
+        return 1.0f - smoothstep01(halfWidth - 1.0f, halfWidth + 0.5f, distance);
+    };
+    float road = band(distanceToRail(point, rail, kRailHalfWidth + 1.0f), kRailHalfWidth);
     for (const WorldArea& area : kWorldAreas) {
         const float distance = distanceToSegment(point, Vec2(kVillageAt.x, kVillageAt.z), Vec2(area.at.x, area.at.z));
-        road = std::max(road, 1.0f - smoothstep01(kRoadHalfWidth - 1.0f, kRoadHalfWidth + 0.5f, distance));
+        road = std::max(road, band(distance, kRoadHalfWidth));
     }
 
     return road;
@@ -4410,13 +4490,13 @@ float gaussian(const Vec2& offset, const Vec2& sigma)
 }
 
 // Высота мира без того, что лепит квартал "Холмы": ровное, холмы и горы.
-float worldGroundHeight(const Vec2& point)
+float worldGroundHeight(const Vec2& point, const RailLine& rail)
 {
     const float rim = std::max(std::abs(point.x), std::abs(point.y));
     const float hills = 1.0f + 8.0f * fbm(point.x, point.y, 70.0f, 4, 101);
     const float mountains = smoothstep01(kMountainsFrom, kMountainsFull, rim)
                             * (30.0f + 30.0f * fbm(point.x, point.y, 45.0f, 5, 202));
-    const float rise = smoothstep01(0.0f, kHillRise, distanceToFlat(point));
+    const float rise = smoothstep01(0.0f, kHillRise, distanceToFlat(point, rail));
 
     return -kGroundBelowFloors + rise * (hills + mountains);
 }
@@ -4584,11 +4664,13 @@ void addWorldTerrain(const Generator& generator, Scene& scene)
         return corner + Vec2(static_cast<float>(x), static_cast<float>(z)) * step;
     };
 
+    scene.updateTransforms();
+    const RailLine rail = railLine(scene);
     std::vector<float> field(static_cast<std::size_t>(side * side));
     for (int z = 0; z < side; ++z) {
         for (int x = 0; x < side; ++x) {
             const Vec2 point = worldOfSample(x, z);
-            field[static_cast<std::size_t>(z * side + x)] = worldGroundHeight(point) + hillsShape(point);
+            field[static_cast<std::size_t>(z * side + x)] = worldGroundHeight(point, rail) + hillsShape(point);
         }
     }
     const Vec2 hills(kHillsAt.x, kHillsAt.z);
@@ -4635,7 +4717,7 @@ void addWorldTerrain(const Generator& generator, Scene& scene)
             const float snowLine = fromHills.x < 0.0f && fromHills.y < 0.0f ? kPeakSnow : kMountainSnow;
             const float snow = smoothstep01(snowLine, snowLine + kSnowFade, height);
             const float rock = smoothstep01(kRockSlopeFrom, kRockSlopeFull, slope) * (1.0f - snow);
-            const float dirt = roadAt(point) * (1.0f - snow - rock);
+            const float dirt = roadAt(point, rail) * (1.0f - snow - rock);
             const float weights[] = {1.0f - snow - rock - dirt, rock, dirt, snow};
             int given = 0;
             for (int layer = kSnowLayer; layer >= kGrassLayer; --layer) {
@@ -4650,7 +4732,6 @@ void addWorldTerrain(const Generator& generator, Scene& scene)
     }
 
     // Дыра над устьем пещеры: где её меши проходят сквозь землю.
-    scene.updateTransforms();
     Node* cave = scene.root()->find("Hills/Cave");
     REQUIRE(cave);
     std::vector<Vec3> triangles;
@@ -4711,6 +4792,7 @@ void buildWorld(const Generator& generator, Scene& scene)
     buildYard(generator, scene, *areas.at("Yard"));
     buildAiYard(generator, scene, *areas.at("AI Yard"));
     buildHills(generator, *areas.at("Hills"));
+    buildRailway(scene);
     addWorldTerrain(generator, scene);
 
     // Обратно из отдельных сцен - у их порталов, лицом от арки.
@@ -6172,6 +6254,14 @@ TEST_CASE(
         REQUIRE(height);
         CHECK(*height == doctest::Approx(-kGroundBelowFloors).epsilon(0.01));
     }
+    // Под станциями кольца поезда тоже ровно.
+    for (const SplinePoint& station : railRing()) {
+        CAPTURE(station.position.x);
+        CAPTURE(station.position.z);
+        const auto height = terrain->heightAt(station.position.x, station.position.z);
+        REQUIRE(height);
+        CHECK(*height == doctest::Approx(-kGroundBelowFloors).epsilon(0.01));
+    }
     // Между кварталами холмы, у края горы.
     CHECK(*terrain->heightAt(-45.0f, -30.0f) > 1.0f);
     CHECK(*terrain->heightAt(0.0f, -200.0f) > 20.0f);
@@ -6291,16 +6381,16 @@ TEST_CASE(
     CHECK(painted);
 }
 
-TEST_CASE("Showcase: on the rails the train goes round its spline, the fence stands, the wire sparks, the dolly rides")
+TEST_CASE("Showcase: the train goes round the world on its spline, the fence stands, the wire sparks, the dolly rides")
 {
     Showcase showcase;
     startInArea(showcase, "Rails");
-    auto* train = findInLevel<Node3D>(showcase, "Rails/Train");
-    auto* rails = findInLevel<Spline>(showcase, "Rails/Rail Loop");
+    auto* train = findInLevel<Node3D>(showcase, "Railway/Train");
+    auto* rails = findInLevel<Spline>(showcase, kRailLoop);
     REQUIRE(train);
     REQUIRE(rails);
     // Полотно уложено, столбы расставлены (созданы кодом при входе в сцену).
-    CHECK(findInLevel<MeshRenderer>(showcase, "Rails/Rail Loop")->runtimeMesh().id != 0);
+    CHECK(findInLevel<MeshRenderer>(showcase, kRailLoop)->runtimeMesh().id != 0);
     CHECK(findInLevel<SplineScatter>(showcase, "Rails/Fence")->instances().size() > 10);
     showcase.run(1.0f);
     const Vec3 start = train->worldPosition();

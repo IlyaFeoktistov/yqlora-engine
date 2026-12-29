@@ -5,7 +5,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "eb85f99532480628",
+                        "id": "0ec7ab8369e5c0df",
                         "properties": {
                             "position": [
                                 0.0,
@@ -26,7 +26,7 @@
                         "type": "Transform3D"
                     }
                 ],
-                "id": "b39794777cf00256",
+                "id": "d74e1705f28aec91",
                 "properties": {
                     "active": true,
                     "background": [
@@ -234,7 +234,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "ad06be0fb3892578",
+                        "id": "f03302db24e09e4d",
                         "properties": {
                             "position": [
                                 0.0,
@@ -255,11 +255,11 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "a764168f3b93254f",
+                        "id": "a036b3be08f85514",
                         "properties": {
                             "airAbsorption": false,
                             "bus": "Music",
-                            "clip": "28903bf9275fc0b4",
+                            "clip": "57c4cffef025e14d",
                             "coneInnerAngle": 360.0,
                             "coneOuterAngle": 360.0,
                             "coneOuterVolume": 0.0,
@@ -286,7 +286,7 @@
                         "type": "AudioSource"
                     }
                 ],
-                "id": "0e1e80fecd47acf9",
+                "id": "2a515c25f75ca1ed",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -299,7 +299,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "2eebe7a2b5b46848",
+                        "id": "9e63ea5fa4175198",
                         "properties": {
                             "position": [
                                 0.0,
@@ -320,7 +320,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "627effb4f919e7da",
+                        "id": "6169437d5781a722",
                         "properties": {
                             "enabled": true,
                             "preset": {
@@ -349,7 +349,7 @@
                         "type": "ReverbZone"
                     }
                 ],
-                "id": "9822d870d31a1aa5",
+                "id": "89813fc23d3ebed9",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -368,7 +368,7 @@
                                         "children": [],
                                         "components": [
                                             {
-                                                "id": "e73ec4a0dcf7584f",
+                                                "id": "4f2e3a128e489598",
                                                 "properties": {
                                                     "anchorMax": [
                                                         0.0,
@@ -408,7 +408,7 @@
                                                 "type": "RectTransform"
                                             }
                                         ],
-                                        "id": "fcca8c2037c5db71",
+                                        "id": "09ddc4b61aa416b3",
                                         "properties": {
                                             "active": true,
                                             "align": "Left",
@@ -448,7 +448,7 @@
                                         "children": [],
                                         "components": [
                                             {
-                                                "id": "51c4f7f79447e325",
+                                                "id": "4df600e57c76fea1",
                                                 "properties": {
                                                     "anchorMax": [
                                                         0.0,
@@ -488,19 +488,19 @@
                                                 "type": "RectTransform"
                                             },
                                             {
-                                                "id": "f2a86c58db8fa534",
+                                                "id": "c4a791b3da2919a0",
                                                 "properties": {
                                                     "enabled": true,
                                                     "inBackground": true,
                                                     "openOnAction": "",
                                                     "screen": "0000000000000000",
                                                     "screenNode": "0000000000000000",
-                                                    "targetScene": "a95b1de679d52fb5"
+                                                    "targetScene": "b999a8727169be97"
                                                 },
                                                 "type": "MenuActions"
                                             }
                                         ],
-                                        "id": "6f904910555961be",
+                                        "id": "347fafb4701fb03f",
                                         "properties": {
                                             "active": true,
                                             "clipChildren": false,
@@ -522,8 +522,8 @@
                                                 {
                                                     "method": "loadScene",
                                                     "target": {
-                                                        "component": "f2a86c58db8fa534",
-                                                        "node": "6f904910555961be"
+                                                        "component": "c4a791b3da2919a0",
+                                                        "node": "347fafb4701fb03f"
                                                     }
                                                 }
                                             ],
@@ -541,7 +541,7 @@
                                         "children": [],
                                         "components": [
                                             {
-                                                "id": "98b101f27da77790",
+                                                "id": "2697a7213d31ef66",
                                                 "properties": {
                                                     "anchorMax": [
                                                         0.0,
@@ -581,7 +581,7 @@
                                                 "type": "RectTransform"
                                             },
                                             {
-                                                "id": "0d71c6b8a460309c",
+                                                "id": "c6b0c43e9e5817a4",
                                                 "properties": {
                                                     "enabled": true,
                                                     "inBackground": false,
@@ -593,7 +593,7 @@
                                                 "type": "MenuActions"
                                             }
                                         ],
-                                        "id": "66817961b60546b0",
+                                        "id": "66bde5d278cd6d7b",
                                         "properties": {
                                             "active": true,
                                             "clipChildren": false,
@@ -615,8 +615,8 @@
                                                 {
                                                     "method": "quitGame",
                                                     "target": {
-                                                        "component": "0d71c6b8a460309c",
-                                                        "node": "66817961b60546b0"
+                                                        "component": "c6b0c43e9e5817a4",
+                                                        "node": "66bde5d278cd6d7b"
                                                     }
                                                 }
                                             ],
@@ -633,7 +633,7 @@
                                 ],
                                 "components": [
                                     {
-                                        "id": "9623facc06a3fef0",
+                                        "id": "b3768908a67529a2",
                                         "properties": {
                                             "anchorMax": [
                                                 0.0,
@@ -673,7 +673,7 @@
                                         "type": "RectTransform"
                                     }
                                 ],
-                                "id": "4212b64f13b48824",
+                                "id": "bacc277e7a2c8f26",
                                 "properties": {
                                     "active": true,
                                     "alignment": "Start",
@@ -700,7 +700,7 @@
                         ],
                         "components": [
                             {
-                                "id": "c5970a4f1d9ed334",
+                                "id": "6d8c1ede6c7ab88b",
                                 "properties": {
                                     "anchorMax": [
                                         1.0,
@@ -740,7 +740,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "6ba4fea41c04f012",
+                        "id": "0aef0366cdb29337",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -764,7 +764,7 @@
                     }
                 ],
                 "components": [],
-                "id": "3336efd1731654f3",
+                "id": "9ee5e675d8046807",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -784,7 +784,7 @@
             }
         ],
         "components": [],
-        "id": "60eecee28f068b4e",
+        "id": "9b58f2155746b76f",
         "properties": {
             "active": true,
             "groups": [],
