@@ -1,10 +1,12 @@
 #include "yqlora/terrain/Terrain.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/core/WorkerPool.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/terrain/TerrainData.hpp"
+#include "yqlora/terrain/TerrainDetails.hpp"
 #include "yqlora/terrain/TerrainEditing.hpp"
 #include "yqlora/terrain/TerrainSurface.hpp"
 #include "yqlora/terrain/TerrainSystem.hpp"
@@ -51,11 +53,37 @@ std::optional<std::pair<int, int>> indicesWithin(float low, float high, float st
     return std::pair{from, to};
 }
 
-// Середина текселя i карты весов - в (i + 0.5) шагах карты.
+// Середина текселя i карты весов и плотности - в (i + 0.5) шагах карты.
 constexpr float kTexelCentre = 0.5f;
 
-// Отсчёты (или тексели при weights) в квадрате мира со стороной 2 * radius.
-std::optional<TerrainRegion> regionAround(const Terrain& terrainComponent, float x, float z, float radius, bool weights)
+// Сетка карты map: шагов на сторону, место первого значения в шагах (у
+// текселей - середина) и последний номер.
+struct MapGrid {
+    int cells = 0;
+    float first = 0.0f;
+    int last = 0;
+};
+
+MapGrid gridOf(const TerrainSettings& settings, TerrainMapKind map)
+{
+    switch (map) {
+    case TerrainMapKind::Heights:
+    case TerrainMapKind::Holes: return {settings.resolution, 0.0f, settings.resolution};
+    case TerrainMapKind::Weights: return {settings.weightResolution, kTexelCentre, settings.weightResolution - 1};
+    case TerrainMapKind::Details: return {settings.detailResolution, kTexelCentre, settings.detailResolution - 1};
+    }
+
+    return {};
+}
+
+// Отсчёты или тексели карты map в квадрате мира со стороной 2 * radius.
+std::optional<TerrainRegion> regionAround(
+    const Terrain& terrainComponent,
+    float x,
+    float z,
+    float radius,
+    TerrainMapKind map
+)
 {
     const TerrainData* terrain = terrainComponent.terrainData();
     const auto* node = dynamic_cast<const Node3D*>(terrainComponent.owner());
@@ -73,13 +101,10 @@ std::optional<TerrainRegion> regionAround(const Terrain& terrainComponent, float
             high = glm::max(high, Vec2(corner.x, corner.z));
         }
     }
-    const TerrainSettings& settings = terrain->settings;
-    const int cells = weights ? settings.weightResolution : settings.resolution;
-    const float step = settings.size / static_cast<float>(cells);
-    const float first = weights ? kTexelCentre : 0.0f;
-    const int last = weights ? cells - 1 : cells;
-    const auto alongX = indicesWithin(low.x, high.x, step, first, last);
-    const auto alongZ = indicesWithin(low.y, high.y, step, first, last);
+    const MapGrid grid = gridOf(terrain->settings, map);
+    const float step = terrain->settings.size / static_cast<float>(grid.cells);
+    const auto alongX = indicesWithin(low.x, high.x, step, grid.first, grid.last);
+    const auto alongZ = indicesWithin(low.y, high.y, step, grid.first, grid.last);
     if (!alongX || !alongZ) {
         return std::nullopt;
     }
@@ -94,6 +119,44 @@ std::optional<TerrainRegion> regionAround(const Terrain& terrainComponent, float
 
 } // namespace
 
+TerrainSystem::TerrainSystem(Scene& scene)
+    : SceneSystem(scene)
+{
+}
+
+// Поток уходит раньше ячеек: его задачи держат только общее состояние ячеек.
+TerrainSystem::~TerrainSystem()
+{
+    m_workers.reset();
+}
+
+const TerrainDetailCells* TerrainSystem::detailCells(const Terrain& terrain, const Vec3& viewer) const
+{
+    const TerrainData* data = terrain.terrainData();
+    const auto* node = dynamic_cast<const Node3D*>(terrain.owner());
+    if (!data || !node || std::ranges::find(m_terrains, &terrain) == m_terrains.end()) {
+        return nullptr;
+    }
+    if (!m_workers) {
+        m_workers = std::make_unique<WorkerPool>(1);
+    }
+    std::unique_ptr<TerrainDetailCells>& cells = m_details[&terrain];
+    if (!cells) {
+        cells = std::make_unique<TerrainDetailCells>();
+    }
+    const Vec3 local(glm::inverse(node->worldMatrix()) * Vec4(viewer, 1.0f));
+    cells->update(*data, terrain.dataRevision(), &terrain.edits(), local, *m_workers);
+
+    return cells.get();
+}
+
+void TerrainSystem::finishDetails() const
+{
+    for (const auto& [terrain, cells] : m_details) {
+        cells->finish();
+    }
+}
+
 void TerrainSystem::add(Terrain& terrain)
 {
     if (std::ranges::find(m_terrains, &terrain) == m_terrains.end()) {
@@ -104,6 +167,7 @@ void TerrainSystem::add(Terrain& terrain)
 void TerrainSystem::remove(const Terrain& terrain)
 {
     std::erase(m_terrains, &terrain);
+    m_details.erase(&terrain);
 }
 
 Terrain::Terrain()
@@ -252,12 +316,12 @@ std::optional<Terrain::Hit> Terrain::raycast(const Vec3& origin, const Vec3& dir
 
 std::optional<TerrainRegion> Terrain::heightRegionAround(float x, float z, float radius) const
 {
-    return regionAround(*this, x, z, radius, false);
+    return regionAround(*this, x, z, radius, TerrainMapKind::Heights);
 }
 
 std::optional<TerrainRegion> Terrain::weightRegionAround(float x, float z, float radius) const
 {
-    return regionAround(*this, x, z, radius, true);
+    return regionAround(*this, x, z, radius, TerrainMapKind::Weights);
 }
 
 std::optional<Vec3> Terrain::heightSamplePosition(int x, int z) const
@@ -281,17 +345,31 @@ std::optional<Vec3> Terrain::heightSamplePosition(int x, int z) const
 
 std::optional<Vec3> Terrain::weightTexelPosition(int x, int z) const
 {
+    return texelPosition(TerrainMapKind::Weights, x, z);
+}
+
+std::optional<TerrainRegion> Terrain::detailRegionAround(float x, float z, float radius) const
+{
+    return regionAround(*this, x, z, radius, TerrainMapKind::Details);
+}
+
+std::optional<Vec3> Terrain::detailTexelPosition(int x, int z) const
+{
+    return texelPosition(TerrainMapKind::Details, x, z);
+}
+
+std::optional<Vec3> Terrain::texelPosition(TerrainMapKind map, int x, int z) const
+{
     const TerrainData* terrain = terrainData();
     const auto* node = dynamic_cast<const Node3D*>(owner());
     if (!terrain || !node) {
         return std::nullopt;
     }
-    const TerrainSettings& settings = terrain->settings;
-    const int texels = settings.weightResolution;
+    const int texels = gridOf(terrain->settings, map).cells;
     if (x < 0 || z < 0 || x >= texels || z >= texels) {
         return std::nullopt;
     }
-    const float step = settings.size / static_cast<float>(texels);
+    const float step = terrain->settings.size / static_cast<float>(texels);
     const Vec2 local((static_cast<float>(x) + kTexelCentre) * step, (static_cast<float>(z) + kTexelCentre) * step);
     const std::optional<TerrainSurfacePoint> point = terrainSurfaceAt(*terrain, local);
     if (!point) {
@@ -319,6 +397,17 @@ bool Terrain::setLayerWeights(int layer, const TerrainRegion& region, std::span<
         return false;
     }
     m_edited->log.add(TerrainMapKind::Weights, region);
+
+    return true;
+}
+
+bool Terrain::setDetailDensity(int kind, const TerrainRegion& region, std::span<const float> densities)
+{
+    TerrainData* terrain = editableData();
+    if (!terrain || !setTerrainDetailDensity(*terrain, kind, region, densities)) {
+        return false;
+    }
+    m_edited->log.add(TerrainMapKind::Details, region);
 
     return true;
 }

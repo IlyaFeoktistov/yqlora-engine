@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/math/Math.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/reflection/Record.hpp"
 #include "yqlora/resource/ResourceKinds.hpp"
@@ -46,12 +47,66 @@ inline constexpr float kDefaultTerrainMaxHeight = 900.0f;
 inline constexpr std::uint16_t kMaxTerrainHeightValue = 0xFFFF;
 inline constexpr std::uint8_t kFullTerrainWeight = 0xFF;
 inline constexpr std::uint8_t kTerrainHole = 1;
+// Мелочь (трава, цветы, мелкие камни): видов не больше, сторона карты
+// плотности - степень двойки в тех же пределах, что у карты весов.
+inline constexpr int kMaxTerrainDetails = 16;
+inline constexpr int kMinTerrainDetailResolution = 64;
+inline constexpr int kMaxTerrainDetailResolution = 4096;
+inline constexpr int kDefaultTerrainDetailResolution = 512;
+inline constexpr std::uint8_t kFullTerrainDensity = 0xFF;
+// Вид мелочи по умолчанию: травинок на квадратный метр при полной
+// плотности, разброс размера, исчезание вдали.
+inline constexpr float kDefaultDetailDensity = 8.0f;
+inline constexpr float kMaxDetailDensity = 64.0f;
+inline constexpr float kDefaultDetailFadeStart = 40.0f;
+inline constexpr float kDefaultDetailFadeEnd = 60.0f;
+
+// Вид мелочи ландшафта: меш с материалом, сколько штук на квадратный
+// метр при полной плотности, разброс размера (ширина - множитель по X и Z
+// меша, высота - по Y), оттенок между tintFrom и tintTo, исчезание вдали,
+// тени и сколько мелочь клонится по склону (0 - стоит прямо, 1 - по нормали
+// земли).
+struct TerrainDetail {
+    Ref<MeshAsset> mesh{};
+    Ref<MaterialAsset> material{};
+    float density = kDefaultDetailDensity;
+    Vec2 width{0.8f, 1.2f};
+    Vec2 height{0.8f, 1.2f};
+    Vec3 tintFrom{1.0f};
+    Vec3 tintTo{1.0f};
+    float fadeStart = kDefaultDetailFadeStart;
+    float fadeEnd = kDefaultDetailFadeEnd;
+    bool castShadows = false;
+    float alignToNormal = 0.5f;
+
+    bool operator==(const TerrainDetail&) const = default;
+};
+
+} // namespace yqlora
+
+YQLORA_RECORD(
+    yqlora::TerrainDetail,
+    field("mesh", &yqlora::TerrainDetail::mesh),
+    field("material", &yqlora::TerrainDetail::material),
+    field("density", &yqlora::TerrainDetail::density).range(0.0f, yqlora::kMaxDetailDensity),
+    field("width", &yqlora::TerrainDetail::width).min(0.0f),
+    field("height", &yqlora::TerrainDetail::height).min(0.0f),
+    field("tintFrom", &yqlora::TerrainDetail::tintFrom, yqlora::PropertyHint::Color),
+    field("tintTo", &yqlora::TerrainDetail::tintTo, yqlora::PropertyHint::Color),
+    field("fadeStart", &yqlora::TerrainDetail::fadeStart).min(0.0f),
+    field("fadeEnd", &yqlora::TerrainDetail::fadeEnd).min(0.0f),
+    field("castShadows", &yqlora::TerrainDetail::castShadows),
+    field("alignToNormal", &yqlora::TerrainDetail::alignToNormal).range(0.0f, 1.0f)
+)
+
+namespace yqlora {
 
 // Размеры ландшафта и его слои - поля ресурса, которые видны в инспекторе.
 // size - сторона квадрата в метрах; resolution - клеток сетки высот на
 // сторону (отсчётов на один больше), weightResolution - текселей карты весов
 // на сторону; высоты от minHeight до maxHeight; layers - слои по порядку
-// каналов весов.
+// каналов весов; details - виды мелочи, у каждого карта плотности
+// detailResolution текселей на сторону.
 struct TerrainSettings {
     float size = kDefaultTerrainSize;
     int resolution = kDefaultTerrainResolution;
@@ -59,6 +114,8 @@ struct TerrainSettings {
     float minHeight = kDefaultTerrainMinHeight;
     float maxHeight = kDefaultTerrainMaxHeight;
     std::vector<Ref<TerrainLayerData>> layers;
+    int detailResolution = kDefaultTerrainDetailResolution;
+    std::vector<TerrainDetail> details;
 
     bool operator==(const TerrainSettings&) const = default;
 };
@@ -72,7 +129,9 @@ YQLORA_RECORD(
     field("weightResolution", &yqlora::TerrainSettings::weightResolution),
     field("minHeight", &yqlora::TerrainSettings::minHeight),
     field("maxHeight", &yqlora::TerrainSettings::maxHeight),
-    field("layers", &yqlora::TerrainSettings::layers)
+    field("layers", &yqlora::TerrainSettings::layers),
+    field("detailResolution", &yqlora::TerrainSettings::detailResolution),
+    field("details", &yqlora::TerrainSettings::details)
 )
 
 namespace yqlora {
@@ -82,7 +141,9 @@ namespace yqlora {
 // его угол. heights и holes - (resolution + 1)^2 отсчётов, в углах клеток;
 // у дыры 1 (kTerrainHole), высоты под ней сохраняются. weights - карта на
 // слой, weightResolution^2 текселей, сумма весов в текселе -
-// kFullTerrainWeight. Ни сцены, ни видеопамяти: только данные.
+// kFullTerrainWeight. densities - карта на вид мелочи, detailResolution^2
+// текселей, kFullTerrainDensity - полная плотность вида. Ни сцены, ни
+// видеопамяти: только данные.
 struct TerrainData {
     static constexpr std::string_view kResourceKind = kinds::kTerrain;
 
@@ -90,6 +151,7 @@ struct TerrainData {
     std::vector<std::uint16_t> heights;
     std::vector<std::uint8_t> holes;
     std::vector<std::vector<std::uint8_t>> weights;
+    std::vector<std::vector<std::uint8_t>> densities;
 
     bool operator==(const TerrainData&) const = default;
 };
@@ -120,7 +182,8 @@ struct TerrainMap {
     int valueBytes = 0;
 };
 
-// Карты в порядке файла: высоты, дыры, веса по слоям. Один список для
+// Карты в порядке файла: высоты, дыры, веса по слоям, плотности по видам
+// мелочи (в файле без мелочи их нет). Один список для
 // чтения и записи файла; карты уже нужного размера.
 YQLORA_API std::vector<TerrainMap<std::uint8_t>> terrainMaps(TerrainData& data);
 YQLORA_API std::vector<TerrainMap<const std::uint8_t>> terrainMaps(const TerrainData& data);

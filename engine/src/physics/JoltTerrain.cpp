@@ -178,6 +178,8 @@ void updateJoltTerrainShape(JPH::HeightFieldShape& shape, const TerrainData& dat
     case TerrainMapKind::Heights:
     case TerrainMapKind::Holes: updateHeights(shape, data, edit.region); break;
     case TerrainMapKind::Weights: updateMaterials(shape, data, edit.region); break;
+    // Мелочь не сталкивается.
+    case TerrainMapKind::Details: break;
     }
 }
 

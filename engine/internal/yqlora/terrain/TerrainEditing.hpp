@@ -19,6 +19,8 @@ enum class TerrainMapKind : std::uint8_t {
     Heights,
     Holes,
     Weights,
+    // Плотности мелочи (область - в текселях карты плотности).
+    Details,
 };
 
 struct TerrainEdit {
@@ -40,6 +42,13 @@ YQLORA_API bool setTerrainLayerWeights(
     int layer,
     const TerrainRegion& region,
     std::span<const float> weights
+);
+// Плотность вида мелочи kind 0..1 в текселях его карты плотности.
+YQLORA_API bool setTerrainDetailDensity(
+    TerrainData& data,
+    int kind,
+    const TerrainRegion& region,
+    std::span<const float> densities
 );
 
 // Журнал правок ландшафта: копии карт (видеопамять, столкновения)

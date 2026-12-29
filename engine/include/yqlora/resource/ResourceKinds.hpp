@@ -76,6 +76,11 @@ struct MaterialAsset {
     static constexpr std::string_view kResourceKind = kinds::kMaterial;
 };
 
+// Меш: встроенный или из файла модели (сами вершины - внутренний тип).
+struct MeshAsset {
+    static constexpr std::string_view kResourceKind = kinds::kMesh;
+};
+
 struct AudioClipAsset {
     static constexpr std::string_view kResourceKind = kinds::kAudioClip;
 };

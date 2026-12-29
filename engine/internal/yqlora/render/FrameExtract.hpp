@@ -58,8 +58,9 @@ YQLORA_API void extractDrawItems(const Scene& scene, FrameMaterials& materials, 
 YQLORA_API void extractParticles(const Scene& scene, FrameMaterials& materials, FrameData& frame);
 
 // Включённые Terrain на пространственных узлах с загруженным ресурсом: по
-// TerrainDrawItem на ландшафт, слои с текстурами, материал ландшафта.
-YQLORA_API void extractTerrains(const Scene& scene, FrameMaterials& materials, FrameData& frame);
+// TerrainDrawItem на ландшафт, слои с текстурами, материал ландшафта; мелочь
+// вокруг точки мира viewer - по DrawItem с экземплярами на готовую ячейку.
+YQLORA_API void extractTerrains(const Scene& scene, FrameMaterials& materials, const Vec3& viewer, FrameData& frame);
 
 // Настройки теней проекта в их пределах (GraphicsSettings) с выбором игрока
 // поверх: тени вкл. или выкл. и качество (у High - как в проекте).

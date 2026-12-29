@@ -23,9 +23,10 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
 - **The file** **[done]**. `.yterrain` is one binary file: the mark
   `YQTERRAN`, a JSON header (MessagePack) with the `FileFormat` version and
   the fields of `TerrainSettings` (size, resolution, weight resolution,
-  height range, layers; the detail kinds will be one more key, without a
-  new version), then the maps in file order (heights, holes, the weights
-  of each layer) in tiles of `kTerrainTile` x `kTerrainTile` (128)
+  height range, layers, the detail resolution and the detail kinds - the
+  last two keys came without a new version: a file without them has no
+  details), then the maps in file order (heights, holes, the weights of
+  each layer, the density of each detail kind) in tiles of `kTerrainTile` x `kTerrainTile` (128)
   samples, each a zstd frame with its size and checksum. The engine reads
   it (`TerrainLoader`, zstd decompression is already in the game library);
   writing is in the import library (`TerrainFileWriter`, the editor): the
@@ -98,6 +99,17 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
     drawn with instancing. Far away they fade out over `fadeStart` to
     `fadeEnd`. Without compute shaders the cells are filled on the CPU in a
     background job; with them later on the GPU, behind the same component.
+    **[done]** A detail kind (`TerrainDetail`) is a mesh and a material,
+    the number per square metre at full density, ranges of width and
+    height, a tint between two colours, the fade, shadows and how much it
+    leans with the slope. Cells are `kDetailCell` (8 m) squares; the main
+    thread cuts out the heights, holes and density under a cell and a worker
+    thread places its instances, so the brush may change the terrain
+    meanwhile; a cell under an edit is rebuilt and the old one is drawn
+    until the new one comes. The cells follow the camera of the first view,
+    or the viewer the caller of `extractFrame` names (the editor camera).
+    A density map has `detailResolution` texels per side; when the kinds
+    change, a kind with the same mesh and material keeps its map.
   - **Instances** (trees, bushes, rocks, logs): few enough to keep. A
     `Foliage` component keeps the list of placed instances: a prefab, a
     position, a rotation and a scale. They are drawn with instancing by
@@ -310,8 +322,9 @@ in mud, footprints and tracks in snow - that fill up again over time.
 - `Foliage`: `instances()`, `add`, `remove`, `removeInRadius` (cutting
   trees, clearing a path), `instanceAt(hit)`: a `RaycastHit` on an instance
   names the `Foliage` and its index.
-- Details: `Terrain::setDetailDensity(kind, region, values)`, for grass
-  burnt or mown in a game.
+- Details **[done]**: `Terrain::setDetailDensity(kind, region, values)`,
+  for grass burnt or mown in a game; `detailRegionAround(x, z, radius)`
+  and `detailTexelPosition(x, z)` say where, as for the weights.
 - Soft ground: `Terrain::deformationAt(x, z)` (how deep the ground is
   pressed there), `stamp(shape, position, depth)` for marks of a game's
   own (a dragged sack, an explosion in snow), `deformation()` and
@@ -434,7 +447,7 @@ Details and instances sway from WD.2 (wind comes after vegetation).
   shadow), before the start it has its full size; a list with a new
   revision is uploaded again, an unchanged one is not.
 
-### FO.1b Details
+### FO.1b Details [done]
 
 - Detail kinds and density maps in the `.yterrain` (one more key of the
   header and maps after the weights, without a new version: a file without

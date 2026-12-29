@@ -140,6 +140,8 @@ void TerrainPass::write(Maps& maps, const TerrainData& data, TerrainMapKind map,
             m_context.device.writeTexture(*maps.weights[static_cast<std::size_t>(weightMap)], target, bytesOf(weights));
         }
         break;
+    // Мелочь рисуется своими элементами кадра, в карты земли не входит.
+    case TerrainMapKind::Details: break;
     }
 }
 

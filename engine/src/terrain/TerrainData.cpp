@@ -47,6 +47,9 @@ std::vector<TerrainMap<Byte>> mapsOf(Data& data)
     for (auto& weights : data.weights) {
         maps.push_back({bytesOf<Byte>(weights), data.settings.weightResolution, kByteMapBytes});
     }
+    for (auto& density : data.densities) {
+        maps.push_back({bytesOf<Byte>(density), data.settings.detailResolution, kByteMapBytes});
+    }
 
     return maps;
 }
@@ -123,6 +126,21 @@ bool validTerrainSettings(const TerrainSettings& settings, std::string& error)
 
         return false;
     }
+    if (!sideInRange(settings.detailResolution, kMinTerrainDetailResolution, kMaxTerrainDetailResolution)) {
+        error = std::format(
+            "the detail resolution {} is not a power of two from {} to {}",
+            settings.detailResolution,
+            kMinTerrainDetailResolution,
+            kMaxTerrainDetailResolution
+        );
+
+        return false;
+    }
+    if (std::ssize(settings.details) > kMaxTerrainDetails) {
+        error = std::format("{} detail kinds, at most {}", settings.details.size(), kMaxTerrainDetails);
+
+        return false;
+    }
 
     return true;
 }
@@ -139,6 +157,8 @@ TerrainData makeTerrain(const TerrainSettings& settings, float height)
     if (!data.weights.empty()) {
         std::ranges::fill(data.weights.front(), kFullTerrainWeight);
     }
+    const auto detailTexels = static_cast<std::size_t>(settings.detailResolution);
+    data.densities.assign(settings.details.size(), std::vector<std::uint8_t>(detailTexels * detailTexels, 0));
 
     return data;
 }

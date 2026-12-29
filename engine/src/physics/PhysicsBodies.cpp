@@ -330,6 +330,9 @@ bool PhysicsBodies::catchUpTerrain(const Body& body, TerrainUse& use)
     const Pose pose = poseOf(node->worldMatrix());
     const JPH::Mat44 toWorld = JPH::Mat44::sRotationTranslation(toJolt(pose.rotation), toJolt(pose.position));
     for (const TerrainEdit& edit : *edits) {
+        if (edit.map == TerrainMapKind::Details) {
+            continue;
+        }
         updateJoltTerrainShape(*use.shape, *data, edit);
         m_interface.ActivateBodiesInAABox(
             terrainEditBox(*data, use.scale, edit).Transformed(toWorld),

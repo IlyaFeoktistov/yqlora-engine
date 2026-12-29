@@ -120,6 +120,21 @@ bool setTerrainLayerWeights(TerrainData& data, int layer, const TerrainRegion& r
     return true;
 }
 
+bool setTerrainDetailDensity(TerrainData& data, int kind, const TerrainRegion& region, std::span<const float> densities)
+{
+    if (kind < 0 || static_cast<std::size_t>(kind) >= data.densities.size()
+        || !fits(region, data.settings.detailResolution, densities.size())) {
+        return false;
+    }
+    std::vector<std::uint8_t>& map = data.densities[static_cast<std::size_t>(kind)];
+    forEachInRegion(region, data.settings.detailResolution, [&](std::size_t texel, std::size_t value) {
+        const float share = std::clamp(densities[value], 0.0f, 1.0f);
+        map[texel] = static_cast<std::uint8_t>(std::round(share * static_cast<float>(kFullTerrainDensity)));
+    });
+
+    return true;
+}
+
 void TerrainEditLog::add(TerrainMapKind map, const TerrainRegion& region)
 {
     m_entries.push_back({.revision = ++m_revision, .edit = {.map = map, .region = region}});

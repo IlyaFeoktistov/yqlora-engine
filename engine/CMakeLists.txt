@@ -436,6 +436,7 @@ add_library(yqlora SHARED
     src/splines/SplineScatter.cpp
     src/splines/SplineTypes.cpp
     src/terrain/Terrain.cpp
+    src/terrain/TerrainDetails.cpp
     src/terrain/TerrainCollider.cpp
     src/terrain/TerrainData.cpp
     src/terrain/TerrainEditing.cpp

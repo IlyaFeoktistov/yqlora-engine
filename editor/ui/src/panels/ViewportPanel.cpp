@@ -260,7 +260,8 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
 {
     const EditorHost& host = context.host;
     Scene& scene = context.session.scene();
-    FrameData frame = extractFrame(scene, aspect, previewLighting(context));
+    const CameraData camera = m_camera.cameraData(aspect);
+    FrameData frame = extractFrame(scene, aspect, previewLighting(context), camera.position);
     // Сцена редактора стоит, а глаз привыкает к свету по часам окна.
     frame.deltaTime = ImGui::GetIO().DeltaTime;
     extractDebugLines(scene, context.settings.sceneDebugChannels, frame);
@@ -268,7 +269,6 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
     // камеры, а объёмы постобработки - там, где стоит камера редактора.
     const RenderSystem* render = scene.system<RenderSystem>();
     const Camera3D* main = render ? render->mainCamera() : nullptr;
-    const CameraData camera = m_camera.cameraData(aspect);
     frame.views = {{
         .camera = camera,
         .exposure = viewExposure(main),

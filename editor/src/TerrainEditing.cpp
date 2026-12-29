@@ -810,6 +810,62 @@ bool TerrainEditing::write(ResourceId id, const TerrainData& data)
     return true;
 }
 
+namespace {
+
+// Чья карта плотности переходит к каждому новому виду мелочи: вид с тем
+// же мешем и материалом, иначе вид на том же месте списка, если его карта
+// ещё никому не досталась; -1 - карта новая, пустая.
+std::vector<int> detailSources(const std::vector<TerrainDetail>& old, const std::vector<TerrainDetail>& fresh)
+{
+    std::vector<int> sources(fresh.size(), -1);
+    std::vector<bool> taken(old.size(), false);
+    for (std::size_t kind = 0; kind < fresh.size(); ++kind) {
+        for (std::size_t from = 0; from < old.size(); ++from) {
+            if (!taken[from] && old[from].mesh == fresh[kind].mesh && old[from].material == fresh[kind].material) {
+                sources[kind] = static_cast<int>(from);
+                taken[from] = true;
+                break;
+            }
+        }
+    }
+    for (std::size_t kind = 0; kind < fresh.size(); ++kind) {
+        if (sources[kind] < 0 && kind < old.size() && !taken[kind]) {
+            sources[kind] = static_cast<int>(kind);
+            taken[kind] = true;
+        }
+    }
+
+    return sources;
+}
+
+} // namespace
+
+void resampleDensities(const TerrainData& old, TerrainData& data)
+{
+    const int texels = data.settings.detailResolution;
+    const int oldTexels = old.settings.detailResolution;
+    const std::vector<int> sources = detailSources(old.settings.details, data.settings.details);
+    data.densities.assign(
+        data.settings.details.size(),
+        std::vector<std::uint8_t>(static_cast<std::size_t>(texels * texels), 0)
+    );
+    for (std::size_t kind = 0; kind < sources.size(); ++kind) {
+        if (sources[kind] < 0 || static_cast<std::size_t>(sources[kind]) >= old.densities.size()) {
+            continue;
+        }
+        const std::vector<std::uint8_t>& from = old.densities[static_cast<std::size_t>(sources[kind])];
+        for (int z = 0; z < texels; ++z) {
+            const int oldZ = std::min(z * oldTexels / texels, oldTexels - 1);
+            for (int x = 0; x < texels; ++x) {
+                const int oldX = std::min(x * oldTexels / texels, oldTexels - 1);
+                data.densities[kind][static_cast<std::size_t>(z * texels + x)] = from[static_cast<std::size_t>(
+                    oldZ * oldTexels + oldX
+                )];
+            }
+        }
+    }
+}
+
 bool resizeTerrain(TerrainData& data, const TerrainSettings& settings, std::string& error)
 {
     if (!validTerrainSettings(settings, error)) {
@@ -865,6 +921,7 @@ bool resizeTerrain(TerrainData& data, const TerrainSettings& settings, std::stri
             normalizeTexel(data.weights, texel);
         }
     }
+    resampleDensities(old, data);
 
     return true;
 }

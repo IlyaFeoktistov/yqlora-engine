@@ -17,7 +17,16 @@ class Scene;
 // своего света нет): её окружение берётся, если у scene окружения нет, а её
 // направленный свет - если у scene нет направленного. Свой свет scene
 // остаётся в любом случае.
-YQLORA_API FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting = nullptr);
+//
+// viewer - откуда смотрят на кадр, если вызывающий потом ставит свои виды
+// (камера окна сцены редактора): вокруг неё растёт мелочь ландшафта. Пусто
+// - камера первого вида сцены.
+YQLORA_API FrameData extractFrame(
+    const Scene& scene,
+    float aspect,
+    const Scene* lighting = nullptr,
+    std::optional<Vec3> viewer = std::nullopt
+);
 
 // Вид через одну камеру, например для превью камеры в редакторе.
 YQLORA_API ViewData cameraView(const Camera3D& camera, float aspect);

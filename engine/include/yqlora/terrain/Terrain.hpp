@@ -17,6 +17,7 @@ namespace yqlora {
 
 struct TerrainData;
 class TerrainEditLog;
+enum class TerrainMapKind : std::uint8_t;
 
 // Дальность самого мелкого уровня по умолчанию, метры: дальше каждый
 // уровень вдвое грубее и вдвое дальше.
@@ -80,6 +81,9 @@ public:
     std::optional<Vec3> heightSamplePosition(int x, int z) const;
     // Точка мира на земле посередине текселя карты весов.
     std::optional<Vec3> weightTexelPosition(int x, int z) const;
+    // То же для карт плотности мелочи (их сетка - detailResolution).
+    std::optional<TerrainRegion> detailRegionAround(float x, float z, float radius) const;
+    std::optional<Vec3> detailTexelPosition(int x, int z) const;
 
     // Правки из кода (воронки, копание, выжженная трава); строки области
     // вдоль +X осей ландшафта. false - области нет в карте или значений не
@@ -89,6 +93,9 @@ public:
     // Вес слоя layer 0..1 в текселях карты весов; остальные слои делят
     // остаток в прежней пропорции.
     bool setLayerWeights(int layer, const TerrainRegion& region, std::span<const float> weights);
+    // Плотность вида мелочи kind 0..1 в текселях его карты (трава выжжена
+    // или скошена).
+    bool setDetailDensity(int kind, const TerrainRegion& region, std::span<const float> densities);
     // Не 0 - дыра, в отсчётах сетки высот.
     bool setHoles(const TerrainRegion& region, std::span<const std::uint8_t> holes);
 
@@ -111,6 +118,8 @@ private:
     // Копия для правки: создаётся при первой правке из текущего ресурса;
     // nullptr - ресурса нет.
     TerrainData* editableData();
+    // Точка мира на земле посередине текселя (x, z) карты map.
+    std::optional<Vec3> texelPosition(TerrainMapKind map, int x, int z) const;
     // Точка мира в осях ландшафта (x и z) и обратно.
     std::optional<Vec2> localOf(float x, float z) const;
 
