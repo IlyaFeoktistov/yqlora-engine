@@ -6,7 +6,7 @@ One wind for the whole scene: grass, trees, cloth and particles sway
 together, from the same zones and the same gusts. Wind is a field of
 velocity in the world; whoever needs it reads it.
 
-## Decisions [planned, in the MVP after noise]
+## Decisions [planned, in the MVP after noise and vegetation]
 
 - **One field, many readers.** `WindSystem` (a scene system) knows the
   wind zones and answers `velocityAt(position)` in metres per second.
@@ -111,7 +111,9 @@ game, reading the same field.
   equals `velocityAt` within tolerance; more zones than `kMaxWindZones`
   keep the global ones and the nearest to the view's camera; a material
   with `windBend` compiles with the standard library; with "Animate
-  materials" off `time` of the edited scene stays still.
+  materials" off `time` of the edited scene stays still. Vegetation's
+  shaders (details and instances, FO.1 and FO.2) take `windBend` here; a
+  grass blade in a 5 m/s wind leans downwind, a stiffer one less.
 
 ### WD.3 Readers and documents
 

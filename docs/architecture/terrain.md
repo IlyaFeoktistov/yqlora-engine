@@ -417,8 +417,9 @@ crater under an explosion and digging are the game, built on
 ### FO.1 Details
 
 - Detail kinds, density maps, cells around the camera filled in a
-  background job from density and a hash, instanced drawing, fading,
-  wind; the detail brush.
+  background job from density and a hash, instanced drawing, fading;
+  the detail brush. Details and instances sway from WD.2 (wind comes after
+  vegetation).
 - Tests: the same cell gives the same instances every time; zero
   density gives none; the cells follow the camera and the far ones are
   freed; the number of instances in a cell follows the density within a
