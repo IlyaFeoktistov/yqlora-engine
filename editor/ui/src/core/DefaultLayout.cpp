@@ -25,6 +25,7 @@ constexpr NewWindow kNewWindows[] = {
     {"Animation", "FileSystem"},
     {"BehaviorTree", "FileSystem"},
     {"Terrain", "Inspector"},
+    {"Profiler", "FileSystem"},
 };
 
 // Доля окна под дерево слева, инспектор справа и файлы снизу.
@@ -59,10 +60,11 @@ void buildDefaultLayout(unsigned int dockspace)
     // Ландшафт раньше инспектора: впереди остаётся инспектор.
     dock("Terrain", right);
     dock("Inspector", right);
-    // Лог и анимация раньше файлов: впереди остаются файлы.
+    // Лог, анимация и профайлер раньше файлов: впереди остаются файлы.
     dock("Log", bottom);
     dock("Animation", bottom);
     dock("BehaviorTree", bottom);
+    dock("Profiler", bottom);
     dock("FileSystem", bottom);
     // Окно игры - вкладкой за окном вида: вперёд оно выходит само на Play.
     dock("Game", center);

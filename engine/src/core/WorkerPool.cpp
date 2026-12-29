@@ -1,6 +1,9 @@
 #include "yqlora/core/WorkerPool.hpp"
 
+#include "yqlora/debug/Profiler.hpp"
+
 #include <algorithm>
+#include <format>
 
 namespace yqlora {
 
@@ -12,7 +15,8 @@ WorkerPool::WorkerPool(std::size_t threads)
     }
     m_workers.reserve(threads);
     for (std::size_t i = 0; i < threads; ++i) {
-        m_workers.emplace_back([this](std::stop_token stop) {
+        m_workers.emplace_back([this, i](std::stop_token stop) {
+            profiler().nameThread(std::format("Worker {}", i + 1));
             work(stop);
         });
     }
@@ -50,6 +54,7 @@ void WorkerPool::work(std::stop_token stop)
             task = std::move(m_tasks.front());
             m_tasks.pop_front();
         }
+        YQLORA_PROFILE_ZONE("Task");
         task();
     }
 }

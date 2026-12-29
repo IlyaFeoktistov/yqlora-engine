@@ -1,6 +1,7 @@
 #include "yqlora/core/Application.hpp"
 #include "yqlora/audio/AudioRuntime.hpp"
 #include "yqlora/debug/FrameStats.hpp"
+#include "yqlora/debug/Profiler.hpp"
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -495,6 +496,7 @@ void Application::mainLoop()
     }
     FrameLoop loop(*stages, timeSettingsOf(m_services).maxFrame());
     loop.setStats(&m_services.stats());
+    profiler().nameThread("Main");
 
     loop.reset(platform::timeSeconds());
     while (m_running) {

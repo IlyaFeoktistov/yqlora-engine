@@ -85,6 +85,7 @@ add_library(yqlora_editor STATIC
     src/ReferenceFields.cpp
     src/ResourceChoices.cpp
     src/ModelInspection.cpp
+    src/ProfilerReport.cpp
     src/ResourceInspection.cpp
     src/TextureInspection.cpp
     src/UiEditing.cpp
@@ -190,6 +191,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/panels/BehaviorTreePanel.cpp
     ui/src/panels/LogPanel.cpp
     ui/src/panels/TerrainPanel.cpp
+    ui/src/panels/ProfilerPanel.cpp
     ui/src/panels/ProjectManagerPanel.cpp
     ui/src/panels/ProjectSettingsPanel.cpp
     ui/src/panels/AudioBusTreeView.cpp

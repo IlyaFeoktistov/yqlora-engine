@@ -23,8 +23,8 @@ void FrameStats::finishFrame()
             m_current.gpuMs = at(0).gpuMs;
         }
         m_history[m_next] = std::move(m_current);
-        m_next = (m_next + 1) % kHistory;
-        m_count = std::min(m_count + 1, kHistory);
+        m_next = (m_next + 1) % kFrameStatsHistory;
+        m_count = std::min(m_count + 1, kFrameStatsHistory);
     } else {
         m_count = 0;
     }
@@ -33,7 +33,7 @@ void FrameStats::finishFrame()
 
 const FrameSample& FrameStats::at(std::size_t age) const
 {
-    return m_history[(m_next + kHistory - 1 - age) % kHistory];
+    return m_history[(m_next + kFrameStatsHistory - 1 - age) % kFrameStatsHistory];
 }
 
 float FrameStats::averageFrameMs(std::size_t frames) const

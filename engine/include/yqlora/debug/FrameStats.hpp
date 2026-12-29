@@ -58,14 +58,16 @@ struct FrameSample {
     float gpuMs = 0.0f;
 };
 
+// Кадров в истории статистики. Вне класса: MinGW берёт статическую
+// константу экспортируемого класса из DLL, и тест не линкуется.
+inline constexpr std::size_t kFrameStatsHistory = 300;
+
 // Статистика кадров: каждая часть заполняет свои поля текущего кадра,
 // finishFrame кладёт его в историю. Пока статистику никто не смотрит
 // (active), дорогое не собирается: время стадий, замеры видеокарты,
 // обход сцены и история.
 class YQLORA_API FrameStats {
 public:
-    static constexpr std::size_t kHistory = 300;
-
     StatsLevel level() const
     {
         return m_level;
@@ -91,10 +93,16 @@ public:
         m_toggleAllowed = allowed;
     }
 
-    // Собирать ли дорогое: оверлей открыт.
+    // Собирать ли дорогое: оверлей открыт или идёт запись профайлера.
     bool active() const
     {
-        return m_level != StatsLevel::Off;
+        return m_level != StatsLevel::Off || m_profiling;
+    }
+
+    // Окно профайлера пишет кадры: ему нужны и замеры видеокарты.
+    void setProfiling(bool profiling)
+    {
+        m_profiling = profiling;
     }
 
     FrameSample& current()
@@ -118,12 +126,13 @@ public:
     float averageFrameMs(std::size_t frames) const;
 
 private:
-    std::vector<FrameSample> m_history = std::vector<FrameSample>(kHistory);
+    std::vector<FrameSample> m_history = std::vector<FrameSample>(kFrameStatsHistory);
     std::size_t m_next = 0;
     std::size_t m_count = 0;
     FrameSample m_current;
     StatsLevel m_level = StatsLevel::Off;
     bool m_toggleAllowed = true;
+    bool m_profiling = false;
 };
 
 } // namespace yqlora

@@ -370,10 +370,10 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
 
     // Статистика кадра общая на программу (FrameStats): кнопка показывает её полностью.
     FrameStats& stats = context.session.services().stats();
-    bool statistics = stats.active();
+    bool statistics = stats.level() != StatsLevel::Off;
     const bool
         overStatistics = drawToggle(context, icons::kStatistics, statistics, "editor.viewport.statistics", right, top);
-    if (statistics != stats.active()) {
+    if (statistics != (stats.level() != StatsLevel::Off)) {
         stats.setLevel(statistics ? StatsLevel::Full : StatsLevel::Off);
     }
 

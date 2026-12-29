@@ -1,5 +1,7 @@
 #include "yqlora/scene/Scene.hpp"
 
+#include "yqlora/debug/Profiler.hpp"
+
 #include "yqlora/core/Log.hpp"
 #include "yqlora/reflection/ComponentRules.hpp"
 #include "yqlora/reflection/Property.hpp"
@@ -215,18 +217,28 @@ void Scene::advance(float realDelta)
     m_time.setFixedStep(timeSettingsOf(m_services).fixedStep());
     m_time.beginFrame(realDelta);
     while (m_time.takeFixedStep()) {
+        YQLORA_PROFILE_ZONE("Fixed step");
         m_systems.fixedUpdate(m_time.fixedStep());
         m_lifecycle.runPhase(LifecyclePhase::FixedUpdate, m_time.fixedStep());
         m_systems.afterFixedUpdate(m_time.fixedStep());
     }
-    m_lifecycle.runPhase(LifecyclePhase::Update, m_time.delta());
-    m_systems.update(m_time.delta());
-    m_lifecycle.runPhase(LifecyclePhase::LateUpdate, m_time.delta());
-    m_systems.lateUpdate(m_time.delta());
+    {
+        YQLORA_PROFILE_ZONE("Update");
+        m_lifecycle.runPhase(LifecyclePhase::Update, m_time.delta());
+        m_systems.update(m_time.delta());
+    }
+    {
+        YQLORA_PROFILE_ZONE("Late update");
+        m_lifecycle.runPhase(LifecyclePhase::LateUpdate, m_time.delta());
+        m_systems.lateUpdate(m_time.delta());
+    }
     m_lifecycle.endFrame();
 
     // Сначала дерево: уничтоженные уходят и из очереди включённых.
-    m_treeChanges.apply(*this);
+    {
+        YQLORA_PROFILE_ZONE("Tree changes");
+        m_treeChanges.apply(*this);
+    }
     m_systems.endFrame();
     m_lifecycle.activateJoined();
 }

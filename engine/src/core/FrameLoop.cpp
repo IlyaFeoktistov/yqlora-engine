@@ -1,6 +1,7 @@
 #include "yqlora/core/FrameLoop.hpp"
 
 #include "yqlora/debug/FrameStats.hpp"
+#include "yqlora/debug/Profiler.hpp"
 
 #include <chrono>
 #include <cstddef>
@@ -44,25 +45,49 @@ bool FrameLoop::runFrame(double nowSeconds)
             started = now;
         }
     };
-    if (!m_stages.input()) {
+    bool running = false;
+    {
+        YQLORA_PROFILE_ZONE("Input");
+        running = m_stages.input();
+    }
+    if (!running) {
         return false;
     }
     lap(FrameStage::Input);
-    m_stages.simulate(deltaSeconds);
+    {
+        YQLORA_PROFILE_ZONE("Simulate");
+        m_stages.simulate(deltaSeconds);
+    }
     lap(FrameStage::Simulate);
-    m_stages.updateTransforms();
+    {
+        YQLORA_PROFILE_ZONE("UpdateTransforms");
+        m_stages.updateTransforms();
+    }
     lap(FrameStage::UpdateTransforms);
-    m_stages.extract();
+    {
+        YQLORA_PROFILE_ZONE("Extract");
+        m_stages.extract();
+    }
     lap(FrameStage::Extract);
-    m_stages.render();
+    {
+        YQLORA_PROFILE_ZONE("Render");
+        m_stages.render();
+    }
     lap(FrameStage::Render);
-    m_stages.interface();
+    {
+        YQLORA_PROFILE_ZONE("Interface");
+        m_stages.interface();
+    }
     lap(FrameStage::Interface);
-    m_stages.present();
+    {
+        YQLORA_PROFILE_ZONE("Present");
+        m_stages.present();
+    }
     lap(FrameStage::Present);
     if (m_stats) {
         m_stats->finishFrame();
     }
+    profiler().endFrame();
 
     return true;
 }

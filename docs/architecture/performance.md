@@ -42,14 +42,25 @@ by numbers, not by eye.
   the project allows it (Debug section, `statisticsInBuiltGame`); the
   console variable `stats` comes with the console (PE.3).
 - **The profiler**: zones in the engine and in scripts with one macro,
-  `YQLORA_PROFILE_ZONE("name")` (public, so a game measures its own code),
-  recorded per thread into a ring buffer of the last frames; nested zones,
-  GPU passes on their own track. The editor has a "Profiler" window: a
-  graph of frames to pick a slow one, the timeline of its zones by thread,
-  a table of zones by total and self time. A built game started with
-  `--profile` sends the same data to the editor over a local socket. For a
-  deep look the engine can be built with Tracy (BSD-3): the same macro then
-  feeds Tracy too, and its own viewer opens the capture.
+  `YQLORA_PROFILE_ZONE("name")` (public, so a game measures its own code)
+  **[done]**. One profiler per program (`profiler()`, like the log: a
+  zone stands anywhere in the code, where the services cannot be passed);
+  while it is off a zone costs one read of a flag. Each thread writes its
+  finished zones into its own ring of the last 65536 (name, start, end,
+  nesting), the profiler keeps the last 300 frames (`FrameLoop` ends them);
+  a name from data (a render pass, a system, a component type) is interned
+  once. Zones stand in the frame stages, the scene step (fixed steps,
+  update, late update, tree changes), every system and every component
+  call by its type, the extract parts, every render graph pass, every
+  editor window and worker pool task; threads are named ("Main", "Worker
+  2"). The editor has a "Profiler" window, a tab next to Files that
+  records only while it is on screen: a graph of frames to pick a slow one
+  (a click stops recording), the timeline of its zones by thread with
+  nesting in rows (Ctrl and the wheel zoom it), a table of zones by total
+  and self time and the GPU passes from the frame statistics. A built game
+  started with `--profile` sends the same data to the editor over a local
+  socket. For a deep look the engine can be built with Tracy (BSD-3): the
+  same macro then feeds Tracy too, and its own viewer opens the capture.
 - **Console variables and commands**: a variable (`ConsoleVariable`: name,
   type, help, default, flags "saved" and "cheat") and a command
   (`ConsoleCommand`: name, help, arguments) are registered by the engine and
@@ -177,14 +188,19 @@ the console in a released game.
   a pass arrives two frames later and is never waited for; the overlay
   levels switch.
 
-### PE.2 The profiler
+### PE.2a The profiler in the editor [done]
 
 - `YQLORA_PROFILE_ZONE`, ring buffers per thread, zones in the frame
-  stages, systems and lifecycle phases, the "Profiler" window, `--profile`
-  with the local socket, the build option for Tracy.
-- Tests: nested zones keep their order and times; a zone of another thread
-  goes to its own track; the buffer keeps only the last frames; a capture
-  sent over the socket arrives the same.
+  stages, systems and lifecycle phases, the "Profiler" window.
+- Tests: nested zones keep their order and time; a zone of another thread
+  goes to its own track; the self time of a zone is without its nested
+  ones; nothing is written while the profiler is off; the history keeps
+  only the last frames.
+
+### PE.2b The profiler of a built game
+
+- `--profile` with the local socket, the build option for Tracy.
+- Tests: a capture sent over the socket arrives the same.
 
 ### PE.3 The console and variables
 

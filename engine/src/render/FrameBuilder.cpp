@@ -1,5 +1,7 @@
 #include "yqlora/render/FrameBuilder.hpp"
 
+#include "yqlora/debug/Profiler.hpp"
+
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/render/ColorLut.hpp"
 #include "yqlora/render/DecalGrid.hpp"
@@ -28,6 +30,7 @@ bool directional(const LightData& light)
 
 FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, std::optional<CameraData> viewer)
 {
+    YQLORA_PROFILE_ZONE("Extract frame");
     FrameData frame;
     frame.time = static_cast<float>(scene.time().elapsed());
     frame.deltaTime = scene.time().unscaledDelta();
@@ -81,14 +84,23 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, 
     if (!viewer && !frame.views.empty()) {
         viewer = frame.views.front().camera;
     }
-    extractDrawItems(scene, materials, viewer ? &*viewer : nullptr, graphics.lodDistanceScale, frame);
+    {
+        YQLORA_PROFILE_ZONE("Extract meshes");
+        extractDrawItems(scene, materials, viewer ? &*viewer : nullptr, graphics.lodDistanceScale, frame);
+    }
     if (const DecalSystem* decals = scene.system<DecalSystem>()) {
         decals->gridCache().assign(frame);
     } else {
         buildDecalGrid(frame);
     }
-    extractParticles(scene, materials, frame);
-    extractTerrains(scene, materials, viewer ? viewer->position : Vec3(0.0f), frame);
+    {
+        YQLORA_PROFILE_ZONE("Extract particles");
+        extractParticles(scene, materials, frame);
+    }
+    {
+        YQLORA_PROFILE_ZONE("Extract terrains");
+        extractTerrains(scene, materials, viewer ? viewer->position : Vec3(0.0f), frame);
+    }
 
     return frame;
 }

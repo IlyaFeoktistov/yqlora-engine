@@ -74,14 +74,14 @@ TEST_CASE("FrameStats: levels cycle, history keeps the last frames, nothing is k
 
     stats.cycleLevel();
     CHECK(stats.level() == StatsLevel::Short);
-    for (std::size_t i = 0; i < FrameStats::kHistory + 10; ++i) {
+    for (std::size_t i = 0; i < kFrameStatsHistory + 10; ++i) {
         stats.current().frameMs = static_cast<float>(i);
         stats.finishFrame();
     }
-    CHECK(stats.size() == FrameStats::kHistory);
-    CHECK(stats.at(0).frameMs == static_cast<float>(FrameStats::kHistory + 9));
-    CHECK(stats.at(FrameStats::kHistory - 1).frameMs == 10.0f);
-    CHECK(stats.averageFrameMs(2) == doctest::Approx(static_cast<float>(FrameStats::kHistory) + 8.5f));
+    CHECK(stats.size() == kFrameStatsHistory);
+    CHECK(stats.at(0).frameMs == static_cast<float>(kFrameStatsHistory + 9));
+    CHECK(stats.at(kFrameStatsHistory - 1).frameMs == 10.0f);
+    CHECK(stats.averageFrameMs(2) == doctest::Approx(static_cast<float>(kFrameStatsHistory) + 8.5f));
 
     // Замеры видеокарты приходят не каждый кадр: без новых остаются прошлые.
     stats.current().gpuPasses = {{.name = "scene", .milliseconds = 3.0f}};

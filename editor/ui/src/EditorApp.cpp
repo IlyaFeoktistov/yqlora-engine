@@ -1,4 +1,6 @@
 #include "yqlora/editor/ui/EditorApp.hpp"
+#include "yqlora/debug/FrameStats.hpp"
+#include "yqlora/debug/Profiler.hpp"
 
 #include "yqlora/editor/ui/core/ActionIds.hpp"
 #include "yqlora/editor/ui/core/DefaultLayout.hpp"
@@ -11,6 +13,7 @@
 #include "yqlora/editor/ui/panels/FileSystemPanel.hpp"
 #include "yqlora/editor/ui/panels/GamePanel.hpp"
 #include "yqlora/editor/ui/panels/InspectorPanel.hpp"
+#include "yqlora/editor/ui/panels/ProfilerPanel.hpp"
 #include "yqlora/editor/ui/panels/SceneTreePanel.hpp"
 #include "yqlora/editor/ui/panels/TerrainPanel.hpp"
 #include "yqlora/editor/ui/panels/ViewportPanel.hpp"
@@ -77,6 +80,9 @@ EditorApp::EditorApp()
     m_panels.push_back(std::make_unique<AnimationPanel>());
     m_panels.push_back(std::make_unique<BehaviorTreePanel>());
     m_panels.push_back(std::make_unique<TerrainPanel>());
+    auto profilerPanel = std::make_unique<ProfilerPanel>();
+    m_profilerPanel = profilerPanel.get();
+    m_panels.push_back(std::move(profilerPanel));
     m_panels.push_back(std::make_unique<ViewportPanel>());
     m_panels.push_back(std::make_unique<GamePanel>());
     auto projectSettings = std::make_unique<ProjectSettingsPanel>();
@@ -437,8 +443,14 @@ void EditorApp::onGui()
     EditorContext frame = context();
     for (const auto& panel : m_panels) {
         if (panel->visible() && (!m_maximized || m_maximized == panel.get())) {
+            const ProfileZone zone(panel->id());
             panel->draw(frame);
         }
+    }
+    // Закрытое окно профайлера своё draw не получает: запись выключается здесь.
+    if (!m_profilerPanel->visible()) {
+        profiler().setEnabled(false);
+        frame.session.services().stats().setProfiling(false);
     }
     if (!m_newWindowsDocked) {
         m_newWindowsDocked = dockNewWindows();

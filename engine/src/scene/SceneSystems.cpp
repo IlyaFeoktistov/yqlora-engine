@@ -1,5 +1,7 @@
 #include "yqlora/scene/SceneSystems.hpp"
 
+#include "yqlora/debug/Profiler.hpp"
+
 #include "yqlora/reflection/TypeRegistry.hpp"
 
 namespace yqlora {
@@ -22,6 +24,7 @@ SceneSystems::~SceneSystems() = default;
 void SceneSystems::fixedUpdate(float step)
 {
     for (const auto& system : m_systems) {
+        const ProfileZone zone(system->typeName());
         system->fixedUpdate(step);
     }
 }
@@ -29,6 +32,7 @@ void SceneSystems::fixedUpdate(float step)
 void SceneSystems::afterFixedUpdate(float step)
 {
     for (const auto& system : m_systems) {
+        const ProfileZone zone(system->typeName());
         system->afterFixedUpdate(step);
     }
 }
@@ -43,6 +47,7 @@ void SceneSystems::branchChanged(Node& node)
 void SceneSystems::update(float deltaSeconds)
 {
     for (const auto& system : m_systems) {
+        const ProfileZone zone(system->typeName());
         system->update(deltaSeconds);
     }
 }
@@ -50,6 +55,7 @@ void SceneSystems::update(float deltaSeconds)
 void SceneSystems::lateUpdate(float deltaSeconds)
 {
     for (const auto& system : m_systems) {
+        const ProfileZone zone(system->typeName());
         system->lateUpdate(deltaSeconds);
     }
 }
@@ -57,6 +63,7 @@ void SceneSystems::lateUpdate(float deltaSeconds)
 void SceneSystems::endFrame()
 {
     for (const auto& system : m_systems) {
+        const ProfileZone zone(system->typeName());
         system->endFrame();
     }
 }
@@ -64,6 +71,7 @@ void SceneSystems::endFrame()
 void SceneSystems::updateTransforms()
 {
     for (const auto& system : m_systems) {
+        const ProfileZone zone(system->typeName());
         system->updateTransforms();
     }
 }

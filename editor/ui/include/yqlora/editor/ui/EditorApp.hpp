@@ -7,6 +7,7 @@
 #include "yqlora/editor/ui/dialogs/UnsavedChangesDialog.hpp"
 #include "yqlora/editor/ui/panels/EditorSettingsPanel.hpp"
 #include "yqlora/editor/ui/panels/LogPanel.hpp"
+#include "yqlora/editor/ui/panels/ProfilerPanel.hpp"
 #include "yqlora/editor/ui/panels/ProjectManagerPanel.hpp"
 #include "yqlora/editor/ui/panels/ProjectSettingsPanel.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
@@ -106,6 +107,7 @@ private:
     // Лежит в m_panels; отдельно - чтобы открывать его из меню.
     EditorSettingsPanel* m_editorSettings = nullptr;
     // Лежит в m_panels; отдельно - чтобы открывать её по счётчику ошибок.
+    ProfilerPanel* m_profilerPanel = nullptr;
     LogPanel* m_logPanel = nullptr;
     // Развёрнута на всё окно; nullptr - обычная раскладка. Лежит в m_panels.
     EditorPanel* m_maximized = nullptr;

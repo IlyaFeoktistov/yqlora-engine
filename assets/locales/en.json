@@ -721,7 +721,8 @@
             "editorSettings": "Editor settings",
             "animation": "Animation",
             "behaviorTree": "Behaviour tree",
-            "terrain": "Terrain"
+            "terrain": "Terrain",
+            "profiler": "Profiler"
         },
         "scripts": {
             "building": "Building scripts...",
@@ -1323,6 +1324,22 @@
                 "PaintDetails": "Thickens the chosen detail kind under the brush: grass, flowers, small stones. Keeps to the rules of slope, height and layer below.",
                 "EraseDetails": "Thins the chosen detail kind under the brush down to nothing: paths, mown lawns."
             }
+        },
+        "profiler": {
+            "record": "Record",
+            "recordHelp": "Write the zones of every thread while this tab is open. Clicking a frame in the graph stops recording to look at it.",
+            "hint": "Click a frame in the graph; Ctrl+wheel zooms the timeline.",
+            "empty": "No frames yet: recording starts when the tab is open.",
+            "frame": "Frame",
+            "timeline": "Timeline",
+            "zones": "Zones",
+            "gpu": "GPU",
+            "zone": "Zone",
+            "calls": "Calls",
+            "total": "Total, ms",
+            "self": "Self, ms",
+            "pass": "Pass",
+            "noGpu": "No GPU timings yet: they arrive a couple of frames after recording starts."
         }
     },
     "projects": {

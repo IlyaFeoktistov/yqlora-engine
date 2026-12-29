@@ -1,5 +1,7 @@
 #include "yqlora/render/RenderGraph.hpp"
 
+#include "yqlora/debug/Profiler.hpp"
+
 #include <algorithm>
 #include <queue>
 #include <stdexcept>
@@ -176,6 +178,7 @@ void RenderGraph::execute(rhi::CommandList& commands, bool gpuZones)
 
     for (const std::size_t index : passes) {
         const Pass& pass = m_passes[index];
+        const ProfileZone zone(pass.name);
         for (const TextureId read : pass.reads) {
             use(read, rhi::ResourceState::ShaderRead);
         }

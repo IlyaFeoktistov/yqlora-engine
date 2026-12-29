@@ -1,4 +1,5 @@
 #include "yqlora/scene/ComponentLifecycle.hpp"
+#include "yqlora/debug/Profiler.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
@@ -197,6 +198,7 @@ void ComponentLifecycle::runPhase(LifecyclePhase phase, float seconds)
         if (!component.activeAndEnabled()) {
             return;
         }
+        const ProfileZone zone(component.typeName());
         guarded(component, phaseCallName(phase), [&] {
             switch (phase) {
             case LifecyclePhase::FixedUpdate: component.onFixedUpdate(seconds); break;

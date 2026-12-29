@@ -128,7 +128,7 @@ std::vector<std::string> overlayLines(const FrameStats& stats, StatsLevel level)
 void drawGraph(UiDrawList& list, const FrameStats& stats, const Rect& area)
 {
     list.addRect(area, kBackground);
-    const float width = area.size.x / static_cast<float>(FrameStats::kHistory);
+    const float width = area.size.x / static_cast<float>(kFrameStatsHistory);
     for (std::size_t age = 0; age < stats.size(); ++age) {
         const float milliseconds = stats.at(age).frameMs;
         const float height = std::min(milliseconds / kGraphMs, 1.0f) * area.size.y;
@@ -163,7 +163,7 @@ void appendOverlay(Scene& scene, const FrameStats& stats, FrameData& frame)
     list.addRect(panel, kBackground);
     drawText(list, fonts, layout, {origin + Vec2(kPadding), layout.size}, Vec2(0.0f));
     if (stats.level() == StatsLevel::Full) {
-        const float width = std::max(panel.size.x, static_cast<float>(FrameStats::kHistory));
+        const float width = std::max(panel.size.x, static_cast<float>(kFrameStatsHistory));
         drawGraph(list, stats, {Vec2(origin.x, panel.position.y + panel.size.y + kMargin), Vec2(width, kGraphHeight)});
     }
     // Новые глифы - в атлас до того, как кадр его прочтёт.
@@ -189,7 +189,9 @@ void extractStats(Scene& scene, FrameData& frame)
         sample.bodies = static_cast<std::uint32_t>(physics->bodyCount());
         sample.awakeBodies = static_cast<std::uint32_t>(physics->awakeBodyCount());
     }
-    appendOverlay(scene, stats, frame);
+    if (stats.level() != StatsLevel::Off) {
+        appendOverlay(scene, stats, frame);
+    }
 }
 
 } // namespace yqlora
