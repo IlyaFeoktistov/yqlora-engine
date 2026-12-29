@@ -1041,7 +1041,15 @@
             "removeFallback": "Remove the fallback font",
             "animations": "Animations",
             "length": "Length",
-            "loop": "At the end"
+            "loop": "At the end",
+            "levels": "Levels",
+            "lods": "Levels of detail",
+            "lodsHelp": "Simplified copies of every mesh of the model: far away a mesh is drawn with fewer triangles. Each level keeps its share of the triangles of the full mesh and starts when the mesh takes less of the screen height than its screen size. Meshes of nodes named Name_LOD1, Name_LOD2 in the file are taken as the levels of the mesh of Name instead.",
+            "lodKeepHelp": "How many of the triangles of the full mesh the level keeps.",
+            "lodScreenSizeHelp": "The level starts when the mesh takes less than this share of the screen height. Auto: when its simplification would be smaller than a pixel on a 1080p screen.",
+            "lodAuto": "Auto",
+            "addLod": "Add level",
+            "removeLod": "Remove level"
         },
         "material": {
             "shader": "Shader",
@@ -1449,6 +1457,7 @@
         "angularDiameter": "Angular diameter",
         "castShadows": "Cast shadows",
         "receiveShadows": "Receive shadows",
+        "lodBias": "Level of detail bias",
         "shadowAtlasSize": "Shadow atlas size",
         "shadowBias": "Shadow bias, texels",
         "shadowBlockerSamples": "Blocker search samples",
@@ -1458,6 +1467,7 @@
         "shadowFilterSamples": "Filter samples",
         "shadowMaxPenumbra": "Max penumbra, m",
         "maxDecals": "Pooled decals",
+        "lodDistanceScale": "Level of detail distance",
         "renderScale": "Render scale",
         "sharpness": "Sharpness",
         "shadowNormalBias": "Normal bias, texels",
@@ -2408,7 +2418,8 @@
             "mesh": "The mesh drawn at the position of the node: a built-in shape or a mesh from a model file.",
             "materials": "Materials by parts of the mesh: slot 1 for part 1 and so on. An empty slot draws with the default material.",
             "castShadows": "The mesh casts shadows of lights that have shadows.",
-            "receiveShadows": "Shadows fall on the mesh."
+            "receiveShadows": "Shadows fall on the mesh.",
+            "lodBias": "Shifts the level of detail of the mesh: 1 draws one level coarser than its size on the screen asks (background, small things), -1 one level more detailed (the hero, close-ups)."
         },
         "GraphicsSettings": {
             "windowsApi": "The graphics API of the game on Windows. Changing it rebuilds the renderer without a restart.",
@@ -2423,6 +2434,7 @@
             "shadowFilterSamples": "Samples for smoothing soft shadows: more is a smoother penumbra, but costs more. 32 is usual.",
             "shadowMaxPenumbra": "The widest penumbra of soft shadows, in metres: limits the softness of far shadows. 3 is usual.",
             "maxDecals": "How many short-lived decals (bullet holes, blood) can exist at once: beyond this the oldest fade out.",
+            "lodDistanceScale": "How far detailed levels of meshes hold: 2 keeps them twice as far (slower), 0.5 brings coarse levels twice as close (faster).",
             "renderScale": "The share of the window size the scene is drawn at: 1 is full size, 0.5 draws a quarter of the pixels and is much faster. AMD FSR 1 brings the picture to the window; the player interface stays sharp. A player may change it in the settings menu of the game.",
             "sharpness": "How much the picture is sharpened after it is brought to the window, from 0 to 1; only below a render scale of 1. 0.8 is usual.",
             "postProcess": "Effects over the picture of every camera, unless a camera or a volume overrides them; own effects here are in every frame."

@@ -1,5 +1,6 @@
 # Библиотека импорта yqlora_import: разбор исходников проекта и их подготовка
 # для игры - glTF (cgltf), картинки (stb_image), касательные (MikkTSpace),
+# порядок и уровни детализации мешей (meshoptimizer),
 # сжатие текстур (bc7enc), компилятор и отражение шейдеров (glslang,
 # SPIRV-Cross), запись ландшафтов (zstd) и карт высот (PNG через miniz).
 # Её подключают редактор, программа подготовки шейдеров и тесты;
@@ -14,6 +15,8 @@ add_library(yqlora_import SHARED
     src/GltfLoader.cpp
     src/GltfMaterials.cpp
     src/GltfMeshes.cpp
+    src/MeshOptimize.cpp
+    src/ModelLods.cpp
     src/GltfAnimations.cpp
     src/GltfNodes.cpp
     src/GltfSkins.cpp
@@ -46,7 +49,7 @@ target_compile_definitions(yqlora_import PRIVATE YQLORA_BUILDING_IMPORT)
 target_link_libraries(yqlora_import
     PUBLIC yqlora::internal
     PRIVATE
-        cgltf_headers stb_headers mikktspace bc7_encoder zstd_compress miniz xxhash_headers
+        cgltf_headers stb_headers mikktspace meshoptimizer bc7_encoder zstd_compress miniz xxhash_headers
         glslang glslang-default-resource-limits spirv-cross-core recast detour
 )
 if(UNIX AND NOT APPLE)

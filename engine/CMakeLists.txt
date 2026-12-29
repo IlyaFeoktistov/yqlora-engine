@@ -510,6 +510,7 @@ add_library(yqlora SHARED
     src/render/MeshRenderer.cpp
     src/render/RuntimeMeshes.cpp
     src/render/MeshData.cpp
+    src/render/MeshLevels.cpp
     src/render/PrimitiveMeshes.cpp
     src/render/RenderSystem.cpp
     src/render/EnginePrograms.cpp

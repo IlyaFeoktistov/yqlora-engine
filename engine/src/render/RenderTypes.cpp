@@ -142,7 +142,9 @@ void registerRenderTypes(TypeRegistry& registry)
             return static_cast<const MeshRenderer&>(component).slotNames();
         })
         .property("castShadows", &MeshRenderer::castShadows)
-        .property("receiveShadows", &MeshRenderer::receiveShadows);
+        .property("receiveShadows", &MeshRenderer::receiveShadows)
+        .property("lodBias", &MeshRenderer::lodBias)
+        .range(static_cast<float>(-kMaxLodBias), static_cast<float>(kMaxLodBias));
     registry.registerComponent<MeshSkin>()
         .category(std::string(categories::kAnimation))
         .requiresComponent<MeshRenderer>()
@@ -243,6 +245,8 @@ void registerRenderTypes(TypeRegistry& registry)
         .range(kMinRenderScale, kMaxRenderScale)
         .property("sharpness", &GraphicsSettings::sharpness)
         .range(0.0f, 1.0f)
+        .property("lodDistanceScale", &GraphicsSettings::lodDistanceScale)
+        .range(kMinLodDistanceScale, kMaxLodDistanceScale)
         .property("maxDecals", &GraphicsSettings::maxDecals)
         .range(0.0f, static_cast<float>(kMaxDecalsLimit))
         .property("postProcess", &GraphicsSettings::postProcess);

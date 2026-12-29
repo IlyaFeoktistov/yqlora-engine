@@ -1620,6 +1620,55 @@ TEST_CASE("OpenGL: 100 instances of a cube stand at their places, each with its 
     CHECK(gl->renderer->context().meshes.instanceUploads() == uploads + 2);
 }
 
+TEST_CASE("OpenGL: two levels of detail in their fade band cover each pixel once, in colour and in shadow")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Красная плита 1.6 x 1.6 м на высоте 2 м над белой плоскостью; солнце
+    // сбоку кладёт её тень на 2 м левее, где плита её не закрывает от камеры.
+    ShadowScene scene;
+    scene.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+    const std::size_t red = scene.materials
+                                .add(scene.frame, Vec4(1.0f, 0.0f, 0.0f, 1.0f), MaterialBlend::Opaque, kRough);
+    DrawItem& slab = scene.add(Vec3(0.0f, 2.0f, 0.0f), Vec3(1.6f, 0.1f, 1.6f), 0);
+    slab.material = red;
+    // Доли красных точек плиты и тёмных точек её тени по сетке 32 x 32.
+    const auto shares = [&](const std::vector<std::byte>& pixels) {
+        constexpr int kGrid = 32;
+        const float lit = scene.at(pixels, 2.5f, 0.0f);
+        int redPoints = 0;
+        int dark = 0;
+        for (int z = 0; z < kGrid; ++z) {
+            for (int x = 0; x < kGrid; ++x) {
+                const float u = -0.7f + 1.4f * static_cast<float>(x) / static_cast<float>(kGrid - 1);
+                const float v = -0.7f + 1.4f * static_cast<float>(z) / static_cast<float>(kGrid - 1);
+                const Vec3 colour = colourAt(scene, pixels, Vec3(u, 2.05f, v));
+                redPoints += colour.r > 4.0f * colour.g ? 1 : 0;
+                dark += scene.at(pixels, u - 2.0f, v) < lit * 0.5f ? 1 : 0;
+            }
+        }
+        constexpr float kPoints = kGrid * kGrid;
+
+        return std::pair(static_cast<float>(redPoints) / kPoints, static_cast<float>(dark) / kPoints);
+    };
+
+    // Один уровень, проявленный на 30 %: красна и тёмна примерно треть.
+    slab.lodFade = 0.3f;
+    const auto [partRed, partDark] = shares(scene.render(*gl->renderer));
+    CHECK(partRed == doctest::Approx(0.3f).epsilon(0.35));
+    CHECK(partDark == doctest::Approx(0.3f).epsilon(0.35));
+
+    // Второй уровень растворяется на те же 30 %: вместе - вся плита и вся тень.
+    DrawItem other = scene.frame.drawItems.back();
+    other.lodFade = -0.3f;
+    scene.frame.drawItems.push_back(other);
+    const auto [fullRed, fullDark] = shares(scene.render(*gl->renderer));
+    CHECK(fullRed > 0.99f);
+    CHECK(fullDark > 0.99f);
+}
+
 TEST_CASE("OpenGL: an instance casts its shadow where it stands and fades out with the distance")
 {
     const auto gl = openGl();

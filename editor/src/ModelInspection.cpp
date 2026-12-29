@@ -4,6 +4,7 @@
 #include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/editor/ResourceInspection.hpp"
 #include "yqlora/import/GltfLoader.hpp"
+#include "yqlora/import/ModelLods.hpp"
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/resource/ResourceDatabase.hpp"
@@ -24,6 +25,7 @@ std::optional<ModelInspection> inspectModel(EditorSession& session, ResourceId i
     inspection.nodes = model->nodes.size();
     const nlohmann::json import = importSettingsOf(session, id);
     inspection.import.scale = import.value(GltfLoader::kScaleSetting, GltfLoader::kDefaultScale);
+    inspection.import.lods = readLodSettings(import);
     const nlohmann::json loops = import.value(GltfLoader::kAnimationLoopsSetting, nlohmann::json::object());
     const auto& subresources = project->resources().subresources(id);
     for (const std::string& key : model->animations) {
@@ -44,13 +46,17 @@ std::optional<ModelInspection> inspectModel(EditorSession& session, ResourceId i
     }
     for (const ResourceId mesh : nestedResources(id, *path, cache)) {
         if (const MeshData* data = cache.find<MeshData>(mesh)) {
-            inspection.meshes.push_back({
+            MeshSummary summary{
                 .id = mesh,
                 .label = std::string(subresourceLocalKey(project->resources().key(mesh))),
                 .vertices = data->vertices.size(),
                 .triangles = data->indices.size() / MeshData::kTriangleCorners,
                 .submeshes = data->submeshes.size(),
-            });
+            };
+            for (const MeshLod& lod : data->lods) {
+                summary.levelTriangles.push_back(lod.indices.size() / MeshData::kTriangleCorners);
+            }
+            inspection.meshes.push_back(std::move(summary));
         }
     }
 
@@ -77,6 +83,8 @@ bool applyModelImport(EditorSession& session, ResourceId id, const ModelImport& 
     } else {
         json[GltfLoader::kAnimationLoopsSetting] = std::move(loops);
     }
+
+    writeLodSettings(json, settings.lods);
 
     return applyImportSettings(session, id, json);
 }

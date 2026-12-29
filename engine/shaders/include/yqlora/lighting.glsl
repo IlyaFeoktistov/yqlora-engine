@@ -60,14 +60,18 @@ struct Surface {
 //     #ifndef YQLORA_SHADES_COLOR
 //         return uncoloredResult(surface.alpha);
 //     #else
+// Растворение уровня детализации (discardLodFade) - тоже здесь и в начале
+// цветного освещения.
 #if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
 vec4 uncoloredResult(float alpha)
 {
+    discardLodFade();
     return vec4(screenVelocity(), 0.0, alpha);
 }
 #elif defined(YQLORA_DEPTH)
 vec4 uncoloredResult(float alpha)
 {
+    discardLodFade();
     return vec4(0.0, 0.0, 0.0, alpha);
 }
 #else
@@ -88,6 +92,7 @@ vec4 shadeUnlit(vec3 position, vec3 emission, float exposureWeight, float alpha)
 #ifndef YQLORA_SHADES_COLOR
     return uncoloredResult(alpha);
 #else
+    discardLodFade();
     vec3 color = applyAerialPerspective(emission * emissionScale(exposureWeight), position);
 
     return vec4(exposed(applyVolumetricFog(color, position)), alpha);
@@ -333,6 +338,7 @@ vec4 shade(Surface surface)
 #ifndef YQLORA_SHADES_COLOR
     return uncoloredResult(surface.alpha);
 #else
+    discardLodFade();
     surface.baseColor *= instanceTint();
     applyDecals(surface);
     return finishShading(surfaceLight(surface), surface);

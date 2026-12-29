@@ -26,7 +26,7 @@ bool directional(const LightData& light)
 
 } // namespace
 
-FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, std::optional<Vec3> viewer)
+FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, std::optional<CameraData> viewer)
 {
     FrameData frame;
     frame.time = static_cast<float>(scene.time().elapsed());
@@ -78,15 +78,17 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, 
     if (const PostProcessSystem* post = scene.system<PostProcessSystem>()) {
         frame.fogVolumes = extractFogVolumes(*post, frame.time);
     }
-    extractDrawItems(scene, materials, frame);
+    if (!viewer && !frame.views.empty()) {
+        viewer = frame.views.front().camera;
+    }
+    extractDrawItems(scene, materials, viewer ? &*viewer : nullptr, graphics.lodDistanceScale, frame);
     if (const DecalSystem* decals = scene.system<DecalSystem>()) {
         decals->gridCache().assign(frame);
     } else {
         buildDecalGrid(frame);
     }
     extractParticles(scene, materials, frame);
-    const Vec3 eye = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
-    extractTerrains(scene, materials, viewer.value_or(eye), frame);
+    extractTerrains(scene, materials, viewer ? viewer->position : Vec3(0.0f), frame);
 
     return frame;
 }

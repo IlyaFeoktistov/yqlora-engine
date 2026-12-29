@@ -50,8 +50,17 @@ YQLORA_API std::vector<DecalData> extractDecals(
 );
 
 // Включённые MeshRenderer на пространственных узлах с загруженным мешем: по
-// DrawItem на подмеш, материалы слотов и их замены - в frame.
-YQLORA_API void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& frame);
+// DrawItem на подмеш, материалы слотов и их замены - в frame. Уровень
+// детализации выбирает камера viewer (nullptr - основной уровень) по доле
+// экрана, умноженной на lodDistanceScale; в полосе растворения - два
+// уровня, а тени рисуют уровень на один грубее своими элементами.
+YQLORA_API void extractDrawItems(
+    const Scene& scene,
+    FrameMaterials& materials,
+    const CameraData* viewer,
+    float lodDistanceScale,
+    FrameData& frame
+);
 
 // Включённые ParticleEmitter с живыми частицами на пространственных узлах:
 // по ParticleDrawItem на эмиттер, частицы - в frame.particleInstances.

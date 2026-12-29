@@ -261,7 +261,7 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
     const EditorHost& host = context.host;
     Scene& scene = context.session.scene();
     const CameraData camera = m_camera.cameraData(aspect);
-    FrameData frame = extractFrame(scene, aspect, previewLighting(context), camera.position);
+    FrameData frame = extractFrame(scene, aspect, previewLighting(context), camera);
     // Сцена редактора стоит, а глаз привыкает к свету по часам окна.
     frame.deltaTime = ImGui::GetIO().DeltaTime;
     extractDebugLines(scene, context.settings.sceneDebugChannels, frame);

@@ -11,6 +11,10 @@
 
 namespace yqlora {
 
+// Предел сдвига уровня детализации в обе стороны: больше уровней меш не
+// получает.
+inline constexpr int kMaxLodBias = 8;
+
 // Рисует меш в положении узла. Живёт только на Node3D (requiresNode): положение берётся из его Transform.
 class YQLORA_API MeshRenderer final : public Component {
 public:
@@ -85,6 +89,9 @@ public:
     bool castShadows = true;
     // На меш падают тени.
     bool receiveShadows = true;
+    // Сдвиг уровня детализации: больше 0 - грубее, чем по размеру на экране
+    // (дальний фон, мелочь), меньше 0 - подробнее (герой, крупный план).
+    int lodBias = 0;
 
 private:
     ResourceRef m_mesh;

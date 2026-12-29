@@ -24,12 +24,14 @@ struct GpuMesh {
     std::unique_ptr<rhi::Buffer> indices;
     // Поток костей меша со скином (MeshData::skin); nullptr у неподвижного.
     std::unique_ptr<rhi::Buffer> skin;
+    // Индексов всех уровней детализации подряд (drawnIndices).
     std::uint32_t indexCount = 0;
 };
 
 YQLORA_API std::unique_ptr<GpuMesh> uploadMesh(rhi::Device& device, const MeshData& data);
 
-// Буферы меша и все его треугольники; конвейер уже выбран.
+// Буферы меша и все его индексы (у меша с уровнями детализации - все
+// уровни); конвейер уже выбран.
 YQLORA_API void drawMesh(rhi::CommandList& commands, const GpuMesh& mesh);
 
 // Только диапазон индексов (подмеш).

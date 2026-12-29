@@ -15,7 +15,9 @@ namespace yqlora {
 // другого режима пропускается с сообщением в логе.
 //
 // Настройки импорта: "scale" (число, по умолчанию 1) умножает положения
-// вершин и узлов.
+// вершин и узлов; "lods" - уровни детализации мешей (ModelLods.hpp). Меши
+// упорядочиваются под видеокарту (optimizeMesh), уровни строятся
+// упрощением или берутся из узлов _LODn файла.
 class YQLORA_IMPORT_API GltfLoader final : public SourceLoader {
 public:
     GltfLoader();

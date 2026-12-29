@@ -55,15 +55,41 @@ by numbers, not by eye.
   seconds, colour)`, the lines stack in a corner and fade; with a key the
   same line is replaced instead of added (a value that changes every
   frame).
-- **Mesh optimization on import** with meshoptimizer (MIT): the order of
-  triangles for the vertex cache and against overdraw, the order of
-  vertices for fetching. The same triangles, drawn faster.
-- **Levels of detail**: a chain of simplified meshes made on import
-  (`meshopt_simplify`, import settings: how many levels and how much each
-  keeps) or taken from the model file (meshes named `_LOD1`, `_LOD2`).
-  `MeshRenderer` picks a level by the share of the screen the bounds take,
-  with a dithered crossfade between levels and a bias per renderer and in
-  the Graphics section; shadows use one level lower.
+- **Mesh optimization on import** **[done]** with meshoptimizer (MIT):
+  every submesh and level gets its triangles ordered for the vertex cache
+  and against overdraw, then the vertices are ordered for fetching (the
+  bone stream with them) and unused ones dropped. The same triangles,
+  drawn faster.
+- **Levels of detail** **[done]**: `MeshData::lods` - simplified copies of
+  the mesh on its own vertices, each with its own indices and submeshes by
+  the slots of the full mesh, and `screenSize`: the level starts when the
+  sphere around the bounds takes less than this share of the frame height.
+  Physics, navigation and picking take only the full mesh; the GPU gets the
+  indices of all levels in one buffer (`drawnIndices`, `levelRange`).
+  - Made on import by simplification (`meshopt_simplifyWithAttributes`
+    with normals). The import setting `lods` of a model is a list of levels:
+    the share of triangles each keeps and its screen size; by default a
+    half, a quarter and an eighth. Submeshes are simplified each on its own,
+    and the points they share are locked, so no crack opens between them.
+    A level that removes almost nothing ends the chain. An automatic
+    screen size comes from the simplification error: the level starts when
+    its error would be smaller than a pixel on a 1080p screen.
+  - Or taken from the file: the mesh of a node `Name_LOD1`, `Name_LOD2` is
+    a level of the mesh of `Name` (or `Name_LOD0`), its nodes leave the
+    model tree; the screen size comes from the setting of that level or is
+    half of the previous one. Such meshes are not simplified.
+  - The level is chosen in Extract by the camera of the main view (in the
+    editor - by the camera of the scene window) from the screen share times
+    the Graphics setting `lodDistanceScale`, shifted by `MeshRenderer::
+    lodBias`. Around each threshold (`kLodFadeBand`, 10 % of it both ways)
+    both levels are drawn: one dissolves into the other by a screen noise
+    (`discardLodFade`, the same threshold for both, so together they cover
+    every pixel once and temporal anti-aliasing blends them). Shadows draw
+    one level coarser with their own items (`DrawItem::shadowOnly`) when it
+    differs from the level of the views.
+  - A custom lighting function calls `discardLodFade()` at the start of its
+    colour path, as `shade()` does; the variants without colour do it in
+    `uncoloredResult`.
 - **Impostors for far models**: the last level of detail is a flat
   picture of the model instead of its triangles. Baking is a step of the
   model's import, not a separate tool: the import setting "Impostor" of a
@@ -158,7 +184,7 @@ the console in a released game.
   "cheat" one is refused in a release build; a command gets its arguments
   converted and reports wrong ones; completion offers names by prefix.
 
-### PE.4 Mesh optimization and levels of detail
+### PE.4 Mesh optimization and levels of detail [done]
 
 Done in step 17 (vegetation), before FO.2: trees need levels and impostors.
 

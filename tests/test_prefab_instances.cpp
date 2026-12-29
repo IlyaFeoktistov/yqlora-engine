@@ -700,7 +700,7 @@ TEST_CASE_FIXTURE(Fixture, "A skinned model gets a mesh skin whose bones are the
     scene.updateTransforms();
     FrameData frame;
     FrameMaterials materials(services.resources(), frame);
-    extractDrawItems(scene, materials, frame);
+    extractDrawItems(scene, materials, nullptr, 1.0f, frame);
     REQUIRE(frame.drawItems.size() == 2);
     const DrawItem& item = frame.drawItems.front();
     CHECK(item.skinCount == 2);

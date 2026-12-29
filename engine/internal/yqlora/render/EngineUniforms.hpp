@@ -138,9 +138,12 @@ struct alignas(16) ObjectUniforms {
     // Слой объекта битом (как в LayerMask): декали, в чьих слоях этот бит,
     // ложатся на него; 0 - никакие.
     int layers = 0;
+    // DrawItem::lodFade.
+    float lodFade = 0.0f;
 };
 
-// Блок Object элемента кадра: матрицы, исчезание экземпляров, тени и слой.
+// Блок Object элемента кадра: матрицы, исчезание экземпляров, тени, слой и
+// растворение уровня детализации.
 // previousWorld - мировая матрица прошлого кадра (векторы движения).
 inline ObjectUniforms objectUniforms(const FrameData& frame, const DrawItem& item, const Mat4& previousWorld)
 {
@@ -154,6 +157,7 @@ inline ObjectUniforms objectUniforms(const FrameData& frame, const DrawItem& ite
         .fadeRange = item.fade,
         .receiveShadows = item.receiveShadows ? 1 : 0,
         .layers = static_cast<int>(maskOf(item.layer)),
+        .lodFade = item.lodFade,
     };
 }
 
@@ -330,6 +334,7 @@ inline const UniformLayout kObjectBlock{
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, fadeRange),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, receiveShadows),
         YQLORA_UNIFORM_MEMBER(ObjectUniforms, layers),
+        YQLORA_UNIFORM_MEMBER(ObjectUniforms, lodFade),
     },
 };
 

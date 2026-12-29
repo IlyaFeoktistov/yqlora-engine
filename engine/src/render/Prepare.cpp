@@ -73,7 +73,7 @@ PreparedView prepareView(
     std::vector<Visible> opaque;
     std::vector<Visible> transparent;
     for (const DrawItem& item : items) {
-        if (!inMask(view.mask, item.layer) || !intersects(frustum, item.bounds)) {
+        if (item.shadowOnly || !inMask(view.mask, item.layer) || !intersects(frustum, item.bounds)) {
             continue;
         }
         const FrameMaterial& material = materials[item.material];

@@ -61,6 +61,17 @@ the inspector and press Apply: the settings are written to `.meta`, the file
 is read again, and the scene shows the result at once. This is not in the
 edit history.
 
+Far away a model is drawn with fewer triangles: on import every mesh gets
+levels of detail - by default a half, a quarter and an eighth of its
+triangles - and the "Levels" column of the mesh table shows how many each
+level kept. In "Levels of detail" you can change the share of each level,
+set the share of the screen at which it starts (Auto picks the moment its
+simplification is smaller than a pixel), add a level or remove them all.
+If the levels are made by hand in a 3D program, name their objects
+`Rock_LOD1`, `Rock_LOD2` next to `Rock`: they become the levels of `Rock`
+instead. Something that must stay detailed (the hero) gets "Level of detail
+bias" -1 on its `MeshRenderer`, the background +1.
+
 ## 5. Place it exactly
 
 While moving a node:

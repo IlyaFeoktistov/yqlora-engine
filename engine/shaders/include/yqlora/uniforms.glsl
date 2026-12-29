@@ -106,7 +106,26 @@ layout(set = 3, binding = 0, std140) uniform Object {
     // Слой объекта битом: декали, в чьих слоях этот бит, ложатся на него
     // (decals.glsl); 0 - никакие.
     int layers;
+    // Растворение уровня детализации (DrawItem::lodFade): больше 0 - уровень
+    // проявляется, меньше 0 - растворяется, 0 - рисуется весь.
+    float lodFade;
 } object;
+
+// Отбрасывает фрагмент, которого нет у уровня детализации в полосе
+// растворения. Порог - шум по пикселю экрана (interleaved gradient noise,
+// Jimenez 2014), один у обоих уровней: вместе они закрывают каждый пиксель
+// ровно один раз, а сглаживание по кадрам смешивает их в полупрозрачность.
+void discardLodFade()
+{
+#ifdef YQLORA_FRAGMENT
+    if (object.lodFade != 0.0) {
+        float threshold = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if ((object.lodFade > 0.0) != (threshold < abs(object.lodFade))) {
+            discard;
+        }
+    }
+#endif
+}
 
 #ifdef YQLORA_SKINNED
 // Столько матриц влезает в наименьший блок uniform (16 КБ).

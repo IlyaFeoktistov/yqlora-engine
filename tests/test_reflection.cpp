@@ -114,7 +114,7 @@ TEST_CASE("TypeRegistry: properties include base types, base first")
     // У компонентов корень - Component.
     CHECK(
         names(registry.properties(*registry.find("MeshRenderer")))
-        == std::vector<std::string>{"enabled", "mesh", "materials", "castShadows", "receiveShadows"}
+        == std::vector<std::string>{"enabled", "mesh", "materials", "castShadows", "receiveShadows", "lodBias"}
     );
     CHECK_FALSE(registry.find("Component")->creatable());
     // Встроенный компонент выключить нельзя. quaternion - тот же поворот для

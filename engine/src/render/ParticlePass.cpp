@@ -97,7 +97,8 @@ void ParticlePass::draw(
             const GpuMesh& gpu = m_context.meshes.get(item->meshId, item->meshRevision, *item->mesh);
             commands.setVertexBuffer(*gpu.vertices);
             commands.setIndexBuffer(*gpu.indices);
-            commands.drawIndexedInstanced(gpu.indexCount, item->instanceCount);
+            // Только основной уровень: индексы уровней детализации лежат за ним.
+            commands.drawIndexedInstanced(static_cast<std::uint32_t>(item->mesh->indices.size()), item->instanceCount);
         } else {
             commands.drawInstanced(kQuadVertices, item->instanceCount);
         }

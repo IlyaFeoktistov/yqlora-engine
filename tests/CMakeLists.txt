@@ -56,6 +56,7 @@ add_executable(yqlora_tests
     test_terrain_editing.cpp
     test_terrain_physics.cpp
     test_mesh.cpp
+    test_mesh_lods.cpp
     test_input.cpp
     test_health.cpp
     test_input_contexts.cpp

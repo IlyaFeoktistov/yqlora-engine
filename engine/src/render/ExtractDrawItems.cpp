@@ -2,6 +2,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/render/FrameMaterials.hpp"
+#include "yqlora/render/MeshLevels.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/Prepare.hpp"
@@ -53,7 +54,13 @@ bool extractSkin(
 
 } // namespace
 
-void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& frame)
+void extractDrawItems(
+    const Scene& scene,
+    FrameMaterials& materials,
+    const CameraData* viewer,
+    float lodDistanceScale,
+    FrameData& frame
+)
 {
     ResourceCache& resources = scene.services().resources();
     for (const MeshRenderer* renderer : scene.components<MeshRenderer>()) {
@@ -73,29 +80,61 @@ void extractDrawItems(const Scene& scene, FrameMaterials& materials, FrameData& 
             const auto* skin = node->getComponent<MeshSkin>();
             extractSkin(scene, *node, *mesh.data, skin, frame, skinOffset, skinCount, bounds);
         }
+        LevelChoice views;
+        LevelChoice shadows;
+        if (!mesh.data->lods.empty() && viewer) {
+            const float share = screenShare(bounds, *viewer) * lodDistanceScale;
+            views = chooseLevels(*mesh.data, share, renderer->lodBias);
+            shadows = chooseLevels(*mesh.data, share, renderer->lodBias + 1);
+        }
+        // Тени своими элементами - только когда их уровни другие.
+        const bool ownShadows = renderer->castShadows && shadows != views;
         for (std::size_t slot = 0; slot < mesh.data->submeshes.size(); ++slot) {
-            const SubMesh& submesh = mesh.data->submeshes[slot];
             DrawItem item{
                 .mesh = mesh.data,
                 .meshId = meshId,
                 .meshRevision = mesh.revision,
-                .firstIndex = submesh.firstIndex,
-                .indexCount = submesh.indexCount,
                 .world = node->worldMatrix(),
                 .bounds = bounds,
                 .material = materials.surface(renderer->material(slot).id),
                 .layer = node->layer(),
                 .node = node->id(),
                 .teleports = node->teleportsInHierarchy(),
-                .castShadows = renderer->castShadows,
+                .castShadows = renderer->castShadows && !ownShadows,
                 .receiveShadows = renderer->receiveShadows,
                 .skinOffset = skinOffset,
                 .skinCount = skinCount,
+                .slot = static_cast<std::uint32_t>(slot),
             };
             if (const MaterialOverrides* overrides = renderer->findOverrides(slot)) {
                 item.overrides = materials.addOverrides(item.material, *overrides);
             }
-            frame.drawItems.push_back(item);
+            // Уровень level, а в полосе растворения ещё и next: level
+            // растворяется в пикселях с порогом ниже blend, next проявляется в них.
+            const auto addLevels = [&](DrawItem base, const LevelChoice& choice) {
+                const auto add = [&](std::size_t level, float fade) {
+                    const IndexRange range = levelRange(*mesh.data, level, slot);
+                    if (range.indexCount == 0) {
+                        return;
+                    }
+                    base.firstIndex = range.firstIndex;
+                    base.indexCount = range.indexCount;
+                    base.lodFade = fade;
+                    frame.drawItems.push_back(base);
+                };
+                if (choice.blend > 0.0f && choice.next != choice.level) {
+                    add(choice.level, -choice.blend);
+                    add(choice.next, choice.blend);
+                } else {
+                    add(choice.level, 0.0f);
+                }
+            };
+            addLevels(item, views);
+            if (ownShadows) {
+                item.castShadows = true;
+                item.shadowOnly = true;
+                addLevels(item, shadows);
+            }
         }
     }
 }

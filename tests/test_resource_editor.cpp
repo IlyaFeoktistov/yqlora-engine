@@ -38,6 +38,7 @@
 #include <yqlora/render/TextureData.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/resource/ResourceKinds.hpp>
 #include <yqlora/resource/ResourceLoader.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Prefab.hpp>
@@ -431,7 +432,7 @@ TEST_CASE_FIXTURE(Fixture, "Resource inspection: meshes of a model, import setti
     CHECK(nested->name == "Door");
     const auto scene = inspectResource(session, session.project()->settings().get<GeneralSettings>().startupScene.id);
     REQUIRE(scene);
-    CHECK(scene->kind == SceneSerializer::kResourceKind);
+    CHECK(scene->kind == kinds::kScene);
     // Сцену кэш читает в SceneData, как любой ресурс.
     REQUIRE(scene->status);
     CHECK(scene->status->state == ResourceState::Ready);
@@ -453,7 +454,14 @@ TEST_CASE_FIXTURE(Fixture, "Resource inspection: meshes of a model, import setti
     CHECK(session.resources().status(door)->revision > revision);
     CHECK(session.resources().find<MeshData>(door)->vertices[1].position.x == doctest::Approx(0.5f));
     CHECK(inspectModel(session, model)->import == ModelImport{0.5f});
-    // Масштаб 1 - значение по умолчанию, в .meta его нет.
+    CHECK(house->meshes[0].levelTriangles.empty());
+    // Без уровней детализации - пустой список в .meta.
+    ModelImport noLevels;
+    noLevels.lods.clear();
+    REQUIRE(applyModelImport(session, model, noLevels));
+    CHECK(inspectModel(session, model)->import.lods.empty());
+    CHECK(session.project()->resources().importSettings(model) == R"({"lods":[]})");
+    // Масштаб 1 и уровни по умолчанию - в .meta их нет.
     REQUIRE(applyModelImport(session, model, ModelImport{}));
     CHECK(session.project()->resources().importSettings(model) == "{}");
 }
@@ -551,7 +559,7 @@ TEST_CASE_FIXTURE(Fixture, "resourceChoices: built-in resources first, then nest
 
     // Сцены - файлы верхнего уровня, без групп; текстура в проекте одна, в
     // модели, после встроенных сеток.
-    const auto scenes = resourceChoices(SceneSerializer::kResourceKind, {}, &resources, session.resources());
+    const auto scenes = resourceChoices(kinds::kScene, {}, &resources, session.resources());
     REQUIRE(scenes.size() == 1);
     CHECK(scenes[0].group.empty());
     const auto textures = resourceChoices(TextureData::kResourceKind, {}, &resources, session.resources());
@@ -574,7 +582,7 @@ TEST_CASE_FIXTURE(Fixture, "resourceForField: a model on a mesh field gives its 
     CHECK(resourceForField(MeshData::kResourceKind, {}, mesh("mesh:Frame"), &resources, cache) == mesh("mesh:Frame"));
     CHECK(resourceForField(MeshData::kResourceKind, {}, builtin::kCubeMesh, &resources, cache) == builtin::kCubeMesh);
     const ResourceId scene = session.project()->settings().get<GeneralSettings>().startupScene.id;
-    CHECK(resourceForField(SceneSerializer::kResourceKind, {}, scene, &resources, cache) == scene);
+    CHECK(resourceForField(kinds::kScene, {}, scene, &resources, cache) == scene);
     CHECK_FALSE(resourceForField(MeshData::kResourceKind, {}, scene, &resources, cache));
     CHECK(resourceForField(TextureData::kResourceKind, {}, model, &resources, cache) == mesh("texture:Grain"));
     CHECK_FALSE(resourceForField(TextureData::kResourceKind, {}, mesh("mesh:Door"), &resources, cache));

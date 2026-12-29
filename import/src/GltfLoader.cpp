@@ -8,6 +8,7 @@
 #include "yqlora/import/GltfMeshes.hpp"
 #include "yqlora/import/GltfNodes.hpp"
 #include "yqlora/import/GltfSkins.hpp"
+#include "yqlora/import/ModelLods.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
 #include "yqlora/render/MeshData.hpp"
@@ -101,17 +102,13 @@ LoadResult GltfLoader::load(const LoadRequest& request) const
 
     ModelData model;
     SubresourceKeys keys;
+    std::vector<MeshData> meshes(data.meshes_count);
     for (cgltf_size m = 0; m < data.meshes_count; ++m) {
-        MeshData mesh;
-        if (std::string error = readGltfMesh(data, m, scale, fileName, mesh); !error.empty()) {
+        if (std::string error = readGltfMesh(data, m, scale, fileName, meshes[m]); !error.empty()) {
             loaded.error = std::move(error);
 
             return loaded;
         }
-        const char* name = data.meshes[m].name;
-        std::string key = keys.next(MeshData::kResourceKind, name ? name : "", m);
-        model.meshes.push_back(key);
-        loaded.resources.push_back(makeLoadedResource(std::move(key), std::move(mesh)));
     }
     for (cgltf_size s = 0; s < data.skins_count; ++s) {
         const char* name = data.skins[s].name;
@@ -121,6 +118,19 @@ LoadResult GltfLoader::load(const LoadRequest& request) const
     }
     for (cgltf_size n = 0; n < data.nodes_count; ++n) {
         model.nodes.push_back(readGltfNode(data, n, scale));
+    }
+    model.roots = gltfRoots(data);
+    const std::vector<LodSetting> lods = readLodSettings(request.import);
+    const std::vector<bool> fileLods = attachFileLods(model, meshes, lods);
+    for (cgltf_size m = 0; m < data.meshes_count; ++m) {
+        if (!fileLods[m]) {
+            generateLods(meshes[m], lods);
+        }
+        optimizeMesh(meshes[m]);
+        const char* name = data.meshes[m].name;
+        std::string key = keys.next(MeshData::kResourceKind, name ? name : "", m);
+        model.meshes.push_back(key);
+        loaded.resources.push_back(makeLoadedResource(std::move(key), std::move(meshes[m])));
     }
     const std::vector<std::string> nodePaths = gltfNodePaths(data);
     const nlohmann::json& loops = request.import.contains(kAnimationLoopsSetting)
@@ -138,7 +148,6 @@ LoadResult GltfLoader::load(const LoadRequest& request) const
             makeLoadedResource(std::move(key), readGltfAnimation(data, a, scale, nodePaths, loop))
         );
     }
-    model.roots = gltfRoots(data);
     GltfMaterials materials = readGltfMaterials(data, request.file, keys);
     model.materials = std::move(materials.materialKeys);
     std::ranges::move(materials.resources, std::back_inserter(loaded.resources));

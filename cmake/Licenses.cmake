@@ -1,6 +1,6 @@
 # licenses.txt рядом с программами: лицензии движка и библиотек, которые
 # входят в библиотеку игры (yqlora). Сборка игры кладёт его в папку игры.
-# Библиотеки только импорта и редактора (cgltf, stb_image, MikkTSpace,
+# Библиотеки только импорта и редактора (cgltf, stb_image, MikkTSpace, meshoptimizer,
 # glslang, кодировщик BC7) в игру не попадают, их здесь нет; из stb в игре
 # только stb_vorbis.
 set(YQLORA_GAME_LICENSES

@@ -13,6 +13,9 @@ class EngineServices;
 // Пределы масштаба рендера: меньше половины FSR 1 уже не вытягивает.
 inline constexpr float kMinRenderScale = 0.5f;
 inline constexpr float kMaxRenderScale = 1.0f;
+// Пределы множителя дальности уровней детализации.
+inline constexpr float kMinLodDistanceScale = 0.25f;
+inline constexpr float kMaxLodDistanceScale = 4.0f;
 // Резкость RCAS по умолчанию: заметно чётче растянутого кадра без звона на краях.
 inline constexpr float kDefaultSharpness = 0.8f;
 
@@ -55,6 +58,11 @@ public:
     float renderScale = 1.0f;
     // Резкость после растягивания (0..1), только при renderScale меньше 1.
     float sharpness = kDefaultSharpness;
+
+    // Множитель размера мешей на экране при выборе уровня детализации:
+    // больше 1 - подробные уровни держатся дальше (дороже), меньше 1 -
+    // грубые наступают ближе (дешевле).
+    float lodDistanceScale = 1.0f;
 
     // Недолгих декалей из пула (DecalSystem::spawn) сразу: сверх этого самые
     // старые гаснут.

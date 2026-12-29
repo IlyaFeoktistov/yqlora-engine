@@ -97,6 +97,16 @@ FetchContent_Declare(mikktspace
     SOURCE_SUBDIR do-not-build
 )
 
+# meshoptimizer: порядок треугольников и вершин под кэш видеокарты и
+# упрощённые уровни детализации мешей при импорте. Собирается отдельной
+# библиотекой ниже, нужна только импорту.
+FetchContent_Declare(meshoptimizer
+    GIT_REPOSITORY https://github.com/zeux/meshoptimizer.git
+    GIT_TAG v1.3
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR do-not-build
+)
+
 # bc7enc_rdo: сжатие текстур в BC7 (bc7enc), BC4 и BC5 (rgbcx) и их
 # распаковка (bc7decomp, rgbcx) там, где видеокарта форматов не умеет. MIT
 # или public domain. Тегов нет, закреплён коммит; три файла собираются
@@ -343,7 +353,7 @@ FetchContent_Declare(recastnavigation
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio recastnavigation
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace meshoptimizer bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio recastnavigation
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -361,6 +371,10 @@ target_include_directories(xxhash_headers SYSTEM INTERFACE ${xxhash_SOURCE_DIR})
 add_library(mikktspace STATIC ${mikktspace_SOURCE_DIR}/mikktspace.c)
 target_include_directories(mikktspace SYSTEM PUBLIC ${mikktspace_SOURCE_DIR})
 set_target_properties(mikktspace PROPERTIES POSITION_INDEPENDENT_CODE ON)
+file(GLOB MESHOPTIMIZER_SOURCES ${meshoptimizer_SOURCE_DIR}/src/*.cpp)
+add_library(meshoptimizer STATIC ${MESHOPTIMIZER_SOURCES})
+target_include_directories(meshoptimizer SYSTEM PUBLIC ${meshoptimizer_SOURCE_DIR}/src)
+set_target_properties(meshoptimizer PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # Распаковка (BC7 и rgbcx, в котором и сжатие BC4/BC5) нужна игре на
 # видеокартах без форматов; кодировщик BC7 - только импорту.
 add_library(bc7_codec STATIC ${bc7enc_SOURCE_DIR}/bc7decomp.cpp ${bc7enc_SOURCE_DIR}/rgbcx.cpp)

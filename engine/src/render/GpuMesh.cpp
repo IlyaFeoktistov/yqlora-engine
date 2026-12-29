@@ -35,12 +35,13 @@ rhi::VertexLayout meshVertexLayout()
 std::unique_ptr<GpuMesh> uploadMesh(rhi::Device& device, const MeshData& data)
 {
     const std::span<const std::byte> vertices = std::as_bytes(std::span(data.vertices));
-    const std::span<const std::byte> indices = std::as_bytes(std::span(data.indices));
+    const std::vector<std::uint32_t> drawn = drawnIndices(data);
+    const std::span<const std::byte> indices = std::as_bytes(std::span(drawn));
 
     auto mesh = std::make_unique<GpuMesh>();
     mesh->vertices = device.createBuffer({.size = vertices.size(), .usage = rhi::BufferUsage::Vertex}, vertices);
     mesh->indices = device.createBuffer({.size = indices.size(), .usage = rhi::BufferUsage::Index}, indices);
-    mesh->indexCount = static_cast<std::uint32_t>(data.indices.size());
+    mesh->indexCount = static_cast<std::uint32_t>(drawn.size());
     if (!data.skin.empty()) {
         const std::span<const std::byte> skin = std::as_bytes(std::span(data.skin));
         mesh->skin = device.createBuffer({.size = skin.size(), .usage = rhi::BufferUsage::Vertex}, skin);

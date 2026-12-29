@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/animation/Animation.hpp"
+#include "yqlora/import/MeshOptimize.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <cstddef>
@@ -19,6 +20,8 @@ struct MeshSummary {
     std::size_t vertices = 0;
     std::size_t triangles = 0;
     std::size_t submeshes = 0;
+    // Треугольников на уровнях детализации после основного.
+    std::vector<std::size_t> levelTriangles{};
 };
 
 // Анимация файла модели: вложенный ресурс, его имя в файле, длина и число дорожек.
@@ -42,6 +45,8 @@ struct ModelImport {
     float scale = 1.0f;
     // По анимации файла, в его порядке.
     std::vector<AnimationLoopSetting> animationLoops{};
+    // Уровни детализации мешей (kLodsSetting).
+    std::vector<LodSetting> lods = defaultLodSettings();
 
     bool operator==(const ModelImport&) const = default;
 };

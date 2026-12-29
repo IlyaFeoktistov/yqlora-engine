@@ -51,6 +51,25 @@ struct Bounds {
     Vec3 max{0.0f};
 };
 
+// Диапазон индексов одного подмеша.
+struct IndexRange {
+    std::uint32_t firstIndex = 0;
+    std::uint32_t indexCount = 0;
+
+    bool operator==(const IndexRange&) const = default;
+};
+
+// Упрощённый уровень детализации меша: свои треугольники на вершинах меша.
+// Подмеши - по слотам основного уровня (MeshData::submeshes), firstIndex -
+// в indices этого уровня; подмеш, от которого ничего не осталось, пустой.
+struct MeshLod {
+    std::vector<std::uint32_t> indices;
+    std::vector<IndexRange> submeshes;
+    // Уровень рисуется, когда меш занимает на экране по высоте меньше этой
+    // доли (диаметр сферы вокруг границ к высоте кадра).
+    float screenSize = 0.0f;
+};
+
 // Геометрия на стороне CPU, откуда бы она ни пришла: встроенная фигура,
 // файл модели, код игры. Треугольники перечислены против часовой стрелки,
 // если смотреть снаружи: задние грани отсекаются.
@@ -68,7 +87,24 @@ struct MeshData {
     // Покрывают все индексы по порядку; хотя бы один, если индексы есть.
     std::vector<SubMesh> submeshes;
     Bounds bounds;
+    // Уровни детализации после основного, от подробного к грубому, с
+    // убывающим screenSize. Основной уровень - indices и submeshes: его
+    // берут физика, навигация и всё, кроме рисования.
+    std::vector<MeshLod> lods;
 };
+
+// Уровней у меша вместе с основным.
+inline std::size_t meshLevels(const MeshData& mesh)
+{
+    return mesh.lods.size() + 1;
+}
+
+// Индексы всех уровней подряд, от основного: так их получает видеокарта.
+YQLORA_API std::vector<std::uint32_t> drawnIndices(const MeshData& mesh);
+
+// Подмеш slot уровня level в индексах drawnIndices; пустой, если уровня
+// или слота нет.
+YQLORA_API IndexRange levelRange(const MeshData& mesh, std::size_t level, std::size_t slot);
 
 // Границы по вершинам; у меша без вершин - нулевые.
 YQLORA_API Bounds computeBounds(const std::vector<Vertex>& vertices);

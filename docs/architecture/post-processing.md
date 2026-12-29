@@ -242,7 +242,8 @@ code of a game.
   material sits in any lighting. `lighting.glsl` gives a shader its parts
   for that: `directionalLightAt`/`punctualLightAt` (direction, illuminance
   and shadow apart), `finishShading` (emission, haze, fog, exposure) and
-  the variants without colour (`YQLORA_SHADES_COLOR`, `uncoloredResult`).
+  the variants without colour (`YQLORA_SHADES_COLOR`, `uncoloredResult`)
+  and the fade of levels of detail (`discardLodFade`).
   A cartoon look is `Toon` materials, `Outline` and grading; a realistic
   one is the defaults.
 - **`VolumetricFog`**: light scattered by the air itself, so shafts of

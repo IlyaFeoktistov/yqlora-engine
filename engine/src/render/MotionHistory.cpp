@@ -70,7 +70,7 @@ ViewMotion MotionHistory::advance(
     for (const DrawItem& item : frame.drawItems) {
         Mat4 previous = item.world;
         if (item.node != 0) {
-            const std::pair key{item.node, item.firstIndex};
+            const std::pair key{item.node, item.slot};
             if (known) {
                 const auto old = state.items.find(key);
                 if (old != state.items.end() && old->second.teleports == item.teleports) {

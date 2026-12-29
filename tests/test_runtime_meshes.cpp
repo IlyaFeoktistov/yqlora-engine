@@ -61,7 +61,7 @@ struct Fixture {
         scene.updateTransforms();
         FrameData frame;
         FrameMaterials materials(services.resources(), frame);
-        extractDrawItems(scene, materials, frame);
+        extractDrawItems(scene, materials, nullptr, 1.0f, frame);
 
         return frame.drawItems;
     }

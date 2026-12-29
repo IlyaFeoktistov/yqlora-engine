@@ -261,7 +261,8 @@ TEST_CASE("Terrain details: a scene draws the grass around the viewer as instanc
         terrain.data = {file};
         scene.updateTransforms();
 
-        const Vec3 viewer(100.0f, 12.0f, 100.0f);
+        const Vec3 eye(100.0f, 12.0f, 100.0f);
+        const CameraData viewer{.position = eye};
         const auto grass = [&] {
             scene.system<TerrainSystem>()->finishDetails();
             const FrameData frame = extractFrame(scene, 1.0f, nullptr, viewer);
@@ -282,7 +283,7 @@ TEST_CASE("Terrain details: a scene draws the grass around the viewer as instanc
         CHECK(static_cast<float>(full) > expected);
 
         // Скосили квадрат 16 x 16 м под зрителем: травы меньше на его площадь.
-        const std::optional<TerrainRegion> mown = terrain.detailRegionAround(viewer.x, viewer.z, 8.0f);
+        const std::optional<TerrainRegion> mown = terrain.detailRegionAround(eye.x, eye.z, 8.0f);
         REQUIRE(mown);
         REQUIRE(terrain.setDetailDensity(
             0,

@@ -1,8 +1,10 @@
 #include "yqlora/editor/ui/inspectors/ModelInspector.hpp"
 
 #include "yqlora/editor/ui/core/EditorContext.hpp"
+#include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/ResourceIcons.hpp"
 #include "yqlora/editor/ui/widgets/DragDrop.hpp"
+#include "yqlora/editor/ui/widgets/IconButton.hpp"
 
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
@@ -11,7 +13,10 @@
 #include <imgui.h>
 
 #include <cfloat>
+#include <cstddef>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace yqlora::editor {
 
@@ -20,7 +25,13 @@ namespace {
 // Масштаб импорта: меньше - модель исчезла бы.
 constexpr float kMinImportScale = 0.0001f;
 constexpr float kImportScaleSpeed = 0.01f;
-constexpr int kMeshColumns = 4;
+constexpr int kMeshColumns = 5;
+// Доля треугольников уровня в процентах: от 1 % (меньше - пустой уровень) до всех.
+constexpr float kMinLodPercent = 1.0f;
+constexpr float kMaxLodPercent = 100.0f;
+constexpr float kPercent = 100.0f;
+constexpr float kLodScreenSpeed = 0.005f;
+constexpr float kLodFieldWidth = 6.0f;
 constexpr int kAnimationColumns = 3;
 constexpr float kLoopWidth = 7.0f;
 
@@ -35,6 +46,7 @@ void drawMeshes(const ModelInspection& inspection)
         ImGui::TableSetupColumn(tr("editor.resource.vertices").c_str(), ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn(tr("editor.resource.triangles").c_str(), ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn(tr("editor.resource.submeshes").c_str(), ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn(tr("editor.resource.levels").c_str(), ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableHeadersRow();
         for (const MeshSummary& mesh : inspection.meshes) {
             ImGui::TableNextRow();
@@ -48,6 +60,12 @@ void drawMeshes(const ModelInspection& inspection)
             ImGui::Text("%zu", mesh.triangles);
             ImGui::TableNextColumn();
             ImGui::Text("%zu", mesh.submeshes);
+            ImGui::TableNextColumn();
+            std::string levels;
+            for (const std::size_t count : mesh.levelTriangles) {
+                levels += (levels.empty() ? "" : " / ") + std::to_string(count);
+            }
+            ImGui::TextUnformatted(levels.empty() ? "-" : levels.c_str());
         }
         ImGui::EndTable();
     }
@@ -100,6 +118,61 @@ void drawAnimations(const ModelInspection& inspection, ModelImport& import)
     ImGui::EndTable();
 }
 
+// Уровни детализации мешей модели: у каждого доля треугольников и порог
+// размера на экране (0 - по ошибке упрощения).
+void drawLods(std::vector<LodSetting>& lods)
+{
+    ImGui::TextUnformatted(tr("editor.resource.lods").c_str());
+    ImGui::SetItemTooltip("%s", tr("editor.resource.lodsHelp").c_str());
+    std::optional<std::size_t> removed;
+    for (std::size_t i = 0; i < lods.size(); ++i) {
+        LodSetting& level = lods[i];
+        ImGui::PushID(static_cast<int>(i));
+        if (iconButton(icons::kDelete, false)) {
+            removed = i;
+        }
+        ImGui::SetItemTooltip("%s", tr("editor.resource.removeLod").c_str());
+        ImGui::SameLine();
+        ImGui::Text("%zu", i + 1);
+        ImGui::SameLine();
+        float percent = level.keep * kPercent;
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * kLodFieldWidth);
+        if (ImGui::DragFloat(
+                "##keep",
+                &percent,
+                1.0f,
+                kMinLodPercent,
+                kMaxLodPercent,
+                "%.0f %%",
+                ImGuiSliderFlags_AlwaysClamp
+            )) {
+            level.keep = percent / kPercent;
+        }
+        ImGui::SetItemTooltip("%s", tr("editor.resource.lodKeepHelp").c_str());
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * kLodFieldWidth);
+        const std::string automatic = tr("editor.resource.lodAuto");
+        ImGui::DragFloat(
+            "##screen",
+            &level.screenSize,
+            kLodScreenSpeed,
+            0.0f,
+            1.0f,
+            level.screenSize == kAutoLodScreenSize ? automatic.c_str() : "%.3f",
+            ImGuiSliderFlags_AlwaysClamp
+        );
+        ImGui::SetItemTooltip("%s", tr("editor.resource.lodScreenSizeHelp").c_str());
+        ImGui::PopID();
+    }
+    if (removed) {
+        lods.erase(lods.begin() + static_cast<std::ptrdiff_t>(*removed));
+    }
+    if (ImGui::Button(tr("editor.resource.addLod").c_str())) {
+        // Новый уровень вдвое грубее последнего.
+        lods.push_back({.keep = lods.empty() ? LodSetting{}.keep : lods.back().keep * LodSetting{}.keep});
+    }
+}
+
 } // namespace
 
 void ModelInspector::reset()
@@ -129,6 +202,7 @@ void ModelInspector::draw(EditorContext& context, ResourceId id)
         "%.4g",
         ImGuiSliderFlags_AlwaysClamp
     );
+    drawLods(m_import->lods);
     switch (importButtons(*m_import != inspection->import)) {
     case ImportAction::Apply: applyModelImport(context.session, id, *m_import); break;
     case ImportAction::Revert: m_import = inspection->import; break;
