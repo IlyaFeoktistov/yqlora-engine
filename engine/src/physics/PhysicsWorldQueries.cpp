@@ -240,11 +240,26 @@ namespace yqlora {
 void PhysicsWorld::forEachStaticTriangle(
     LayerMask mask,
     const std::function<void(const StaticTriangle&)>& visit,
-    float heightFieldCell
+    float heightFieldCell,
+    bool withMoved
 )
 {
     if (Impl* world = readyForQuery()) {
-        world->bodies.forEachStaticTriangle(mask, visit, heightFieldCell);
+        world->bodies.forEachStaticTriangle(mask, visit, heightFieldCell, withMoved);
+    }
+}
+
+void PhysicsWorld::forEachMovedStatic(LayerMask mask, const std::function<void(NodeRef, const Pose&)>& visit)
+{
+    if (Impl* world = readyForQuery()) {
+        world->bodies.forEachMovedStatic(mask, visit);
+    }
+}
+
+void PhysicsWorld::forEachBodyTriangle(NodeRef body, const std::function<void(const StaticTriangle&)>& visit)
+{
+    if (Impl* world = readyForQuery()) {
+        world->bodies.forEachBodyTriangle(body.id, visit);
     }
 }
 

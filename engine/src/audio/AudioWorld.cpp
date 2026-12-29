@@ -638,13 +638,23 @@ void AudioWorld::updateReverb(bool immediately)
     if (m_state->simulation) {
         m_state->simulation->setEnabled(reflections, pathingOn(scene().services()));
         if (PhysicsWorld* physics = scene().system<PhysicsWorld>()) {
+            // Неподвижный мир - без тел, которые двигают: их меши поток
+            // двигает отдельно, мир из-за них не перестраивается.
+            const std::uint64_t revision = physics->staticGeometryRevision();
             m_state->simulation->setGeometry(
-                physics->staticGeometryRevision(),
+                revision,
                 [&](const auto& visit) {
-                    physics->forEachStaticTriangle(settings.occlusionLayers(), visit, kAcousticTerrainCell);
+                    physics->forEachStaticTriangle(settings.occlusionLayers(), visit, kAcousticTerrainCell, false);
                 },
                 immediately
             );
+            std::vector<AcousticSimulation::MovedBody> moved;
+            physics->forEachMovedStatic(settings.occlusionLayers(), [&](NodeRef body, const Pose& pose) {
+                moved.push_back({.id = body.id, .pose = pose});
+            });
+            m_state->simulation->setMovedBodies(revision, moved, [&](std::uint64_t body, const auto& visit) {
+                physics->forEachBodyTriangle(NodeRef{body}, visit);
+            });
         }
         m_state->simulation->setListener(frame.ear);
         m_state->simulation->setProbes(probesAtListener());

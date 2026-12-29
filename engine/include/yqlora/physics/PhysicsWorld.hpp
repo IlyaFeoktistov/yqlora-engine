@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/PhysicsQuery.hpp"
 #include "yqlora/reflection/TypeName.hpp"
 #include "yqlora/scene/SceneSystem.hpp"
@@ -117,15 +118,25 @@ public:
     // материалом их коллайдера: геометрия мира для звука и навигации. Без
     // тел - ничего. heightFieldCell больше 0 - поля высот (ландшафт) сеткой
     // не мельче этого шага, метры: звуку миллионы треугольников земли не
-    // нужны; 0 - как они сталкиваются.
+    // нужны; 0 - как они сталкиваются. withMoved false - без неподвижных
+    // тел, которые уже сдвигали (их отдаёт forEachMovedStatic).
     void forEachStaticTriangle(
         LayerMask mask,
         const std::function<void(const StaticTriangle&)>& visit,
-        float heightFieldCell = 0.0f
+        float heightFieldCell = 0.0f,
+        bool withMoved = true
     );
 
+    // Неподвижные тела на слоях mask, которые уже сдвигали код, анимация или
+    // редактор (дверь на петле), с их положением и поворотом в мире: звук
+    // двигает их меши, не перестраивая весь мир.
+    void forEachMovedStatic(LayerMask mask, const std::function<void(NodeRef, const Pose&)>& visit);
+    // Треугольники тела body в его осях (без положения и поворота узла).
+    void forEachBodyTriangle(NodeRef body, const std::function<void(const StaticTriangle&)>& visit);
+
     // Растёт, когда неподвижная геометрия меняется: тела появляются,
-    // уходят, перестраиваются или их переносят.
+    // уходят, перестраиваются или неподвижное тело сдвигают впервые;
+    // дальше его сдвиги видны только в forEachMovedStatic.
     std::uint64_t staticGeometryRevision();
 
     // Два коллайдера не сталкиваются (ignore) или снова сталкиваются, что бы

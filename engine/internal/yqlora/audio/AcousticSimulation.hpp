@@ -5,8 +5,12 @@
 #include "yqlora/audio/AudioSpatial.hpp"
 #include "yqlora/core/Export.hpp"
 
+#include "yqlora/math/Pose.hpp"
+
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <span>
 
 namespace yqlora {
 
@@ -80,6 +84,18 @@ public:
     // перед следующим расчётом), но не чаще раза в секунду; immediately -
     // сейчас же (загрузка уровня, тесты).
     void setGeometry(std::uint64_t revision, const TriangleSource& collect, bool immediately = false);
+
+    // Подвижные меши: неподвижные тела, которые двигают (дверь на петле), в
+    // сцене отдельно от остального мира. В bodies - тело и его положение и
+    // поворот; collect(body, visit) отдаёт треугольники тела в его осях и
+    // зовётся, только когда тела ещё нет или revision другая. Дальше поток
+    // только двигает меш тела, сцена не перестраивается.
+    struct MovedBody {
+        std::uint64_t id = 0;
+        Pose pose;
+    };
+    using MovedTriangles = std::function<void(std::uint64_t, const std::function<void(const StaticTriangle&)>&)>;
+    void setMovedBodies(std::uint64_t revision, std::span<const MovedBody> bodies, const MovedTriangles& collect);
 
     void setListener(const AudioEar& ear);
 

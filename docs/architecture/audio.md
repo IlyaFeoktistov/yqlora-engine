@@ -353,8 +353,12 @@ Split into four parts, a commit each.
   triangles of any shape) on `occlusionLayers`, each with the material of
   its collider, so a surface has one shape and one material for physics
   and sound; `staticGeometryRevision` tells when to build the Steam Audio
-  scene again, at most once a second (a static body moved by a script
-  does not rebuild it every frame). A terrain (height fields) goes into it
+  scene again, at most once a second. A static body that is moved (a door
+  on a hinge, an animation, a script) leaves that scene after its first
+  move for its own moving mesh (`forEachMovedStatic`, the triangles in the
+  body's axes from `forEachBodyTriangle`): the worker builds its sub-scene
+  once and then only moves its instance, the world is not rebuilt because
+  of a door. A terrain (height fields) goes into it
   as a grid with the step `kAcousticTerrainCell` (4 m): hills muffle and
   reflect the same, with hundreds of times fewer triangles.
   `AcousticSimulation` (one per playing scene, made with its first sound)

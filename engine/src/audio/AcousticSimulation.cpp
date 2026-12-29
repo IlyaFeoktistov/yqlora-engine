@@ -101,6 +101,20 @@ struct AcousticSimulation::State {
     // ждёт. Под inputLock.
     AcousticSceneData current;
     std::optional<AcousticMesh> pendingMesh;
+    // Подвижные меши. Главный поток: какие тела уже отданы и при какой
+    // ревизии. Под inputLock: новые меши, ушедшие тела и положения. Поток:
+    // подсцена тела и её экземпляр в current.
+    std::map<std::uint64_t, bool> sentMoved;
+    std::uint64_t movedRevision = 0;
+    std::map<std::uint64_t, AcousticMesh> addedMoved;
+    std::vector<std::uint64_t> removedMoved;
+    std::map<std::uint64_t, Pose> movedPoses;
+    struct MovedMesh {
+        AcousticSceneData scene;
+        IPLInstancedMesh instance = nullptr;
+        Pose pose;
+    };
+    std::map<std::uint64_t, MovedMesh> moved;
     std::uint64_t geometryRevision = 0;
     bool hasGeometry = false;
     std::chrono::steady_clock::time_point geometryBuilt;
@@ -161,20 +175,111 @@ struct AcousticSimulation::State {
         if (simulator) {
             iplSimulatorRelease(&simulator);
         }
+        for (auto& [id, mesh] : moved) {
+            dropInstance(mesh);
+            mesh.scene.release();
+        }
         current.release();
+    }
+
+    // Экземпляр подсцены тела в current с положением pose.
+    void placeInstance(MovedMesh& mesh, const Pose& pose)
+    {
+        if (!current.scene || !mesh.scene.scene) {
+            return;
+        }
+        if (!mesh.instance) {
+            IPLInstancedMeshSettings settings{mesh.scene.scene, matrixOf(pose)};
+            if (iplInstancedMeshCreate(current.scene, &settings, &mesh.instance) != IPL_STATUS_SUCCESS) {
+                mesh.instance = nullptr;
+
+                return;
+            }
+            iplInstancedMeshAdd(mesh.instance, current.scene);
+        } else {
+            iplInstancedMeshUpdateTransform(mesh.instance, current.scene, matrixOf(pose));
+        }
+    }
+
+    void dropInstance(MovedMesh& mesh)
+    {
+        if (mesh.instance) {
+            if (current.scene) {
+                iplInstancedMeshRemove(mesh.instance, current.scene);
+            }
+            iplInstancedMeshRelease(&mesh.instance);
+        }
+    }
+
+    static IPLMatrix4x4 matrixOf(const Pose& pose)
+    {
+        const Mat4 world = glm::translate(Mat4(1.0f), pose.position) * glm::mat4_cast(pose.rotation);
+        IPLMatrix4x4 matrix{};
+        for (int row = 0; row < 4; ++row) {
+            for (int column = 0; column < 4; ++column) {
+                matrix.elements[row][column] = world[column][row];
+            }
+        }
+
+        return matrix;
+    }
+
+    // Новые, ушедшие и сдвинутые подвижные меши - в current; true - сцену
+    // надо закоммитить.
+    bool syncMoved(
+        std::map<std::uint64_t, AcousticSceneData>& built,
+        const std::vector<std::uint64_t>& removed,
+        const std::map<std::uint64_t, Pose>& poses
+    )
+    {
+        bool changed = false;
+        for (const std::uint64_t id : removed) {
+            if (const auto found = moved.find(id); found != moved.end()) {
+                dropInstance(found->second);
+                found->second.scene.release();
+                moved.erase(found);
+                changed = true;
+            }
+        }
+        for (auto& [id, scene] : built) {
+            MovedMesh& mesh = moved[id];
+            dropInstance(mesh);
+            mesh.scene.release();
+            mesh.scene = scene;
+        }
+        for (const auto& [id, pose] : poses) {
+            const auto found = moved.find(id);
+            if (found != moved.end() && (!found->second.instance || found->second.pose != pose)) {
+                placeInstance(found->second, pose);
+                found->second.pose = pose;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     void step()
     {
         std::lock_guard simulation(simulationLock);
         std::optional<AcousticMesh> mesh;
+        std::map<std::uint64_t, AcousticMesh> addedMeshes;
+        std::vector<std::uint64_t> removed;
+        std::map<std::uint64_t, Pose> poses;
         {
             std::lock_guard input(inputLock);
             mesh.swap(pendingMesh);
+            addedMeshes.swap(addedMoved);
+            removed.swap(removedMoved);
+            poses = movedPoses;
         }
         AcousticSceneData built;
         if (mesh) {
             built = buildAcousticScene(*acoustics, *mesh);
+        }
+        std::map<std::uint64_t, AcousticSceneData> builtMoved;
+        for (const auto& [id, local] : addedMeshes) {
+            builtMoved[id] = buildAcousticScene(*acoustics, local);
         }
         AudioEar ear;
         bool runReflections = false;
@@ -184,9 +289,17 @@ struct AcousticSimulation::State {
             ear = listener;
             bool changed = switchProbes(wantedProbes);
             if (built.scene) {
+                // Экземпляры подвижных мешей живут в сцене: в новой - заново.
+                for (auto& [id, moving] : moved) {
+                    dropInstance(moving);
+                }
                 iplSimulatorSetScene(simulator, built.scene);
                 current.release();
                 current = built;
+                changed = true;
+            }
+            if (syncMoved(builtMoved, removed, poses) && current.scene) {
+                iplSceneCommit(current.scene);
                 changed = true;
             }
             runReflections = reflections;
@@ -411,6 +524,51 @@ void AcousticSimulation::setGeometry(std::uint64_t revision, const TriangleSourc
     AcousticMesh mesh = collectAcousticMesh(collect);
     std::lock_guard input(state.inputLock);
     state.pendingMesh = std::move(mesh);
+}
+
+void AcousticSimulation::setMovedBodies(
+    std::uint64_t revision,
+    std::span<const MovedBody> bodies,
+    const MovedTriangles& collect
+)
+{
+    State& state = *m_state;
+    if (!valid()) {
+        return;
+    }
+    // Другая ревизия: тела могли перестроиться - меши всех заново.
+    if (revision != state.movedRevision) {
+        state.sentMoved.clear();
+        state.movedRevision = revision;
+    }
+    std::map<std::uint64_t, AcousticMesh> added;
+    std::map<std::uint64_t, Pose> poses;
+    for (const MovedBody& body : bodies) {
+        if (!state.sentMoved.contains(body.id)) {
+            added[body.id] = collectAcousticMesh([&](const auto& visit) {
+                collect(body.id, visit);
+            });
+        }
+        poses[body.id] = body.pose;
+    }
+    std::vector<std::uint64_t> removed;
+    for (auto it = state.sentMoved.begin(); it != state.sentMoved.end();) {
+        if (!poses.contains(it->first)) {
+            removed.push_back(it->first);
+            it = state.sentMoved.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (const auto& [id, unused] : added) {
+        state.sentMoved[id] = true;
+    }
+    std::lock_guard input(state.inputLock);
+    for (auto& [id, mesh] : added) {
+        state.addedMoved[id] = std::move(mesh);
+    }
+    state.removedMoved.insert(state.removedMoved.end(), removed.begin(), removed.end());
+    state.movedPoses = std::move(poses);
 }
 
 void AcousticSimulation::setListener(const AudioEar& ear)

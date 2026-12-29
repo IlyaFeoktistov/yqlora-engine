@@ -145,8 +145,12 @@ public:
     void forEachStaticTriangle(
         LayerMask mask,
         const std::function<void(const StaticTriangle&)>& visit,
-        float heightFieldCell = 0.0f
+        float heightFieldCell = 0.0f,
+        bool withMoved = true
     ) const;
+    void forEachMovedStatic(LayerMask mask, const std::function<void(NodeRef, const Pose&)>& visit) const;
+    // В осях тела.
+    void forEachBodyTriangle(NodeId owner, const std::function<void(const StaticTriangle&)>& visit) const;
 
     // Тело узла-хозяина; невалидный ID, если у узла тела нет.
     JPH::BodyID bodyOf(NodeId owner) const;
@@ -227,6 +231,9 @@ private:
         // Номер коллайдера, если форма не составная.
         std::uint32_t solePart = 0;
         std::vector<Sensor> sensors{};
+        // Неподвижное тело, которое уже сдвигали: из неподвижного мира звука
+        // оно ушло в подвижные меши.
+        bool movedStatic = false;
 
         // Тело встало в pose без движения: сглаживать не от чего.
         void settle(const Pose& pose)
@@ -300,6 +307,7 @@ private:
     );
     // Датчики тела - туда, где их коллайдеры при положении тела pose.
     void placeSensors(const Body& body, const Pose& pose);
+    void markMovedStatic(Body& body);
     void addSensor(
         const Node& node,
         NodeId owner,

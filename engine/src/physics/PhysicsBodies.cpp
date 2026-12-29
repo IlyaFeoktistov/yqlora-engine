@@ -708,7 +708,7 @@ void PhysicsBodies::beforeStep(float stepSeconds)
             );
             body.settle(pose);
             if (body.motion == JPH::EMotionType::Static) {
-                ++m_staticRevision;
+                markMovedStatic(body);
             }
         }
     }
@@ -730,10 +730,20 @@ void PhysicsBodies::place(NodeId owner)
         const JPH::EActivation activation = still ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         m_interface.SetPositionAndRotation(body.id, toJolt(pose.position), toJolt(pose.rotation), activation);
         if (still) {
-            ++m_staticRevision;
+            markMovedStatic(body);
         }
     }
     placeSensors(body, pose);
+}
+
+void PhysicsBodies::markMovedStatic(Body& body)
+{
+    // Неподвижный мир звука меняется один раз: тело уходит из него в
+    // подвижные меши, а дальше двигается только его меш.
+    if (!body.movedStatic) {
+        body.movedStatic = true;
+        ++m_staticRevision;
+    }
 }
 
 void PhysicsBodies::placeSensors(const Body& body, const Pose& pose)
@@ -949,63 +959,107 @@ void visitCoarseHeightField(
     }
 }
 
-} // namespace
-
-void PhysicsBodies::forEachStaticTriangle(
-    LayerMask mask,
-    const std::function<void(const StaticTriangle&)>& visit,
-    float heightFieldCell
-) const
+// Треугольники тела id в мире (или в осях toLocal) с материалом их
+// коллайдера; поля высот - сеткой heightFieldCell, если он больше 0.
+void visitBodyTriangles(
+    const JPH::BodyInterface& bodies,
+    JPH::BodyID id,
+    NodeId owner,
+    float heightFieldCell,
+    const Mat4* toLocal,
+    const std::function<void(const StaticTriangle&)>& visit
+)
 {
     // Jolt отдаёт треугольники пачками не меньше этого числа.
     constexpr int kBatch = JPH::Shape::cGetTrianglesMinTrianglesRequested;
     std::array<JPH::Float3, kBatch * 3> vertices{};
     std::array<const JPH::PhysicsMaterial*, kBatch> materials{};
-    const PhysicsMaterialData fallback;
-    for (const auto& [owner, body] : m_bodies) {
-        const Node* node = m_scene.find(owner);
-        if (body.id.IsInvalid() || body.motion != JPH::EMotionType::Static || !node || !inMask(mask, node->layer())) {
+    static const PhysicsMaterialData fallback;
+    const auto emit = [&](StaticTriangle triangle) {
+        if (toLocal) {
+            for (Vec3& corner : triangle.vertices) {
+                corner = Vec3(*toLocal * Vec4(corner, 1.0f));
+            }
+        }
+        visit(triangle);
+    };
+    // Треугольники отдают только листовые фигуры: составную и сдвинутую
+    // фигуру тела сначала раскладывают на них.
+    JPH::AllHitCollisionCollector<JPH::TransformedShapeCollector> leaves;
+    bodies.GetTransformedShape(id).CollectTransformedShapes(JPH::AABox::sBiggest(), leaves);
+    for (const JPH::TransformedShape& shape : leaves.mHits) {
+        if (heightFieldCell > 0.0f && shape.mShape->GetSubType() == JPH::EShapeSubType::HeightField) {
+            visitCoarseHeightField(
+                shape,
+                static_cast<const JPH::HeightFieldShape&>(*shape.mShape),
+                heightFieldCell,
+                owner,
+                fallback,
+                emit
+            );
             continue;
         }
-        // Треугольники отдают только листовые фигуры: составную и
-        // сдвинутую фигуру тела сначала раскладывают на них.
-        JPH::AllHitCollisionCollector<JPH::TransformedShapeCollector> leaves;
-        m_interface.GetTransformedShape(body.id).CollectTransformedShapes(JPH::AABox::sBiggest(), leaves);
-        for (const JPH::TransformedShape& shape : leaves.mHits) {
-            if (heightFieldCell > 0.0f && shape.mShape->GetSubType() == JPH::EShapeSubType::HeightField) {
-                visitCoarseHeightField(
-                    shape,
-                    static_cast<const JPH::HeightFieldShape&>(*shape.mShape),
-                    heightFieldCell,
-                    owner,
-                    fallback,
-                    visit
-                );
-                continue;
+        JPH::Shape::GetTrianglesContext context;
+        shape.GetTrianglesStart(context, JPH::AABox::sBiggest(), JPH::RVec3::sZero());
+        for (;;) {
+            const int count = shape.GetTrianglesNext(context, kBatch, vertices.data(), materials.data());
+            if (count == 0) {
+                break;
             }
-            JPH::Shape::GetTrianglesContext context;
-            shape.GetTrianglesStart(context, JPH::AABox::sBiggest(), JPH::RVec3::sZero());
-            for (;;) {
-                const int count = shape.GetTrianglesNext(context, kBatch, vertices.data(), materials.data());
-                if (count == 0) {
-                    break;
+            for (int i = 0; i < count; ++i) {
+                StaticTriangle triangle;
+                for (int corner = 0; corner < 3; ++corner) {
+                    const JPH::Float3& v = vertices[static_cast<std::size_t>(i * 3 + corner)];
+                    triangle.vertices[corner] = {v.x, v.y, v.z};
                 }
-                for (int i = 0; i < count; ++i) {
-                    StaticTriangle triangle;
-                    for (int corner = 0; corner < 3; ++corner) {
-                        const JPH::Float3& v = vertices[static_cast<std::size_t>(i * 3 + corner)];
-                        triangle.vertices[corner] = {v.x, v.y, v.z};
-                    }
-                    const auto* material = static_cast<const JoltPhysicsMaterial*>(
-                        materials[static_cast<std::size_t>(i)]
-                    );
-                    triangle.material = material ? &material->data() : &fallback;
-                    triangle.node = NodeRef{owner};
-                    visit(triangle);
-                }
+                const auto* material = static_cast<const JoltPhysicsMaterial*>(materials[static_cast<std::size_t>(i)]);
+                triangle.material = material ? &material->data() : &fallback;
+                triangle.node = NodeRef{owner};
+                emit(triangle);
             }
         }
     }
+}
+
+} // namespace
+
+void PhysicsBodies::forEachStaticTriangle(
+    LayerMask mask,
+    const std::function<void(const StaticTriangle&)>& visit,
+    float heightFieldCell,
+    bool withMoved
+) const
+{
+    for (const auto& [owner, body] : m_bodies) {
+        const Node* node = m_scene.find(owner);
+        if (body.id.IsInvalid() || body.motion != JPH::EMotionType::Static || !node || !inMask(mask, node->layer())
+            || (!withMoved && body.movedStatic)) {
+            continue;
+        }
+        visitBodyTriangles(m_interface, body.id, owner, heightFieldCell, nullptr, visit);
+    }
+}
+
+void PhysicsBodies::forEachMovedStatic(LayerMask mask, const std::function<void(NodeRef, const Pose&)>& visit) const
+{
+    for (const auto& [owner, body] : m_bodies) {
+        const Node* node = m_scene.find(owner);
+        if (!body.id.IsInvalid() && body.motion == JPH::EMotionType::Static && body.movedStatic && node
+            && inMask(mask, node->layer())) {
+            visit(NodeRef{owner}, body.remembered);
+        }
+    }
+}
+
+void PhysicsBodies::forEachBodyTriangle(NodeId owner, const std::function<void(const StaticTriangle&)>& visit) const
+{
+    const auto found = m_bodies.find(owner);
+    if (found == m_bodies.end() || found->second.id.IsInvalid()) {
+        return;
+    }
+    const Pose& pose = found->second.remembered;
+    const Mat4 toLocal = glm::inverse(glm::translate(Mat4(1.0f), pose.position) * glm::mat4_cast(pose.rotation));
+    visitBodyTriangles(m_interface, found->second.id, owner, 0.0f, &toLocal, visit);
 }
 
 JPH::BodyID PhysicsBodies::bodyOf(NodeId owner) const

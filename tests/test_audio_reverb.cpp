@@ -97,6 +97,35 @@ TEST_CASE_FIXTURE(RoomFixture, "Audio reverb: the tail in a large stone box is l
     CHECK(large.tailShare() > small * 1.5f);
 }
 
+TEST_CASE_FIXTURE(RoomFixture, "Audio reverb: walls moved by code still reflect, as their own moving meshes")
+{
+    // Коробка встаёт далеко, а потом её стены переносят к слушателю: они
+    // уходят из неподвижного мира в подвижные меши, и хвост тот же, что у
+    // коробки, стоявшей тут с начала.
+    room(6.0f, AcousticPreset::Stone);
+    const float still = tailShare();
+    REQUIRE(still > 0.01f);
+
+    RoomFixture moved;
+    moved.room(6.0f, AcousticPreset::Stone);
+    std::vector<Node3D*> walls;
+    for (const auto& child : moved.scene.root()->children()) {
+        if (child->name().starts_with("Wall")) {
+            walls.push_back(static_cast<Node3D*>(child.get()));
+        }
+    }
+    const Vec3 away(200.0f, 0.0f, 0.0f);
+    for (Node3D* wall : walls) {
+        wall->transform().setPosition(wall->transform().position() + away);
+    }
+    moved.scene.advance(kFrame);
+    for (Node3D* wall : walls) {
+        wall->transform().setPosition(wall->transform().position() - away);
+    }
+    moved.scene.advance(kFrame);
+    CHECK(moved.tailShare() == doctest::Approx(still).epsilon(0.25));
+}
+
 TEST_CASE_FIXTURE(RoomFixture, "Audio reverb: a box of Fabric rings shorter than one of Stone")
 {
     room(12.0f, AcousticPreset::Stone);

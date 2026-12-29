@@ -243,3 +243,66 @@ TEST_CASE_FIXTURE(Fixture, "PhysicsWorld: two colliders told to ignore each othe
     physics().ignoreCollision(a, b, false);
     CHECK_FALSE(physics().collisionIgnored(a, b));
 }
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Queries: a static body moved by code leaves the static world once, then only its pose changes, its triangles "
+    "stay in its own axes"
+)
+{
+    box("Wall", {0.0f, 0.0f, 0.0f});
+    Node3D& door = box("Door", {5.0f, 0.0f, 0.0f});
+    run(kFrame);
+    const auto staticTriangles = [&](bool withMoved) {
+        std::size_t count = 0;
+        physics().forEachStaticTriangle(
+            kAllLayers,
+            [&](const StaticTriangle&) {
+                ++count;
+            },
+            0.0f,
+            withMoved
+        );
+
+        return count;
+    };
+    const std::size_t both = staticTriangles(true);
+    CHECK(staticTriangles(false) == both);
+    const std::uint64_t before = physics().staticGeometryRevision();
+
+    // Первый сдвиг: тело уходит из неподвижного мира, ревизия растёт.
+    door.transform().setPosition({5.0f, 0.0f, 1.0f});
+    run(kFrame);
+    const std::uint64_t moved = physics().staticGeometryRevision();
+    CHECK(moved > before);
+    CHECK(staticTriangles(false) == both / 2);
+    CHECK(staticTriangles(true) == both);
+    // Дальше двигается только его поза.
+    for (int i = 0; i < 10; ++i) {
+        door.transform().setRotation(
+            glm::angleAxis(glm::radians(9.0f * static_cast<float>(i)), Vec3(0.0f, 1.0f, 0.0f))
+        );
+        run(kFrame);
+    }
+    CHECK(physics().staticGeometryRevision() == moved);
+    std::vector<std::pair<NodeRef, Pose>> movedBodies;
+    physics().forEachMovedStatic(kAllLayers, [&](NodeRef body, const Pose& pose) {
+        movedBodies.emplace_back(body, pose);
+    });
+    REQUIRE(movedBodies.size() == 1);
+    CHECK(movedBodies.front().first.id == door.id());
+    CHECK(movedBodies.front().second.position.z == doctest::Approx(1.0f));
+
+    // Треугольники - в осях тела: куб 1 x 1 x 1 вокруг его середины.
+    Vec3 low(std::numeric_limits<float>::max());
+    Vec3 high(std::numeric_limits<float>::lowest());
+    physics().forEachBodyTriangle({door.id()}, [&](const StaticTriangle& triangle) {
+        for (const Vec3& corner : triangle.vertices) {
+            low = glm::min(low, corner);
+            high = glm::max(high, corner);
+        }
+    });
+    CHECK(low.x == doctest::Approx(-0.5f).epsilon(0.01));
+    CHECK(high.x == doctest::Approx(0.5f).epsilon(0.01));
+    CHECK(high.z == doctest::Approx(0.5f).epsilon(0.01));
+}
