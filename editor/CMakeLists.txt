@@ -60,6 +60,7 @@ add_library(yqlora_editor STATIC
     src/SplineEditing.cpp
     src/TerrainBrushes.cpp
     src/TerrainErosion.cpp
+    src/TerrainImages.cpp
     src/TerrainEditing.cpp
     src/CurveEditing.cpp
     src/ParticleEffectEditing.cpp

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace yqlora::editor {
 
@@ -381,6 +382,121 @@ std::optional<TerrainHoleEdit> holeTerrain(
         const bool hole = data.holes[static_cast<std::size_t>(z * grid.side + x)] == kTerrainHole;
         edit.holes[value] = (inside ? cut : hole) ? std::uint8_t{1} : std::uint8_t{0};
     });
+
+    return edit;
+}
+
+std::optional<TerrainHoleEdit> meshHoleTerrain(
+    const TerrainData& data,
+    std::span<const Vec3> triangles,
+    float margin,
+    bool cut
+)
+{
+    constexpr std::size_t kCorners = 3;
+    if (triangles.size() < kCorners) {
+        return std::nullopt;
+    }
+    const Grid grid = sampleGrid(data.settings);
+    const float reach = std::max(margin, 0.0f);
+    Vec2 low(std::numeric_limits<float>::max());
+    Vec2 high(std::numeric_limits<float>::lowest());
+    for (const Vec3& corner : triangles) {
+        low = glm::min(low, Vec2(corner.x, corner.z));
+        high = glm::max(high, Vec2(corner.x, corner.z));
+    }
+    const auto first = [&](float at) {
+        return std::max(static_cast<int>(std::ceil((at - reach) / grid.step)), 0);
+    };
+    const auto last = [&](float at) {
+        return std::min(static_cast<int>(std::floor((at + reach) / grid.step)), grid.side - 1);
+    };
+    const TerrainRegion area{
+        .x = first(low.x),
+        .z = first(low.y),
+        .width = last(high.x) - first(low.x) + 1,
+        .height = last(high.y) - first(low.y) + 1,
+    };
+    if (area.width <= 0 || area.height <= 0) {
+        return std::nullopt;
+    }
+    const auto count = static_cast<std::size_t>(area.width * area.height);
+    // Есть ли у меша поверхность над землёй, под ней и вообще над отсчётом.
+    std::vector<std::uint8_t> above(count, 0);
+    std::vector<std::uint8_t> below(count, 0);
+    std::vector<std::uint8_t> under(count, 0);
+    constexpr float kFlat = 1e-9f;
+    for (std::size_t i = 0; i + kCorners <= triangles.size(); i += kCorners) {
+        const Vec3& a = triangles[i];
+        const Vec3& b = triangles[i + 1];
+        const Vec3& c = triangles[i + 2];
+        // Площадь проекции на XZ; у стены отвесно вниз она ноль - стену
+        // отсчёт не видит, а видит крышу и дно.
+        const float doubled = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+        if (std::abs(doubled) < kFlat) {
+            continue;
+        }
+        const int x0 = std::max(static_cast<int>(std::ceil(std::min({a.x, b.x, c.x}) / grid.step)), area.x);
+        const int x1 = std::min(
+            static_cast<int>(std::floor(std::max({a.x, b.x, c.x}) / grid.step)),
+            area.x + area.width - 1
+        );
+        const int z0 = std::max(static_cast<int>(std::ceil(std::min({a.z, b.z, c.z}) / grid.step)), area.z);
+        const int z1 = std::min(
+            static_cast<int>(std::floor(std::max({a.z, b.z, c.z}) / grid.step)),
+            area.z + area.height - 1
+        );
+        for (int z = z0; z <= z1; ++z) {
+            for (int x = x0; x <= x1; ++x) {
+                const Vec2 point = grid.position(x, z);
+                const float u = ((b.x - point.x) * (c.z - point.y) - (c.x - point.x) * (b.z - point.y)) / doubled;
+                const float v = ((c.x - point.x) * (a.z - point.y) - (a.x - point.x) * (c.z - point.y)) / doubled;
+                const float w = 1.0f - u - v;
+                if (u < 0.0f || v < 0.0f || w < 0.0f) {
+                    continue;
+                }
+                const float meshHeight = u * a.y + v * b.y + w * c.y;
+                const float ground = terrainHeight(
+                    data.settings,
+                    data.heights[static_cast<std::size_t>(z * grid.side + x)]
+                );
+                const auto index = static_cast<std::size_t>((z - area.z) * area.width + x - area.x);
+                under[index] = 1;
+                (meshHeight > ground ? above : below)[index] = 1;
+            }
+        }
+    }
+    // Отсчёты, которых касается правка, с запасом margin вокруг.
+    const int radius = static_cast<int>(std::ceil(reach / grid.step));
+    std::vector<std::uint8_t> touched(count, 0);
+    for (int row = 0; row < area.height; ++row) {
+        for (int column = 0; column < area.width; ++column) {
+            const auto index = static_cast<std::size_t>(row * area.width + column);
+            if (cut ? !(above[index] && below[index]) : !under[index]) {
+                continue;
+            }
+            for (int dz = -radius; dz <= radius; ++dz) {
+                for (int dx = -radius; dx <= radius; ++dx) {
+                    const int nx = column + dx;
+                    const int nz = row + dz;
+                    const float distance = glm::length(Vec2(static_cast<float>(dx), static_cast<float>(dz)))
+                                           * grid.step;
+                    if (nx >= 0 && nz >= 0 && nx < area.width && nz < area.height && distance <= reach) {
+                        touched[static_cast<std::size_t>(nz * area.width + nx)] = 1;
+                    }
+                }
+            }
+        }
+    }
+    TerrainHoleEdit edit{.region = area, .holes = std::vector<std::uint8_t>(count)};
+    for (int row = 0; row < area.height; ++row) {
+        for (int column = 0; column < area.width; ++column) {
+            const auto index = static_cast<std::size_t>(row * area.width + column);
+            const bool hole = data.holes[static_cast<std::size_t>((area.z + row) * grid.side + area.x + column)]
+                              == kTerrainHole;
+            edit.holes[index] = (touched[index] ? cut : hole) ? std::uint8_t{1} : std::uint8_t{0};
+        }
+    }
 
     return edit;
 }

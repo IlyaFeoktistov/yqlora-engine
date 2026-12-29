@@ -8,10 +8,14 @@
 #include "yqlora/editor/ResourceInspection.hpp"
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/editor/Snapping.hpp"
+#include "yqlora/editor/TerrainImages.hpp"
 #include "yqlora/import/TerrainFileWriter.hpp"
+#include "yqlora/render/MeshData.hpp"
+#include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/TextureData.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
+#include "yqlora/scene/NodeTree.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/Transform3D.hpp"
 #include "yqlora/terrain/Terrain.hpp"
@@ -22,6 +26,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <string>
 
 namespace yqlora::editor {
@@ -36,23 +41,29 @@ constexpr int kFirstWeightMap = 2;
 // Далеко ли ищет кисть землю под курсором, метры.
 constexpr float kBrushPickDistance = 20000.0f;
 
-// Штрих кисти: плитки ресурса до и после.
+// Штрих кисти, дыры по мешам или ввод карты: плитки ресурсов до и после.
 class TerrainStrokeCommand final : public Command {
 public:
-    TerrainStrokeCommand(ResourceId resource, std::vector<TerrainTileBytes> tiles)
-        : m_resource(resource)
-        , m_tiles(std::move(tiles))
+    explicit TerrainStrokeCommand(std::vector<TerrainResourceTiles> tiles)
+        : m_tiles(std::move(tiles))
     {
     }
 
     bool apply(EditorSession& session) override
     {
-        return session.terrainEditing().applyTiles(m_resource, m_tiles, true);
+        bool done = true;
+        for (const TerrainResourceTiles& tiles : m_tiles) {
+            done = session.terrainEditing().applyTiles(tiles, true) && done;
+        }
+
+        return done;
     }
 
     void revert(EditorSession& session) override
     {
-        session.terrainEditing().applyTiles(m_resource, m_tiles, false);
+        for (const TerrainResourceTiles& tiles : m_tiles) {
+            session.terrainEditing().applyTiles(tiles, false);
+        }
     }
 
     // Ресурс, а не сцена: отмена работает и после Stop.
@@ -62,9 +73,61 @@ public:
     }
 
 private:
-    ResourceId m_resource;
-    std::vector<TerrainTileBytes> m_tiles;
+    std::vector<TerrainResourceTiles> m_tiles;
 };
+
+// Точка мира в осях узла ландшафта и обратно.
+Vec3 toTerrain(const Terrain& terrain, const Vec3& world)
+{
+    const auto* node = static_cast<const Node3D*>(terrain.owner());
+
+    return Vec3(glm::inverse(node->worldMatrix()) * Vec4(world, 1.0f));
+}
+
+Vec3 fromTerrain(const Terrain& terrain, const Vec3& local)
+{
+    const auto* node = static_cast<const Node3D*>(terrain.owner());
+
+    return Vec3(node->worldMatrix() * Vec4(local, 1.0f));
+}
+
+// Область растёт до отсчёта (x, z).
+void growRegion(std::optional<TerrainRegion>& region, int x, int z)
+{
+    if (!region) {
+        region = TerrainRegion{.x = x, .z = z, .width = 1, .height = 1};
+
+        return;
+    }
+    const int right = std::max(region->x + region->width, x + 1);
+    const int far = std::max(region->z + region->height, z + 1);
+    region->x = std::min(region->x, x);
+    region->z = std::min(region->z, z);
+    region->width = right - region->x;
+    region->height = far - region->z;
+}
+
+// Все плитки карт, где data и changed разошлись.
+TerrainResourceTiles changedTiles(ResourceId id, const TerrainData& data, const TerrainData& changed)
+{
+    TerrainResourceTiles result{.resource = id};
+    const std::vector<TerrainMap<const std::uint8_t>> before = terrainMaps(data);
+    const std::vector<TerrainMap<const std::uint8_t>> after = terrainMaps(changed);
+    for (std::size_t map = 0; map < before.size() && map < after.size(); ++map) {
+        const int perSide = terrainTilesPerSide(before[map].side);
+        for (int tile = 0; tile < perSide * perSide; ++tile) {
+            std::vector<std::uint8_t> was = terrainTileBytes(before[map], tile);
+            std::vector<std::uint8_t> now = terrainTileBytes(after[map], tile);
+            if (was != now) {
+                result.tiles.push_back(
+                    {.map = static_cast<int>(map), .tile = tile, .before = std::move(was), .after = std::move(now)}
+                );
+            }
+        }
+    }
+
+    return result;
+}
 
 // Плитки карты со стороной side, которых касается область.
 template <typename Each>
@@ -218,12 +281,62 @@ std::shared_ptr<const TerrainStamp> TerrainEditing::stamp()
     return m_stamp.stamp;
 }
 
-Vec2 TerrainEditing::toLocal(const Terrain& terrain, const Vec3& world) const
-{
-    const auto* node = static_cast<const Node3D*>(terrain.owner());
-    const Vec4 local = glm::inverse(node->worldMatrix()) * Vec4(world, 1.0f);
+namespace {
 
-    return {local.x, local.z};
+// Ландшафты-файлы сцены, включённые, по одному на ресурс; first - первым.
+std::vector<Terrain*> fileTerrains(EditorSession& session, Terrain* first)
+{
+    std::vector<Terrain*> terrains;
+    if (first) {
+        terrains.push_back(first);
+    }
+    for (Terrain* terrain : session.scene().components<Terrain>()) {
+        const bool taken = std::ranges::any_of(terrains, [&](const Terrain* other) {
+            return other->data.id == terrain->data.id;
+        });
+        if (!taken && terrain->activeAndEnabled() && terrain->terrainData()
+            && isResourceFile(session, terrain->data.id)) {
+            terrains.push_back(terrain);
+        }
+    }
+
+    return terrains;
+}
+
+} // namespace
+
+std::vector<Terrain*> TerrainEditing::editableTerrains() const
+{
+    Terrain* selected = target();
+
+    return selected ? fileTerrains(m_session, selected) : std::vector<Terrain*>{};
+}
+
+Terrain* TerrainEditing::terrainOf(const Part& part) const
+{
+    return m_session.scene().find(ComponentRef<Terrain>{{part.node}, part.terrain});
+}
+
+TerrainEditing::Part& TerrainEditing::partOf(Terrain& terrain)
+{
+    for (Part& part : m_stroke->parts) {
+        if (part.resource == terrain.data.id) {
+            return part;
+        }
+    }
+
+    return m_stroke->parts.emplace_back(
+        Part{.node = terrain.owner()->id(), .terrain = terrain.id(), .resource = terrain.data.id}
+    );
+}
+
+TerrainHeightField& TerrainEditing::heightsOf(Part& part, const TerrainData& data)
+{
+    if (!part.heights) {
+        part.heights = terrainHeightField(data);
+    }
+
+    return *part.heights;
 }
 
 bool TerrainEditing::beginStroke(const Vec3& world)
@@ -234,28 +347,39 @@ bool TerrainEditing::beginStroke(const Vec3& world)
     }
     m_session.finishEdit();
     const TerrainData& data = *terrain->terrainData();
-    const std::optional<TerrainSurfacePoint> start = terrainSurfaceAt(data, toLocal(*terrain, world));
+    const Vec3 local = toTerrain(*terrain, world);
+    const std::optional<TerrainSurfacePoint> start = terrainSurfaceAt(data, {local.x, local.z});
     m_stroke = Stroke{
-        .node = terrain->owner()->id(),
-        .terrain = terrain->id(),
-        .resource = terrain->data.id,
-        .flattenHeight = start ? start->height : 0.0f,
-        .before = {},
+        .flattenHeight = start ? fromTerrain(*terrain, {local.x, start->height, local.z}).y : world.y,
     };
     continueStroke(world, 0.0f);
 
     return true;
 }
 
-void TerrainEditing::remember(const TerrainData& data, int map, const TerrainRegion& region)
+void TerrainEditing::remember(Part& part, const TerrainData& data, int map, const TerrainRegion& region)
 {
     const std::vector<TerrainMap<const std::uint8_t>> maps = terrainMaps(data);
     forEachTile(maps[static_cast<std::size_t>(map)].side, region, [&](int tile) {
         const std::pair key{map, tile};
-        if (!m_stroke->before.contains(key)) {
-            m_stroke->before.emplace(key, terrainTileBytes(maps[static_cast<std::size_t>(map)], tile));
+        if (!part.before.contains(key)) {
+            part.before.emplace(key, terrainTileBytes(maps[static_cast<std::size_t>(map)], tile));
         }
     });
+}
+
+void TerrainEditing::pushHeights(Part& part, Terrain& terrain, const TerrainRegion& region)
+{
+    const TerrainHeightField& field = *part.heights;
+    std::vector<float> heights;
+    heights.reserve(static_cast<std::size_t>(region.width * region.height));
+    for (int z = region.z; z < region.z + region.height; ++z) {
+        for (int x = region.x; x < region.x + region.width; ++x) {
+            heights.push_back(field.heights[static_cast<std::size_t>(z * field.side + x)]);
+        }
+    }
+    remember(part, *terrain.terrainData(), kHeightsMap, region);
+    terrain.setHeights(region, heights);
 }
 
 void TerrainEditing::continueStroke(const Vec3& world, float seconds)
@@ -263,47 +387,173 @@ void TerrainEditing::continueStroke(const Vec3& world, float seconds)
     if (!m_stroke) {
         return;
     }
-    auto* terrain = m_session.scene().find(ComponentRef<Terrain>{{m_stroke->node}, m_stroke->terrain});
-    const TerrainData* data = terrain ? terrain->terrainData() : nullptr;
-    if (!data) {
+    const std::shared_ptr<const TerrainStamp> mask = stamp();
+    for (Terrain* terrain : editableTerrains()) {
+        const TerrainData* data = terrain->terrainData();
+        // Радиус кисти - в метрах мира, у ландшафта под масштабом - свой.
+        const auto* node = static_cast<const Node3D*>(terrain->owner());
+        const float scale = glm::length(Vec3(node->worldMatrix()[0]));
+        TerrainBrush local = brush;
+        local.radius = brush.radius / std::max(scale, kMinTerrainBrushRadius);
+        local.stamp = mask;
+        const Vec3 point = toTerrain(*terrain, world);
+        const Vec2 center(point.x, point.z);
+        const float reach = local.radius * (mask ? glm::root_two<float>() : 1.0f);
+        const float size = data->settings.size;
+        if (center.x < -reach || center.y < -reach || center.x > size + reach || center.y > size + reach) {
+            continue;
+        }
+        switch (tool) {
+        case TerrainTool::Paint:
+            if (const auto edit = paintTerrain(*data, local, center, seconds)) {
+                Part& part = partOf(*terrain);
+                for (std::size_t layer = 0; layer < data->weights.size(); ++layer) {
+                    remember(part, *data, kFirstWeightMap + static_cast<int>(layer), edit->region);
+                }
+                terrain->setLayerWeights(local.layer, edit->region, edit->weights);
+            }
+            break;
+        case TerrainTool::CutHoles:
+        case TerrainTool::FillHoles:
+            if (const auto edit = holeTerrain(*data, local, center, tool == TerrainTool::CutHoles)) {
+                remember(partOf(*terrain), *data, kHolesMap, edit->region);
+                terrain->setHoles(edit->region, edit->holes);
+            }
+            break;
+        default: {
+            // Выравнивание - к высоте мира под началом штриха.
+            const float target = toTerrain(*terrain, {world.x, m_stroke->flattenHeight, world.z}).y;
+            const auto existing = std::ranges::find_if(m_stroke->parts, [&](const Part& part) {
+                return part.resource == terrain->data.id && part.heights;
+            });
+            std::optional<TerrainHeightField> made;
+            if (existing == m_stroke->parts.end()) {
+                made = terrainHeightField(*data);
+            }
+            const TerrainHeightField& field = made ? *made : *existing->heights;
+            const auto edit = sculptTerrain(field, tool, local, center, seconds, target, ++m_dabs);
+            if (!edit) {
+                break;
+            }
+            Part& part = partOf(*terrain);
+            if (!part.heights) {
+                part.heights = std::move(made);
+            }
+            const auto index = static_cast<std::size_t>(&part - m_stroke->parts.data());
+            applyTerrainHeightEdit(*part.heights, *edit);
+            pushHeights(part, *terrain, edit->region);
+            stitch(index, edit->region);
+            break;
+        }
+        }
+    }
+}
+
+void TerrainEditing::stitch(std::size_t index, const TerrainRegion& edited)
+{
+    // Доля шага, при которой точки двух сеток - одна точка.
+    constexpr float kSameSample = 1e-3f;
+    Terrain* own = terrainOf(m_stroke->parts[index]);
+    if (!own) {
         return;
     }
-    // Радиус кисти - в метрах мира, у ландшафта под масштабом - свой.
-    const auto* node = static_cast<const Node3D*>(terrain->owner());
-    const float scale = glm::length(Vec3(node->worldMatrix()[0]));
-    TerrainBrush local = brush;
-    local.radius = brush.radius / std::max(scale, kMinTerrainBrushRadius);
-    local.stamp = stamp();
-    const Vec2 center = toLocal(*terrain, world);
-    switch (tool) {
-    case TerrainTool::Paint:
-        if (const auto edit = paintTerrain(*data, local, center, seconds)) {
-            for (std::size_t layer = 0; layer < data->weights.size(); ++layer) {
-                remember(*data, kFirstWeightMap + static_cast<int>(layer), edit->region);
+    const auto heightAt = [&](std::size_t part, int x, int z) -> float& {
+        TerrainHeightField& field = *m_stroke->parts[part].heights;
+
+        return field.heights[static_cast<std::size_t>(z * field.side + x)];
+    };
+    const int side = m_stroke->parts[index].heights->side;
+    const float step = m_stroke->parts[index].heights->step;
+    const int last = side - 1;
+    std::optional<TerrainRegion> ownChanged;
+    for (Terrain* other : editableTerrains()) {
+        if (other == own || other->data.id == m_stroke->parts[index].resource) {
+            continue;
+        }
+        const TerrainData& theirData = *other->terrainData();
+        const float theirSize = theirData.settings.size;
+        const float theirStep = theirSize / static_cast<float>(theirData.settings.resolution);
+        // Мелкая сетка встаёт на грубую, а не наоборот.
+        if (theirStep < step * (1.0f - kSameSample)) {
+            continue;
+        }
+        const bool same = theirStep <= step * (1.0f + kSameSample);
+        const float slack = theirStep * kSameSample;
+        struct Shared {
+            int x;
+            int z;
+            int theirX;
+            int theirZ;
+        };
+        std::vector<Shared> shared;
+        for (int z = edited.z; z < edited.z + edited.height; ++z) {
+            for (int x = edited.x; x < edited.x + edited.width; ++x) {
+                if (x != 0 && z != 0 && x != last && z != last) {
+                    continue;
+                }
+                float& height = heightAt(index, x, z);
+                const Vec3 world = fromTerrain(
+                    *own,
+                    {static_cast<float>(x) * step, height, static_cast<float>(z) * step}
+                );
+                const Vec3 theirs = toTerrain(*other, world);
+                if (theirs.x < -slack || theirs.z < -slack || theirs.x > theirSize + slack
+                    || theirs.z > theirSize + slack) {
+                    continue;
+                }
+                if (!same) {
+                    const Vec2 at(std::clamp(theirs.x, 0.0f, theirSize), std::clamp(theirs.z, 0.0f, theirSize));
+                    if (const auto surface = terrainSurfaceAt(theirData, at)) {
+                        height = toTerrain(*own, fromTerrain(*other, {at.x, surface->height, at.y})).y;
+                        growRegion(ownChanged, x, z);
+                    }
+                    continue;
+                }
+                const float gx = theirs.x / theirStep;
+                const float gz = theirs.z / theirStep;
+                const auto theirX = static_cast<int>(std::lround(gx));
+                const auto theirZ = static_cast<int>(std::lround(gz));
+                if (std::abs(gx - static_cast<float>(theirX)) <= kSameSample
+                    && std::abs(gz - static_cast<float>(theirZ)) <= kSameSample) {
+                    shared.push_back({x, z, theirX, theirZ});
+                }
             }
-            terrain->setLayerWeights(local.layer, edit->region, edit->weights);
         }
-        break;
-    case TerrainTool::CutHoles:
-    case TerrainTool::FillHoles:
-        if (const auto edit = holeTerrain(*data, local, center, tool == TerrainTool::CutHoles)) {
-            remember(*data, kHolesMap, edit->region);
-            terrain->setHoles(edit->region, edit->holes);
+        if (shared.empty()) {
+            continue;
         }
-        break;
-    default: {
-        if (!m_stroke->heights) {
-            m_stroke->heights = terrainHeightField(*data);
+        // Новая часть может сдвинуть остальные в памяти: дальше - по номерам.
+        heightsOf(partOf(*other), theirData);
+        const auto neighbour = static_cast<std::size_t>(
+            std::ranges::find(m_stroke->parts, other->data.id, &Part::resource) - m_stroke->parts.begin()
+        );
+        std::optional<TerrainRegion> theirChanged;
+        for (const Shared& point : shared) {
+            float& mine = heightAt(index, point.x, point.z);
+            float& theirs = heightAt(neighbour, point.theirX, point.theirZ);
+            const Vec3 mineWorld = fromTerrain(
+                *own,
+                {static_cast<float>(point.x) * step, mine, static_cast<float>(point.z) * step}
+            );
+            const Vec3 theirWorld = fromTerrain(
+                *other,
+                {static_cast<float>(point.theirX) * theirStep, theirs, static_cast<float>(point.theirZ) * theirStep}
+            );
+            if (mineWorld.y == theirWorld.y) {
+                continue;
+            }
+            const float middle = (mineWorld.y + theirWorld.y) * 0.5f;
+            mine = toTerrain(*own, {mineWorld.x, middle, mineWorld.z}).y;
+            theirs = toTerrain(*other, {theirWorld.x, middle, theirWorld.z}).y;
+            growRegion(ownChanged, point.x, point.z);
+            growRegion(theirChanged, point.theirX, point.theirZ);
         }
-        const auto
-            edit = sculptTerrain(*m_stroke->heights, tool, local, center, seconds, m_stroke->flattenHeight, ++m_dabs);
-        if (edit) {
-            remember(*data, kHeightsMap, edit->region);
-            applyTerrainHeightEdit(*m_stroke->heights, *edit);
-            terrain->setHeights(edit->region, edit->heights);
+        if (theirChanged) {
+            pushHeights(m_stroke->parts[neighbour], *other, *theirChanged);
         }
-        break;
     }
+    if (ownChanged) {
+        pushHeights(m_stroke->parts[index], *own, *ownChanged);
     }
 }
 
@@ -314,44 +564,212 @@ bool TerrainEditing::endStroke()
     }
     const Stroke stroke = std::move(*m_stroke);
     m_stroke.reset();
-    const auto* terrain = m_session.scene().find(ComponentRef<Terrain>{{stroke.node}, stroke.terrain});
-    const TerrainData* data = terrain ? terrain->terrainData() : nullptr;
-    if (!data || stroke.before.empty()) {
-        return false;
-    }
-    const std::vector<TerrainMap<const std::uint8_t>> maps = terrainMaps(*data);
-    std::vector<TerrainTileBytes> tiles;
-    for (const auto& [key, before] : stroke.before) {
-        std::vector<std::uint8_t> after = terrainTileBytes(maps[static_cast<std::size_t>(key.first)], key.second);
-        if (after != before) {
-            tiles.push_back({.map = key.first, .tile = key.second, .before = before, .after = std::move(after)});
+    std::vector<TerrainResourceTiles> changed;
+    for (const Part& part : stroke.parts) {
+        const Terrain* terrain = terrainOf(part);
+        const TerrainData* data = terrain ? terrain->terrainData() : nullptr;
+        if (!data) {
+            continue;
+        }
+        const std::vector<TerrainMap<const std::uint8_t>> maps = terrainMaps(*data);
+        TerrainResourceTiles tiles{.resource = part.resource};
+        for (const auto& [key, before] : part.before) {
+            std::vector<std::uint8_t> after = terrainTileBytes(maps[static_cast<std::size_t>(key.first)], key.second);
+            if (after != before) {
+                tiles.tiles.push_back(
+                    {.map = key.first, .tile = key.second, .before = before, .after = std::move(after)}
+                );
+            }
+        }
+        if (!tiles.tiles.empty()) {
+            changed.push_back(std::move(tiles));
         }
     }
-    if (tiles.empty()) {
+    if (changed.empty()) {
         return false;
     }
-    const bool done = m_session.execute(std::make_unique<TerrainStrokeCommand>(stroke.resource, std::move(tiles)));
+    const bool done = m_session.execute(std::make_unique<TerrainStrokeCommand>(std::move(changed)));
     m_session.finishEdit();
 
     return done;
 }
 
-bool TerrainEditing::applyTiles(ResourceId id, const std::vector<TerrainTileBytes>& tiles, bool after)
+bool TerrainEditing::applyTiles(const TerrainResourceTiles& tiles, bool after)
 {
     ResourceCache& cache = m_session.resources();
-    const TerrainData* current = cache.find<TerrainData>(id);
+    const TerrainData* current = cache.find<TerrainData>(tiles.resource);
     if (!current) {
         return false;
     }
     TerrainData data = *current;
     const std::vector<TerrainMap<std::uint8_t>> maps = terrainMaps(data);
-    for (const TerrainTileBytes& tile : tiles) {
+    for (const TerrainTileBytes& tile : tiles.tiles) {
         if (static_cast<std::size_t>(tile.map) < maps.size()) {
             setTerrainTileBytes(maps[static_cast<std::size_t>(tile.map)], tile.tile, after ? tile.after : tile.before);
         }
     }
 
-    return write(id, data) && cache.replace(id, std::move(data));
+    return write(tiles.resource, data) && cache.replace(tiles.resource, std::move(data));
+}
+
+namespace {
+
+// Включённые меши в выделенных ветках, кроме ландшафтов; visit(узел, меш).
+template <typename Visit>
+void forEachSelectedMesh(EditorSession& session, Visit&& visit)
+{
+    Scene& scene = session.scene();
+    ResourceCache& resources = session.resources();
+    for (const MeshRenderer* renderer : scene.components<MeshRenderer>()) {
+        const Node* owner = renderer->owner();
+        if (!renderer->activeAndEnabled() || owner->getComponent<Terrain>()) {
+            continue;
+        }
+        const bool selected = std::ranges::any_of(session.selection().nodes(), [&](NodeId id) {
+            const Node* root = scene.find(id);
+            return root && isInBranch(*root, *owner);
+        });
+        const auto* node = dynamic_cast<const Node3D*>(owner);
+        const MeshData* mesh = selected ? resources.find<MeshData>(renderer->drawnMesh().id) : nullptr;
+        if (node && mesh) {
+            visit(*node, *mesh);
+        }
+    }
+}
+
+} // namespace
+
+bool TerrainEditing::selectionHasMeshes() const
+{
+    bool found = false;
+    forEachSelectedMesh(m_session, [&](const Node3D&, const MeshData&) {
+        found = true;
+    });
+
+    return found;
+}
+
+bool TerrainEditing::holesByMeshes(bool cut)
+{
+    if (m_session.playing() || m_stroke) {
+        return false;
+    }
+    std::vector<Vec3> world;
+    forEachSelectedMesh(m_session, [&](const Node3D& node, const MeshData& mesh) {
+        const Mat4& matrix = node.worldMatrix();
+        for (const std::uint32_t index : mesh.indices) {
+            world.emplace_back(matrix * Vec4(mesh.vertices[index].position, 1.0f));
+        }
+    });
+    if (world.empty()) {
+        return false;
+    }
+    m_session.finishEdit();
+    m_stroke = Stroke{};
+    const std::vector<Terrain*> terrains = fileTerrains(m_session, nullptr);
+    std::vector<Vec3> local(world.size());
+    for (Terrain* terrain : terrains) {
+        std::ranges::transform(world, local.begin(), [&](const Vec3& point) {
+            return toTerrain(*terrain, point);
+        });
+        const TerrainData& data = *terrain->terrainData();
+        const auto* node = static_cast<const Node3D*>(terrain->owner());
+        const float scale = glm::length(Vec3(node->worldMatrix()[0]));
+        if (const auto edit = meshHoleTerrain(data, local, holeMargin / std::max(scale, kMinTerrainBrushRadius), cut)) {
+            remember(partOf(*terrain), data, kHolesMap, edit->region);
+            terrain->setHoles(edit->region, edit->holes);
+        }
+    }
+
+    return endStroke();
+}
+
+bool TerrainEditing::replaceData(ResourceId id, const TerrainData& data)
+{
+    const TerrainData* current = m_session.resources().find<TerrainData>(id);
+    if (!current) {
+        return false;
+    }
+    TerrainResourceTiles tiles = changedTiles(id, *current, data);
+    if (tiles.tiles.empty()) {
+        return true;
+    }
+    std::vector<TerrainResourceTiles> changed;
+    changed.push_back(std::move(tiles));
+    m_session.finishEdit();
+    const bool done = m_session.execute(std::make_unique<TerrainStrokeCommand>(std::move(changed)));
+    m_session.finishEdit();
+
+    return done;
+}
+
+bool TerrainEditing::importHeights(ResourceId id, const std::filesystem::path& file, std::string& error)
+{
+    const TerrainData* current = m_session.resources().find<TerrainData>(id);
+    if (!current || !isResourceFile(m_session, id) || m_session.playing()) {
+        error = "the terrain is not a project file";
+
+        return false;
+    }
+    const std::optional<HeightImage> image = readHeightImage(file, error);
+    if (!image) {
+        return false;
+    }
+    TerrainData data = *current;
+    if (!applyTerrainHeightImage(data, *image)) {
+        error = "the height map is empty";
+
+        return false;
+    }
+
+    return replaceData(id, data);
+}
+
+bool TerrainEditing::exportHeights(ResourceId id, const std::filesystem::path& file, std::string& error)
+{
+    const TerrainData* data = m_session.resources().find<TerrainData>(id);
+    if (!data || !writeHeightImage(file, terrainHeightImage(*data))) {
+        error = std::format("'{}' is not written", toUtf8(file));
+
+        return false;
+    }
+
+    return true;
+}
+
+bool TerrainEditing::importWeights(ResourceId id, int layer, const std::filesystem::path& file, std::string& error)
+{
+    const TerrainData* current = m_session.resources().find<TerrainData>(id);
+    if (!current || !isResourceFile(m_session, id) || m_session.playing()) {
+        error = "the terrain is not a project file";
+
+        return false;
+    }
+    const std::optional<WeightImage> image = readWeightImage(file, error);
+    if (!image) {
+        return false;
+    }
+    TerrainData data = *current;
+    if (!applyTerrainWeightImage(data, layer, *image)) {
+        error = "the terrain has no such layer or the map is empty";
+
+        return false;
+    }
+
+    return replaceData(id, data);
+}
+
+bool TerrainEditing::exportWeights(ResourceId id, int layer, const std::filesystem::path& file, std::string& error)
+{
+    const TerrainData* data = m_session.resources().find<TerrainData>(id);
+    const WeightImage image = data ? terrainWeightImage(*data, layer) : WeightImage{};
+    if (image.values.empty() || !writeWeightImage(file, image)) {
+        error = std::format("'{}' is not written", toUtf8(file));
+
+        return false;
+    }
+
+    return true;
 }
 
 bool TerrainEditing::changeSettings(ResourceId id, const TerrainSettings& settings)

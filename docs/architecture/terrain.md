@@ -16,7 +16,10 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   they cannot disagree. The resource knows
   nothing about the scene; the component knows nothing about brushes; the
   brushes are the editor. Several terrains side by side make a larger
-  world; a brush that crosses an edge changes both, so the edges match.
+  world; a brush that crosses an edge changes both, so the edges match
+  **[done]**: after every dab the samples the terrains share on an edge
+  are brought together - to their mean on equal grids, a finer grid onto
+  a coarser one otherwise.
 - **The file** **[done]**. `.yterrain` is one binary file: the mark
   `YQTERRAN`, a JSON header (MessagePack) with the `FileFormat` version and
   the fields of `TerrainSettings` (size, resolution, weight resolution,
@@ -176,11 +179,15 @@ tools are there to make that join clean and reversible.
   which is as fine as the terrain's resolution.
 - **Tools** (the Terrain panel): **Cut** and **Fill** brushes with the
   same size, falloff and stamp as the others (a stamp gives a cave mouth
-  of any shape); **Cut by mesh**: the selected nodes with meshes (a cave
-  entrance prefab, blockout shapes) cut the terrain where they pass
-  through its surface, with an optional margin, one undo step; **Fill
-  all** under the selected nodes undoes that. A hole cut by mesh is plain
-  hole map: moving the mesh later does not move the hole (cut again).
+  of any shape); **Cut by mesh** **[done]**: the meshes of the selected
+  branches (a cave entrance prefab, blockout shapes) cut every terrain
+  under them where they pass through its surface - a sample where the
+  mesh has a surface both above and below the ground, so a closed shape
+  stuck into the ground and an open tube of a cave mouth both work -
+  with an optional margin, one undo step; **Fill all** under the
+  selected meshes (every sample under their footprint) undoes that. A
+  hole cut by mesh is plain hole map: moving the mesh later does not
+  move the hole (cut again).
 - **Seams**: the terrain skirt of a hole edge is not drawn, so the mesh of
   the cave mouth is what hides the edge; the material of the cave mouth
   may use the terrain layers (`<yqlora/terrain.glsl>`) to blend with the
@@ -229,7 +236,7 @@ its weight to the others).
   The noise brush comes with [noise](noise.md) (N.4).
 - **Paint**: a layer (weights stay normalized) **[done]**.
 - **Holes**: cut, fill, cut by mesh, fill all (see
-  [holes and caves](#holes-and-caves)).
+  [holes and caves](#holes-and-caves)) **[done]**.
 - **Details**: paint and erase density of a detail kind.
 - **Instances**: paint and erase instances of the selected prefabs with
   density, random rotation and scale ranges, alignment to the normal,
@@ -239,7 +246,12 @@ its weight to the others).
   layer (cliffs get rock, grass not on roads); past a limit the weight
   fades over `kRuleSlopeFade` degrees and `kRuleHeightFade` metres.
   Instances (FO.2) will take the same rules.
-- **Import and export**: 16-bit PNG and RAW height maps, PNG weight maps.
+- **Import and export** **[done]**, in the `.yterrain` inspector: 16-bit
+  PNG and RAW height maps (0 to 65535 over the terrain's height range),
+  8-bit PNG weight maps per layer (the other layers share the rest in
+  their old proportion); the top of a picture is the +Z side, a picture
+  of another size is stretched over the grid, an import is one undo
+  step (`TerrainImages`).
 - **"Create > Terrain"**: an empty terrain with a new `.yterrain` next to
   the scene and the default layer.
 
@@ -383,14 +395,19 @@ crater under an explosion and digging are the game, built on
   go down; a rule keeps a layer off slopes steeper than its limit and off
   another layer.
 
-### TR.4c Brushes: edges, holes by mesh, import and export
+### TR.4c Brushes: edges, holes by mesh, import and export [done]
 
-- Edges of neighbouring terrains, cut by mesh and fill all, import and
-  export of height and weight maps.
-- Tests: a stroke over an edge keeps the edge heights of both terrains
-  equal; cut by mesh makes holes only where the mesh passes through the
-  surface, and fill all undoes it; a 16-bit PNG exported and imported
-  gives the same heights.
+- Edges of neighbouring terrains (a stroke edits every terrain under the
+  brush and stitches the shared samples), cut by mesh and fill all,
+  import and export of height and weight maps; a stroke, a cut and an
+  import are one undo step over all terrains they change.
+- Tests: raising and smoothing over an edge keep the edge heights of
+  both terrains equal (one of them higher on its node), undone together;
+  cut by mesh makes holes only where the mesh passes through the
+  surface, the margin widens them, and fill all undoes it; a 16-bit PNG
+  exported and imported gives the same heights, a smaller picture is
+  stretched; an 8-bit weight map comes back the same and keeps the
+  weights whole.
 
 ### FO.1 Details
 

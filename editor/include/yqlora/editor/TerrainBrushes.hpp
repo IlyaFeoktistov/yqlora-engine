@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace yqlora {
@@ -166,6 +167,19 @@ std::optional<TerrainHoleEdit> holeTerrain(
     const TerrainData& data,
     const TerrainBrush& brush,
     const Vec2& center,
+    bool cut
+);
+
+// Дыры по мешам: triangles - треугольники в осях ландшафта, по три вершины
+// подряд. cut - вырезать отсчёты, где меш проходит сквозь землю (над ней
+// и под ней есть его поверхность: замкнутая фигура, воткнутая в землю,
+// или труба входа в пещеру), иначе засыпать все отсчёты под мешами; оба -
+// с запасом margin метров вокруг. Остальные отсчёты области как были.
+// nullopt - меши не над ландшафтом.
+std::optional<TerrainHoleEdit> meshHoleTerrain(
+    const TerrainData& data,
+    std::span<const Vec3> triangles,
+    float margin,
     bool cut
 );
 

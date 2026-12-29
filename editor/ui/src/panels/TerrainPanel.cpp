@@ -125,6 +125,36 @@ void drawRules(EditorSession& session, TerrainPaintRule& rule, const TerrainSett
     fieldHelp("editor.terrain.avoidLayerHelp");
 }
 
+// Дыры по мешам выделенных веток - когда выделены меши.
+void drawMeshHoles(EditorSession& session)
+{
+    TerrainEditing& editing = session.terrainEditing();
+    if (session.playing() || !editing.selectionHasMeshes()) {
+        return;
+    }
+    ImGui::Separator();
+    ImGui::TextUnformatted(tr("editor.terrain.meshHoles").c_str());
+    fieldHelp("editor.terrain.meshHolesHelp");
+    ImGui::DragFloat(
+        tr("editor.terrain.holeMargin").c_str(),
+        &editing.holeMargin,
+        kDragSpeed,
+        0.0f,
+        kMaxTerrainBrushRadius,
+        "%.2f"
+    );
+    fieldHelp("editor.terrain.holeMarginHelp");
+    if (ImGui::Button(tr("editor.terrain.cutByMesh").c_str())) {
+        editing.holesByMeshes(true);
+    }
+    fieldHelp("editor.terrain.cutByMeshHelp");
+    ImGui::SameLine();
+    if (ImGui::Button(tr("editor.terrain.fillUnderMesh").c_str())) {
+        editing.holesByMeshes(false);
+    }
+    fieldHelp("editor.terrain.fillUnderMeshHelp");
+}
+
 } // namespace
 
 void TerrainPanel::draw(EditorContext& context)
@@ -142,6 +172,7 @@ void TerrainPanel::draw(EditorContext& context)
         if (!session.playing() && session.project() && ImGui::Button(tr("editor.terrain.create").c_str())) {
             createTerrain(session, context.settings.snap);
         }
+        drawMeshHoles(session);
         ImGui::End();
 
         return;
@@ -253,6 +284,7 @@ void TerrainPanel::draw(EditorContext& context)
     }
     ImGui::Separator();
     ImGui::TextWrapped("%s", tr(editing.active ? "editor.terrain.hint" : "editor.terrain.off").c_str());
+    drawMeshHoles(session);
     ImGui::End();
 }
 

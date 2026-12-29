@@ -10,9 +10,13 @@
 #include <yqlora/editor/TerrainBrushes.hpp>
 #include <yqlora/editor/TerrainEditing.hpp>
 #include <yqlora/editor/TerrainErosion.hpp>
+#include <yqlora/editor/TerrainImages.hpp>
+#include <yqlora/import/HeightImage.hpp>
 #include <yqlora/import/TerrainFileWriter.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/project/Project.hpp>
+#include <yqlora/render/MeshRenderer.hpp>
+#include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
@@ -575,4 +579,143 @@ TEST_CASE("Terrain brush: terraces make flat ledges, rules keep a layer off stee
     REQUIRE(kept);
     CHECK(weightAt(*kept, 16.0f, 32.0f) == 0.0f);
     CHECK(weightAt(*kept, 48.0f, 32.0f) == doctest::Approx(1.0f));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Terrain editing: a stroke over an edge keeps the edge heights of both terrains equal")
+{
+    // Сосед справа - свой файл на той же сетке, на 2 м выше.
+    REQUIRE(
+        TerrainFileWriter()
+            .write(directory / "east.yterrain", makeTerrain(smallSettings({{grass}, {rock}}), kGround - 2.0f))
+    );
+    const ResourceId east = session.project()->resources().add("east.yterrain");
+    auto& eastNode = session.scene().root()->addChild<Node3D>("East");
+    eastNode.transform().setPosition({kSize, 2.0f, 0.0f});
+    auto& eastTerrain = eastNode.addComponent<Terrain>();
+    eastTerrain.data = {east};
+    session.scene().updateTransforms();
+    const auto eastData = [&]() -> const TerrainData& {
+        const auto* data = session.resources().find<TerrainData>(east);
+        REQUIRE(data);
+
+        return *data;
+    };
+    const int last = kMinTerrainResolution;
+    const auto edgesMatch = [&] {
+        for (int z = 0; z <= last; ++z) {
+            // Земля мира: у соседа - на 2 м выше узла.
+            REQUIRE(heightOf(cached(), last, z) == doctest::Approx(heightOf(eastData(), 0, z) + 2.0f).epsilon(1e-4));
+        }
+    };
+
+    editing().tool = TerrainTool::Raise;
+    editing().brush = {.radius = 6.0f, .strength = 1.0f, .falloff = 0.5f};
+    stroke(kSize - 1.0f, 32.0f, 0.5f);
+    CHECK(heightOf(cached(), last, sampleAt(32.0f)) > kGround + 0.5f);
+    CHECK(heightOf(eastData(), 0, sampleAt(32.0f)) + 2.0f > kGround + 0.5f);
+    edgesMatch();
+    // Сглаживание у стыка: соседи читают разные точки, а край - общий.
+    editing().tool = TerrainTool::Smooth;
+    stroke(kSize + 1.0f, 30.0f, 0.5f);
+    edgesMatch();
+    // Один шаг отмены - для обоих.
+    REQUIRE(session.undo());
+    REQUIRE(session.undo());
+    CHECK(heightOf(cached(), last, sampleAt(32.0f)) == doctest::Approx(kGround).epsilon(1e-4));
+    CHECK(heightOf(eastData(), 0, sampleAt(32.0f)) == doctest::Approx(kGround - 2.0f).epsilon(1e-4));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Terrain editing: cut by mesh makes holes only where the mesh passes through, fill undoes it"
+)
+{
+    // Куб 4 м наполовину в земле и куб над землёй.
+    auto& buried = session.scene().root()->addChild<Node3D>("Buried");
+    buried.transform().setPosition({20.0f, kGround, 20.0f});
+    buried.transform().setScale(Vec3(4.0f));
+    buried.addComponent<MeshRenderer>().setMesh(ResourceRef{builtin::kCubeMesh});
+    auto& floating = session.scene().root()->addChild<Node3D>("Floating");
+    floating.transform().setPosition({44.0f, kGround + 5.0f, 44.0f});
+    floating.transform().setScale(Vec3(4.0f));
+    floating.addComponent<MeshRenderer>().setMesh(ResourceRef{builtin::kCubeMesh});
+    session.scene().updateTransforms();
+
+    session.selection().select(buried.id());
+    session.selection().toggle(floating.id());
+    REQUIRE(editing().selectionHasMeshes());
+    editing().holeMargin = 0.0f;
+    REQUIRE(editing().holesByMeshes(true));
+    CHECK(terrain->holeAt(20.0f, 20.0f));
+    CHECK(terrain->holeAt(21.5f, 18.5f));
+    CHECK_FALSE(terrain->holeAt(23.0f, 20.0f));
+    CHECK_FALSE(terrain->holeAt(44.0f, 44.0f));
+    CHECK(heightOf(cached(), sampleAt(20.0f), sampleAt(20.0f)) == doctest::Approx(kGround).epsilon(1e-4));
+
+    // Запас - дыра шире следа.
+    REQUIRE(session.undo());
+    CHECK_FALSE(terrain->holeAt(20.0f, 20.0f));
+    editing().holeMargin = 2.0f;
+    REQUIRE(editing().holesByMeshes(true));
+    CHECK(terrain->holeAt(23.0f, 20.0f));
+    CHECK_FALSE(terrain->holeAt(25.0f, 20.0f));
+
+    // Засыпать под мешами - дыр нет, это отдельный шаг отмены.
+    REQUIRE(editing().holesByMeshes(false));
+    CHECK_FALSE(terrain->holeAt(20.0f, 20.0f));
+    CHECK_FALSE(terrain->holeAt(23.0f, 20.0f));
+    REQUIRE(session.undo());
+    CHECK(terrain->holeAt(20.0f, 20.0f));
+    CHECK_FALSE(editing().holesByMeshes(true));
+}
+
+TEST_CASE("Terrain maps: heights through a 16-bit PNG come back the same, weights through an 8-bit PNG")
+{
+    TerrainData data = makeTerrain(smallSettings({{1}, {2}, {3}}), kGround);
+    const int samples = terrainSamples(data.settings);
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 0; x < samples; ++x) {
+            data.heights[static_cast<std::size_t>(z * samples + x)] = terrainHeightValue(
+                data.settings,
+                kGround + 5.0f * std::sin(static_cast<float>(x) * 0.1f) + 0.1f * static_cast<float>(z)
+            );
+        }
+    }
+    const HeightImage image = terrainHeightImage(data);
+    CHECK(image.width == samples);
+    // Верх картинки - +Z: последняя строка карты.
+    CHECK(image.values[static_cast<std::size_t>(samples - 1)] == data.heights.back());
+    std::string error;
+    const auto decoded = heightImageFromBytes(heightImageBytes(image, ".png"), ".png", error);
+    REQUIRE_MESSAGE(decoded, error);
+    TerrainData loaded = makeTerrain(smallSettings({{1}, {2}, {3}}), 0.0f);
+    REQUIRE(applyTerrainHeightImage(loaded, *decoded));
+    CHECK(loaded.heights == data.heights);
+    // Вдвое меньшая картинка растягивается на сетку по прямой.
+    const HeightImage small{.width = 2, .height = 2, .values = {0, 0, 65535, 65535}};
+    REQUIRE(applyTerrainHeightImage(loaded, small));
+    CHECK(heightOf(loaded, 0, 0) == doctest::Approx(100.0f));
+    CHECK(heightOf(loaded, 0, samples - 1) == doctest::Approx(0.0f));
+    CHECK(heightOf(loaded, 3, samples / 2) == doctest::Approx(50.0f).epsilon(0.01));
+
+    // Вес слоя 1: левая половина - он один; остальные делят остаток.
+    const int texels = data.settings.weightResolution;
+    WeightImage weights{.width = texels, .height = texels, .values = {}};
+    weights.values.resize(static_cast<std::size_t>(texels * texels));
+    for (int y = 0; y < texels; ++y) {
+        for (int x = 0; x < texels; ++x) {
+            weights.values[static_cast<std::size_t>(y * texels + x)] = x < texels / 2 ? 255 : 0;
+        }
+    }
+    const auto readBack = weightImageFromBytes(weightImageBytes(weights), error);
+    REQUIRE_MESSAGE(readBack, error);
+    CHECK(*readBack == weights);
+    REQUIRE(applyTerrainWeightImage(data, 1, *readBack));
+    CHECK(data.weights[1][0] == kFullTerrainWeight);
+    CHECK(data.weights[1][static_cast<std::size_t>(texels - 1)] == 0);
+    for (std::size_t texel = 0; texel < data.weights[0].size(); ++texel) {
+        REQUIRE(data.weights[0][texel] + data.weights[1][texel] + data.weights[2][texel] == kFullTerrainWeight);
+    }
+    CHECK(terrainWeightImage(data, 1) == weights);
+    CHECK_FALSE(applyTerrainWeightImage(data, 5, weights));
 }

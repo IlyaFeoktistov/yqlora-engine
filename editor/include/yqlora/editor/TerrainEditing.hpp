@@ -6,9 +6,11 @@
 #include "yqlora/scene/ObjectId.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -33,12 +35,21 @@ struct TerrainTileBytes {
     std::vector<std::uint8_t> after;
 };
 
-// Кисти панели "Ландшафт" по выбранному ландшафту. Штрих правит копию
-// данных у компонента Terrain (картинка и столкновения догоняют его
-// областями), а до первой правки каждой плитки запоминает её. Конец
-// штриха - одна правка в истории: данные уходят в кэш ресурсов и в файл
-// .yterrain (пережимаются только изменённые плитки), отмена возвращает
-// запомненные плитки. Во время игры кистей нет.
+// Плитки одного ресурса ландшафта до и после правки.
+struct TerrainResourceTiles {
+    ResourceId resource = 0;
+    std::vector<TerrainTileBytes> tiles{};
+};
+
+// Кисти панели "Ландшафт" по выбранному ландшафту. Штрих правит копии
+// данных у компонентов Terrain (картинка и столкновения догоняют его
+// областями) всех ландшафтов-файлов под кистью, а до первой правки каждой
+// плитки запоминает её. Общие отсчёты на стыке соседних ландшафтов после
+// каждого мазка сводятся (stitch): при одной сетке - к среднему, иначе
+// мелкая сетка встаёт на грубую. Конец штриха - одна правка в истории:
+// данные уходят в кэш ресурсов и в файлы .yterrain (пережимаются только
+// изменённые плитки), отмена возвращает запомненные плитки. Во время игры
+// кистей нет.
 class TerrainEditing {
 public:
     explicit TerrainEditing(EditorSession& session);
@@ -77,31 +88,65 @@ public:
         return m_stroke.has_value();
     }
 
+    // Запас вокруг дыр по мешам, метры.
+    float holeMargin = 0.0f;
+    // Есть ли меши в выделенных ветках (кроме ландшафтов) - для дыр по мешам.
+    bool selectionHasMeshes() const;
+    // Дыры по мешам выделенных веток во всех ландшафтах-файлах под ними:
+    // cut - вырезать там, где меши проходят сквозь землю, иначе засыпать всё
+    // под ними (meshHoleTerrain). Одна правка; false - ничего не поменялось.
+    bool holesByMeshes(bool cut);
+
+    // Карты ресурса id из файлов и в файлы (TerrainImages): высоты - PNG 16
+    // бит или RAW, вес слоя - PNG 8 бит. Ввод - одна правка в истории.
+    // false и причина в error.
+    bool importHeights(ResourceId id, const std::filesystem::path& file, std::string& error);
+    bool exportHeights(ResourceId id, const std::filesystem::path& file, std::string& error);
+    bool importWeights(ResourceId id, int layer, const std::filesystem::path& file, std::string& error);
+    bool exportWeights(ResourceId id, int layer, const std::filesystem::path& file, std::string& error);
+
     // Новые настройки ресурса id (слои, размеры, диапазон высот): карты
     // пересчитываются (resizeTerrain), данные идут в кэш и в файл. Как
     // правки ресурсов в инспекторе - без истории. false - не годятся или
     // ресурс не правится.
     bool changeSettings(ResourceId id, const TerrainSettings& settings);
 
-    // Данные ресурса id - в кэш и в файл; плитки - на места (отмена и повтор
+    // Данные ресурса - в кэш и в файл; плитки - на места (отмена и повтор
     // штриха). false - ресурс не загружен или файл не записался.
-    bool applyTiles(ResourceId id, const std::vector<TerrainTileBytes>& tiles, bool after);
+    bool applyTiles(const TerrainResourceTiles& tiles, bool after);
 
 private:
-    bool write(ResourceId id, const TerrainData& data);
-    void remember(const TerrainData& data, int map, const TerrainRegion& region);
-    Vec2 toLocal(const Terrain& terrain, const Vec3& world) const;
-
-    struct Stroke {
+    // Часть штриха - один ресурс (через один компонент на нём).
+    struct Part {
         NodeId node = 0;
         ComponentId terrain = 0;
         ResourceId resource = 0;
-        float flattenHeight = 0.0f;
         // Высоты без округления до 16 бит - пока идёт штрих лепки.
         std::optional<TerrainHeightField> heights{};
         // Плитки до штриха по (карта, плитка).
-        std::map<std::pair<int, int>, std::vector<std::uint8_t>> before;
+        std::map<std::pair<int, int>, std::vector<std::uint8_t>> before{};
     };
+
+    struct Stroke {
+        // Высота мира под началом штриха - для выравнивания.
+        float flattenHeight = 0.0f;
+        std::vector<Part> parts{};
+    };
+
+    bool write(ResourceId id, const TerrainData& data);
+    // Ландшафты, которые правят кисти: включённые, с файлом проекта, по
+    // одному на ресурс (выбранный - первым).
+    std::vector<Terrain*> editableTerrains() const;
+    Terrain* terrainOf(const Part& part) const;
+    Part& partOf(Terrain& terrain);
+    TerrainHeightField& heightsOf(Part& part, const TerrainData& data);
+    void remember(Part& part, const TerrainData& data, int map, const TerrainRegion& region);
+    // Высоты сетки части в области - в копию у компонента.
+    void pushHeights(Part& part, Terrain& terrain, const TerrainRegion& region);
+    // Общие отсчёты стыков в области edited части - заодно с соседями.
+    void stitch(std::size_t part, const TerrainRegion& edited);
+    // Правка ресурса целиком (ввод карт) - одна правка в истории.
+    bool replaceData(ResourceId id, const TerrainData& data);
 
     EditorSession& m_session;
     std::optional<Stroke> m_stroke;
