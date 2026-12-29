@@ -33,6 +33,7 @@ GiVolumeData giData(const GiVolume& volume, const Node3D& node)
         .counts = counts,
         .intensity = std::clamp(volume.intensity, 0.0f, kMaxGiIntensity),
         .probesPerFrame = std::clamp(volume.probesPerFrame, 1, kMaxGiProbesPerFrame),
+        .refreshSeconds = std::clamp(volume.refreshSeconds, 0.0f, kMaxGiRefreshSeconds),
         .multipleBounces = volume.multipleBounces,
         .screenIntensity = std::clamp(volume.screenIntensity, 0.0f, kMaxGiIntensity),
         .screenRadius = std::clamp(volume.screenRadius, 0.0f, kMaxScreenGiRadius),

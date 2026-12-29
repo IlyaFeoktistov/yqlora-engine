@@ -4,8 +4,8 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/debug/FrameStats.hpp"
+#include "yqlora/debug/ProfileTable.hpp"
 #include "yqlora/editor/EditorSession.hpp"
-#include "yqlora/editor/ProfilerReport.hpp"
 #include "yqlora/i18n/Translate.hpp"
 
 #include <imgui.h>

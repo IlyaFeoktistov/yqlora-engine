@@ -1,12 +1,13 @@
 #pragma once
 
+#include "yqlora/core/Export.hpp"
 #include "yqlora/debug/Profiler.hpp"
 
 #include <cstddef>
 #include <string>
 #include <vector>
 
-namespace yqlora::editor {
+namespace yqlora {
 
 // Зона кадра в таблице профайлера: все её вызовы во всех потоках вместе.
 // total - сумма длительностей, self - без вложенных в неё зон.
@@ -18,9 +19,9 @@ struct ProfileZoneRow {
 };
 
 // Строки по зонам кадра capture, от дорогой (total) к дешёвой.
-std::vector<ProfileZoneRow> profileZoneTable(const ProfileCapture& capture);
+YQLORA_API std::vector<ProfileZoneRow> profileZoneTable(const ProfileCapture& capture);
 
 // Длительность кадра в миллисекундах.
-double frameMilliseconds(const ProfileFrame& frame);
+YQLORA_API double frameMilliseconds(const ProfileFrame& frame);
 
-} // namespace yqlora::editor
+} // namespace yqlora

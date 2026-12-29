@@ -1,9 +1,9 @@
-#include "yqlora/editor/ProfilerReport.hpp"
+#include "yqlora/debug/ProfileTable.hpp"
 
 #include <algorithm>
 #include <map>
 
-namespace yqlora::editor {
+namespace yqlora {
 
 namespace {
 
@@ -57,4 +57,4 @@ double frameMilliseconds(const ProfileFrame& frame)
     return milliseconds(frame.end - frame.start);
 }
 
-} // namespace yqlora::editor
+} // namespace yqlora

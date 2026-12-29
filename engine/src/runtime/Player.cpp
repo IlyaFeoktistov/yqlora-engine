@@ -2,6 +2,8 @@
 
 #include "yqlora/debug/DebugSettings.hpp"
 #include "yqlora/debug/FrameStats.hpp"
+#include "yqlora/debug/Profiler.hpp"
+#include "yqlora/debug/StatsReport.hpp"
 
 #include "yqlora/core/EngineTypes.hpp"
 #include "yqlora/core/Log.hpp"
@@ -24,6 +26,7 @@
 
 #include <cctype>
 #include <charconv>
+#include <fstream>
 #include <vector>
 
 namespace yqlora {
@@ -38,6 +41,10 @@ constexpr std::string_view kHiddenArgument = "--hidden";
 constexpr std::string_view kDebugArgument = "--debug";
 constexpr std::string_view kCookedArgument = "--cooked";
 constexpr std::string_view kSplashArgument = "--splash";
+constexpr std::string_view kStatsArgument = "--stats";
+constexpr std::string_view kSceneArgument = "--scene";
+// Столько кадров после старта игры - загрузка и сборка шейдеров: в замер не идут.
+constexpr int kStatsWarmupFrames = 120;
 // Имя модуля игры в папке собранной игры, без расширения системы.
 constexpr std::string_view kBuiltGameModuleName = "game";
 // Папка данных, если в имени проекта нет латинских букв и цифр.
@@ -76,7 +83,7 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
             options.splash = true;
         } else if (
             (argument == kProjectArgument || argument == kPackageArgument || argument == kModuleArgument
-             || argument == kFramesArgument)
+             || argument == kFramesArgument || argument == kStatsArgument || argument == kSceneArgument)
             && !hasValue
         ) {
             error = std::string(argument) + " needs a value";
@@ -88,6 +95,10 @@ std::optional<PlayerOptions> parsePlayerOptions(std::span<const std::string_view
             options.package = fromUtf8(arguments[++i]);
         } else if (argument == kModuleArgument) {
             options.module = fromUtf8(arguments[++i]);
+        } else if (argument == kSceneArgument) {
+            options.scene = std::string(arguments[++i]);
+        } else if (argument == kStatsArgument) {
+            options.statsReport = fromUtf8(arguments[++i]);
         } else if (argument == kFramesArgument) {
             const std::string_view value = arguments[++i];
             const auto [end, failure] = std::from_chars(value.data(), value.data() + value.size(), options.frames);
@@ -180,6 +191,11 @@ Player::~Player() = default;
 
 void Player::onStart()
 {
+    if (!m_options.statsReport.empty()) {
+        m_report = std::make_unique<StatsReport>();
+        services().stats().setProfiling(true);
+        profiler().setEnabled(true);
+    }
     const bool packaged = !m_options.package.empty();
     m_project = packaged ? Project::openPackage(m_options.package, registry())
                          : Project::open(m_options.project, registry());
@@ -246,7 +262,17 @@ void Player::onStart()
 
 void Player::startGame()
 {
-    const ResourceId startup = m_project->settings().get<GeneralSettings>().startupScene.id;
+    ResourceId startup = m_project->settings().get<GeneralSettings>().startupScene.id;
+    if (!m_options.scene.empty()) {
+        const ResourceId chosen = m_project->resources().id(fromUtf8(m_options.scene));
+        if (chosen == 0) {
+            log::error("Player: there is no scene '{}' in the project", m_options.scene);
+            quit(kPlayerNoStartupScene);
+
+            return;
+        }
+        startup = chosen;
+    }
     SceneRequests* scenes = game()->scene().system<SceneRequests>();
     if (!scenes || !scenes->start(Ref<SceneFile>{startup})) {
         log::error("Player: project '{}' has no startup scene that loads (General > Startup scene)", m_project->name());
@@ -277,6 +303,10 @@ void Player::onUpdate(float deltaSeconds)
             startGame();
         }
     }
+    // Прошлый кадр уже закончен: его статистика и зоны - в замер.
+    if (m_report && !m_splash && ++m_framesPlayed > kStatsWarmupFrames && services().stats().size() > 0) {
+        m_report->addFrame(services().stats().at(0), profiler().capture(0));
+    }
     if (m_options.frames > 0 && --m_framesLeft <= 0) {
         quit(0);
     }
@@ -297,6 +327,11 @@ void Player::onFrameExtracted(FrameData& frame)
 
 void Player::onShutdown()
 {
+    if (m_report) {
+        std::ofstream file(m_options.statsReport);
+        file << m_report->text();
+        log::info("Player: the stats of {} frames are in '{}'", m_report->frames(), toUtf8(m_options.statsReport));
+    }
     services().setProject(nullptr);
 }
 

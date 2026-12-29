@@ -139,7 +139,12 @@ what a save holds and when it is written, what its settings menu offers.
   `yqlora_add_game_module` in `.build/*/yqlora_game_module.txt`; a project
   without one runs without scripts. `--frames N` exits after N frames,
   `--hidden` keeps the window hidden (tests), `--debug` opens a console
-  and logs everything.
+  and logs everything. `--scene <path>` starts that scene of the project
+  instead of the startup one; `--stats <file>` measures the game: after
+  120 frames of loading every frame goes into the frame statistics and the
+  profiler, and on exit the file gets the averages (frame time with
+  percentiles, CPU stages, GPU passes, draw counters, the most expensive
+  zones).
 - Exit codes: 0 done, 1 crash, 2 bad arguments, 3 no project, 4 no
   startup scene that loads, 5 a game module that does not load. Each
   failure is written to the log first.

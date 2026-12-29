@@ -4,6 +4,7 @@
 #include "yqlora/render/CubeFaces.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/MeshLevels.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/Prepare.hpp"
 #include "yqlora/render/TerrainPass.hpp"
@@ -30,6 +31,12 @@ constexpr rhi::BindingSlot kSkySlot{kMaterialSet, 2};
 // Ближняя и дальняя плоскости граней захвата, метры: дальше - небо.
 constexpr float kCaptureNear = 0.05f;
 constexpr float kCaptureFar = 200.0f;
+// Съёмка пробы видит объём и столько метров вокруг него: свет дальше почти
+// не долетает, а рисовался бы в каждой грани каждой пробы.
+constexpr float kCaptureReach = 30.0f;
+// Подмеш, что на грани съёмки меньше стольких пикселей по высоте, не
+// рисуется: в свет пробы он почти ничего не даёт.
+constexpr float kMinCapturePixels = 2.0f;
 // Дальше полутора диагоналей ячейки расстояния до стен пробе не нужны.
 constexpr float kMaxDistanceCells = 1.5f;
 
@@ -186,7 +193,7 @@ GiPass::Volume& GiPass::volumeFor(const GiVolumeData& gi)
     return volume;
 }
 
-std::vector<int> GiPass::pickProbes(const GiVolumeData& gi, Volume& volume, const Vec3& camera) const
+std::vector<int> GiPass::pickProbes(const GiVolumeData& gi, Volume& volume, const Vec3& camera, float deltaTime) const
 {
     // Не снятые - первыми, потом давно не обновлённые, ближние к камере
     // важнее дальних.
@@ -203,7 +210,15 @@ std::vector<int> GiPass::pickProbes(const GiVolumeData& gi, Volume& volume, cons
     };
     std::vector<int> probes(volume.updated.size());
     std::iota(probes.begin(), probes.end(), 0);
-    const auto count = std::min(static_cast<std::size_t>(gi.probesPerFrame), probes.size());
+    std::size_t count = std::min(static_cast<std::size_t>(gi.probesPerFrame), probes.size());
+    // Сняты все: по кругу за refreshSeconds, остаток пробы копится к следующему кадру.
+    if (gi.refreshSeconds > 0.0f && std::ranges::find(volume.updated, kNever) == volume.updated.end()) {
+        volume.credit += static_cast<float>(probes.size()) * std::max(deltaTime, 0.0f) / gi.refreshSeconds;
+        // Не копится сверх кадра: после долгого кадра - не залп снимков.
+        volume.credit = std::min(volume.credit, static_cast<float>(gi.probesPerFrame));
+        count = std::min(count, static_cast<std::size_t>(volume.credit));
+        volume.credit -= static_cast<float>(count);
+    }
     std::ranges::partial_sort(probes, probes.begin() + static_cast<std::ptrdiff_t>(count), std::greater<>{}, priority);
     probes.resize(count);
 
@@ -264,8 +279,14 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
     });
     const Vec3 camera = inputs.frame.views.empty() ? gi.origin : inputs.frame.views.front().camera.position;
     const float maxDistance = glm::length(gi.spacing) * kMaxDistanceCells;
-    const Mat4 projection = math::perspective(glm::radians(kCubeFaceFovDegrees), 1.0f, kCaptureNear, kCaptureFar);
-    for (const int index : pickProbes(gi, volume, camera)) {
+    const float reach = glm::length(gi.spacing * Vec3(gi.counts - 1)) + kCaptureReach;
+    const Mat4 projection = math::perspective(
+        glm::radians(kCubeFaceFovDegrees),
+        1.0f,
+        kCaptureNear,
+        std::min(reach, kCaptureFar)
+    );
+    for (const int index : pickProbes(gi, volume, camera, inputs.frame.deltaTime)) {
         volume.updated[static_cast<std::size_t>(index)] = m_frame;
         ++m_updates;
         const Vec3 probe = gi.origin + Vec3(probeCoords(index, gi.counts)) * gi.spacing;
@@ -281,6 +302,9 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
         struct Face {
             rhi::Viewport viewport;
             EngineResources resources;
+            // Подмеши грани - копии с самым грубым уровнем детализации: на
+            // грани в kFaceSize пикселей подробный не виден.
+            std::vector<DrawItem> coarse;
             std::vector<const DrawItem*> items;
             Frustum frustum;
         };
@@ -306,7 +330,25 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             );
             PreparedView prepared = prepareView(inputs.frame.drawItems, inputs.frame.materials, faceView);
             prepared.items.resize(prepared.opaqueCount);
-            target.items = std::move(prepared.items);
+            target.coarse.reserve(prepared.items.size());
+            for (const DrawItem* item : prepared.items) {
+                // Второй уровень полосы растворения - тот же грубый: один раз.
+                if (item->lodFade > 0.0f
+                    || screenShare(item->bounds, faceView.camera) * static_cast<float>(kFaceSize) < kMinCapturePixels) {
+                    continue;
+                }
+                DrawItem coarse = *item;
+                if (coarse.mesh && !coarse.mesh->lods.empty()) {
+                    const IndexRange range = levelRange(*coarse.mesh, coarse.mesh->lods.size(), coarse.slot);
+                    coarse.firstIndex = range.firstIndex;
+                    coarse.indexCount = range.indexCount;
+                }
+                coarse.lodFade = 0.0f;
+                target.coarse.push_back(coarse);
+            }
+            for (const DrawItem& item : target.coarse) {
+                target.items.push_back(&item);
+            }
         }
         graph.addPass({
             .name = "gi capture",

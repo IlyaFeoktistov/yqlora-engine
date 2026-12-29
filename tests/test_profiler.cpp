@@ -1,14 +1,13 @@
 #include <doctest/doctest.h>
 
+#include <yqlora/debug/ProfileTable.hpp>
 #include <yqlora/debug/Profiler.hpp>
-#include <yqlora/editor/ProfilerReport.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <thread>
 
 using namespace yqlora;
-using namespace yqlora::editor;
 
 namespace {
 

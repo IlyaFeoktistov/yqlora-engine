@@ -331,6 +331,8 @@ struct GiVolumeData {
     IVec3 counts{2};
     float intensity = 1.0f;
     int probesPerFrame = 1;
+    // GiVolume::refreshSeconds; 0 - probesPerFrame каждый кадр.
+    float refreshSeconds = 0.0f;
     bool multipleBounces = true;
     // Экранная часть (GiVolume::screenIntensity, screenRadius).
     float screenIntensity = 0.0f;

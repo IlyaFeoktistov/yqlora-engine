@@ -86,10 +86,12 @@ private:
         // Кадр последнего снимка каждой пробы; kNever - не снята.
         std::vector<std::uint64_t> updated;
         bool cleared = false;
+        // Доля пробы, накопленная к пересъёмке по кругу (refreshSeconds).
+        float credit = 0.0f;
     };
 
     Volume& volumeFor(const GiVolumeData& gi);
-    std::vector<int> pickProbes(const GiVolumeData& gi, Volume& volume, const Vec3& camera) const;
+    std::vector<int> pickProbes(const GiVolumeData& gi, Volume& volume, const Vec3& camera, float deltaTime) const;
 
     const RenderContext& m_context;
     MeshPass& m_meshes;

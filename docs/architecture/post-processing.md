@@ -345,7 +345,13 @@ code of a game.
     a white diffuse surface like `ambientLight()`) and distances to the
     walls (16 x 16, mean and mean square); where nothing was drawn the sky
     light is taken. A few probes are updated per frame (`probesPerFrame`):
-    never captured first, then the oldest, near the camera before far.
+    never captured first, then the oldest, near the camera before far;
+    once every probe is captured, only as many as make a round over all
+    of them take `refreshSeconds` (4 by default; 0 - `probesPerFrame`
+    every frame), so a settled volume costs little and still follows the
+    time of day. A capture sees the volume and 30 m around it, skips
+    submeshes smaller than 2 pixels on its 32-pixel face and draws meshes
+    at their coarsest level of detail.
     Surfaces take the light of the eight probes around them (`gi.glsl`,
     as DDGI: trilinear weights, the side of the surface, Chebyshev
     visibility from the distances), so light does not leak through walls;
@@ -378,7 +384,7 @@ code of a game.
   the point (outside the sky light stays) and goes into the reflections
   as the light of rough metals (by roughness). Fields of `GiVolume`:
   `size`, `spacing`, `intensity` (0 is off), `probesPerFrame`,
-  `multipleBounces`, `screenIntensity` (0 is off), `screenRadius`.
+  `refreshSeconds`, `multipleBounces`, `screenIntensity` (0 is off), `screenRadius`.
   On where a `GiVolume` is; without it the scene lights as before.
 - Screen-space reflections belong to the lighting part of the
   photorealism stage, not here; they plug into the same stack of

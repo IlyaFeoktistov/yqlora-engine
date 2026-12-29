@@ -85,7 +85,6 @@ add_library(yqlora_editor STATIC
     src/ReferenceFields.cpp
     src/ResourceChoices.cpp
     src/ModelInspection.cpp
-    src/ProfilerReport.cpp
     src/ResourceInspection.cpp
     src/TextureInspection.cpp
     src/UiEditing.cpp

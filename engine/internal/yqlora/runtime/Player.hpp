@@ -15,6 +15,8 @@
 
 namespace yqlora {
 
+class StatsReport;
+
 class ScenePreload;
 class SplashSequence;
 
@@ -47,6 +49,12 @@ struct PlayerOptions {
     bool cooked = false;
     // Заставки и с --project (--splash): посмотреть их, не собирая игру.
     bool splash = false;
+    // Замер (--stats <файл>): статистика и профайлер пишут каждый кадр после
+    // загрузки, при выходе в файл идёт отчёт со средними (StatsReport).
+    std::filesystem::path statsReport;
+    // Сцена вместо стартовой (--scene <путь от папки проекта>): замер и
+    // проверка одного уровня без меню.
+    std::string scene;
 };
 
 // Аргументы командной строки без имени программы; nullopt и причина в
@@ -112,6 +120,9 @@ private:
     // Пока идут заставки: они и чтение стартовой сцены с глобальными узлами.
     std::unique_ptr<SplashSequence> m_splash;
     std::unique_ptr<ScenePreload> m_preload;
+    std::unique_ptr<StatsReport> m_report;
+    // Кадров с начала игры: первые - загрузка, в замер не идут.
+    int m_framesPlayed = 0;
 };
 
 // main проигрывателя: разбирает аргументы и запускает Player.

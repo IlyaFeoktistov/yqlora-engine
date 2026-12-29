@@ -4778,6 +4778,43 @@ TEST_CASE("OpenGL: GI follows a moved sun within the frames of its update budget
     CHECK(glm::length(then - now) < 0.01f);
 }
 
+TEST_CASE("OpenGL: GI probes, once all captured, follow a light change over their refresh time, not every frame")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    Renderer& renderer = *gl->renderer;
+    auto target = renderer.createRenderTarget(kGiSize, kGiSize);
+    RedWall scene;
+    constexpr int kBudget = 16;
+    constexpr float kRefreshSeconds = 60.0f;
+    scene.setGi(Vec3(-4.0f, 0.0f, -4.0f), Vec3(4.0f, 3.0f, 4.0f), 2.0f, kBudget);
+    scene.frame.gi->refreshSeconds = kRefreshSeconds;
+    scene.frame.deltaTime = 1.0f / 60.0f;
+    const int probes = scene.frame.gi->counts.x * scene.frame.gi->counts.y * scene.frame.gi->counts.z;
+    const int cycle = (probes + kBudget - 1) / kBudget;
+    // Первый круг - полным бюджетом: пробы ещё не сняты.
+    const std::vector<std::byte> before = scene.draw(renderer, *target, cycle * 2);
+    scene.setSun(Vec3(0.2f, -1.0f, 0.0f), ShadowMode::None);
+    // За круг бюджета при 60 к/с переснимается доля проб cycle / 3600: свет почти прежний.
+    const std::vector<std::byte> soon = scene.draw(renderer, *target, cycle);
+    // Секундные кадры: круг за 60 с проходит за 60 кадров.
+    scene.frame.deltaTime = 1.0f;
+    const std::vector<std::byte> later = scene.draw(renderer, *target, static_cast<int>(kRefreshSeconds) + cycle);
+    const Vec3 was = scene.colorAt(before, kNearRedWall);
+    const Vec3 then = scene.colorAt(soon, kNearRedWall);
+    const Vec3 now = scene.colorAt(later, kNearRedWall);
+    CAPTURE(was);
+    CAPTURE(then);
+    CAPTURE(now);
+    // Прямой свет сменился сразу, отражённый - только когда пробы пересняты:
+    // за круг бюджета (как без передышки) он ещё не догнал.
+    CHECK(glm::length(now - then) > 0.02f);
+    const std::vector<std::byte> after = scene.draw(renderer, *target, cycle);
+    CHECK(glm::length(scene.colorAt(after, kNearRedWall) - now) < 0.01f);
+}
+
 TEST_CASE("OpenGL: screen-space GI adds the light of a near sunlit wall that the coarse probe grid misses")
 {
     const auto gl = openGl();

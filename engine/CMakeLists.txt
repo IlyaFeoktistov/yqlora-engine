@@ -201,6 +201,8 @@ add_library(yqlora SHARED
     src/debug/DebugTypes.cpp
     src/debug/DebugSettings.cpp
     src/debug/FrameStats.cpp
+    src/debug/ProfileTable.cpp
+    src/debug/StatsReport.cpp
     src/debug/Profiler.cpp
     src/debug/StatsOverlay.cpp
     src/i18n/Language.cpp

@@ -2028,6 +2028,7 @@
         "ambientOcclusion": "Ambient occlusion",
         "volumetricFog": "Volumetric fog",
         "probesPerFrame": "Probes per frame",
+        "refreshSeconds": "Full refresh, s",
         "sourceMesh": "Source mesh",
         "startOffset": "Start offset",
         "alignToCurve": "Align to curve",
@@ -3605,6 +3606,7 @@
             "spacing": "Distance between probes in metres: smaller is finer and costs more.",
             "intensity": "A multiplier of the bounced light; 0 turns it off.",
             "probesPerFrame": "Probes updated each frame: those near the camera and not updated for long go first.",
+            "refreshSeconds": "Once every probe is captured, they are captured again in a round taking this long, no more than \"Probes per frame\" each frame: the light follows the time of day and moved objects with this delay instead of costing every frame. 0 - \"Probes per frame\" every frame.",
             "multipleBounces": "Light bounces many times through the probes of earlier frames, not once.",
             "screenIntensity": "A multiplier of the screen part over the probes: the light of what is seen near in the frame, for small details the grid misses; 0 turns it off.",
             "screenRadius": "How far the rays of the screen part go, metres."

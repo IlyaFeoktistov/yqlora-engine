@@ -10,6 +10,8 @@ inline constexpr float kDefaultGiSpacing = 2.0f;
 inline constexpr float kMinGiSpacing = 0.25f;
 inline constexpr int kDefaultGiProbesPerFrame = 8;
 inline constexpr int kMaxGiProbesPerFrame = 64;
+inline constexpr float kDefaultGiRefreshSeconds = 4.0f;
+inline constexpr float kMaxGiRefreshSeconds = 60.0f;
 inline constexpr float kMaxGiIntensity = 4.0f;
 inline constexpr float kDefaultScreenGiRadius = 2.0f;
 inline constexpr float kMaxScreenGiRadius = 20.0f;
@@ -33,6 +35,11 @@ public:
     // Проб, обновляемых за кадр: ближние к камере и давно не обновлённые -
     // первыми.
     int probesPerFrame = kDefaultGiProbesPerFrame;
+    // Когда все пробы уже сняты, они переснимаются по кругу за столько
+    // секунд, не больше probesPerFrame за кадр: свет догоняет время суток и
+    // переставленные предметы с этой задержкой, а не съедает каждый кадр.
+    // 0 - probesPerFrame каждый кадр.
+    float refreshSeconds = kDefaultGiRefreshSeconds;
     // Свет отражается многократно (через прошлые пробы), а не один раз.
     bool multipleBounces = true;
     // Экранная часть поверх проб: свет того, что видно в кадре рядом, для

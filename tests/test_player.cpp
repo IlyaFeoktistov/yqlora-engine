@@ -103,6 +103,13 @@ TEST_CASE("Player options: project, module, frames and flags; mistakes are repor
     CHECK(built->project.empty());
     CHECK(built->package.empty());
 
+    const auto measured = parse({"--project", "game", "--scene", "scenes/Level.yscene", "--stats", "stats.txt"}, error);
+    REQUIRE(measured);
+    CHECK(measured->scene == "scenes/Level.yscene");
+    CHECK(measured->statsReport == fs::path("stats.txt"));
+    CHECK_FALSE(parse({"--project", "game", "--stats"}, error));
+    CHECK_FALSE(parse({"--project", "game", "--scene"}, error));
+
     CHECK_FALSE(parse({"--project"}, error));
     CHECK_FALSE(parse({"--package"}, error));
     CHECK_FALSE(parse({"--project", "game", "--package", "game.ypak"}, error));
@@ -213,6 +220,16 @@ TEST_CASE("Player: runs the startup scene of a project with its game module and 
         )
         == 0
     );
+
+    // Сцена вместо стартовой: такой нет - тот же код, что без стартовой.
+    CHECK(runPlayer({"--project", folder, "--hidden", "--scene", "scenes/Missing.yscene"}) == kPlayerNoStartupScene);
+    // Замер: после кадров загрузки средние идут в файл.
+    const fs::path stats = test::freshDirectory("player_stats") / "stats.txt";
+    CHECK(runPlayer({"--project", folder, "--hidden", "--frames", "130", "--stats", stats.string()}) == 0);
+    const std::string report = platform::readFile(stats).value_or("");
+    CHECK(report.starts_with("frames "));
+    CHECK_FALSE(report.starts_with("frames 0"));
+    CHECK(report.find("CPU stages") != std::string::npos);
 
     const fs::path broken = test::freshDirectory("player_broken_module") / "broken.so";
     test::writeFile(broken, "not a library");

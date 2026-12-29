@@ -7,6 +7,7 @@
 #include <yqlora/core/FrameLoop.hpp>
 #include <yqlora/debug/FrameStats.hpp>
 #include <yqlora/debug/StatsOverlay.hpp>
+#include <yqlora/debug/StatsReport.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/input/InputSettings.hpp>
 #include <yqlora/material/MaterialData.hpp>
@@ -222,4 +223,31 @@ TEST_CASE("Statistics overlay: F3 cycles the levels, nothing is drawn while off,
     frame();
     CHECK(stats.level() == StatsLevel::Off);
     CHECK(frame() == 0);
+}
+
+TEST_CASE("Stats report: averages of frames, percentiles, GPU passes and the most expensive zones")
+{
+    StatsReport report;
+    for (int i = 0; i < 100; ++i) {
+        FrameSample sample;
+        sample.frameMs = i < 99 ? 10.0f : 50.0f;
+        sample.stageMs[static_cast<std::size_t>(FrameStage::Render)] = 4.0f;
+        sample.drawCalls = 200;
+        sample.gpuPasses = {{.name = "shadow cascades", .milliseconds = 2.0f}};
+        sample.gpuMs = 2.0f;
+        const ProfileCapture capture{
+            .frame = {.start = 0, .end = 10'000'000},
+            .tracks = {{.thread = "Main", .events = {{.name = "Physics", .start = 0, .end = 3'000'000}}}},
+        };
+        report.addFrame(sample, capture);
+    }
+    const std::string text = report.text();
+    CHECK(report.frames() == 100);
+    CHECK(text.find("average 10.40") != std::string::npos);
+    CHECK(text.find("median 10.00") != std::string::npos);
+    CHECK(text.find("worst 50.00") != std::string::npos);
+    CHECK(text.find("draw calls 200") != std::string::npos);
+    CHECK(text.find("2.000  shadow cascades") != std::string::npos);
+    CHECK(text.find("3.000") != std::string::npos);
+    CHECK(text.find("Physics") != std::string::npos);
 }
