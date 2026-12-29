@@ -249,7 +249,10 @@ its weight to the others).
 - **Paint**: a layer (weights stay normalized) **[done]**.
 - **Holes**: cut, fill, cut by mesh, fill all (see
   [holes and caves](#holes-and-caves)) **[done]**.
-- **Details**: paint and erase density of a detail kind.
+- **Details** **[done]**: plant and mow the density of the chosen detail
+  kind; planting keeps to the rules of placement below (no grass on a
+  road), mowing goes down to nothing. The kinds are edited in the
+  `.yterrain` inspector.
 - **Instances**: paint and erase instances of the selected prefabs with
   density, random rotation and scale ranges, alignment to the normal,
   slope and height limits; a click puts one.
@@ -459,7 +462,7 @@ Details and instances sway from WD.2 (wind comes after vegetation).
   freed; the number of instances in a cell follows the density within a
   tolerance; detail kinds and densities go through the file and back.
 
-### FO.1c The detail brush
+### FO.1c The detail brush [done]
 
 - The detail kinds in the `.yterrain` inspector, painting and erasing the
   density of the selected kind in the Terrain panel, one undo step per

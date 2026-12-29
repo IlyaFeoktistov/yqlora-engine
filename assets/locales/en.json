@@ -1237,6 +1237,9 @@
             "heightHelp": "The height the brush pulls the ground to, metres.",
             "layer": "Layer",
             "noLayers": "The terrain has no layers yet: add them in the inspector of its file.",
+            "detail": "Detail",
+            "detailKind": "Detail kind",
+            "noDetails": "The terrain has no detail kinds yet: add grass, flowers or small stones in the inspector of its file.",
             "terraceStep": "Step height",
             "terraceStepHelp": "Height of one terrace step, metres.",
             "terraceFlat": "Flat share",
@@ -1288,7 +1291,9 @@
                 "HydraulicErosion": "Water erosion",
                 "Paint": "Paint layer",
                 "CutHoles": "Cut holes",
-                "FillHoles": "Fill holes"
+                "FillHoles": "Fill holes",
+                "PaintDetails": "Plant details",
+                "EraseDetails": "Mow details"
             },
             "toolHelp": {
                 "Raise": "Lifts the ground under the brush, faster in the middle.",
@@ -1301,7 +1306,9 @@
                 "HydraulicErosion": "Raindrops run down the slopes, carry ground away and leave it in the low places: gullies, ridges and deposits in valleys.",
                 "Paint": "Paints the chosen layer: grass, sand, rock. The weights of the other layers give way.",
                 "CutHoles": "Cuts holes in the ground for cave mouths: no ground and no collisions there. The heights under a hole are kept.",
-                "FillHoles": "Fills holes back with the ground that was under them."
+                "FillHoles": "Fills holes back with the ground that was under them.",
+                "PaintDetails": "Thickens the chosen detail kind under the brush: grass, flowers, small stones. Keeps to the rules of slope, height and layer below.",
+                "EraseDetails": "Thins the chosen detail kind under the brush down to nothing: paths, mown lawns."
             }
         }
     },
@@ -2071,6 +2078,11 @@
         "triplanar": "Triplanar",
         "physicsMaterial": "Physics material",
         "weightResolution": "Weight resolution",
+        "detailResolution": "Detail resolution",
+        "details": "Details",
+        "tintFrom": "Tint from",
+        "tintTo": "Tint to",
+        "alignToNormal": "Lean with the slope",
         "minHeight": "Lowest height, m",
         "maxHeight": "Highest height, m",
         "lodDistance": "Detail distance"
@@ -3778,7 +3790,22 @@
             "weightResolution": "Texels of the layer weight maps along a side, a power of two from 64 to 4096: how sharp the borders of layers can be.",
             "minHeight": "The lowest height the terrain can have, metres.",
             "maxHeight": "The highest height the terrain can have, metres. The heights between the lowest and the highest have 65536 steps: a 1 km range gives 1.5 cm.",
-            "layers": "Layers of the ground in the order of their weights, at most 8."
+            "layers": "Layers of the ground in the order of their weights, at most 8.",
+            "detailResolution": "Texels of the detail density maps along a side, a power of two from 64 to 4096: how sharp the edge of a lawn or a path can be.",
+            "details": "Kinds of small things growing on the terrain - grass, flowers, small stones - at most 16. Each has its density map, painted with the brush of the Terrain panel."
+        },
+        "TerrainDetail": {
+            "mesh": "Mesh of one blade, flower or stone.",
+            "material": "Material of the mesh; for grass usually with alpha cutoff.",
+            "density": "How many stand on a square metre where the density map is full.",
+            "width": "Range of the scale across the mesh (X and Z): each one takes its own between the two.",
+            "height": "Range of the scale along the mesh (Y).",
+            "tintFrom": "One end of the colours the base colour is multiplied by: each one takes its own shade between the two.",
+            "tintTo": "The other end of the shades.",
+            "fadeStart": "From this distance to the camera, metres, they start to shrink away.",
+            "fadeEnd": "At this distance they are gone; farther nothing is made at all.",
+            "castShadows": "Cast shadows: costs more to draw, short grass rarely needs it.",
+            "alignToNormal": "0 - stands straight up, 1 - leans like the ground under it."
         },
         "Terrain": {
             "data": "Terrain resource: heights, layer weights and holes.",

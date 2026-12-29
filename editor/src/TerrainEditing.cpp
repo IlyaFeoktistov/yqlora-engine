@@ -413,6 +413,15 @@ void TerrainEditing::continueStroke(const Vec3& world, float seconds)
                 terrain->setLayerWeights(local.layer, edit->region, edit->weights);
             }
             break;
+        case TerrainTool::PaintDetails:
+        case TerrainTool::EraseDetails:
+            if (const auto
+                    edit = paintTerrainDetails(*data, local, center, seconds, tool == TerrainTool::EraseDetails)) {
+                const int map = kFirstWeightMap + static_cast<int>(data->weights.size()) + local.detail;
+                remember(partOf(*terrain), *data, map, edit->region);
+                terrain->setDetailDensity(local.detail, edit->region, edit->densities);
+            }
+            break;
         case TerrainTool::CutHoles:
         case TerrainTool::FillHoles:
             if (const auto edit = holeTerrain(*data, local, center, tool == TerrainTool::CutHoles)) {

@@ -39,6 +39,8 @@ constexpr ToolButton kTools[] = {
     {TerrainTool::Paint, icons::kTerrainPaint},
     {TerrainTool::CutHoles, icons::kTerrainCutHoles},
     {TerrainTool::FillHoles, icons::kTerrainFillHoles},
+    {TerrainTool::PaintDetails, icons::kTerrainPaintDetails},
+    {TerrainTool::EraseDetails, icons::kTerrainEraseDetails},
 };
 
 constexpr float kButtonSpacing = 2.0f;
@@ -72,6 +74,38 @@ std::string layerName(const EditorSession& session, const Ref<TerrainLayerData>&
 }
 
 // Правила краски: склон, высота, слой, поверх которого не красить.
+// Имя вида мелочи в списке: имя файла его меша, иначе номер.
+std::string detailName(const EditorSession& session, const TerrainDetail& detail, std::size_t index)
+{
+    const auto& project = session.project();
+    const auto path = project && detail.mesh.id != 0 ? project->resources().path(detail.mesh.id) : std::nullopt;
+
+    return path ? toUtf8(path->stem()) : tr("editor.terrain.detail") + " " + std::to_string(index + 1);
+}
+
+// Выбор вида мелочи кисти; видов нет - подсказка, где их завести.
+void drawDetailKinds(const EditorSession& session, TerrainBrush& brush, const TerrainSettings& settings)
+{
+    if (settings.details.empty()) {
+        ImGui::TextWrapped("%s", tr("editor.terrain.noDetails").c_str());
+
+        return;
+    }
+    if (ImGui::BeginListBox(tr("editor.terrain.detailKind").c_str())) {
+        for (std::size_t kind = 0; kind < settings.details.size(); ++kind) {
+            ImGui::PushID(static_cast<int>(kind));
+            if (ImGui::Selectable(
+                    detailName(session, settings.details[kind], kind).c_str(),
+                    brush.detail == static_cast<int>(kind)
+                )) {
+                brush.detail = static_cast<int>(kind);
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndListBox();
+    }
+}
+
 void drawRules(EditorSession& session, TerrainPaintRule& rule, const TerrainSettings& settings)
 {
     if (!ImGui::CollapsingHeader(tr("editor.terrain.rules").c_str())) {
@@ -264,6 +298,12 @@ void TerrainPanel::draw(EditorContext& context)
             ImGui::EndListBox();
         }
         drawRules(session, brush.rule, settings);
+    }
+    if (editing.tool == TerrainTool::PaintDetails || editing.tool == TerrainTool::EraseDetails) {
+        drawDetailKinds(session, brush, settings);
+        if (editing.tool == TerrainTool::PaintDetails) {
+            drawRules(session, brush.rule, settings);
+        }
     }
     ImGui::Separator();
     ImGui::TextUnformatted(tr("editor.terrain.stamp").c_str());

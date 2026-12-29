@@ -30,6 +30,8 @@ enum class TerrainTool : std::uint8_t {
     Paint,
     CutHoles,
     FillHoles,
+    PaintDetails,
+    EraseDetails,
 };
 
 // Штамп кисти: маска 0..1, width x height, строки вдоль +X (тексель (0, 0)
@@ -56,7 +58,8 @@ struct TerrainPaintRule {
 
 // Кисть: круг radius метров в осях ландшафта, сила 0..1, falloff - доля
 // радиуса у края, где сила плавно гаснет до нуля. height - высота для
-// SetHeight, layer - слой для Paint. Террасы: ступени terraceStep метров,
+// SetHeight, layer - слой для Paint, detail - вид мелочи для PaintDetails и
+// EraseDetails. Террасы: ступени terraceStep метров,
 // terraceFlat - доля ступени, что остаётся ровной. reposeAngle - самый
 // крутой склон, что держится у термической эрозии. Со штампом сила - его
 // маска на квадрате со стороной 2 * radius, повёрнутом на stampRotation
@@ -67,6 +70,7 @@ struct TerrainBrush {
     float falloff = 0.5f;
     float height = 0.0f;
     int layer = 0;
+    int detail = 0;
     float terraceStep = 2.0f;
     float terraceFlat = 0.7f;
     float reposeAngle = 35.0f;
@@ -156,6 +160,22 @@ std::optional<TerrainWeightEdit> paintTerrain(
     float seconds
 );
 
+// Новая плотность вида мелочи brush.detail в текселях его карты под кистью
+// за seconds секунд: растёт по правилам brush.rule, а с erase - убывает
+// без правил.
+struct TerrainDensityEdit {
+    TerrainRegion region;
+    std::vector<float> densities;
+};
+
+std::optional<TerrainDensityEdit> paintTerrainDetails(
+    const TerrainData& data,
+    const TerrainBrush& brush,
+    const Vec2& center,
+    float seconds,
+    bool erase
+);
+
 // Дыры отсчётов под кистью: cut - вырезать там, где сила кисти больше
 // половины, иначе засыпать; остальные отсчёты области как были.
 struct TerrainHoleEdit {
@@ -197,5 +217,7 @@ YQLORA_ENUM_NAMES(
     "HydraulicErosion",
     "Paint",
     "CutHoles",
-    "FillHoles"
+    "FillHoles",
+    "PaintDetails",
+    "EraseDetails"
 )

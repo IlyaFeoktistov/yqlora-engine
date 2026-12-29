@@ -335,6 +335,49 @@ TEST_CASE_FIXTURE(
     CHECK_FALSE(editing().beginStroke({1.0f, kGround, 1.0f}));
 }
 
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Terrain editing: the detail brush plants and mows a kind under it, a stroke is one undo step"
+)
+{
+    TerrainSettings settings = smallSettings({{grass}});
+    settings.detailResolution = kMinTerrainDetailResolution;
+    settings.details = {{.mesh = {builtin::kCubeMesh}}, {.mesh = {builtin::kSphereMesh}}};
+    REQUIRE(TerrainFileWriter().write(directory / "meadow.yterrain", makeTerrain(settings, kGround)));
+    const ResourceId meadow = session.project()->resources().add("meadow.yterrain");
+    auto& node = session.scene().root()->addChild<Node3D>("Meadow");
+    node.addComponent<Terrain>().data = {meadow};
+    session.scene().updateTransforms();
+    session.selection().select(node.id());
+    // Тексель плотности - метр.
+    const auto densityAt = [&](int kind, float x, float z) {
+        const auto* data = session.resources().find<TerrainData>(meadow);
+        REQUIRE(data);
+        const int side = data->settings.detailResolution;
+        const auto texel = static_cast<std::size_t>(static_cast<int>(z) * side + static_cast<int>(x));
+
+        return static_cast<float>(data->densities[static_cast<std::size_t>(kind)][texel])
+               / static_cast<float>(kFullTerrainDensity);
+    };
+
+    editing().tool = TerrainTool::PaintDetails;
+    editing().brush = {.radius = 4.0f, .strength = 1.0f, .falloff = 0.0f, .detail = 1};
+    stroke(20.0f, 20.0f, 0.25f);
+    const float planted = 0.25f * kTerrainPaintRate;
+    CHECK(densityAt(1, 20.0f, 20.0f) == doctest::Approx(planted).epsilon(0.02));
+    CHECK(densityAt(1, 30.0f, 20.0f) == 0.0f);
+    CHECK(densityAt(0, 20.0f, 20.0f) == 0.0f);
+
+    editing().tool = TerrainTool::EraseDetails;
+    stroke(20.0f, 20.0f, 0.1f);
+    CHECK(densityAt(1, 20.0f, 20.0f) == doctest::Approx(planted - 0.1f * kTerrainPaintRate).epsilon(0.03));
+
+    REQUIRE(session.undo());
+    CHECK(densityAt(1, 20.0f, 20.0f) == doctest::Approx(planted).epsilon(0.02));
+    REQUIRE(session.undo());
+    CHECK(densityAt(1, 20.0f, 20.0f) == 0.0f);
+}
+
 TEST_CASE_FIXTURE(Fixture, "Terrain editing: Create > Terrain makes a node with a new file, centred under the view")
 {
     session.setViewRay({Vec3(100.0f, 50.0f, 100.0f), glm::normalize(Vec3(0.0f, -1.0f, 0.0f))});

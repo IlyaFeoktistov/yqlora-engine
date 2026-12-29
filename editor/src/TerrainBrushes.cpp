@@ -40,6 +40,15 @@ Grid texelGrid(const TerrainSettings& settings)
     };
 }
 
+Grid detailGrid(const TerrainSettings& settings)
+{
+    return {
+        .side = settings.detailResolution,
+        .step = settings.size / static_cast<float>(settings.detailResolution),
+        .offset = 0.5f,
+    };
+}
+
 // Ступень террас ровная не вся: иначе подъёма между ступенями нет.
 constexpr float kMaxTerraceFlat = 0.95f;
 constexpr int kRgbaChannels = 4;
@@ -91,9 +100,9 @@ float ruleBand(float value, float low, float high, float fade)
     return std::min(below, above);
 }
 
-// Насколько правила пускают краску в точку position (оси ландшафта) с
-// текселем texel карт весов.
-float ruleFactor(const TerrainData& data, const TerrainPaintRule& rule, const Vec2& position, std::size_t texel)
+// Доля, которую правила пускают в точку position (оси ландшафта): слой
+// avoidLayer - по текселю карты весов под ней.
+float ruleFactor(const TerrainData& data, const TerrainPaintRule& rule, const Vec2& position)
 {
     float factor = 1.0f;
     if (rule.bySlope || rule.byHeight) {
@@ -108,6 +117,11 @@ float ruleFactor(const TerrainData& data, const TerrainPaintRule& rule, const Ve
         }
     }
     if (rule.avoidLayer >= 0 && static_cast<std::size_t>(rule.avoidLayer) < data.weights.size()) {
+        const Grid weights = texelGrid(data.settings);
+        const auto texelOf = [&](float at) {
+            return std::clamp(static_cast<int>(std::floor(at / weights.step)), 0, weights.side - 1);
+        };
+        const auto texel = static_cast<std::size_t>(texelOf(position.y) * weights.side + texelOf(position.x));
         factor *= 1.0f
                   - static_cast<float>(data.weights[static_cast<std::size_t>(rule.avoidLayer)][texel])
                         / static_cast<float>(kFullTerrainWeight);
@@ -353,8 +367,42 @@ std::optional<TerrainWeightEdit> paintTerrain(
     forEachUnder(grid, *region, brush, center, [&](std::size_t value, int x, int z, float force) {
         const auto texel = static_cast<std::size_t>(z * grid.side + x);
         const float current = static_cast<float>(layer[texel]) / static_cast<float>(kFullTerrainWeight);
-        const float allowed = force > 0.0f ? ruleFactor(data, brush.rule, grid.position(x, z), texel) : 0.0f;
+        const float allowed = force > 0.0f ? ruleFactor(data, brush.rule, grid.position(x, z)) : 0.0f;
         edit.weights[value] = std::min(current + force * allowed * kTerrainPaintRate * seconds, 1.0f);
+    });
+
+    return edit;
+}
+
+std::optional<TerrainDensityEdit> paintTerrainDetails(
+    const TerrainData& data,
+    const TerrainBrush& brush,
+    const Vec2& center,
+    float seconds,
+    bool erase
+)
+{
+    if (brush.detail < 0 || static_cast<std::size_t>(brush.detail) >= data.densities.size()) {
+        return std::nullopt;
+    }
+    const Grid grid = detailGrid(data.settings);
+    const std::optional<TerrainRegion> region = regionUnder(grid, center, brushReach(brush));
+    if (!region) {
+        return std::nullopt;
+    }
+    const std::vector<std::uint8_t>& density = data.densities[static_cast<std::size_t>(brush.detail)];
+    TerrainDensityEdit edit{.region = *region, .densities = {}};
+    edit.densities.resize(static_cast<std::size_t>(region->width * region->height));
+    forEachUnder(grid, *region, brush, center, [&](std::size_t value, int x, int z, float force) {
+        const float current = static_cast<float>(density[static_cast<std::size_t>(z * grid.side + x)])
+                              / static_cast<float>(kFullTerrainDensity);
+        const float step = force * kTerrainPaintRate * seconds;
+        if (erase) {
+            edit.densities[value] = std::max(current - step, 0.0f);
+        } else {
+            const float allowed = force > 0.0f ? ruleFactor(data, brush.rule, grid.position(x, z)) : 0.0f;
+            edit.densities[value] = std::min(current + step * allowed, 1.0f);
+        }
     });
 
     return edit;
