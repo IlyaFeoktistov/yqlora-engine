@@ -1708,6 +1708,53 @@ TEST_CASE("OpenGL: a terrain is drawn with its holes and takes the shadow of a b
     CHECK(scene.at(pixels, 2.5f, 1.5f) == doctest::Approx(lit).epsilon(0.05));
 }
 
+TEST_CASE("OpenGL: a triplanar terrain layer on flat ground is lit as the layer from above, without broken pixels")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Ровная земля: нормаль строго вверх, у трипланарной проекции две оси из
+    // трёх смотрят вдоль неё ровно ноль. Слой с ней светится так же, как
+    // обычный, - без чёрных и пересвеченных точек.
+    const auto litWith = [&](bool triplanar) {
+        ShadowScene scene;
+        scene.frame.drawItems.clear();
+        scene.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+        TerrainSettings settings;
+        settings.size = 16.0f;
+        settings.resolution = kMinTerrainResolution;
+        settings.weightResolution = kMinTerrainWeightResolution;
+        settings.layers = {{}};
+        const TerrainData data = makeTerrain(settings);
+        scene.frame.terrains.push_back({
+            .data = &data,
+            .id = builtin::kFirstProjectId + 1,
+            .revision = 1,
+            .world = glm::translate(Mat4(1.0f), Vec3(-8.0f, 0.0f, -8.0f)),
+            .material = scene.materials.addWithShader(scene.frame, builtin::kTerrainShader),
+            .layers = {FrameTerrainLayer{.id = builtin::kFirstProjectId + 2, .revision = 1, .triplanar = triplanar}},
+            .lodDistance = kDefaultTerrainLodDistance,
+        });
+        const auto pixels = scene.render(*gl->renderer);
+        std::vector<float> values;
+        for (const float x : {-3.0f, -1.0f, 0.5f, 2.0f}) {
+            for (const float z : {-2.0f, 0.0f, 1.5f}) {
+                values.push_back(scene.at(pixels, x, z));
+            }
+        }
+
+        return values;
+    };
+    const std::vector<float> plain = litWith(false);
+    const std::vector<float> triplanar = litWith(true);
+    REQUIRE(plain.front() > 0.2f);
+    for (std::size_t i = 0; i < plain.size(); ++i) {
+        CAPTURE(i);
+        CHECK(triplanar[i] == doctest::Approx(plain[i]).epsilon(0.05));
+    }
+}
+
 TEST_CASE("OpenGL: a material with alphaCutoff casts the shadow of its cut-out, without it the whole quad")
 {
     const auto gl = openGl();

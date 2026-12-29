@@ -188,10 +188,14 @@ TerrainLayerSample terrainLayer(int i, vec3 normal, float normalScale)
     result.mask = texture(terrainLayerMask, uvX).rgb * blend.x + texture(terrainLayerMask, uvY).rgb * blend.y
                   + texture(terrainLayerMask, uvZ).rgb * blend.z;
     // Нормали каждой проекции - в своём базисе: оси плоскости и нормаль к ней.
+    // Сторона оси - не sign(): у нормали строго вдоль другой оси он 0, и
+    // normalize(0) дал бы NaN, который свечение и экспозиция разносят на
+    // весь кадр.
     mat3 model = mat3(object.model);
-    vec3 axisX = normalize(model * vec3(sign(localNormal.x), 0.0, 0.0));
-    vec3 axisY = normalize(model * vec3(0.0, sign(localNormal.y), 0.0));
-    vec3 axisZ = normalize(model * vec3(0.0, 0.0, sign(localNormal.z)));
+    vec3 side = mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), localNormal));
+    vec3 axisX = normalize(model * vec3(side.x, 0.0, 0.0));
+    vec3 axisY = normalize(model * vec3(0.0, side.y, 0.0));
+    vec3 axisZ = normalize(model * vec3(0.0, 0.0, side.z));
     vec3 worldX = normalize(model * vec3(1.0, 0.0, 0.0));
     vec3 worldY = normalize(model * vec3(0.0, 1.0, 0.0));
     vec3 worldZ = normalize(model * vec3(0.0, 0.0, 1.0));
