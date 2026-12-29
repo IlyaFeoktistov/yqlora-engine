@@ -114,8 +114,15 @@ public:
     );
 
     // Треугольники неподвижных тел на слоях mask, в мире, с физическим
-    // материалом их коллайдера: геометрия мира для звука. Без тел - ничего.
-    void forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit);
+    // материалом их коллайдера: геометрия мира для звука и навигации. Без
+    // тел - ничего. heightFieldCell больше 0 - поля высот (ландшафт) сеткой
+    // не мельче этого шага, метры: звуку миллионы треугольников земли не
+    // нужны; 0 - как они сталкиваются.
+    void forEachStaticTriangle(
+        LayerMask mask,
+        const std::function<void(const StaticTriangle&)>& visit,
+        float heightFieldCell = 0.0f
+    );
 
     // Растёт, когда неподвижная геометрия меняется: тела появляются,
     // уходят, перестраиваются или их переносят.

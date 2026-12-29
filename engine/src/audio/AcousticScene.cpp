@@ -9,6 +9,7 @@
 #include <phonon.h>
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <tuple>
 #include <vector>
@@ -48,32 +49,47 @@ int acousticSceneType(const Acoustics& acoustics)
     return acoustics.embree() ? IPL_SCENETYPE_EMBREE : IPL_SCENETYPE_DEFAULT;
 }
 
-AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const TriangleSource& collect)
+AcousticMesh collectAcousticMesh(const TriangleSource& collect)
 {
-    std::vector<IPLVector3> vertices;
-    std::vector<IPLTriangle> triangles;
-    std::vector<IPLint32> materialIndices;
-    std::vector<IPLMaterial> materials;
-    std::map<MaterialKey, IPLint32> known;
+    AcousticMesh mesh;
+    std::map<MaterialKey, int> known;
     collect([&](const StaticTriangle& triangle) {
         const AcousticMaterial acoustic = triangle.material ? acousticMaterialOf(*triangle.material)
                                                             : acousticMaterialOf(PhysicsMaterialData{});
         const MaterialKey key{acoustic.absorption, acoustic.scattering, acoustic.transmission};
-        auto [found, added] = known.try_emplace(key, static_cast<IPLint32>(materials.size()));
+        const auto [found, added] = known.try_emplace(key, static_cast<int>(mesh.materials.size()));
         if (added) {
-            IPLMaterial material{};
-            std::copy(acoustic.absorption.begin(), acoustic.absorption.end(), material.absorption);
-            material.scattering = acoustic.scattering;
-            std::copy(acoustic.transmission.begin(), acoustic.transmission.end(), material.transmission);
-            materials.push_back(material);
+            mesh.materials.push_back(acoustic);
         }
-        const auto base = static_cast<IPLint32>(vertices.size());
-        for (const Vec3& corner : triangle.vertices) {
-            vertices.push_back(toIpl(corner));
-        }
-        triangles.push_back({{base, base + 1, base + 2}});
-        materialIndices.push_back(found->second);
+        mesh.vertices.insert(mesh.vertices.end(), std::begin(triangle.vertices), std::end(triangle.vertices));
+        mesh.materialIndices.push_back(found->second);
     });
+
+    return mesh;
+}
+
+AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const AcousticMesh& mesh)
+{
+    std::vector<IPLVector3> vertices;
+    vertices.reserve(mesh.vertices.size());
+    for (const Vec3& vertex : mesh.vertices) {
+        vertices.push_back(toIpl(vertex));
+    }
+    std::vector<IPLTriangle> triangles;
+    triangles.reserve(mesh.materialIndices.size());
+    for (std::size_t i = 0; i < mesh.materialIndices.size(); ++i) {
+        const auto base = static_cast<IPLint32>(i * 3);
+        triangles.push_back({{base, base + 1, base + 2}});
+    }
+    std::vector<IPLint32> materialIndices(mesh.materialIndices.begin(), mesh.materialIndices.end());
+    std::vector<IPLMaterial> materials;
+    for (const AcousticMaterial& acoustic : mesh.materials) {
+        IPLMaterial material{};
+        std::copy(acoustic.absorption.begin(), acoustic.absorption.end(), material.absorption);
+        material.scattering = acoustic.scattering;
+        std::copy(acoustic.transmission.begin(), acoustic.transmission.end(), material.transmission);
+        materials.push_back(material);
+    }
 
     AcousticSceneData data;
     IPLSceneSettings settings{};
@@ -85,15 +101,15 @@ AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const TriangleS
         return data;
     }
     if (!triangles.empty()) {
-        IPLStaticMeshSettings mesh{};
-        mesh.numVertices = static_cast<IPLint32>(vertices.size());
-        mesh.numTriangles = static_cast<IPLint32>(triangles.size());
-        mesh.numMaterials = static_cast<IPLint32>(materials.size());
-        mesh.vertices = vertices.data();
-        mesh.triangles = triangles.data();
-        mesh.materialIndices = materialIndices.data();
-        mesh.materials = materials.data();
-        if (iplStaticMeshCreate(data.scene, &mesh, &data.mesh) == IPL_STATUS_SUCCESS) {
+        IPLStaticMeshSettings meshSettings{};
+        meshSettings.numVertices = static_cast<IPLint32>(vertices.size());
+        meshSettings.numTriangles = static_cast<IPLint32>(triangles.size());
+        meshSettings.numMaterials = static_cast<IPLint32>(materials.size());
+        meshSettings.vertices = vertices.data();
+        meshSettings.triangles = triangles.data();
+        meshSettings.materialIndices = materialIndices.data();
+        meshSettings.materials = materials.data();
+        if (iplStaticMeshCreate(data.scene, &meshSettings, &data.mesh) == IPL_STATUS_SUCCESS) {
             iplStaticMeshAdd(data.mesh, data.scene);
         } else {
             data.mesh = nullptr;
@@ -103,6 +119,11 @@ AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const TriangleS
     iplSceneCommit(data.scene);
 
     return data;
+}
+
+AcousticSceneData buildAcousticScene(const Acoustics& acoustics, const TriangleSource& collect)
+{
+    return buildAcousticScene(acoustics, collectAcousticMesh(collect));
 }
 
 } // namespace yqlora

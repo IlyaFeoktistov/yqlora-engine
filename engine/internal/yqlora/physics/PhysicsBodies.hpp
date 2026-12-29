@@ -142,7 +142,11 @@ public:
 
     // Треугольники неподвижных тел на слоях mask, в мире, с материалом их
     // коллайдера.
-    void forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit) const;
+    void forEachStaticTriangle(
+        LayerMask mask,
+        const std::function<void(const StaticTriangle&)>& visit,
+        float heightFieldCell = 0.0f
+    ) const;
 
     // Тело узла-хозяина; невалидный ID, если у узла тела нет.
     JPH::BodyID bodyOf(NodeId owner) const;

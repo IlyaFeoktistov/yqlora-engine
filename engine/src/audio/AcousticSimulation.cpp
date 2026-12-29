@@ -16,6 +16,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <tuple>
 #include <vector>
@@ -95,10 +96,11 @@ struct AcousticSimulation::State {
     IPLSource source = nullptr;
     int irSize = 0;
 
-    // Сцена, на которой считает симулятор, и следующая, построенная главным
-    // потоком; меняются местами под simulationLock.
+    // Сцена, на которой считает симулятор, и треугольники следующей,
+    // собранные главным потоком: сцену из них строит этот поток, кадр её не
+    // ждёт. Под inputLock.
     AcousticSceneData current;
-    AcousticSceneData pending;
+    std::optional<AcousticMesh> pendingMesh;
     std::uint64_t geometryRevision = 0;
     bool hasGeometry = false;
     std::chrono::steady_clock::time_point geometryBuilt;
@@ -160,12 +162,20 @@ struct AcousticSimulation::State {
             iplSimulatorRelease(&simulator);
         }
         current.release();
-        pending.release();
     }
 
     void step()
     {
         std::lock_guard simulation(simulationLock);
+        std::optional<AcousticMesh> mesh;
+        {
+            std::lock_guard input(inputLock);
+            mesh.swap(pendingMesh);
+        }
+        AcousticSceneData built;
+        if (mesh) {
+            built = buildAcousticScene(*acoustics, *mesh);
+        }
         AudioEar ear;
         bool runReflections = false;
         bool runPaths = false;
@@ -173,11 +183,10 @@ struct AcousticSimulation::State {
             std::lock_guard input(inputLock);
             ear = listener;
             bool changed = switchProbes(wantedProbes);
-            if (pending.scene) {
-                iplSimulatorSetScene(simulator, pending.scene);
+            if (built.scene) {
+                iplSimulatorSetScene(simulator, built.scene);
                 current.release();
-                current = pending;
-                pending = {};
+                current = built;
                 changed = true;
             }
             runReflections = reflections;
@@ -399,10 +408,9 @@ void AcousticSimulation::setGeometry(std::uint64_t revision, const TriangleSourc
     state.geometryBuilt = now;
     state.geometryRevision = revision;
     state.hasGeometry = true;
-    AcousticSceneData built = buildAcousticScene(*state.acoustics, collect);
+    AcousticMesh mesh = collectAcousticMesh(collect);
     std::lock_guard input(state.inputLock);
-    state.pending.release();
-    state.pending = built;
+    state.pendingMesh = std::move(mesh);
 }
 
 void AcousticSimulation::setListener(const AudioEar& ear)

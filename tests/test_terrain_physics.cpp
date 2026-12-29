@@ -569,3 +569,54 @@ TEST_CASE_FIXTURE(
     CHECK(colliderMaterial(settings, collider, {10.0f, kGround, 10.0f}) == settings.materialFor({}));
     CHECK(colliderMaterial(settings, collider) == settings.materialFor({}));
 }
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Terrain collider: for sound the ground comes as a coarse grid on the same heights, holes left out, collisions "
+    "keep every cell"
+)
+{
+    Terrain& terrain = addTerrain(terrainFile("ground.yterrain", [](TerrainData& data) {
+        hills(data);
+        // Дыра 4 x 4 м у (20, 20).
+        const int samples = terrainSamples(data.settings);
+        const float spacing = data.settings.size / static_cast<float>(data.settings.resolution);
+        for (int z = 0; z < samples; ++z) {
+            for (int x = 0; x < samples; ++x) {
+                const Vec2 at = Vec2(static_cast<float>(x), static_cast<float>(z)) * spacing;
+                if (std::abs(at.x - 20.0f) < 2.0f && std::abs(at.y - 20.0f) < 2.0f) {
+                    data.holes[static_cast<std::size_t>(z * samples + x)] = kTerrainHole;
+                }
+            }
+        }
+    }));
+    run(kFrame);
+    const auto count = [&](float cell) {
+        std::size_t triangles = 0;
+        bool onGround = true;
+        bool overHole = false;
+        physics().forEachStaticTriangle(
+            kAllLayers,
+            [&](const StaticTriangle& triangle) {
+                ++triangles;
+                for (const Vec3& corner : triangle.vertices) {
+                    const auto height = terrain.heightAt(corner.x, corner.z);
+                    onGround = onGround && height && std::abs(*height - corner.y) < 0.01f;
+                }
+                const Vec3 middle = (triangle.vertices[0] + triangle.vertices[1] + triangle.vertices[2]) / 3.0f;
+                overHole = overHole || (std::abs(middle.x - 20.0f) < 1.0f && std::abs(middle.z - 20.0f) < 1.0f);
+            },
+            cell
+        );
+        CHECK(onGround);
+        CHECK_FALSE(overHole);
+
+        return triangles;
+    };
+    // Ландшафт 64 м: с шагом 4 м - 16 x 16 клеток по два треугольника без
+    // клеток дыры, без шага - все 256 x 256.
+    const std::size_t coarse = count(4.0f);
+    CHECK(coarse <= 16u * 16u * 2u);
+    CHECK(coarse >= 16u * 16u * 2u - 4u * 2u);
+    CHECK(count(0.0f) > 256u * 256u);
+}

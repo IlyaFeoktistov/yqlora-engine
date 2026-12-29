@@ -19,6 +19,9 @@ inline constexpr int kMaxVoices = 256;
 // за кадр.
 inline constexpr int kDefaultAcousticRays = 256;
 inline constexpr int kMaxAcousticRays = 8192;
+// Земля (поля высот) в геометрии звука - сеткой с таким шагом, метры:
+// холмы глушат и отражают так же, а треугольников в сотни раз меньше.
+inline constexpr float kAcousticTerrainCell = 4.0f;
 
 // Раздел Audio настроек проекта: шины и сколько звуков сразу. Применяется
 // сразу, в том числе во время Play: мир звука читает его каждый кадр.

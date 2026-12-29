@@ -88,7 +88,7 @@ bool ProbeBaking::start(AcousticProbes& probes)
     }
     const LayerMask layers = audioSettingsOf(services).occlusionLayers();
     m_geometry = std::make_unique<AcousticSceneData>(buildAcousticScene(acoustics, [&](const auto& visit) {
-        physics->forEachStaticTriangle(layers, visit);
+        physics->forEachStaticTriangle(layers, visit, kAcousticTerrainCell);
     }));
     std::vector<ProbePoint> points = placeProbes(
         acoustics,

@@ -641,7 +641,7 @@ void AudioWorld::updateReverb(bool immediately)
             m_state->simulation->setGeometry(
                 physics->staticGeometryRevision(),
                 [&](const auto& visit) {
-                    physics->forEachStaticTriangle(settings.occlusionLayers(), visit);
+                    physics->forEachStaticTriangle(settings.occlusionLayers(), visit, kAcousticTerrainCell);
                 },
                 immediately
             );

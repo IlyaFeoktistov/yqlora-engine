@@ -354,9 +354,13 @@ Split into four parts, a commit each.
   its collider, so a surface has one shape and one material for physics
   and sound; `staticGeometryRevision` tells when to build the Steam Audio
   scene again, at most once a second (a static body moved by a script
-  does not rebuild it every frame). `AcousticSimulation` (one per playing
-  scene, made with its first sound) builds the
-  scene on the main thread and hands it over; its worker thread runs the
+  does not rebuild it every frame). A terrain (height fields) goes into it
+  as a grid with the step `kAcousticTerrainCell` (4 m): hills muffle and
+  reflect the same, with hundreds of times fewer triangles.
+  `AcousticSimulation` (one per playing scene, made with its first sound)
+  collects the triangles on the main thread (`collectAcousticMesh`) and its
+  worker thread builds the Steam Audio scene from them, so the frame does
+  not wait for it; the same thread runs the
   Steam Audio simulator four times a second with one source at the
   listener: the reverb is listener-centric, one for all sounds, the
   cheapest kind Steam Audio offers. The reverb is hybrid: the first second

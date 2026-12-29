@@ -237,10 +237,14 @@ bool PhysicsWorld::collisionIgnored(const ComponentRef<Collider>& first, const C
 
 namespace yqlora {
 
-void PhysicsWorld::forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit)
+void PhysicsWorld::forEachStaticTriangle(
+    LayerMask mask,
+    const std::function<void(const StaticTriangle&)>& visit,
+    float heightFieldCell
+)
 {
     if (Impl* world = readyForQuery()) {
-        world->bodies.forEachStaticTriangle(mask, visit);
+        world->bodies.forEachStaticTriangle(mask, visit, heightFieldCell);
     }
 }
 

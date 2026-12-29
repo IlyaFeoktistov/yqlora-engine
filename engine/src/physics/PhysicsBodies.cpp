@@ -27,6 +27,7 @@
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
+#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/TransformedShape.h>
 
 #include <algorithm>
@@ -884,7 +885,77 @@ bool PhysicsBodies::resting(const ContactSide& side) const
     return found != m_colliderBodies.end() && !m_interface.IsActive(found->second);
 }
 
-void PhysicsBodies::forEachStaticTriangle(LayerMask mask, const std::function<void(const StaticTriangle&)>& visit) const
+namespace {
+
+// Поле высот сеткой с шагом не мельче cell метров: углы клеток - его
+// отсчёты через stride, клетка с отсчётом без столкновений (дыра)
+// пропускается. Материал - у угла клетки.
+void visitCoarseHeightField(
+    const JPH::TransformedShape& shape,
+    const JPH::HeightFieldShape& field,
+    float cell,
+    NodeId owner,
+    const PhysicsMaterialData& fallback,
+    const std::function<void(const StaticTriangle&)>& visit
+)
+{
+    const auto samples = static_cast<int>(field.GetSampleCount());
+    if (samples < 2) {
+        return;
+    }
+    const JPH::RMat44 world = shape.GetCenterOfMassTransform().PreScaled(shape.GetShapeScale());
+    // Шаг по горизонтали: у соседних отсчётов есть и перепад высоты.
+    const float spacing = std::abs(field.GetPosition(1, 0).GetX() - field.GetPosition(0, 0).GetX())
+                          * std::abs(shape.GetShapeScale().GetX());
+    const int stride = std::max(1, static_cast<int>(cell / std::max(spacing, 1e-6f)));
+    const auto corner = [&](int x, int z) {
+        const JPH::RVec3 point = world * field.GetPosition(static_cast<JPH::uint>(x), static_cast<JPH::uint>(z));
+        return Vec3(
+            static_cast<float>(point.GetX()),
+            static_cast<float>(point.GetY()),
+            static_cast<float>(point.GetZ())
+        );
+    };
+    const auto solid = [&](int x, int z) {
+        return !field.IsNoCollision(static_cast<JPH::uint>(x), static_cast<JPH::uint>(z));
+    };
+    const int last = samples - 1;
+    for (int z = 0; z < last; z += stride) {
+        const int z1 = std::min(z + stride, last);
+        for (int x = 0; x < last; x += stride) {
+            const int x1 = std::min(x + stride, last);
+            if (!solid(x, z) || !solid(x1, z) || !solid(x, z1) || !solid(x1, z1)) {
+                continue;
+            }
+            const auto* material = static_cast<const JoltPhysicsMaterial*>(
+                field.GetMaterial(static_cast<JPH::uint>(x), static_cast<JPH::uint>(z))
+            );
+            StaticTriangle triangle;
+            triangle.material = material ? &material->data() : &fallback;
+            triangle.node = NodeRef{owner};
+            // Против часовой сверху: нормали вверх.
+            const Vec3 a = corner(x, z);
+            const Vec3 b = corner(x1, z);
+            const Vec3 c = corner(x, z1);
+            const Vec3 d = corner(x1, z1);
+            triangle.vertices[0] = a;
+            triangle.vertices[1] = c;
+            triangle.vertices[2] = d;
+            visit(triangle);
+            triangle.vertices[1] = d;
+            triangle.vertices[2] = b;
+            visit(triangle);
+        }
+    }
+}
+
+} // namespace
+
+void PhysicsBodies::forEachStaticTriangle(
+    LayerMask mask,
+    const std::function<void(const StaticTriangle&)>& visit,
+    float heightFieldCell
+) const
 {
     // Jolt отдаёт треугольники пачками не меньше этого числа.
     constexpr int kBatch = JPH::Shape::cGetTrianglesMinTrianglesRequested;
@@ -901,6 +972,17 @@ void PhysicsBodies::forEachStaticTriangle(LayerMask mask, const std::function<vo
         JPH::AllHitCollisionCollector<JPH::TransformedShapeCollector> leaves;
         m_interface.GetTransformedShape(body.id).CollectTransformedShapes(JPH::AABox::sBiggest(), leaves);
         for (const JPH::TransformedShape& shape : leaves.mHits) {
+            if (heightFieldCell > 0.0f && shape.mShape->GetSubType() == JPH::EShapeSubType::HeightField) {
+                visitCoarseHeightField(
+                    shape,
+                    static_cast<const JPH::HeightFieldShape&>(*shape.mShape),
+                    heightFieldCell,
+                    owner,
+                    fallback,
+                    visit
+                );
+                continue;
+            }
             JPH::Shape::GetTrianglesContext context;
             shape.GetTrianglesStart(context, JPH::AABox::sBiggest(), JPH::RVec3::sZero());
             for (;;) {
