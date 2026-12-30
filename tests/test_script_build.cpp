@@ -90,7 +90,7 @@ struct BuildFixture {
             .projectDirectory = project,
             .sdkDirectory = YQLORA_SDK_DIR,
             .toolchain = *toolchain,
-            .configuration = "Debug"
+            .compiler = {.optimize = false},
         };
     }
 
@@ -183,11 +183,14 @@ TEST_CASE("ScriptBuild: requests during a build run exactly one more build")
     CHECK(fixture.count("Building scripts (") == 2);
 }
 
-TEST_CASE("ScriptBuild: a changed toolchain or configuration gets its own build folder")
+TEST_CASE("ScriptBuild: a changed toolchain or compiler option gets its own build folder")
 {
     BuildFixture fixture("script_build_folders");
     auto other = fixture.setup;
-    other.configuration = "Release";
+    other.compiler.optimize = true;
+    CHECK(scriptBuildDirectory(other) != scriptBuildDirectory(fixture.setup));
+    other = fixture.setup;
+    other.compiler.compilerFlags = "-DGAME_FLAG";
     CHECK(scriptBuildDirectory(other) != scriptBuildDirectory(fixture.setup));
     other = fixture.setup;
     other.toolchain.compilerVersion += ".1";

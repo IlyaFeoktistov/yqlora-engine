@@ -286,13 +286,11 @@ std::optional<ScriptBuildSetup> EditorApp::scriptBuildSetup(const Project& proje
 
         return std::nullopt;
     }
-    const ScriptConfiguration configuration = project.settings().get<ScriptsSettings>().configuration;
-
     return ScriptBuildSetup{
         .projectDirectory = project.directory(),
         .sdkDirectory = sdkDirectory(),
         .toolchain = *toolchain(),
-        .configuration = std::string(enumName(configuration)),
+        .compiler = project.settings().get<ScriptsSettings>().compiler,
         .quiet = quiet,
     };
 }

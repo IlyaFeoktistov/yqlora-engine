@@ -355,11 +355,12 @@ Two commits: the build itself first, then its window.
 
 - The Build section gets the target systems (`GamePlatform`; the game for
   a system is built on it, the others are skipped with a note), the
-  configuration of the game module (Release by default) and the output
+  compiler options of the game module (optimized, without debug
+  information and checks by default) and the output
   folder (empty: `.build/game` of the project, a folder per system).
 - `GameBuild` (editor logic, its own thread, one build at a time, progress
   per step and cancel): the game module (`buildGameModule`, the same build
-  as the scripts of the editor, in the configuration of the section), the
+  as the scripts of the editor, with the compiler options of the section), the
   package (`buildPackage` with its own resource cache over
   `Project::snapshot`, so edits in the editor do not disturb it and no
   `.meta` is written), then the folder. The folder is assembled next to
@@ -373,8 +374,8 @@ Two commits: the build itself first, then its window.
 - Tests: the folder holds the player under the game name, the engine, the
   package, the shader pack and the licenses, and the built game runs; a
   second build cooks nothing; a missing resource stops the build and the
-  previous game stays; the module is built in the configuration of the
-  section and the game with it runs; a failed module build stops with the
+  previous game stays; the module is built with the compiler options of
+  the section and the game with it runs; a failed module build stops with the
   compiler errors in the log; a stopped build leaves nothing half written.
 
 #### B.5b The build window [done]

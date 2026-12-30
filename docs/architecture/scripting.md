@@ -489,8 +489,11 @@ field values; compiler errors show in the editor log.
   architecture, the MSVC runtime library and how to set up the Visual
   Studio environment (`vcvarsall`) for MSVC. The project build uses that
   record, so a script is built like the engine it is loaded into. The
-  configuration (Debug, Release; project settings, section Scripts) changes
-  optimization only, never the runtime library. Overrides live in the
+  compiler options (`ScriptCompileOptions`: optimization, debug
+  information, `assert` checks, own flags; project settings, section
+  Scripts, all on by default) change only that, never the runtime library:
+  the editor passes them to the SDK project instead of a `CMAKE_BUILD_TYPE`,
+  and the SDK picks the flags of the compiler. Overrides live in the
   editor settings (`editor.json`, Edit > Editor settings): paths are per machine and stay out of
   git. A changed toolchain makes a fresh build folder, never a reuse of the
   old `CMakeCache.txt`.
@@ -565,7 +568,7 @@ Failures:
    window gets focus and when a project opens; the Scripts section of the
    project settings **[done]**. A build nobody asked for (focus, project
    open) writes nothing to the log when there is nothing to build; the
-   build folder is `.build/<configuration>-<fingerprint>`; on Windows the
+   build folder is `.build/game-<fingerprint>` (of the toolchain, the SDK and the compiler options); on Windows the
    process runs without a console window inside a job object, so stopping
    kills the whole tree. Ninja on Windows does not find files by paths
    outside ASCII and would rebuild everything every time, so CMake gets

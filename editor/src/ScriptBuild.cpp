@@ -30,6 +30,8 @@ constexpr std::string_view kGlobCheck = "Re-checking globbed directories...";
 // Меняется, когда меняется то, как настраивается папка сборки (например,
 // короткие пути): старая папка тогда не годится, и сборка берёт новую.
 constexpr std::string_view kBuildLayout = "game-project\n";
+// Начало имени папки сборки модуля в .build/ проекта.
+constexpr std::string_view kBuildFolderPrefix = "game";
 // Пакет и CMakeLists.txt модуля игры внутри SDK, см. cmake/Sdk.cmake.
 constexpr const char* kSdkCmakeFolder = "cmake";
 constexpr const char* kGameProjectFolder = "game-project";
@@ -51,6 +53,29 @@ std::uint64_t fnv1a(std::string_view text)
     return hash;
 }
 
+// Галочки компиляции словами для лога: "optimized, debug info, assertions".
+std::string describe(const ScriptCompileOptions& compiler)
+{
+    std::string text = compiler.optimize ? "optimized" : "not optimized";
+    if (compiler.debugInfo) {
+        text += ", debug info";
+    }
+    if (compiler.assertions) {
+        text += ", assertions";
+    }
+    if (!compiler.compilerFlags.empty()) {
+        text += ", " + compiler.compilerFlags;
+    }
+
+    return text;
+}
+
+// CMake-значение галочки.
+std::string onOff(bool value)
+{
+    return value ? "ON" : "OFF";
+}
+
 // Сообщения одной сборки в лог редактора. Тихая сборка, которой нечего
 // делать, не оставляет в логе ни строки: начало пишется перед первым
 // сообщением, а у обычной - сразу.
@@ -58,7 +83,7 @@ class BuildMessages {
 public:
     BuildMessages(LogBuffer& log, const ScriptBuildSetup& setup)
         : m_log(log)
-        , m_configuration(setup.configuration)
+        , m_compiler(describe(setup.compiler))
         , m_directory(scriptBuildDirectory(setup))
     {
         if (!setup.quiet) {
@@ -94,12 +119,12 @@ private:
     {
         if (!m_announced) {
             m_announced = true;
-            add(log::Level::Info, std::format("Building scripts ({})", m_configuration));
+            add(log::Level::Info, std::format("Building scripts ({})", m_compiler));
         }
     }
 
     LogBuffer& m_log;
-    std::string m_configuration;
+    std::string m_compiler;
     // Ninja запускает компилятор в папке сборки: относительные пути вывода - от неё.
     fs::path m_directory;
     bool m_announced = false;
@@ -150,7 +175,12 @@ std::vector<std::string> configureArguments(const ScriptBuildSetup& setup, const
         setup.toolchain.generator,
         // C-компилятор передаётся всегда, а проект может быть только на C++.
         "--no-warn-unused-cli",
-        "-DCMAKE_BUILD_TYPE=" + setup.configuration,
+        // Без конфигурации: флаги дают только галочки (game-project).
+        "-DCMAKE_BUILD_TYPE=",
+        "-DYQLORA_OPTIMIZE=" + onOff(setup.compiler.optimize),
+        "-DYQLORA_DEBUG_INFO=" + onOff(setup.compiler.debugInfo),
+        "-DYQLORA_ASSERTIONS=" + onOff(setup.compiler.assertions),
+        "-DYQLORA_COMPILER_FLAGS=" + setup.compiler.compilerFlags,
         "-Dyqlora_DIR=" + toUtf8(paths.sdk / kSdkCmakeFolder),
         "-DYQLORA_PROJECT_DIR=" + toUtf8(paths.project),
     };
@@ -199,10 +229,20 @@ bool runCMake(
 
 fs::path scriptBuildDirectory(const ScriptBuildSetup& setup)
 {
-    const std::string key = std::string(kBuildLayout) + setup.toolchain.fingerprint() + toUtf8(setup.sdkDirectory);
+    const ScriptCompileOptions& compiler = setup.compiler;
+    const std::string key = std::format(
+        "{}{}{}\n{:d}{:d}{:d}{}",
+        kBuildLayout,
+        setup.toolchain.fingerprint(),
+        toUtf8(setup.sdkDirectory),
+        compiler.optimize,
+        compiler.debugInfo,
+        compiler.assertions,
+        compiler.compilerFlags
+    );
 
     return setup.projectDirectory / Project::buildDirectoryName()
-           / std::format("{}-{:016x}", setup.configuration, fnv1a(key));
+           / std::format("{}-{:016x}", kBuildFolderPrefix, fnv1a(key));
 }
 
 bool hasGameSources(const fs::path& projectDirectory)

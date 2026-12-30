@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/editor/ScriptToolchain.hpp"
+#include "yqlora/scripting/ScriptsSettings.hpp"
 
 #include <filesystem>
 #include <mutex>
@@ -18,8 +19,8 @@ struct ScriptBuildSetup {
     std::filesystem::path projectDirectory;
     std::filesystem::path sdkDirectory;
     ScriptToolchain toolchain;
-    // CMAKE_BUILD_TYPE, см. EnumNames<ScriptConfiguration>.
-    std::string configuration;
+    // Галочки компиляции раздела Scripts или Build.
+    ScriptCompileOptions compiler;
     // Сборка не по просьбе человека (окно получило фокус): если собирать
     // нечего, в лог не пишется ничего.
     bool quiet = false;
@@ -33,8 +34,9 @@ struct ScriptBuildResult {
     bool changed = false;
 };
 
-// Папка сборки: <проект>/.build/<конфигурация>-<отпечаток набора и SDK>.
-// Новый набор инструментов или перенесённый редактор - новая папка.
+// Папка сборки: <проект>/.build/game-<отпечаток набора, SDK и галочек>.
+// Новый набор инструментов, перенесённый редактор или другие галочки -
+// новая папка: прежняя остаётся, и возврат к ним не пересобирает всё.
 std::filesystem::path scriptBuildDirectory(const ScriptBuildSetup& setup);
 
 // В проекте есть хоть один .cpp вне скрытых папок: модулю игры есть из чего собираться.

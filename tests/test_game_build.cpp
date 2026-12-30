@@ -69,7 +69,7 @@ struct GameFixture {
             .projectDirectory = project->directory(),
             .sdkDirectory = YQLORA_SDK_DIR,
             .toolchain = *toolchain,
-            .configuration = std::string(enumName(project->settings().get<BuildSettings>().configuration)),
+            .compiler = project->settings().get<BuildSettings>().compiler,
         };
         setup.compilerDirectory = toolchain->cxxCompiler.parent_path();
     }
@@ -179,14 +179,14 @@ TEST_CASE("Game build: a missing resource stops the build and the previous game 
     CHECK_FALSE(fs::exists(fs::path(fixture.setup.output).concat(".building")));
 }
 
-TEST_CASE("Game build: the module is built in the configuration of the Build section and goes next to the player")
+TEST_CASE("Game build: the module is built with the compiler options of the Build section and goes next to the player")
 {
     GameFixture fixture("game_build_scripts");
     fixture.addScripts();
     const GameBuildResult result = fixture.buildNow();
     REQUIRE(result.succeeded);
     CHECK(fs::exists(fixture.setup.output / builtGameModuleFileName()));
-    CHECK(fixture.logged("Building scripts (Release)"));
+    CHECK(fixture.logged("Building scripts (optimized)"));
 
     if (test::hasScreen()) {
         const auto run = platform::runProcess(
@@ -251,11 +251,11 @@ TEST_CASE("Game build: the setup needs this system among the targets and the SDK
     CHECK(error.find("SDK") != std::string::npos);
     const auto toolchain = loadScriptToolchain(YQLORA_SDK_DIR);
     REQUIRE(toolchain);
-    build.configuration = ScriptConfiguration::Debug;
+    build.compiler.debugInfo = true;
     setup = gameBuildSetup(*fixture.project, toolchain, engine, error);
     REQUIRE(setup);
     REQUIRE(setup->scripts);
-    CHECK(setup->scripts->configuration == "Debug");
+    CHECK(setup->scripts->compiler == ScriptCompileOptions{.optimize = true, .debugInfo = true, .assertions = false});
     CHECK(setup->compilerDirectory == toolchain->cxxCompiler.parent_path());
 }
 

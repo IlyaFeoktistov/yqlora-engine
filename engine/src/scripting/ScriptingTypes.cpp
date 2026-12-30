@@ -14,7 +14,7 @@ void registerScriptingTypes(TypeRegistry& registry)
     registry.registerComponent<Script>()
         .category(std::string(categories::kScripts))
         .guide(std::string(guides::kFirstScript));
-    registry.registerSettings<ScriptsSettings>("scripts").property("configuration", &ScriptsSettings::configuration);
+    registry.registerSettings<ScriptsSettings>("scripts").property("compiler", &ScriptsSettings::compiler);
 }
 
 } // namespace yqlora

@@ -71,7 +71,7 @@
             "description": "General information about the game: name, version, company, startup scene"
         },
         "BuildSettings": {
-            "description": "What goes into the built game and how it is built: systems, configuration, output folder, scenes no field refers to, folders included whole"
+            "description": "What goes into the built game and how it is built: systems, compiler options, output folder, scenes no field refers to, folders included whole"
         },
         "SettingsSection": {
             "description": "Base of every project settings section."
@@ -89,7 +89,7 @@
             "description": "Graphics API per system and vsync. Changing the API rebuilds only the renderer, no restart."
         },
         "ScriptsSettings": {
-            "description": "Building the game module from the scripts/ folder: Debug or Release."
+            "description": "Building the game module from the scripts/ folder for the editor: optimization, debug information, checks and own flags."
         },
         "InputSettings": {
             "description": "Input actions and their bindings to keys and mouse buttons. Scripts ask for an action by name, not for a key."
@@ -1444,7 +1444,11 @@
         "linuxApi": "API on Linux",
         "vsync": "Vertical sync",
         "statisticsInBuiltGame": "Statistics in the built game",
-        "configuration": "Configuration",
+        "compiler": "Compiler",
+        "optimize": "Optimize",
+        "debugInfo": "Debug information",
+        "assertions": "Checks (assert)",
+        "compilerFlags": "Own compiler flags",
         "actions": "Actions",
         "kind": "Kind",
         "bindings": "Bindings",
@@ -2323,7 +2327,7 @@
             "scenes": "Scenes of the game that no field refers to, because a script computes their ID. The startup scene and every scene a field refers to go into the game anyway.",
             "alwaysInclude": "Folders of the project (paths from the project folder) that go into the game whole: resources a script finds by name.",
             "targets": "Systems the game is built for. The game module is C++ code, so a game for a system is built on that system; the others are skipped with a note.",
-            "configuration": "How the game module of the built game is compiled. Release: fast code for players. Debug: slower code that a debugger can step through. The editor keeps its own configuration (Scripts).",
+            "compiler": "How the game module of the built game is compiled. Players need fast code: optimized, without debug information and checks. The editor has its own options (Scripts).",
             "output": "Folder of the built games: a path from the project folder or a full path. Empty: a folder inside the build folder of the project. A game for each system goes into its own folder."
         },
         "InputSettings": {
@@ -2619,7 +2623,13 @@
             "second": "The second layer of the pair."
         },
         "ScriptsSettings": {
-            "configuration": "How the game module is built. Debug: slower code that a debugger can step through. Release: fast code for playing."
+            "compiler": "How the game module is compiled for the editor. Fast code by default, and the debugger and crash stacks still show its lines."
+        },
+        "ScriptCompileOptions": {
+            "optimize": "Fast code. Turn it off only to step through every line in a debugger: without optimization the game is much slower.",
+            "debugInfo": "Lines of code in the debugger and in crash stacks. Does not slow anything down, the module is just bigger.",
+            "assertions": "assert works in the game code. Off - the checks cost no time, but the mistakes they catch pass silently.",
+            "compilerFlags": "Compiler flags separated by spaces, after the ones the options choose: for example -march=native or -DMY_FEATURE."
         },
         "PhysicsMaterialData": {
             "friction": "How much the surface resists sliding: 0 ice, 0.5 wood or stone, 1 and more rubber.",

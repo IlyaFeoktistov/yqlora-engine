@@ -115,7 +115,7 @@ TEST_CASE_FIXTURE(Fixture, "ProjectSettings: every registered section, read from
 
     // Нет файла - значения по умолчанию; файл раздела, которого нет в реестре, не трогается.
     std::filesystem::remove(directory / "settings" / "general.json");
-    std::ofstream(directory / "settings" / "unknown.json") << R"({"version": 1, "values": {"gravity": 1}})";
+    std::ofstream(directory / "settings" / "unknown.json") << R"({"version": 2, "values": {"gravity": 1}})";
     const Project reopened = open();
     CHECK(reopened.settings().get<GeneralSettings>().company.empty());
     CHECK(reopened.settings().find("UnknownSettings") == nullptr);
@@ -379,7 +379,7 @@ TEST_CASE_FIXTURE(Fixture, "InputSettings: actions with nested bindings are save
 TEST_CASE_FIXTURE(Fixture, "InputSettings: an action read without a group is in Gameplay, an empty group stays empty")
 {
     Project project = open();
-    std::ofstream(directory / "settings" / "input.json") << R"({"version": 1, "values": {"actions": [
+    std::ofstream(directory / "settings" / "input.json") << R"({"version": 2, "values": {"actions": [
         {"name": "Jump", "kind": "Button", "bindings": []},
         {"name": "Pause", "kind": "Button", "bindings": [], "group": ""},
         {"name": "LookX", "kind": "Axis", "bindings": [], "group": "Camera"}

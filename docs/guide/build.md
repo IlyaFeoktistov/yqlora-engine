@@ -21,8 +21,10 @@ Open **Project > Project Settings**.
    - **Target systems**: the game module is C++ code, so the game for
      Windows is built on Windows and the game for Linux on Linux; the
      other systems in the list are skipped with a note.
-   - **Configuration**: Release for players, Debug for a game that a
-     debugger steps through.
+   - **Compiler**: how the game module is compiled for players. By default
+     it is optimized, without debug information and `assert` checks: fast
+     code. Turn on debug information to see lines in the crash stacks of
+     testers, checks to catch mistakes in a test build; own flags go last.
    - **Output folder**: empty puts the games into `.build/game/` of the
      project, a folder per system; a path from the project folder or a
      full path puts them there.

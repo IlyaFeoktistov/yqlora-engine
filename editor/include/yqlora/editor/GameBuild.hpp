@@ -23,7 +23,7 @@ class LogBuffer;
 
 // Что собирать. Поток сборки получает копию и в редактор не заглядывает.
 struct GameBuildSetup {
-    // Модуль игры в конфигурации раздела Build; nullopt - у проекта нет
+    // Модуль игры с галочками компиляции раздела Build; nullopt - у проекта нет
     // скриптов, игра без модуля.
     std::optional<ScriptBuildSetup> scripts;
     // Папка с проигрывателем, библиотекой движка и его ресурсами (assets):
@@ -74,7 +74,7 @@ std::filesystem::path gameBuildFolder(const Project& project, GamePlatform platf
 
 // Сборка игры проекта для системы, на которой идёт редактор: папка и имя -
 // по проекту, модуль - если у проекта есть скрипты, набором toolchain (с
-// переопределениями редактора) в конфигурации раздела Build. engineDirectory
+// переопределениями редактора) с галочками компиляции раздела Build. engineDirectory
 // - папка редактора. nullopt с причиной в error, если эта система не среди
 // целей раздела или скрипты нечем собрать.
 std::optional<GameBuildSetup> gameBuildSetup(

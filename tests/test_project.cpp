@@ -9,6 +9,7 @@
 #include <yqlora/editor/ProjectList.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/project/BuildSettings.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/project/ProjectUpgrade.hpp>
@@ -20,6 +21,7 @@
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
 #include <yqlora/scripting/GameModule.hpp>
+#include <yqlora/scripting/ScriptsSettings.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -285,4 +287,33 @@ TEST_CASE("Project: upgrading a current project rewrites it and keeps it working
     std::ofstream(project->directory() / "broken.yscene") << "not json";
     CHECK_FALSE(upgradeProject(project->directory(), serializer));
     CHECK(Project::open(project->directory(), registry));
+}
+
+TEST_CASE("Project: upgrading from version 1 turns the script configuration into compiler options")
+{
+    TypeRegistry registry;
+    registerEngineTypes(registry);
+    const SceneSerializer serializer(registry);
+    std::string error;
+    const auto project = createProject(test::freshDirectory("project_upgrade_compiler"), "Game", serializer, error);
+    REQUIRE(project);
+    const auto settings = project->directory() / "settings";
+    std::ofstream(project->projectFile()) << R"({"name": "Game", "version": 1, "engine": "0.0.1"})";
+    std::ofstream(settings / "scripts.json") << R"({"values": {"configuration": "Debug"}, "version": 1})";
+    std::ofstream(settings / "build.json") << R"({"values": {"configuration": "Release"}, "version": 1})";
+    REQUIRE(Project::readInfo(project->directory())->compatibility == FormatCompatibility::Older);
+    CHECK_FALSE(Project::open(project->directory(), registry));
+
+    REQUIRE(upgradeProject(project->directory(), serializer));
+    const auto upgraded = Project::open(project->directory(), registry);
+    REQUIRE(upgraded);
+    // Оптимизация теперь и в бывшем Debug; отладочные сведения и проверки - как были.
+    CHECK(
+        upgraded->settings().get<ScriptsSettings>().compiler
+        == ScriptCompileOptions{.optimize = true, .debugInfo = true, .assertions = true}
+    );
+    CHECK(
+        upgraded->settings().get<BuildSettings>().compiler
+        == ScriptCompileOptions{.optimize = true, .debugInfo = false, .assertions = false}
+    );
 }

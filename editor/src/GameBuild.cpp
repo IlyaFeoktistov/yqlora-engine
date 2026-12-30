@@ -113,7 +113,7 @@ std::optional<GameBuildSetup> gameBuildSetup(
             .projectDirectory = project.directory(),
             .sdkDirectory = sdkDirectory(),
             .toolchain = *toolchain,
-            .configuration = std::string(enumName(build.configuration)),
+            .compiler = build.compiler,
         };
     }
 

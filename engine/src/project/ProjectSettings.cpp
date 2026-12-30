@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -16,14 +17,39 @@ namespace yqlora {
 
 namespace {
 
-// Формат файла раздела. Растёт вместе с форматом проекта (см. Project::formatVersion).
-constexpr int kFirstFormatVersion = 1;
-constexpr std::array<Migration, 0> kMigrations{};
-constexpr FileFormat kFormat{"Project settings", kFirstFormatVersion, kMigrations};
-
 // Значения свойств лежат отдельно от версии формата: имя свойства не
 // столкнётся с ключом версии.
 constexpr const char* kValuesKey = "values";
+
+// Версия 2: модуль игры (разделы Scripts и Build) компилируется по галочкам
+// compiler, а не конфигурацией Debug или Release. Оптимизация теперь
+// включена и в бывшем Debug: отладочные сведения и проверки остаются.
+void compilerOptionsFromConfiguration(nlohmann::json& document)
+{
+    constexpr const char* kConfiguration = "configuration";
+    constexpr const char* kDebug = "Debug";
+    const auto values = document.find(kValuesKey);
+    if (values == document.end() || !values->is_object()) {
+        return;
+    }
+    const auto configuration = values->find(kConfiguration);
+    if (configuration == values->end()) {
+        return;
+    }
+    const bool debug = configuration->is_string() && configuration->get<std::string>() == kDebug;
+    (*values)["compiler"] = {
+        {"optimize", true},
+        {"debugInfo", debug},
+        {"assertions", debug},
+        {"compilerFlags", ""},
+    };
+    values->erase(configuration);
+}
+
+// Формат файла раздела. Растёт вместе с форматом проекта (см. Project::formatVersion).
+constexpr int kFirstFormatVersion = 1;
+constexpr std::array<Migration, 1> kMigrations{compilerOptionsFromConfiguration};
+constexpr FileFormat kFormat{"Project settings", kFirstFormatVersion, kMigrations};
 
 } // namespace
 

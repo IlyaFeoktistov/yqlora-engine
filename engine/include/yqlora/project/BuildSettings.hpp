@@ -44,8 +44,9 @@ public:
     // Под какие системы собирается игра; собирается та, на которой идёт
     // сборка, остальные - на своих системах.
     std::vector<GamePlatform> targets{GamePlatform::Windows, GamePlatform::Linux};
-    // Модуль игры собирается так; у редактора своя конфигурация (Scripts).
-    ScriptConfiguration configuration = ScriptConfiguration::Release;
+    // Модуль собранной игры компилируется так; у редактора свои галочки
+    // (Scripts). Игрокам - быстрый код без проверок.
+    ScriptCompileOptions compiler{.debugInfo = false, .assertions = false};
     // Папка собранных игр: путь от папки проекта или полный. Пусто - папка
     // в сборке проекта (kDefaultBuildOutput). Игра для системы - в её папке.
     std::string output;

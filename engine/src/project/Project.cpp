@@ -18,10 +18,16 @@ namespace {
 
 using Json = nlohmann::json;
 
+// Версия 2 - перевод настроек проекта (ProjectSettings: галочки сборки
+// модуля игры); в самом файле проекта ничего не меняется.
+void settingsVersion2(Json&)
+{
+}
+
 // Переводы файла проекта со старых версий. Сцены переводит их собственный
-// формат в SceneSerializer. Пока формат один, переводов нет.
+// формат в SceneSerializer, настройки - ProjectSettings.
 constexpr int kFirstFormatVersion = 1;
-constexpr std::array<Migration, 0> kMigrations{};
+constexpr std::array<Migration, 1> kMigrations{settingsVersion2};
 constexpr FileFormat kFormat{"Project", kFirstFormatVersion, kMigrations};
 
 // Ключи файла проекта.

@@ -1,7 +1,12 @@
 {
     "values": {
         "alwaysInclude": [],
-        "configuration": "Release",
+        "compiler": {
+            "assertions": false,
+            "compilerFlags": "",
+            "debugInfo": false,
+            "optimize": true
+        },
         "output": "",
         "scenes": [
             "b999a8727169be97",
@@ -14,5 +19,5 @@
             1
         ]
     },
-    "version": 1
+    "version": 2
 }
