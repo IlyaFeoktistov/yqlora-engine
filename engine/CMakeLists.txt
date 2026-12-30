@@ -273,6 +273,9 @@ add_library(yqlora SHARED
     src/math/Euler.cpp
     src/math/Gradient.cpp
     src/math/Noise.cpp
+    src/noise/NoiseFile.cpp
+    src/noise/NoiseResource.cpp
+    src/noise/NoiseTexture.cpp
     src/math/Pose.cpp
     src/math/Random.cpp
     src/animation/Animation.cpp

@@ -8,6 +8,8 @@
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/material/MaterialLoader.hpp"
 #include "yqlora/navigation/NavigationMeshData.hpp"
+#include "yqlora/noise/NoiseFile.hpp"
+#include "yqlora/noise/NoiseTexture.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
 #include "yqlora/physics/PhysicsMaterialLoader.hpp"
 #include "yqlora/render/ColorLut.hpp"
@@ -44,6 +46,8 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<TerrainLayerLoader>());
     cache.addLoader(std::make_unique<ImpostorLoader>());
     cache.addLoader(std::make_unique<FoliageLoader>());
+    cache.addLoader(std::make_unique<NoiseLoader>());
+    cache.addLoader(std::make_unique<NoiseTextureLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {

@@ -32,6 +32,7 @@ inline constexpr std::string_view kTerrainLayer = "terrainLayer";
 inline constexpr std::string_view kImpostor = "impostor";
 inline constexpr std::string_view kImpostorSet = "impostorSet";
 inline constexpr std::string_view kFoliage = "foliage";
+inline constexpr std::string_view kNoise = "noise";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).
@@ -104,6 +105,11 @@ struct TerrainAsset {
 
 struct FoliageAsset {
     static constexpr std::string_view kResourceKind = kinds::kFoliage;
+};
+
+// Шум из файла .ynoise: его настройки (NoiseSettings).
+struct NoiseAsset {
+    static constexpr std::string_view kResourceKind = kinds::kNoise;
 };
 
 struct NavigationMeshAsset {

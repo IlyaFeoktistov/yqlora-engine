@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <set>
 #include <span>
@@ -28,6 +29,12 @@ struct LoadRequest {
     std::string_view bytes{};
     // Настройки импорта из .meta, объект; чего в нём нет - по умолчанию.
     nlohmann::json import = nlohmann::json::object();
+    // Полный путь файла другого ресурса проекта по его ID, пустой - такого
+    // нет: для файлов, которые строятся из других (текстура шума из шума).
+    // Прочитанный так файл загрузчик пишет в LoadResult::dependencies. Есть
+    // только у загрузчиков, которые не threadSafe: база ресурсов живёт в
+    // главном потоке.
+    std::function<std::filesystem::path(ResourceId)> pathOf{};
 };
 
 // Ссылка ресурса на вложенный ресурс того же файла (материал модели на её

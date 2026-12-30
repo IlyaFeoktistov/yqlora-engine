@@ -317,7 +317,15 @@ void ResourceCache::loadFile(const fs::path& file)
     const auto loader = loaderFor(file);
     read.hasLoader = loader != nullptr;
     if (read.stamp.existed && loader) {
-        read.result = m_source->load(*loader, request(own, file));
+        LoadRequest fileRequest = request(own, file);
+        if (!loader->threadSafe()) {
+            fileRequest.pathOf = [this](ResourceId id) {
+                const auto path = m_project->resources().path(id);
+
+                return path ? m_project->directory() / *path : fs::path();
+            };
+        }
+        read.result = m_source->load(*loader, std::move(fileRequest));
     }
     publishFile(std::move(read));
 }

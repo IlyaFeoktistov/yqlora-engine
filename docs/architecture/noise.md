@@ -65,14 +65,15 @@ Vec3 warped = noise.warp(position);         // domain warp alone
   noise and its domain warp each have their own, so `Noise` holds two.
 - `setSettings` replaces all settings at once; there are no setters per
   field that would leave the object half changed.
-- A script takes a noise from a resource (`resource.noise()`) or keeps its
-  own `NoiseSettings` field, shown in the inspector like any record.
+- A script takes a noise from a resource (`loadNoise(scene, ref)` from
+  `NoiseResource.hpp`, with a `Ref<NoiseAsset>` field) or keeps its own
+  `NoiseSettings` field, shown in the inspector like any record.
 - Luau and visual scripts get `Noise` through the bindings generated from
   the registry, with nothing written by hand **[planned, with Luau]**: the
   registry registers methods of components only, and value types get them
   together with the bindings.
 
-## Noise resource
+## Noise resource [done]
 
 A `.ynoise` file (JSON, `FileFormat` version 1) holds one `NoiseSettings`:
 
@@ -88,12 +89,17 @@ A `.ynoise` file (JSON, `FileFormat` version 1) holds one `NoiseSettings`:
 ```
 
 - Created in Files ("Create resource > Noise") through the creation window,
-  lies anywhere in the project.
-- A field missing in the file takes its default, a field the record no
-  longer has is kept in the file and written back (as with materials).
-- A change raises the revision; noise textures that use it are made again.
+  lies anywhere in the project **[planned, N.4]**.
+- A field missing in the file takes its default; a field the record no
+  longer has is kept in the file and written back by the inspector (as
+  with materials) **[planned, N.4]**.
+- A change raises the revision; noise textures that use it are made again:
+  the texture loader reads the `.ynoise` by the path of its ID
+  (`LoadRequest::pathOf`) and lists it in `LoadResult::dependencies`, so
+  the import cache and `reloadChanged` see the change like an include of a
+  shader.
 
-## Noise texture
+## Noise texture [done]
 
 A `.ynoisetex` file is a texture made from a noise. Material slots take it
 like a `.png`: it has the texture kind, and `ResourceCache` keeps its
@@ -109,7 +115,7 @@ like a `.png`: it has the texture kind, and `ResourceCache` keeps its
     "seamlessBlend": 0.1,
     "invert": false,
     "normalize": true,
-    "output": "Color",
+    "mapType": "Color",
     "bumpStrength": 8.0,
     "colorSpace": "Linear",
     "version": 1
@@ -125,14 +131,19 @@ like a `.png`: it has the texture kind, and `ResourceCache` keeps its
   size (0 to 1).
 - `normalize`: the values of the image are stretched to [0, 1] by their
   real minimum and maximum.
-- `output`: `Color` (grey, one value in RGB) or `NormalMap` (a tangent
+- The noise is sampled at pixel coordinates: `frequency` is waves per
+  pixel.
+- `mapType`: `Color` (grey, one value in RGB) or `NormalMap` (a tangent
   space normal map from the height, strength `bumpStrength`, +Y up as the
-  `normalMap` of `Standard` expects).
+  `normalMap` of `Standard` expects, always `Linear`).
 - `dimensions`: `2D` now; `3D` (a volume texture) waits for 3D textures in
   the RHI.
 - Making the image is synchronous, rows split between threads; the size is
-  limited to 4096 x 4096. Background making comes with background loading
-  of resources.
+  limited to 4096 x 4096. The loader is not `threadSafe` (it reads the
+  resource database), so the image is made on the main thread; background
+  making comes with background loading of such resources.
+- The game package holds the finished image (the cooked `TextureData`), so
+  the game needs neither the `.ynoise` nor the noise to make it.
 - A gradient (colour ramp) on the output is a separate resource later; the
   file gets a `gradient` reference then, without a new format version.
 
@@ -175,7 +186,7 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
   the values; `offset` moves the noise (`sample(p + offset)` of one equals
   `sample(p)` of the other); `NoiseSettings` goes through JSON and back.
 
-### N.2 Noise resource and noise texture
+### N.2 Noise resource and noise texture [done]
 
 - `.ynoise` and `.ynoisetex` loaders, resource kinds, revisions and the
   dependency of a texture on its noise (a new noise revision makes the

@@ -2202,7 +2202,15 @@
         "warpFractal": "Warp fractal",
         "warpOctaves": "Warp octaves",
         "warpLacunarity": "Warp lacunarity",
-        "warpGain": "Warp gain"
+        "warpGain": "Warp gain",
+        "noise": "Noise",
+        "dimensions": "Dimensions",
+        "seamless": "Seamless",
+        "seamlessBlend": "Seam width",
+        "invert": "Invert",
+        "normalize": "Normalize",
+        "bumpStrength": "Bump strength",
+        "mapType": "Map type"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2392,7 +2400,9 @@
         "OpenSimplex2Reduced": "OpenSimplex2, reduced",
         "BasicGrid": "Basic grid",
         "Progressive": "Progressive",
-        "Independent": "Independent"
+        "Independent": "Independent",
+        "NormalMap": "Normal map",
+        "2D": "2D"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -4009,6 +4019,20 @@
             "warpOctaves": "How many ever finer moves.",
             "warpLacunarity": "How many times finer each next move is.",
             "warpGain": "How many times weaker each next move is."
+        },
+        "NoiseTextureSettings": {
+            "noise": "A shared noise from a .ynoise file: editing it rebuilds every texture made from it. Empty - the own noise below.",
+            "settings": "A noise of this texture only, when there is no shared one.",
+            "width": "Width of the image in pixels, up to 4096.",
+            "height": "Height of the image in pixels, up to 4096.",
+            "dimensions": "A flat image; a volume one comes later.",
+            "seamless": "The image tiles without a seam: the edges run smoothly into the opposite ones.",
+            "seamlessBlend": "Which share of the image at an edge is blended with the opposite side, 0..1: wider hides the seam better, but the pattern near the edges gets softer.",
+            "invert": "Light turns dark and dark turns light.",
+            "normalize": "Stretch the values of the image from black to white. Off - the noise as it is: the middle is grey, the ends seldom reach black and white.",
+            "bumpStrength": "How steeply the normal map tilts the surface.",
+            "colorSpace": "How the shader reads the grey image: Linear - numbers as they are (masks, roughness), sRGB - as a colour.",
+            "mapType": "A grey image of the noise values or a normal map made from it as from heights."
         }
     },
     "builtinMesh": {
