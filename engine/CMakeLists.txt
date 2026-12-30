@@ -18,6 +18,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/atmosphere.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/brdf.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/color.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/noise.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/cube.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/exposure.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/harmonics.glsl
@@ -109,19 +110,26 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/post/copy.frag
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/terrain/layer.frag
 )
-# Заголовки FSR 1 шейдеры подключают как <ffx/...>: они вшиваются под путём
-# include/ffx/ рядом с шейдерами движка.
-set(YQLORA_FFX_SHADERS
+# Шейдеры библиотек вшиваются под путями рядом с шейдерами движка: заголовки
+# FSR 1 шейдеры подключают как <ffx/...>, шумы FastNoiseLite - через
+# <yqlora/noise.glsl>.
+set(YQLORA_FASTNOISELITE_GLSL ${fastnoiselite_SOURCE_DIR}/GLSL/FastNoiseLite.glsl)
+set(YQLORA_LIBRARY_SHADERS
     "include/ffx/ffx_a.h|${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_a.h"
     "include/ffx/ffx_fsr1.h|${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_fsr1.h"
+    "include/yqlora/FastNoiseLite.glsl|${YQLORA_FASTNOISELITE_GLSL}"
 )
-set(YQLORA_FFX_SHADER_FILES ${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_a.h ${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_fsr1.h)
+set(YQLORA_LIBRARY_SHADER_FILES
+    ${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_a.h
+    ${YQLORA_FFX_FSR_DIR}/ffx-fsr/ffx_fsr1.h
+    ${YQLORA_FASTNOISELITE_GLSL}
+)
 set(YQLORA_ENGINE_SHADERS_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedShaders.hpp)
 # Список через "|": точку с запятой в команде разрезала бы оболочка.
 string(REPLACE ";" "|" YQLORA_ENGINE_SHADERS_ARG "${YQLORA_ENGINE_SHADERS}")
 # У чужих - путь и файл через ">", пары через "|".
-string(REPLACE "|" ">" YQLORA_FFX_SHADERS_PAIRS "${YQLORA_FFX_SHADERS}")
-string(REPLACE ";" "|" YQLORA_FFX_SHADERS_ARG "${YQLORA_FFX_SHADERS_PAIRS}")
+string(REPLACE "|" ">" YQLORA_LIBRARY_SHADERS_PAIRS "${YQLORA_LIBRARY_SHADERS}")
+string(REPLACE ";" "|" YQLORA_LIBRARY_SHADERS_ARG "${YQLORA_LIBRARY_SHADERS_PAIRS}")
 add_custom_command(
     OUTPUT ${YQLORA_ENGINE_SHADERS_HEADER}
     COMMAND ${CMAKE_COMMAND}
@@ -129,9 +137,9 @@ add_custom_command(
         -DROOT=${CMAKE_CURRENT_SOURCE_DIR}/shaders
         -DNAMESPACE=yqlora::shaders
         -DSHADERS=${YQLORA_ENGINE_SHADERS_ARG}
-        -DNAMED_SHADERS=${YQLORA_FFX_SHADERS_ARG}
+        -DNAMED_SHADERS=${YQLORA_LIBRARY_SHADERS_ARG}
         -P ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
-    DEPENDS ${YQLORA_ENGINE_SHADERS} ${YQLORA_FFX_SHADER_FILES} ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
+    DEPENDS ${YQLORA_ENGINE_SHADERS} ${YQLORA_LIBRARY_SHADER_FILES} ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
     COMMENT "Embedding engine shaders"
     VERBATIM
 )

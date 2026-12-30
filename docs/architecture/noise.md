@@ -147,7 +147,7 @@ like a `.png`: it has the texture kind, and `ResourceCache` keeps its
 - A gradient (colour ramp) on the output is a separate resource later; the
   file gets a `gradient` reference then, without a new format version.
 
-## In shaders
+## In shaders [done]
 
 ```glsl
 #include <yqlora/noise.glsl>
@@ -158,9 +158,14 @@ state.frequency = 0.05;
 float value = fnlGetNoise3D(state, position.x, position.y, position.z);
 ```
 
-- `<yqlora/noise.glsl>` is the GLSL file of FastNoiseLite, unchanged,
-  shipped with the engine library of shaders. The names are its own, so
-  its documentation applies as is.
+- `<yqlora/noise.glsl>` includes the GLSL file of FastNoiseLite, unchanged
+  (embedded at build time as `<yqlora/FastNoiseLite.glsl>` next to the
+  engine library of shaders), behind an include guard. The names are its
+  own, so its documentation applies as is. Unlike `Noise`, the values are
+  not clamped: Ridged and PingPong overshoot 1 by a rounding error.
+- A noise in the shader matches `Noise` with the same settings only for
+  the library settings: `offset` and the domain warp of `Noise` are done
+  by the shader itself (`fnlDomainWarp3D` with a state of its own).
 - A material does not pass a noise resource to the shader: a shader keeps
   its parameters in the `Material` block like any other value, or samples
   a noise texture.
@@ -198,7 +203,7 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
   `NormalMap` of a flat noise is (0.5, 0.5, 1); a changed `.ynoise` makes
   a new texture revision; a material takes a noise texture in a slot.
 
-### N.3 Noise in shaders
+### N.3 Noise in shaders [done]
 
 - `<yqlora/noise.glsl>` in the engine library, compiled by the same
   compiler and profile.

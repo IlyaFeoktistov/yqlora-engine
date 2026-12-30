@@ -30,6 +30,7 @@
 #include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialOverrides.hpp>
 #include <yqlora/math/Half.hpp>
+#include <yqlora/math/Noise.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
@@ -827,6 +828,83 @@ TEST_CASE("OpenGL: tone mapping keeps black, grows with luminance and does not c
             CHECK(atOne >= 254);
         } else {
             CHECK(atOne < 250);
+        }
+    }
+}
+
+TEST_CASE("OpenGL: noise.glsl gives the values of Noise at the same points, in 2D and 3D")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    rhi::Device& device = gl->renderer->device();
+    // Сто точек в одну строку: порядок строк чтения не важен.
+    constexpr int kPoints = 100;
+    constexpr float kStep = 3.7f;
+    constexpr float kRow = 11.3f;
+    constexpr float kDepth = -6.1f;
+    constexpr float kTolerance = 1e-3f;
+    const Noise noise({.kind = NoiseKind::Perlin, .seed = 7, .frequency = 0.05f, .fractal = NoiseFractal::FBm});
+    const std::string state = "    fnl_state state = fnlCreateState(7);\n"
+                              "    state.noise_type = FNL_NOISE_PERLIN;\n"
+                              "    state.fractal_type = FNL_FRACTAL_FBM;\n"
+                              "    state.frequency = 0.05;\n"
+                              "    float x = (gl_FragCoord.x - 0.5) * "
+                              + std::to_string(kStep) + ";\n";
+    const std::string head = "#version 450\n"
+                             "#include <yqlora/noise.glsl>\n"
+                             "layout(location = 0) out vec4 fragColor;\n"
+                             "void main() {\n";
+    const std::array<std::pair<std::string, std::string>, 2> shaders{{
+        {"test/noise2.frag",
+         head + state + "    fragColor = vec4(fnlGetNoise2D(state, x, " + std::to_string(kRow) + "));\n}\n"},
+        {"test/noise3.frag",
+         head + state + "    fragColor = vec4(fnlGetNoise3D(state, x, " + std::to_string(kRow) + ", "
+             + std::to_string(kDepth) + "));\n}\n"},
+    }};
+    ShaderCompiler compiler([&](const std::string& path) -> std::optional<std::string> {
+        for (const auto& [name, source] : shaders) {
+            if (path == name) {
+                return source;
+            }
+        }
+
+        return std::nullopt;
+    });
+
+    for (std::size_t dimension = 0; dimension < shaders.size(); ++dimension) {
+        CAPTURE(dimension);
+        auto shader = device.createShader(buildBuiltinShader(
+            compiler,
+            {.name = "noise",
+             .vertexPath = engineShaderPath("fullscreen.vert"),
+             .fragmentPath = shaders[dimension].first}
+        ));
+        auto pipeline = device.createPipeline({
+            .shader = shader.get(),
+            .depthTest = false,
+            .depthWrite = false,
+            .colorFormat = rhi::Format::R32Float,
+            .depthFormat = rhi::Format::None,
+        });
+        auto target = device.createTexture(
+            {.width = kPoints, .height = 1, .format = rhi::Format::R32Float, .usage = rhi::kColorTarget | rhi::kSampled}
+        );
+        rhi::CommandList& commands = device.commands();
+        commands.beginRenderPass({.color = target.get()});
+        commands.bindPipeline(*pipeline);
+        commands.draw(3);
+        commands.endRenderPass();
+
+        const std::vector<std::byte> pixels = device.readPixels(*target);
+        REQUIRE(pixels.size() == kPoints * sizeof(float));
+        for (int i = 0; i < kPoints; ++i) {
+            float value = 0.0f;
+            std::memcpy(&value, pixels.data() + static_cast<std::size_t>(i) * sizeof(float), sizeof(float));
+            const float x = static_cast<float>(i) * kStep;
+            const float expected = dimension == 0 ? noise.sample(x, kRow) : noise.sample(Vec3(x, kRow, kDepth));
+            CHECK(std::abs(value - expected) <= kTolerance);
         }
     }
 }
