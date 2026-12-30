@@ -39,6 +39,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Decals: pictures on surfaces before lighting (colour, bumps, gloss, glow), own decal shaders, a pool of bullet holes and blood with a limit and fading, marks from particle hits, placing on the surface under the view ([bullet holes and dirt](docs/guide/decals.md))
 - [x] Splines: smooth curves with roll and an even pace, objects and cameras along them, roads and pipes along them, placing prefabs, editing points and tangents in the scene view ([a road and a train](docs/guide/splines.md))
 - [x] Terrain: height maps with levels of detail without seams, layers of ground blended by height, holes for caves, brushes for sculpting, terraces, scree and water erosion, painting by slope and height rules, height and weight maps from other programs, collisions with the material of the layer, changes from code ([a valley with a cave](docs/guide/terrain.md))
+- [x] Vegetation: grass and flowers as terrain details that melt away in the distance, trees, bushes and rocks as instances with levels of detail and impostors, trunk colliders, a brush on any surface with density and slope and height limits, felling and planting from code ([a forest and a meadow](docs/guide/vegetation.md))
 - [ ] Documentation: public API, engine internals, editor user guide
 
 After the MVP: a photorealistic picture by default

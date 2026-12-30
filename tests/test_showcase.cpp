@@ -51,9 +51,13 @@
 #include <yqlora/core/JsonId.hpp>
 #include <yqlora/editor/BodyChainBuilder.hpp>
 #include <yqlora/editor/ChainBuilder.hpp>
+#include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/ImpostorBaking.hpp>
 #include <yqlora/editor/NewScene.hpp>
 #include <yqlora/editor/TerrainBrushes.hpp>
 #include <yqlora/editor/TerrainErosion.hpp>
+#include <yqlora/foliage/Foliage.hpp>
+#include <yqlora/foliage/FoliageFile.hpp>
 #include <yqlora/gameplay/Checkpoint.hpp>
 #include <yqlora/gameplay/DamageZone.hpp>
 #include <yqlora/gameplay/Health.hpp>
@@ -77,6 +81,7 @@
 #include <yqlora/input/InputContext.hpp>
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/material/MaterialFile.hpp>
+#include <yqlora/model/ModelData.hpp>
 #include <yqlora/navigation/NavigationAgent.hpp>
 #include <yqlora/navigation/NavigationLink3D.hpp>
 #include <yqlora/navigation/NavigationMeshData.hpp>
@@ -116,6 +121,7 @@
 #include <yqlora/render/FrameBuilder.hpp>
 #include <yqlora/render/GiVolume.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
+#include <yqlora/render/ImpostorData.hpp>
 #include <yqlora/render/Light3D.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
@@ -200,19 +206,24 @@ constexpr Vec3 kRangeAt{60.0f, 0.0f, -60.0f};
 constexpr Vec3 kYardAt{-60.0f, 0.0f, 60.0f};
 constexpr Vec3 kAiYardAt{60.0f, 0.0f, 60.0f};
 constexpr Vec3 kHillsAt{0.0f, 0.0f, 70.0f};
+// За кольцом поезда на западе: поляна среди леса.
+constexpr Vec3 kForestAt{-125.0f, 0.0f, 55.0f};
 // Площадки кварталов (полы под ними), метры по X и Z.
 constexpr Vec3 kVillageArea{64.0f, 0.0f, 64.0f};
 constexpr Vec3 kSmallArea{40.0f, 0.0f, 40.0f};
 constexpr Vec3 kLooksArea{60.0f, 0.0f, 30.0f};
 constexpr Vec3 kHillsArea{60.0f, 0.0f, 56.0f};
 // Квартал мира: узел name с серединой at, площадка size, табличка sign у
-// входа со стороны деревни (пусто - без неё). Из этой таблицы - и узлы, и
-// ровная земля ландшафта под площадками, и дороги к ним из деревни.
+// входа со стороны деревни (пусто - без неё); wild - пол квартала - сама
+// земля, на ней растёт трава, иначе - своя площадка без травы. Из этой
+// таблицы - и узлы, и ровная земля ландшафта под площадками, и дороги к ним
+// из деревни.
 struct WorldArea {
     const char* name;
     Vec3 at;
     Vec3 size;
     const char* sign;
+    bool wild = false;
 };
 
 constexpr WorldArea kWorldAreas[] = {
@@ -224,7 +235,8 @@ constexpr WorldArea kWorldAreas[] = {
     {"Range", kRangeAt, kSmallArea, "showcase.sign.range"},
     {"Yard", kYardAt, kSmallArea, "showcase.sign.yard"},
     {"AI Yard", kAiYardAt, kSmallArea, "showcase.sign.aiYard"},
-    {"Hills", kHillsAt, kHillsArea, "showcase.sign.hills"},
+    {"Hills", kHillsAt, kHillsArea, "showcase.sign.hills", true},
+    {"Forest", kForestAt, kSmallArea, "showcase.sign.forest", true},
 };
 // Земля между кварталами чуть ниже их полов: полы не мерцают в ней.
 constexpr float kGroundBelowFloors = 0.02f;
@@ -457,6 +469,27 @@ constexpr Text kTexts[] = {
     {"showcase.hint.cave",
      "A cave of blockout shapes under the hill: the terrain has a hole where its meshes pass through the ground",
      "Пещера из фигур блокаута под холмом: в ландшафте дыра там, где её меши проходят сквозь землю"},
+    {"showcase.sign.forest", "The forest: vegetation", "Лес: растительность"},
+    {"showcase.hint.forest",
+     "Thousands of trees and bushes between the quarters come from one foliage file: they are drawn as instances "
+     "by mesh and material, not as nodes, and their trunks are a few compound bodies - you cannot walk through them",
+     "Тысячи деревьев и кустов между кварталами - из одного файла растительности: они рисуются экземплярами по мешу "
+     "и материалу, а не узлами, а их стволы - несколько составных тел: сквозь них не пройти"},
+    {"showcase.hint.forestDistance",
+     "Look at the far slopes: a near tree is detailed, farther it is simpler (levels of detail made on import), and "
+     "far away it is an impostor - a picture of the tree baked from every side",
+     "Посмотрите на дальние склоны: вблизи дерево подробное, дальше проще (уровни детализации, сделанные при "
+     "импорте), а вдали это импостер - картинка дерева, запечённая со всех сторон"},
+    {"showcase.hint.grass",
+     "Grass and flowers are terrain details: they grow by a density map around the camera and melt away in the "
+     "distance; there is none on roads and on the floors of the quarters",
+     "Трава и цветы - мелочь ландшафта: растут по карте плотности вокруг камеры и тают вдали; на дорогах и на "
+     "площадках кварталов их нет"},
+    {"showcase.hint.chop",
+     "Punch a tree (left mouse button) - it disappears with its trunk: the punch script calls Foliage::remove for "
+     "the instance it hit",
+     "Ударьте дерево (левая кнопка мыши) - оно пропадёт вместе со стволом: скрипт удара зовёт Foliage::remove для "
+     "экземпляра, в который попал"},
     {"showcase.sign.paths", "The paths: navigation", "Тропы: навигация"},
     {"showcase.hint.paths",
      "Paths: characters walk a baked navigation map. Blue lines are the map, yellow - their paths",
@@ -654,6 +687,16 @@ struct Assets {
     ResourceId travel = 0;
     // Слои ландшафта мира по порядку весов: трава, камень, грунт, снег.
     std::vector<ResourceId> terrainLayers;
+    // Растительность (модели рисует tools/showcase_assets.py): деревья -
+    // префабы со стволом-коллайдером, куст - сама модель; трава и цветы -
+    // мелочь ландшафта, меш и материал из своей модели.
+    ResourceId pine = 0;
+    ResourceId oak = 0;
+    ResourceId bush = 0;
+    ResourceId grassMesh = 0;
+    ResourceId grassMaterial = 0;
+    ResourceId flowersMesh = 0;
+    ResourceId flowersMaterial = 0;
     ResourceId pondMesh = 0;
     ResourceId splash = 0;
     // Физические материалы поверхностей: по ним шаги и удары звучат по-разному.
@@ -4359,6 +4402,27 @@ constexpr float kMountainSnow = 30.0f;
 constexpr float kPeakSnow = 9.0f;
 constexpr float kSnowFade = 3.0f;
 
+// Мелочь ландшафта: трава и цветы, по карте плотности с шагом весов.
+constexpr std::size_t kGrassDetail = 0;
+constexpr std::size_t kFlowersDetail = 1;
+constexpr const char* kFoliageFile = "scenes/World Foliage.yfoliage";
+// Виды растительности мира по порядку в файле.
+constexpr std::uint32_t kPineKind = 0;
+constexpr std::uint32_t kOakKind = 1;
+constexpr std::uint32_t kBushKind = 2;
+// Деревья - по сетке с таким шагом, метры, со сдвигом в пределах клетки;
+// кусты - по своей, мельче.
+constexpr float kTreeStep = 6.0f;
+constexpr float kBushStep = 5.0f;
+// Не ближе стольких метров к ровному (площадки, дороги, рельсы) и к краю
+// ландшафта; не круче kTreeSlope и не выше снега.
+constexpr float kTreeClearance = 5.0f;
+constexpr float kTreeSlope = 32.0f;
+// Рощи: где шум рощ выше порога, там лес; ближе к горам он редеет.
+constexpr float kGroveThreshold = 0.4f;
+// Сторона кадра импостеров растительности, пиксели.
+constexpr int kShowcaseImpostorFrame = 64;
+
 // Квартал "Холмы": что лепит ландшафт, места относительно его середины.
 constexpr Vec3 kTerracedHill{-16.0f, 0.0f, -12.0f};
 constexpr Vec3 kErodedPeak{16.0f, 0.0f, -12.0f};
@@ -4597,6 +4661,21 @@ void buildHills(const Generator& generator, Node3D& area)
     hint(generator, area, "Cave Hint", kCaveMouth + Vec3(0.0f, 0.0f, -2.5f), {4.0f, 3.0f, 4.0f}, "showcase.hint.cave");
 }
 
+// Лес: поляна среди рощ. Вблизи видно растительность: траву и цветы -
+// мелочь ландшафта, деревья и кусты - экземпляры одного Foliage на весь
+// мир (addWorldFoliage), с уровнями детализации и импостерами вдали. По
+// краю поляны деревья, которые рубит удар.
+constexpr Vec3 kForestZone{40.0f, 6.0f, 40.0f};
+
+void buildForest(const Generator& generator, Node3D& area)
+{
+    abilityZone(generator, area, "Punch Zone", kForestZone, "PlayerPunch");
+    hint(generator, area, "Forest Hint", {10.0f, 0.0f, -4.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.forest");
+    hint(generator, area, "Distance Hint", {2.0f, 0.0f, 6.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.forestDistance");
+    hint(generator, area, "Grass Hint", {2.0f, 0.0f, -8.0f}, {6.0f, 3.0f, 6.0f}, "showcase.hint.grass");
+    hint(generator, area, "Chop Hint", {-9.0f, 0.0f, 0.0f}, {6.0f, 3.0f, 8.0f}, "showcase.hint.chop");
+}
+
 // Участок сетки высот field (side отсчётов через step) вокруг точки мира
 // centre стороной size для эрозии; force - сила кисти, гаснет к краю.
 editor::ErosionGrid erosionGrid(
@@ -4641,6 +4720,83 @@ void putErosionGrid(std::vector<float>& field, int side, const TerrainRegion& re
             )] = grid.heights[static_cast<std::size_t>(z * region.width + x)];
         }
     }
+}
+
+// Растительность мира одним Foliage: рощи сосен и дубов на холмах между
+// кварталами (сосны - выше и ближе к горам), кусты у края ровного, и
+// деревья по краю поляны "Леса" - их можно срубить ударом. Ни на
+// площадках, ни на дорогах, ни на крутом, ни на снегу.
+template <typename GroundAt>
+void addWorldFoliage(const Generator& generator, Scene& scene, const RailLine& rail, const GroundAt& groundAt)
+{
+    const Assets& assets = generator.assets;
+    FoliageData data;
+    data.kinds = {
+        {.prefab = {assets.pine}},
+        {.prefab = {assets.oak}},
+        {.prefab = {assets.bush}, .maxDistance = 150.0f},
+    };
+    const float half = kTerrainSide * 0.5f - kTreeClearance;
+    const auto slopeAt = [&](const Vec2& point) {
+        constexpr float kProbe = 1.0f;
+        const float dx = groundAt(point + Vec2(kProbe, 0.0f)) - groundAt(point - Vec2(kProbe, 0.0f));
+        const float dz = groundAt(point + Vec2(0.0f, kProbe)) - groundAt(point - Vec2(0.0f, kProbe));
+
+        return glm::degrees(std::atan(std::sqrt(dx * dx + dz * dz) / (2.0f * kProbe)));
+    };
+    const auto inHills = [](const Vec2& point) {
+        const Vec2 outside = glm::abs(point - Vec2(kHillsAt.x, kHillsAt.z)) - Vec2(kHillsArea.x, kHillsArea.z) * 0.5f;
+        return outside.x < kTreeClearance && outside.y < kTreeClearance;
+    };
+    const auto plant = [&](const Vec2& point, std::uint32_t kind, float turn, float scale) {
+        data.instances.push_back({
+            .position = Vec3(point.x, groundAt(point) - 0.05f, point.y),
+            .rotation = glm::angleAxis(turn * glm::two_pi<float>(), math::kWorldUp),
+            .scale = scale,
+            .kind = kind,
+        });
+    };
+    const auto grid = [&](float stepSize, std::uint32_t seed, const auto& choose) {
+        const int cells = static_cast<int>(2.0f * half / stepSize);
+        for (int z = 0; z < cells; ++z) {
+            for (int x = 0; x < cells; ++x) {
+                const Vec2 jitter(latticeValue(x, z, seed), latticeValue(x, z, seed + 1));
+                const Vec2 point = Vec2(-half)
+                                   + (Vec2(static_cast<float>(x), static_cast<float>(z)) + jitter) * stepSize;
+                if (inHills(point) || slopeAt(point) > kTreeSlope || groundAt(point) > kMountainSnow - kSnowFade) {
+                    continue;
+                }
+                choose(point, distanceToFlat(point, rail), latticeValue(x, z, seed + 2), latticeValue(x, z, seed + 3));
+            }
+        }
+    };
+    grid(kTreeStep, 601, [&](const Vec2& point, float flat, float pick, float size) {
+        const float rim = std::max(std::abs(point.x), std::abs(point.y));
+        const float grove = fbm(point.x, point.y, 55.0f, 3, 404)
+                            - 0.15f * smoothstep01(kMountainsFrom, kMountainsFull, rim);
+        if (flat < kTreeClearance || grove < kGroveThreshold) {
+            return;
+        }
+        const bool pine = groundAt(point) > 10.0f || pick < smoothstep01(60.0f, kMountainsFrom, rim);
+        plant(point, pine ? kPineKind : kOakKind, size, 0.8f + 0.5f * size);
+    });
+    grid(kBushStep, 701, [&](const Vec2& point, float flat, float pick, float size) {
+        if (flat < 1.5f || flat > 9.0f || pick > 0.35f) {
+            return;
+        }
+        plant(point, kBushKind, size, 0.7f + 0.6f * size);
+    });
+    // Опушка поляны "Леса": кольцо деревьев у края, до них дойти и ударить.
+    constexpr int kEdgeTrees = 14;
+    for (int i = 0; i < kEdgeTrees; ++i) {
+        const float angle = glm::two_pi<float>() * static_cast<float>(i) / kEdgeTrees;
+        const Vec2 point = Vec2(kForestAt.x, kForestAt.z) + Vec2(std::cos(angle), std::sin(angle)) * 14.0f;
+        plant(point, i % 2 == 0 ? kPineKind : kOakKind, latticeValue(i, 0, 801), 0.9f + 0.3f * latticeValue(i, 1, 801));
+    }
+
+    REQUIRE(writeFoliageFile(kShowcase / kFoliageFile, data));
+    Node3D& vegetation = at(*scene.root(), "Vegetation", Vec3(0.0f));
+    vegetation.addComponent<Foliage>().data = {generator.add(kFoliageFile)};
 }
 
 // Ландшафт под всем миром: высоты, эрозия и террасы квартала "Холмы",
@@ -4731,6 +4887,64 @@ void addWorldTerrain(const Generator& generator, Scene& scene)
         }
     }
 
+    // Трава растёт на траве (вес слоя), но не на площадках кварталов со
+    // своим полом; цветы - пятнами по шуму на той же траве.
+    settings.details = {
+        TerrainDetail{
+            .mesh = {generator.assets.grassMesh},
+            .material = {generator.assets.grassMaterial},
+            .density = 3.0f,
+            .width = {0.8f, 1.4f},
+            .height = {0.25f, 0.5f},
+            .tintFrom = {0.75f, 0.85f, 0.6f},
+            .tintTo = {1.1f, 1.05f, 0.75f},
+            .fadeStart = 30.0f,
+            .fadeEnd = 45.0f,
+            .alignToNormal = 0.6f,
+        },
+        TerrainDetail{
+            .mesh = {generator.assets.flowersMesh},
+            .material = {generator.assets.flowersMaterial},
+            .density = 1.0f,
+            .width = {0.8f, 1.2f},
+            .height = {0.3f, 0.5f},
+            .tintFrom = {1.0f, 0.8f, 0.1f},
+            .tintTo = {0.75f, 0.5f, 1.0f},
+            .fadeStart = 25.0f,
+            .fadeEnd = 40.0f,
+            .alignToNormal = 0.6f,
+        },
+    };
+    settings.detailResolution = kTerrainWeightResolution;
+    data.settings = settings;
+    data.densities.assign(
+        settings.details.size(),
+        std::vector<std::uint8_t>(static_cast<std::size_t>(texels * texels), 0)
+    );
+    const auto onFloor = [](const Vec2& point) {
+        return std::ranges::any_of(kWorldAreas, [&](const WorldArea& area) {
+            const Vec2 outside = glm::abs(point - Vec2(area.at.x, area.at.z)) - Vec2(area.size.x, area.size.z) * 0.5f;
+            return !area.wild && outside.x < 0.5f && outside.y < 0.5f;
+        });
+    };
+    for (int z = 0; z < texels; ++z) {
+        for (int x = 0; x < texels; ++x) {
+            const Vec2 point = corner + (Vec2(static_cast<float>(x), static_cast<float>(z)) + 0.5f) * texel;
+            const auto index = static_cast<std::size_t>(z * texels + x);
+            if (onFloor(point)) {
+                continue;
+            }
+            const float grass = static_cast<float>(data.weights[static_cast<std::size_t>(kGrassLayer)][index])
+                                / static_cast<float>(kFullTerrainWeight);
+            const float patch = smoothstep01(0.55f, 0.7f, fbm(point.x, point.y, 9.0f, 2, 505));
+            const auto density = [](float share) {
+                return static_cast<std::uint8_t>(std::round(share * static_cast<float>(kFullTerrainDensity)));
+            };
+            data.densities[kGrassDetail][index] = density(grass);
+            data.densities[kFlowersDetail][index] = density(grass * patch);
+        }
+    }
+
     // Дыра над устьем пещеры: где её меши проходят сквозь землю.
     Node* cave = scene.root()->find("Hills/Cave");
     REQUIRE(cave);
@@ -4758,6 +4972,24 @@ void addWorldTerrain(const Generator& generator, Scene& scene)
     Node3D& ground = at(*scene.root(), "Terrain", origin);
     ground.addComponent<Terrain>().data = {generator.add(kTerrainFile)};
     ground.addComponent<TerrainCollider>();
+
+    // Высота земли между отсчётами - по прямой, чтобы деревья не висели.
+    const auto groundAt = [&](const Vec2& point) {
+        const Vec2 grid = glm::clamp((point - corner) / step, Vec2(0.0f), Vec2(static_cast<float>(side - 2)));
+        const auto x = static_cast<int>(grid.x);
+        const auto z = static_cast<int>(grid.y);
+        const Vec2 share = grid - Vec2(static_cast<float>(x), static_cast<float>(z));
+        const auto sample = [&](int dx, int dz) {
+            return field[static_cast<std::size_t>((z + dz) * side + x + dx)];
+        };
+
+        return glm::mix(
+            glm::mix(sample(0, 0), sample(1, 0), share.x),
+            glm::mix(sample(0, 1), sample(1, 1), share.x),
+            share.y
+        );
+    };
+    addWorldFoliage(generator, scene, rail, groundAt);
 }
 
 // Общий мир: деревня в середине, вокруг неё кварталы (мастерская, тир,
@@ -4792,6 +5024,7 @@ void buildWorld(const Generator& generator, Scene& scene)
     buildYard(generator, scene, *areas.at("Yard"));
     buildAiYard(generator, scene, *areas.at("AI Yard"));
     buildHills(generator, *areas.at("Hills"));
+    buildForest(generator, *areas.at("Forest"));
     buildRailway(scene);
     addWorldTerrain(generator, scene);
 
@@ -5192,6 +5425,45 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         assets.terrainLayers.push_back(generator.add(file));
     }
 
+    // Растительность. У деревьев и куста импостеры: вдали их рисует
+    // картинка, запечённая со всех сторон (печёт редактор, тест "Showcase:
+    // bake impostors"). Модель читается и раздаёт ID своим мешам и
+    // материалам.
+    const auto plant = [&](const char* name, bool impostor) {
+        const ResourceId id = generator.add(fs::path("models") / (std::string(name) + ".gltf"));
+        if (impostor) {
+            nlohmann::json import = nlohmann::json::object();
+            // Кадр мельче, чем по умолчанию: импостер - только вдали, а
+            // файлы лежат в репозитории.
+            editor::writeImpostorSetting(import, ImpostorSettings{.frameSize = kShowcaseImpostorFrame});
+            REQUIRE(project->resources().setImportSettings(id, import.dump()));
+        }
+        Scene probe{services};
+        probe.createRoot<Node3D>("Probe");
+        REQUIRE(probe.instantiate(Ref<Prefab>{id}, *probe.root()));
+
+        return id;
+    };
+    const auto nested = [&](ResourceId model, std::string_view kind) {
+        for (const auto& [key, id] : project->resources().subresources(model)) {
+            if (key.starts_with(std::string(kind) + ":")) {
+                return id;
+            }
+        }
+        FAIL("no nested " << kind);
+
+        return ResourceId{0};
+    };
+    const ResourceId pineModel = plant("Pine", true);
+    const ResourceId oakModel = plant("Oak", true);
+    assets.bush = plant("Bush", true);
+    const ResourceId grassModel = plant("Grass", false);
+    const ResourceId flowersModel = plant("Flowers", false);
+    assets.grassMesh = nested(grassModel, kinds::kMesh);
+    assets.grassMaterial = nested(grassModel, kinds::kMaterial);
+    assets.flowersMesh = nested(flowersModel, kinds::kMesh);
+    assets.flowersMaterial = nested(flowersModel, kinds::kMaterial);
+
     // Звуки делает tools/generate_showcase_sounds.py; здесь только ID.
     for (const auto& entry : fs::directory_iterator(kShowcase / "sounds")) {
         if (entry.path().extension() == ".wav") {
@@ -5346,6 +5618,20 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         shape.setRadius(0.08f);
         shape.setHeight(1.2f);
     });
+    // Деревья: модель и ствол-капсула, в который не пройти; крона без
+    // коллайдера.
+    const auto tree = [&](const char* name, ResourceId model, float radius, float height) {
+        return savePrefab(name, [&](Node3D& root) {
+            REQUIRE(root.scene()->instantiate(Ref<Prefab>{model}, root));
+            auto& trunk = root.addComponent<CapsuleCollider>();
+            trunk.setRadius(radius);
+            trunk.setHeight(height);
+            trunk.setCenter({0.0f, height * 0.5f, 0.0f});
+            trunk.setMaterial({assets.wood});
+        });
+    };
+    assets.pine = tree("Pine", pineModel, 0.3f, 9.0f);
+    assets.oak = tree("Oak", oakModel, 0.45f, 4.5f);
     // Переход между сценами: глобальный узел, живёт всю игру.
     assets.travel = savePrefab("Travel", [&](Node3D& root) {
         generator.script(root, "Travel");
@@ -6315,6 +6601,98 @@ TEST_CASE(
     CHECK(player->worldPosition().y < 0.5f);
 }
 
+TEST_CASE(
+    "Showcase: trees and bushes stand on the ground off the quarters, grass grows off the floors, a punch fells a tree"
+)
+{
+    Showcase showcase;
+    startInArea(showcase, "Forest");
+    showcase.run(0.5f);
+    auto* terrain = findInLevel<Terrain>(showcase, "Terrain");
+    auto* foliage = findInLevel<Foliage>(showcase, "Vegetation");
+    REQUIRE(terrain);
+    REQUIRE(foliage);
+    REQUIRE(foliage->current());
+    CHECK(foliage->current()->kinds.size() == 3);
+    const std::span<const FoliageInstance> instances = foliage->instances();
+    CHECK(instances.size() > 1000);
+    for (const FoliageInstance& instance : instances) {
+        // Чуть утоплены в землю: на склоне низ ствола не висит.
+        CHECK(std::abs(instance.position.y - *terrain->heightAt(instance.position.x, instance.position.z)) < 0.1f);
+        for (const WorldArea& area : kWorldAreas) {
+            const Vec2 outside = glm::abs(Vec2(instance.position.x, instance.position.z) - Vec2(area.at.x, area.at.z))
+                                 - Vec2(area.size.x, area.size.z) * 0.5f;
+            CHECK((area.wild || outside.x > 0.0f || outside.y > 0.0f));
+        }
+    }
+
+    // Трава: на поляне (в стороне от дороги к её середине) есть, на площадке
+    // деревни нет.
+    const TerrainData* ground = terrain->terrainData();
+    REQUIRE(ground);
+    const auto densityAt = [&](const Vec3& point) {
+        const int side = ground->settings.detailResolution;
+        const auto texel = [&](float world) {
+            return static_cast<int>((world + kTerrainSide * 0.5f) / kTerrainSide * static_cast<float>(side));
+        };
+
+        return ground->densities[kGrassDetail][static_cast<std::size_t>(texel(point.z) * side + texel(point.x))];
+    };
+    CHECK(densityAt(kForestAt + Vec3(0.0f, 0.0f, 10.0f)) > 0);
+    CHECK(densityAt(kVillageAt) == 0);
+
+    // Удар по дереву опушки: экземпляр пропадает вместе со стволом.
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    REQUIRE(player);
+    const Vec3 trunk = kForestAt + Vec3(14.0f, 0.0f, 0.0f);
+    player->setWorldPosition(trunk + Vec3(-1.0f, 0.1f, 0.0f));
+    player->transform().setRotation(glm::angleAxis(-glm::half_pi<float>(), math::kWorldUp));
+    showcase.run(0.5f);
+    const std::size_t before = foliage->instances().size();
+    Component* punch = scriptComponent(*player, "PlayerPunch");
+    REQUIRE(punch);
+    CHECK(callMethod(*punch, "punchNow", {}, showcase.registry).called);
+    showcase.run(0.5f);
+    CHECK(foliage->instances().size() == before - 1);
+    const auto hit = showcase.game.system<PhysicsWorld>()->raycast(
+        trunk + Vec3(-2.0f, 1.0f, 0.0f),
+        {1.0f, 0.0f, 0.0f},
+        4.0f,
+        {.ignore = {player->id()}}
+    );
+    CHECK_FALSE((hit && foliage->instanceAt(*hit)));
+}
+
+TEST_CASE("Showcase: trees and bushes have levels of detail and baked impostors for the distance")
+{
+    Showcase showcase;
+    ResourceDatabase& database = showcase.project->resources();
+    for (const char* name : {"Pine", "Oak", "Bush"}) {
+        CAPTURE(name);
+        const fs::path model = fs::path("models") / (std::string(name) + ".gltf");
+        const ResourceId id = database.id(model);
+        REQUIRE(id != 0);
+        REQUIRE(showcase.services.resources().get<ModelData>(id).data);
+        const std::string key = std::string(kinds::kMesh) + ":" + name;
+        const auto mesh = database.subresources(id).find(key);
+        REQUIRE(mesh != database.subresources(id).end());
+        const MeshData* data = showcase.services.resources().get<MeshData>(mesh->second).data;
+        REQUIRE(data);
+        CHECK(data->lods.size() >= 2);
+        const ResourceId set = database.id(fs::path(model.string() + std::string(kImpostorFileExtension)));
+        REQUIRE(set != 0);
+        const ImpostorSetData* impostors = showcase.services.resources().get<ImpostorSetData>(set).data;
+        REQUIRE(impostors);
+        // В модели один меш - и картинка одна.
+        REQUIRE(impostors->meshes.size() == 1);
+        const ImpostorData*
+            picture = showcase.services.resources().get<ImpostorData>(impostors->meshes.begin()->second).data;
+        REQUIRE(picture);
+        CHECK(picture->frameSize == kShowcaseImpostorFrame);
+        CHECK(picture->screenSize > 0.0f);
+    }
+}
+
 TEST_CASE("Showcase: every level has its own clouds, sun rays, lens light and bounced light")
 {
     Showcase showcase;
@@ -6667,6 +7045,12 @@ TEST_CASE("Showcase: world snapshots" * doctest::skip())
              // Мир с высоты: деревня и кварталы, горы по краю.
              {{0.0f, 70.0f, 150.0f}, Vec3(0.0f)},
              {{-110.0f, 30.0f, -20.0f}, Vec3(40.0f, 0.0f, 0.0f)},
+             // Поляна "Леса" с опушкой и рощи за ней.
+             {kForestAt + Vec3(16.0f, 2.0f, -10.0f), kForestAt + Vec3(-10.0f, 3.0f, 4.0f)},
+             // Трава и цветы вблизи.
+             {kForestAt + Vec3(4.0f, 1.2f, -6.0f), kForestAt + Vec3(-2.0f, 0.3f, 2.0f)},
+             // Лес на холмах с высоты: вдали импостеры.
+             {{-40.0f, 25.0f, 20.0f}, {-150.0f, 5.0f, 90.0f}},
          }) {
         eye.transform().setPosition(from);
         look.transform().setPosition(to);
@@ -6676,6 +7060,50 @@ TEST_CASE("Showcase: world snapshots" * doctest::skip())
             MESSAGE("written " << file.string());
         }
     }
+}
+
+// Импостеры деревьев и куста витрины (по умолчанию пропущен): печёт их, как
+// редактор, прямо в папку примера - файлы *.gltf.yimpostor рядом с моделями.
+TEST_CASE("Showcase: bake impostors" * doctest::skip())
+{
+    if (!isBuilt(GraphicsApi::OpenGL) || !platform::initialize()) {
+        return;
+    }
+    {
+        // Старые файлы - заново: перегенерация пишет их .meta без ID вложенных
+        // картинок, и игра их не нашла бы.
+        for (const char* name : {"Pine", "Oak", "Bush"}) {
+            const fs::path file = kShowcase / "models"
+                                  / (std::string(name) + ".gltf" + std::string(kImpostorFileExtension));
+            fs::remove(file);
+            fs::remove(fs::path(file.string() + std::string(ResourceDatabase::metaExtension())));
+        }
+        test::EngineRegistry registry;
+        SceneSerializer serializer{registry};
+        Input input;
+        EngineServices services{input, registry};
+        GameModule gameModule{registry};
+        editor::EditorSession session{services, serializer, gameModule};
+        REQUIRE(session.open(*Project::open(kShowcase, registry)));
+        prepareWindowForApi(GraphicsApi::OpenGL);
+        Window window(
+            WindowDesc{.title = "impostors", .width = 64, .height = 64, .visible = false, .api = GraphicsApi::OpenGL}
+        );
+        Renderer renderer(GraphicsApi::OpenGL, createDevice(GraphicsApi::OpenGL, window), nullptr);
+        const std::vector<fs::path> files =
+            {"models/Pine.gltf.yimpostor", "models/Oak.gltf.yimpostor", "models/Bush.gltf.yimpostor"};
+        constexpr int kMaxFrames = 5000;
+        const auto baked = [&] {
+            return std::ranges::all_of(files, [](const fs::path& file) {
+                return fs::exists(kShowcase / file);
+            });
+        };
+        for (int frame = 0; frame < kMaxFrames && !baked(); ++frame) {
+            session.impostorBaking().update(renderer);
+        }
+        CHECK(baked());
+    }
+    platform::shutdown();
 }
 
 TEST_CASE("Showcase: snapshots" * doctest::skip())

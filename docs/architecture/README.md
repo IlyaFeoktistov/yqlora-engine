@@ -111,7 +111,7 @@ The rest of the MVP, in this order; each stage has its plan with phases
 15. **Splines** **[done]**: [splines](splines.md), the guide [a road and a train](../guide/splines.md);
    curves with roll and an even pace, movers and cameras along them, meshes
    and prefabs along them, editing in the viewport.
-16. **Terrain** **[done]**: [terrain](terrain.md), the guide [a valley with a cave](../guide/terrain.md);
+16. **Terrain** **[done]**: [terrain](terrain.md), the guides [a valley with a cave](../guide/terrain.md) and [a forest and a meadow](../guide/vegetation.md);
    heights, level of detail, collisions, brushes.
 17. **Vegetation** **[next]**: [terrain](terrain.md) (FO.1a to FO.3): grass, bushes, trees and rocks
    painted on the terrain and on any surface; they stand still until wind. Before

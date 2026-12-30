@@ -1,0 +1,103 @@
+{
+    "root": {
+        "children": [
+            {
+                "id": "850cce9460989c3c",
+                "overrides": [
+                    {
+                        "node": "a354fd1ff0c467c5",
+                        "property": "name",
+                        "value": "Oak"
+                    },
+                    {
+                        "component": "b00b1d533c27da2b",
+                        "node": "a354fd1ff0c467c5",
+                        "property": "position",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "component": "b00b1d533c27da2b",
+                        "node": "a354fd1ff0c467c5",
+                        "property": "rotation",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "component": "b00b1d533c27da2b",
+                        "node": "a354fd1ff0c467c5",
+                        "property": "scale",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ],
+                "prefab": "ebb19d78cb7e8e1f"
+            }
+        ],
+        "components": [
+            {
+                "id": "944272b9c84b86c7",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "2d479075088e9ba6",
+                "properties": {
+                    "center": [
+                        0.0,
+                        2.25,
+                        0.0
+                    ],
+                    "detectStatic": false,
+                    "enabled": true,
+                    "height": 4.5,
+                    "isTrigger": false,
+                    "material": "e59cdee71645b0f9",
+                    "onTriggerEnter": [],
+                    "onTriggerExit": [],
+                    "radius": 0.44999998807907104,
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                "type": "CapsuleCollider"
+            }
+        ],
+        "id": "bcd7f020710437d0",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Oak"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

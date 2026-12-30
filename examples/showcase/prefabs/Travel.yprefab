@@ -3,7 +3,7 @@
         "children": [],
         "components": [
             {
-                "id": "6d998dfc8ca01b29",
+                "id": "fe5e5f599bcf75d2",
                 "properties": {
                     "position": [
                         0.0,
@@ -24,7 +24,7 @@
                 "type": "Transform3D"
             },
             {
-                "id": "814c738e6447bf93",
+                "id": "d303740a7995ce16",
                 "properties": {
                     "arrival": "",
                     "enabled": true
@@ -32,7 +32,7 @@
                 "type": "Travel"
             }
         ],
-        "id": "f551cf6542faf0fc",
+        "id": "57fdfbda16c026d5",
         "properties": {
             "active": true,
             "groups": [],

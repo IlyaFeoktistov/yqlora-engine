@@ -1,25 +1,25 @@
 {
-    "id": "7c8c69cde2b9b04d",
+    "id": "f3beb18640e1cfd3",
     "import": {
         "animationLoops": {
             "Jump": "None"
         }
     },
     "subresources": {
-        "animation:Crouch": "dbd7ab1ead64e3d1",
-        "animation:CrouchWalk": "d9a54603ab996b94",
-        "animation:Guard": "ac25e183cd54e69d",
-        "animation:Hit": "237b37680d7fa1d4",
-        "animation:Idle": "486bbb809ab8fff1",
-        "animation:Jump": "b9d44c6b58f40dfe",
-        "animation:Punch": "8f661f661318779b",
-        "animation:Run": "ce8b41127aa29b97",
-        "animation:Walk": "e312cc52e7e69098",
-        "animation:Wave": "680ab5788a8617f7",
-        "material:DummyBlack": "28f9abc709ff43be",
-        "material:DummyYellow": "7b8f46f8bdc6f70c",
-        "mesh:DummyBody": "e97842019499a877",
-        "skin:Dummy": "ad35d6595f319b50"
+        "animation:Crouch": "97b8063611159d7b",
+        "animation:CrouchWalk": "455f19c8b9d1a73e",
+        "animation:Guard": "46d83d6b7c6d070f",
+        "animation:Hit": "492d063ef2e293de",
+        "animation:Idle": "efe4fe71f1d65ca8",
+        "animation:Jump": "4575ea7a22a9df86",
+        "animation:Punch": "e644ea69fd96cc9e",
+        "animation:Run": "d42cb1190023bed9",
+        "animation:Walk": "0d24b9439787a0bb",
+        "animation:Wave": "a5dcd1edab38cfbb",
+        "material:DummyBlack": "4a65afe4679ce568",
+        "material:DummyYellow": "7e1d64ab11374ff0",
+        "mesh:DummyBody": "8170d5cbdb7d5027",
+        "skin:Dummy": "15116ae54f0d646a"
     },
     "version": 1
 }

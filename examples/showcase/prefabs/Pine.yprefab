@@ -1,0 +1,103 @@
+{
+    "root": {
+        "children": [
+            {
+                "id": "99328cdfab988cb1",
+                "overrides": [
+                    {
+                        "node": "a354fd1ff0c467c5",
+                        "property": "name",
+                        "value": "Pine"
+                    },
+                    {
+                        "component": "b00b1d533c27da2b",
+                        "node": "a354fd1ff0c467c5",
+                        "property": "position",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "component": "b00b1d533c27da2b",
+                        "node": "a354fd1ff0c467c5",
+                        "property": "rotation",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "component": "b00b1d533c27da2b",
+                        "node": "a354fd1ff0c467c5",
+                        "property": "scale",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ],
+                "prefab": "6e5e7fbbaa1142fe"
+            }
+        ],
+        "components": [
+            {
+                "id": "3db0d60984ecb336",
+                "properties": {
+                    "position": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ]
+                },
+                "type": "Transform3D"
+            },
+            {
+                "id": "bc9cbd5475edcc95",
+                "properties": {
+                    "center": [
+                        0.0,
+                        4.5,
+                        0.0
+                    ],
+                    "detectStatic": false,
+                    "enabled": true,
+                    "height": 9.0,
+                    "isTrigger": false,
+                    "material": "e59cdee71645b0f9",
+                    "onTriggerEnter": [],
+                    "onTriggerExit": [],
+                    "radius": 0.30000001192092896,
+                    "rotation": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                "type": "CapsuleCollider"
+            }
+        ],
+        "id": "4fa6c2261f38cb33",
+        "properties": {
+            "active": true,
+            "groups": [],
+            "layer": 0,
+            "name": "Pine"
+        },
+        "type": "Node3D"
+    },
+    "version": 1
+}

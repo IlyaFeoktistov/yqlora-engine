@@ -524,9 +524,9 @@ A commit per part:
   leaves other kinds alone; a new kind turns on impostors for its models; a ray hits an instance and names it; a removed instance loses
   its collider in the next step; one body per cell.
 
-### FO.3 Documents
+### FO.3 Documents [done]
 
-- "Terrain" and "Vegetation" guides, this file - [done].
+- "Terrain" and "Vegetation" guides ([a forest and a meadow](../guide/vegetation.md)), this file, the showcase quarter "Forest" **[done]**.
 
 ### SG.1 Soft ground in physics
 

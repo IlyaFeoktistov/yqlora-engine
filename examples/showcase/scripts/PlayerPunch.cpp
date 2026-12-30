@@ -1,15 +1,17 @@
 // Удар игрока от третьего лица: кнопка action (Fire) - прямой правой
 // анимацией punch на слое верхней половины тела; через hitDelay перед грудью
 // проходит шар radius на reach метров. Тот, в кого он попал, теряет damage
-// здоровья (Health на нём или выше), часть его рэгдолла получает толчок, в
-// точке удара - вспышка частиц sparks, а драка шумит на noise метров. С
-// предметом в руках (Carrier) удара нет: кнопка бросает предмет.
+// здоровья (Health на нём или выше), часть его рэгдолла получает толчок,
+// дерево растительности (Foliage) срубается, в точке удара - вспышка частиц
+// sparks, а драка шумит на noise метров. С предметом в руках (Carrier)
+// удара нет: кнопка бросает предмет.
 
 #include "Carrier.hpp"
 
 #include <yqlora/ai/AiWorld.hpp>
 #include <yqlora/animation/AnimationPlayer.hpp>
 #include <yqlora/animation/Ragdoll.hpp>
+#include <yqlora/foliage/Foliage.hpp>
 #include <yqlora/gameplay/Health.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/particles/ParticleEmitter.hpp>
@@ -110,6 +112,11 @@ private:
         }
         if (auto* ragdoll = struck->getComponent<yqlora::Ragdoll>(); ragdoll && hit->link >= 0) {
             ragdoll->addImpulse(hit->link, forward * impulse, hit->point);
+        }
+        if (auto* foliage = struck->getComponent<yqlora::Foliage>()) {
+            if (const auto instance = foliage->instanceAt(*hit)) {
+                foliage->remove(*instance);
+            }
         }
         for (yqlora::Node* owner = struck; owner; owner = owner->parent()) {
             if (auto* health = owner->getComponent<yqlora::Health>()) {

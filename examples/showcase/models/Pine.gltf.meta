@@ -1,0 +1,17 @@
+{
+    "id": "6e5e7fbbaa1142fe",
+    "import": {
+        "impostor": {
+            "frameSize": 64,
+            "frames": 12,
+            "hemisphere": true,
+            "screenSize": 0.07999999821186066
+        }
+    },
+    "subresources": {
+        "material:Bark": "05c249d61f81fdfb",
+        "material:Needles": "76f385d0add03672",
+        "mesh:Pine": "e4569084f694e4ff"
+    },
+    "version": 1
+}

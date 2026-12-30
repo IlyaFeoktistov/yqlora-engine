@@ -1,0 +1,16 @@
+{
+    "id": "6cb7654a8eb13cd1",
+    "import": {
+        "impostor": {
+            "frameSize": 64,
+            "frames": 12,
+            "hemisphere": true,
+            "screenSize": 0.07999999821186066
+        }
+    },
+    "subresources": {
+        "material:Leaves": "17e2476039195670",
+        "mesh:Bush": "35f3c07d7ed9a314"
+    },
+    "version": 1
+}

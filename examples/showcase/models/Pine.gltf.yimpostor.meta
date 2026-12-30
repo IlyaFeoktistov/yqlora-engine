@@ -1,0 +1,11 @@
+{
+    "id": "63f1fc59d4f92837",
+    "subresources": {
+        "impostor:Pine": "af0d88e91f6dc28e",
+        "material:impostor/Pine": "29eaf9680a73e225",
+        "texture:impostor/Pine/color": "cc41dd8e403e77dc",
+        "texture:impostor/Pine/normalDepth": "f145c4a6e75e3250",
+        "texture:impostor/Pine/surface": "75b10ad0bc824195"
+    },
+    "version": 1
+}

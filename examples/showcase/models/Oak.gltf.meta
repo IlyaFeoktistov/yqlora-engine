@@ -1,0 +1,17 @@
+{
+    "id": "ebb19d78cb7e8e1f",
+    "import": {
+        "impostor": {
+            "frameSize": 64,
+            "frames": 12,
+            "hemisphere": true,
+            "screenSize": 0.07999999821186066
+        }
+    },
+    "subresources": {
+        "material:Bark": "feb666e523bd2ae4",
+        "material:Leaves": "90b7dd830d6d6335",
+        "mesh:Oak": "3ec7aca8790c351e"
+    },
+    "version": 1
+}
