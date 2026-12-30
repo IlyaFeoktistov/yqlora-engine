@@ -5,6 +5,7 @@
 #include "yqlora/rhi/Device.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 
@@ -79,5 +80,16 @@ private:
 // Подмеш элемента кадра: один меш или все его экземпляры одним вызовом;
 // конвейер уже выбран.
 YQLORA_API void drawItem(rhi::CommandList& commands, GpuMeshCache& meshes, const DrawItem& item);
+
+// Подмеш элемента count раз, экземплярами из buffer с offset байт
+// (DrawBatch); конвейер вариантом экземпляров уже выбран.
+YQLORA_API void drawItemInstances(
+    rhi::CommandList& commands,
+    GpuMeshCache& meshes,
+    const DrawItem& item,
+    const rhi::Buffer& buffer,
+    std::size_t offset,
+    std::uint32_t count
+);
 
 } // namespace yqlora

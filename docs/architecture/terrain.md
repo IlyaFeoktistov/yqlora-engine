@@ -443,7 +443,7 @@ Details and instances sway from WD.2 (wind comes after vegetation).
   start and end from the camera of the main view (in shadows too, so a
   shadow does not outlive its blade). The GPU keeps the instances of an
   item by its ID and revision, so still grass is uploaded once. PE.5
-  later groups equal `MeshRenderer`s into the same draws.
+  groups equal `MeshRenderer`s into the same draws (`batchDraws`).
 - Tests: on OpenGL 100 instances of a cube give 100 cubes at their places;
   an instance's shadow falls where the instance is; the tint colours its
   instance only; an instance past the fade end is not drawn (nor its

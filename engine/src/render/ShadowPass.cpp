@@ -13,6 +13,8 @@
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/shader/EngineShaderPack.hpp"
 
+#include <span>
+
 namespace yqlora {
 
 namespace {
@@ -165,11 +167,12 @@ RenderGraph::TextureId ShadowPass::addMap(
     });
     // Кто в какую карту попадает - сейчас, в record остаётся только рисовать.
     // Сначала сплошные (один конвейер на всех), за ними с альфа-тестом.
-    std::vector<std::vector<Caster>> casters(regions.size());
+    std::vector<Casters> casters(regions.size());
     for (std::size_t i = 0; i < regions.size(); ++i) {
         const Frustum frustum = frustumFromMatrix(regions[i].viewProjection);
         const float texel = orthographicTexel(regions[i].viewProjection, regions[i].viewport.width);
-        std::vector<Caster> tested;
+        std::vector<const DrawItem*> solid;
+        std::vector<const DrawItem*> tested;
         for (const DrawItem& item : frame.drawItems) {
             const FrameMaterial& material = frame.materials[item.material];
             const bool opaque = !blendsOver(material.data->blend);
@@ -183,13 +186,9 @@ RenderGraph::TextureId ShadowPass::addMap(
             const FrameOverrides* overrides = item.overrides != DrawItem::kNoOverrides
                                                   ? &frame.overrides[item.overrides]
                                                   : nullptr;
-            if (alphaTested(material, overrides)) {
-                tested.push_back({&item, &material, overrides});
-            } else {
-                casters[i].push_back({&item});
-            }
+            (alphaTested(material, overrides) ? tested : solid).push_back(&item);
         }
-        casters[i].insert(casters[i].end(), tested.begin(), tested.end());
+        casters[i] = {.solid = batchDraws(solid, BatchBy::Shape), .tested = batchDraws(tested, BatchBy::Surface)};
     }
     graph.addPass({
         .name = name,
@@ -202,7 +201,7 @@ RenderGraph::TextureId ShadowPass::addMap(
             // которую видно.
             const Vec3 lodCamera = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
             for (std::size_t i = 0; i < regions.size(); ++i) {
-                if (casters[i].empty() && frame.terrains.empty()) {
+                if (casters[i].solid.batches.empty() && casters[i].tested.batches.empty() && frame.terrains.empty()) {
                     continue;
                 }
                 commands.setViewport(regions[i].viewport);
@@ -213,9 +212,8 @@ RenderGraph::TextureId ShadowPass::addMap(
                 m_boundSkin.reset();
                 {
                     const GpuZone zone(commands, m_context.gpuZones, "shadow meshes");
-                    for (const Caster& caster : casters[i]) {
-                        drawCaster(commands, caster, view, frame);
-                    }
+                    drawCasters(commands, casters[i].solid, false, view, frame);
+                    drawCasters(commands, casters[i].tested, true, view, frame);
                 }
                 const GpuZone zone(commands, m_context.gpuZones, "shadow terrain");
                 m_terrains.draw(
@@ -238,44 +236,66 @@ RenderGraph::TextureId ShadowPass::addMap(
     return map;
 }
 
-void ShadowPass::drawCaster(
+void ShadowPass::drawCasters(
     rhi::CommandList& commands,
-    const Caster& caster,
+    const DrawBatches& casters,
+    bool tested,
     const UniformSlice& view,
     const FrameData& frame
 )
 {
-    const DrawItem& item = *caster.item;
-    const bool skinned = item.skinCount > 0;
-    const MeshVertices vertices = meshVerticesOf(item);
-    const rhi::Pipeline* pipeline = caster.material ? m_context.pipelines.get(
-                                                          *caster.material,
-                                                          meshPass(MaterialPass::ShadowDepth, vertices),
-                                                          rhi::Format::None,
-                                                          kFormat
-                                                      )
-                                                    : nullptr;
-    // Вариант глубины бэкенд не собрал - тень сплошная, как у остальных.
-    const rhi::Pipeline* solid = vertices == MeshVertices::Instanced ? m_instancedPipeline.get()
-                                 : skinned                           ? m_skinnedPipeline.get()
-                                                                     : m_pipeline.get();
-    if (!pipeline) {
-        pipeline = solid;
+    const BufferSlice instances = casters.instances.empty()
+                                      ? BufferSlice{}
+                                      : m_context.vertices.push(std::as_bytes(std::span(casters.instances)));
+    for (const DrawBatch& batch : casters.batches) {
+        const DrawItem& item = *batch.item;
+        const bool grouped = batch.instanceCount > 0;
+        const bool skinned = item.skinCount > 0;
+        const MeshVertices vertices = grouped ? MeshVertices::Instanced : meshVerticesOf(item);
+        const FrameMaterial& material = frame.materials[item.material];
+        const FrameOverrides* overrides = item.overrides != DrawItem::kNoOverrides ? &frame.overrides[item.overrides]
+                                                                                   : nullptr;
+        const rhi::Pipeline* pipeline = tested ? m_context.pipelines.get(
+                                                     material,
+                                                     meshPass(MaterialPass::ShadowDepth, vertices),
+                                                     rhi::Format::None,
+                                                     kFormat
+                                                 )
+                                               : nullptr;
+        // Вариант глубины бэкенд не собрал - тень сплошная, как у остальных.
+        const rhi::Pipeline* solid = vertices == MeshVertices::Instanced ? m_instancedPipeline.get()
+                                     : skinned                           ? m_skinnedPipeline.get()
+                                                                         : m_pipeline.get();
+        if (!pipeline) {
+            pipeline = solid;
+        }
+        if (pipeline != m_bound) {
+            commands.bindPipeline(*pipeline);
+            setUniforms(commands, kViewBlock, view);
+            m_bound = pipeline;
+        }
+        if (pipeline != solid) {
+            bindMaterial(commands, m_context, *pipeline->desc().shader, material, overrides);
+        }
+        if (grouped) {
+            setUniforms(commands, kObjectBlock, m_context.uniforms.push(batchObjectUniforms(item)));
+            drawItemInstances(
+                commands,
+                m_context.meshes,
+                item,
+                *instances.buffer,
+                instances.offset + batch.firstInstance * sizeof(MeshInstance),
+                batch.instanceCount
+            );
+            continue;
+        }
+        if (skinned && item.skinOffset != m_boundSkin) {
+            setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, item));
+            m_boundSkin = item.skinOffset;
+        }
+        setUniforms(commands, kObjectBlock, m_context.uniforms.push(objectUniforms(frame, item, item.world)));
+        drawItem(commands, m_context.meshes, item);
     }
-    if (pipeline != m_bound) {
-        commands.bindPipeline(*pipeline);
-        setUniforms(commands, kViewBlock, view);
-        m_bound = pipeline;
-    }
-    if (pipeline != solid) {
-        bindMaterial(commands, m_context, *pipeline->desc().shader, *caster.material, caster.overrides);
-    }
-    if (skinned && item.skinOffset != m_boundSkin) {
-        setUniforms(commands, kSkinBlock, pushSkinUniforms(m_context.uniforms, frame, item));
-        m_boundSkin = item.skinOffset;
-    }
-    setUniforms(commands, kObjectBlock, m_context.uniforms.push(objectUniforms(frame, item, item.world)));
-    drawItem(commands, m_context.meshes, item);
 }
 
 } // namespace yqlora

@@ -11,6 +11,7 @@
 #include "yqlora/render/DepthPrepass.hpp"
 #include "yqlora/render/DofPass.hpp"
 #include "yqlora/render/DownsamplePass.hpp"
+#include "yqlora/render/DrawBatches.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/EnvironmentLighting.hpp"
 #include "yqlora/render/ExposurePass.hpp"
@@ -218,6 +219,9 @@ void SceneRenderer::draw(
 
     // Ресурсы каждого вида: его блок View, таблицы атмосферы и тени.
     std::vector<PreparedView> prepared(frame.views.size());
+    // Вызовы непрозрачного каждого вида - общие у предпрохода и основного
+    // прохода.
+    std::vector<DrawBatches> opaqueDraws(frame.views.size());
     std::vector<PreparedParticles> preparedParticles(frame.views.size());
     std::vector<UniformSlice> viewUniforms(frame.views.size());
     std::vector<EngineResources> viewResources(frame.views.size(), frameResources);
@@ -367,6 +371,11 @@ void SceneRenderer::draw(
         // Глубину непрозрачного вид рисует заранее: по ней - затенение
         // окружением, а основной проход красит каждый пиксель один раз.
         const ViewMotion* motion = velocityId ? &motions[i] : nullptr;
+        opaqueDraws[i] = batchDraws(
+            std::span<const DrawItem* const>(prepared[i].items).first(prepared[i].opaqueCount),
+            BatchBy::Surface,
+            DepthPrepass::batchFilter(frame, motion)
+        );
         graph.addPass({
             .name = "prepass " + std::to_string(i),
             .color = velocityId ? RenderGraph::Target{*velocityId, i == 0 ? rhi::LoadOp::Clear : rhi::LoadOp::Load}
@@ -374,13 +383,12 @@ void SceneRenderer::draw(
             .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
             .clearColor = Vec4(DepthPrepass::kNoVelocity, DepthPrepass::kNoVelocity, 0.0f, 0.0f),
             .reads = textures.reads(),
-            .record = [this, &frame, &view, &items = prepared[i], motion, base = viewResources[i], textures](
+            .record = [this, &frame, &view, &opaque = opaqueDraws[i], motion, base = viewResources[i], textures](
                           rhi::CommandList& commands,
                           const RenderGraph& passes
                       ) {
                 const EngineResources resources = withTextures(base, passes, textures);
-                const std::span<const DrawItem* const> all(items.items);
-                m_prepass->draw(commands, frame, all.first(items.opaqueCount), motion, resources);
+                m_prepass->draw(commands, frame, opaque, motion, resources);
                 m_terrain->draw(
                     commands,
                     frame,
@@ -421,6 +429,7 @@ void SceneRenderer::draw(
                        &frame,
                        &view,
                        &items = prepared[i],
+                       &opaque = opaqueDraws[i],
                        &particles = preparedParticles[i],
                        base = viewResources[i],
                        textures,
@@ -429,7 +438,7 @@ void SceneRenderer::draw(
                 const std::span<const DrawItem* const> all(items.items);
                 const std::span<const ParticleDrawItem* const> emitters(particles.items);
                 const Vec3& camera = view.camera.position;
-                m_meshPass->draw(commands, frame, all.first(items.opaqueCount), resources);
+                m_meshPass->draw(commands, frame, opaque, resources);
                 m_terrain->draw(
                     commands,
                     frame,
@@ -443,7 +452,7 @@ void SceneRenderer::draw(
                 if (view.clear == CameraClear::Sky) {
                     drawSky(commands, m_context, frame, resources);
                 }
-                m_meshPass->draw(commands, frame, all.subspan(items.opaqueCount), resources);
+                m_meshPass->draw(commands, frame, separateDraws(all.subspan(items.opaqueCount)), resources);
                 m_particlePass->draw(commands, frame, emitters.subspan(particles.opaqueCount), resources, camera);
                 m_debugLines->draw(commands, debugLines, base.view);
             },

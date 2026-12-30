@@ -94,19 +94,41 @@ const rhi::Buffer& GpuMeshCache::instances(const DrawItem& item)
 
 void drawItem(rhi::CommandList& commands, GpuMeshCache& meshes, const DrawItem& item)
 {
-    const GpuMesh& mesh = meshes.get(item);
     if (!item.instances) {
-        drawMesh(commands, mesh, item.firstIndex, item.indexCount);
+        drawMesh(commands, meshes.get(item), item.firstIndex, item.indexCount);
 
         return;
     }
-    if (item.instances->empty() || item.indexCount == 0 || item.firstIndex + item.indexCount > mesh.indexCount) {
+    if (item.instances->empty()) {
+        return;
+    }
+    drawItemInstances(
+        commands,
+        meshes,
+        item,
+        meshes.instances(item),
+        0,
+        static_cast<std::uint32_t>(item.instances->size())
+    );
+}
+
+void drawItemInstances(
+    rhi::CommandList& commands,
+    GpuMeshCache& meshes,
+    const DrawItem& item,
+    const rhi::Buffer& buffer,
+    std::size_t offset,
+    std::uint32_t count
+)
+{
+    const GpuMesh& mesh = meshes.get(item);
+    if (count == 0 || item.indexCount == 0 || item.firstIndex + item.indexCount > mesh.indexCount) {
         return;
     }
     commands.setVertexBuffer(*mesh.vertices);
     commands.setIndexBuffer(*mesh.indices);
-    commands.setInstanceBuffer(meshes.instances(item));
-    commands.drawIndexedInstanced(item.indexCount, static_cast<std::uint32_t>(item.instances->size()), item.firstIndex);
+    commands.setInstanceBuffer(buffer, offset);
+    commands.drawIndexedInstanced(item.indexCount, count, item.firstIndex);
 }
 
 } // namespace yqlora

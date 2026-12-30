@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/DrawBatches.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/RenderGraph.hpp"
 #include "yqlora/render/ShadowCascades.hpp"
@@ -71,16 +72,22 @@ private:
         rhi::Viewport viewport;
     };
 
-    // Меш в карте теней; material - nullptr, если он рисуется общим
-    // шейдером глубины.
-    struct Caster {
-        const DrawItem* item = nullptr;
-        const FrameMaterial* material = nullptr;
-        const FrameOverrides* overrides = nullptr;
+    // Вызовы области карты: сплошные - общим шейдером глубины, с
+    // альфа-тестом - вариантом глубины своего материала.
+    struct Casters {
+        DrawBatches solid;
+        DrawBatches tested;
     };
 
-    // view - блок View карты: ставится заново с каждым конвейером.
-    void drawCaster(rhi::CommandList& commands, const Caster& caster, const UniformSlice& view, const FrameData& frame);
+    // Вызовы casters (solid или tested) в карту; view - блок View карты:
+    // ставится заново с каждым конвейером.
+    void drawCasters(
+        rhi::CommandList& commands,
+        const DrawBatches& casters,
+        bool tested,
+        const UniformSlice& view,
+        const FrameData& frame
+    );
 
     RenderGraph::TextureId addMap(
         RenderGraph& graph,

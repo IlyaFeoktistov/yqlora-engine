@@ -161,6 +161,17 @@ inline ObjectUniforms objectUniforms(const FrameData& frame, const DrawItem& ite
     };
 }
 
+// Блок Object группы подмешей (DrawBatch): матрицы - у экземпляров, здесь
+// единичные; исчезания экземпляров и растворения уровня нет. Группа
+// неподвижна: прошлая матрица - та же.
+inline ObjectUniforms batchObjectUniforms(const DrawItem& item)
+{
+    return {
+        .receiveShadows = item.receiveShadows ? 1 : 0,
+        .layers = static_cast<int>(maskOf(item.layer)),
+    };
+}
+
 // Матрицы костей меша со скином (блок Skin в uniforms.glsl): из пространства
 // меша в пространство меша по позе костей. Блок занят целиком; кости за
 // числом костей скина не читаются.

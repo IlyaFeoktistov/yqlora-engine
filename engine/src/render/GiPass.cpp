@@ -2,6 +2,7 @@
 
 #include "yqlora/math/Half.hpp"
 #include "yqlora/render/CubeFaces.hpp"
+#include "yqlora/render/DrawBatches.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
 #include "yqlora/render/GpuZone.hpp"
@@ -309,7 +310,7 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             // Подмеши грани - копии с самым грубым уровнем детализации: на
             // грани в kFaceSize пикселей подробный не виден.
             std::vector<DrawItem> coarse;
-            std::vector<const DrawItem*> items;
+            DrawBatches draws;
             Frustum frustum;
             Vec3 probe{0.0f};
         };
@@ -352,9 +353,12 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
                 coarse.lodFade = 0.0f;
                 target.coarse.push_back(coarse);
             }
+            std::vector<const DrawItem*> items;
+            items.reserve(target.coarse.size());
             for (const DrawItem& item : target.coarse) {
-                target.items.push_back(&item);
+                items.push_back(&item);
             }
+            target.draws = batchDraws(items, BatchBy::Surface);
         }
         graph.addPass({
             .name = "gi capture",
@@ -371,7 +375,7 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
                     const EngineResources faceResources = faceResourcesOf(face.resources, passes, textures);
                     {
                         const GpuZone zone(commands, m_context.gpuZones, "gi capture meshes");
-                        m_meshes.draw(commands, frame, face.items, faceResources, MeshPass::Depth::Written);
+                        m_meshes.draw(commands, frame, face.draws, faceResources, MeshPass::Depth::Written);
                     }
                     const GpuZone zone(commands, m_context.gpuZones, "gi capture terrain");
                     m_terrains.draw(

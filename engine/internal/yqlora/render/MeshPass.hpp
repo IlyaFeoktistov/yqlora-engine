@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yqlora/render/DrawBatches.hpp"
 #include "yqlora/render/EngineBindings.hpp"
 #include "yqlora/render/ErrorMaterial.hpp"
 #include "yqlora/render/FrameData.hpp"
@@ -8,7 +9,6 @@
 
 #include <cstdint>
 #include <set>
-#include <span>
 #include <string>
 #include <utility>
 
@@ -27,12 +27,13 @@ public:
     explicit MeshPass(const RenderContext& context);
     ~MeshPass();
 
-    // Подмеши в открытый проход, в порядке visible (Prepare); ресурсы
-    // движка - кадра и вида, к которому относится проход.
+    // Вызовы draws (по видимым подмешам, Prepare) в открытый проход;
+    // ресурсы движка - кадра и вида, к которому относится проход. С
+    // предпроходом группы - те же, что у него: иначе глубина разойдётся.
     void draw(
         rhi::CommandList& commands,
         const FrameData& frame,
-        std::span<const DrawItem* const> visible,
+        const DrawBatches& draws,
         const EngineResources& resources,
         Depth depth = Depth::Prepassed
     );

@@ -1,14 +1,13 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/DrawBatches.hpp"
 #include "yqlora/render/EngineBindings.hpp"
 #include "yqlora/render/ErrorMaterial.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/MotionHistory.hpp"
 #include "yqlora/render/ViewPass.hpp"
 #include "yqlora/rhi/Device.hpp"
-
-#include <span>
 
 namespace yqlora {
 
@@ -30,15 +29,21 @@ public:
     explicit DepthPrepass(const RenderContext& context);
     ~DepthPrepass();
 
-    // Подмеши opaque вида в открытый проход; motion - прошлый кадр вида,
-    // nullptr - без векторов движения (проход только с глубиной).
+    // Вызовы opaque (непрозрачное вида) в открытый проход; motion - прошлый
+    // кадр вида, nullptr - без векторов движения (проход только с глубиной).
+    // Группы - те же, что потом у основного прохода, и собраны с
+    // batchFilter.
     void draw(
         rhi::CommandList& commands,
         const FrameData& frame,
-        std::span<const DrawItem* const> opaque,
+        const DrawBatches& opaque,
         const ViewMotion* motion,
         const EngineResources& resources
     ) const;
+
+    // Какие подмеши вид рисует группами (batchDraws): у экземпляров нет
+    // прошлой матрицы, поэтому с векторами движения - только неподвижные.
+    static BatchFilter batchFilter(const FrameData& frame, const ViewMotion* motion);
 
 private:
     const RenderContext& m_context;

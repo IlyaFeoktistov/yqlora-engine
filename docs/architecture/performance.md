@@ -139,10 +139,21 @@ by numbers, not by eye.
   with a bias per renderer and in the Graphics section. An impostor is a
   `.yimpostor` resource next to the model (atlas and sizes), hidden in
   Files like the other import products.
-- **Instancing**: objects with the same mesh, submesh and material in a
-  pass are drawn with one instanced draw (the instancing of particles),
-  found in Prepare, no flag needed. Material overrides of a renderer split
-  it from the others.
+- **Instancing** **[done]**: submeshes with the same mesh of the same
+  revision, the same index range, material, overrides, layer and
+  `receiveShadows` are drawn with one instanced draw (`batchDraws`, the
+  `YQLORA_INSTANCED` shader variant, the same one vegetation uses) when a
+  pass has at least two of them; no flag needed. The matrices of a group are
+  instances in the frame buffer, one write per pass. The groups of a view
+  are found once and shared by the prepass and the main pass: different
+  position expressions in the shader would give different depth. While the
+  frame writes motion vectors, only still submeshes join groups: an
+  instance has no previous matrix. Shadows group solid casters by shape,
+  without the material (they share one depth shader), alpha-tested ones
+  like a view does. GI probe capture groups each face. Skinned submeshes,
+  submeshes with their own instances and those in a level-of-detail fade
+  band draw alone; transparent ones draw one by one, the blending order
+  matters more.
 - **Occlusion culling**: on the CPU, because OpenGL 3.3 has no compute
   shaders: the large static meshes (or their lowest level) are rasterized
   into a small depth buffer (Masked Software Occlusion Culling, Intel,
@@ -241,14 +252,14 @@ Done in step 17 (vegetation), after PE.4 and before FO.2.
   brightness; the impostor is lit and casts a shadow like the model;
   changing the model rebuilds the impostor.
 
-### PE.5 Instancing
+### PE.5 Instancing [done]
 
-- Grouping in Prepare by mesh, submesh, material and overrides, one
-  instanced draw per group, in the main pass and in shadows; the draws
-  with instances are those of vegetation ([terrain](terrain.md), FO.1a).
+- Groups of equal submeshes (`batchDraws`) in the prepass, the main pass,
+  shadows and probe capture, one instanced draw per group; the draws with
+  instances are those of vegetation ([terrain](terrain.md), FO.1a).
 - Tests: 1000 equal cubes are one draw call; a renderer with an override is
-  drawn on its own; the picture on OpenGL equals the one without
-  instancing.
+  drawn on its own; the picture on OpenGL equals the one with a draw per
+  cube.
 
 ### PE.6 Occlusion culling
 

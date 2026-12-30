@@ -1622,6 +1622,60 @@ TEST_CASE("OpenGL: 100 instances of a cube stand at their places, each with its 
     CHECK(gl->renderer->context().meshes.instanceUploads() == uploads + 2);
 }
 
+TEST_CASE("OpenGL: identical cubes draw as one instanced call, the picture is the same as one call per cube")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Сетка целиком в кадре.
+    constexpr int kSide = 10;
+    constexpr float kStep = 0.6f;
+    constexpr float kSize = 0.3f;
+    // Разница одного канала из 255: округление другого порядка вычислений.
+    constexpr int kTolerance = 2;
+    ShadowScene scene;
+    scene.frame.lights = {shadowSun(glm::normalize(Vec3(0.3f, -1.0f, 0.2f)), ShadowMode::Hard)};
+    const float start = -0.5f * kStep * static_cast<float>(kSide - 1);
+    for (int z = 0; z < kSide; ++z) {
+        for (int x = 0; x < kSide; ++x) {
+            scene.add(
+                Vec3(start + kStep * static_cast<float>(x), 0.5f * kSize, start + kStep * static_cast<float>(z)),
+                Vec3(kSize),
+                0
+            );
+        }
+    }
+    Renderer& renderer = *gl->renderer;
+    FrameSample discarded;
+    renderer.collectStats(discarded);
+    const auto grouped = scene.render(renderer);
+    FrameSample groupedSample;
+    renderer.collectStats(groupedSample);
+
+    // У каждого своя пустая замена: группы не собираются.
+    for (DrawItem& item : scene.frame.drawItems) {
+        item.overrides = scene.frame.overrides.size();
+        scene.frame.overrides.emplace_back();
+    }
+    const auto separate = scene.render(renderer);
+    FrameSample separateSample;
+    renderer.collectStats(separateSample);
+
+    // Предпроход и основной проход: вызов на всех вместо вызова на куб и
+    // плоскость; остальные проходы - считанные вызовы.
+    constexpr std::uint32_t kItems = kSide * kSide + 1;
+    CHECK(groupedSample.objectsDrawn == kItems);
+    CHECK(groupedSample.drawCalls < kSide);
+    CHECK(separateSample.drawCalls >= 2 * kItems);
+    REQUIRE(grouped.size() == separate.size());
+    int worst = 0;
+    for (std::size_t i = 0; i < grouped.size(); ++i) {
+        worst = std::max(worst, std::abs(std::to_integer<int>(grouped[i]) - std::to_integer<int>(separate[i])));
+    }
+    CHECK(worst <= kTolerance);
+}
+
 TEST_CASE("OpenGL: a frame counts its draws and objects; GPU pass times come frames later, without waiting")
 {
     const auto gl = openGl();
