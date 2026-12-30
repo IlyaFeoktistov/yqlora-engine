@@ -8,6 +8,7 @@
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/material/MaterialFile.hpp>
 #include <yqlora/math/Random.hpp>
+#include <yqlora/noise/NoiseFile.hpp>
 #include <yqlora/particles/ParticleEffect.hpp>
 #include <yqlora/particles/ParticleEffectFile.hpp>
 #include <yqlora/particles/ParticleEmitter.hpp>
@@ -391,6 +392,94 @@ TEST_CASE("ParticleEmitter: gravity pulls, drag slows, sizes and colours follow 
     ParticleEmitter& slowed = fixture.emitter(fixture.effect("dragged", dragged), kSeed, "Slowed");
     fixture.run(1.0f);
     CHECK(glm::length(slowed.particles().velocities[0]) == doctest::Approx(4.0f * std::exp(-1.0f)).epsilon(0.05));
+}
+
+namespace {
+
+// Медленный шум: вокруг начала почти ровное поле, поэтому путь частицы
+// мало зависит от длины шага.
+const NoiseSettings kSlowNoise{.kind = NoiseKind::OpenSimplex2, .seed = 3, .frequency = 0.02f};
+
+ParticleEffectData turbulentEffect(const NoiseModule& noise)
+{
+    ParticleEffectData data = burstEffect(1, 10.0f);
+    data.modules.push_back(makeParticleModule(noise));
+
+    return data;
+}
+
+// Положение единственной частицы после seconds при шаге 1 / framesPerSecond.
+Vec3 positionAfter(Fixture& fixture, ParticleEmitter& emitter, float seconds, int framesPerSecond)
+{
+    const float step = 1.0f / static_cast<float>(framesPerSecond);
+    for (int i = 0; i < static_cast<int>(seconds * static_cast<float>(framesPerSecond)); ++i) {
+        fixture.scene.advance(step);
+    }
+    REQUIRE(emitter.particleCount() == 1);
+
+    return emitter.particles().positions[0];
+}
+
+} // namespace
+
+TEST_CASE("Particle noise: turbulence pushes by its strength, 0 holds, the path does not depend on the frame rate")
+{
+    Fixture fixture;
+    const NoiseModule weak{.settings = kSlowNoise, .strength = constantValue(1.0f)};
+    const NoiseModule strong{.settings = kSlowNoise, .strength = constantValue(2.0f)};
+    const NoiseModule none{.settings = kSlowNoise, .strength = constantValue(0.0f)};
+    ParticleEmitter& weakEmitter = fixture.emitter(fixture.effect("weak", turbulentEffect(weak)), kSeed, "Weak");
+    ParticleEmitter& strongEmitter = fixture
+                                         .emitter(fixture.effect("strong", turbulentEffect(strong)), kSeed, "Strong");
+    ParticleEmitter& still = fixture.emitter(fixture.effect("none", turbulentEffect(none)), kSeed, "None");
+    const Vec3 weakPath = positionAfter(fixture, weakEmitter, 0.5f, kFramesPerSecond);
+    CHECK(glm::length(weakPath) > 0.05f);
+    CHECK(glm::length(strongEmitter.particles().positions[0] - 2.0f * weakPath) < 0.05f * glm::length(weakPath));
+    CHECK(still.particles().positions[0] == Vec3(0.0f));
+
+    for (const int framesPerSecond : {20, 240}) {
+        CAPTURE(framesPerSecond);
+        Fixture other;
+        ParticleEmitter& emitter = other.emitter(other.effect("weak", turbulentEffect(weak)));
+        const Vec3 path = positionAfter(other, emitter, 0.5f, framesPerSecond);
+        CHECK(glm::length(path - weakPath) < 0.1f * glm::length(weakPath));
+    }
+}
+
+TEST_CASE("Particle noise: a shared noise acts like the same settings of its own, a missing one does nothing")
+{
+    Fixture fixture;
+    REQUIRE(writeNoiseFile(fixture.directory / "wind.ynoise", kSlowNoise));
+    const ResourceId shared = fixture.project->resources().add(fixture.directory / "wind.ynoise");
+    REQUIRE(shared != 0);
+    NoiseModule fromFile{.strength = constantValue(1.0f)};
+    fromFile.noise.id = shared;
+    NoiseModule missing = fromFile;
+    missing.noise.id = shared + 1;
+    const NoiseModule own{.settings = kSlowNoise, .strength = constantValue(1.0f)};
+    ParticleEmitter& byFile = fixture.emitter(fixture.effect("file", turbulentEffect(fromFile)), kSeed, "File");
+    ParticleEmitter& byOwn = fixture.emitter(fixture.effect("own", turbulentEffect(own)), kSeed, "Own");
+    ParticleEmitter& byMissing = fixture.emitter(fixture.effect("missing", turbulentEffect(missing)), kSeed, "Missing");
+    const Vec3 path = positionAfter(fixture, byOwn, 0.5f, kFramesPerSecond);
+
+    CHECK(glm::length(path) > 0.05f);
+    CHECK(byFile.particles().positions[0] == path);
+    CHECK(byMissing.particles().positions[0] == Vec3(0.0f));
+}
+
+TEST_CASE("Particle noise: scroll moves the pattern, so a particle meets the field the scroll brings")
+{
+    Fixture fixture;
+    const Vec3 scroll(3.0f, 0.0f, 0.0f);
+    const NoiseModule flowing{.settings = kSlowNoise, .strength = constantValue(1.0f), .scroll = scroll};
+    const NoiseModule standing{.settings = kSlowNoise, .strength = constantValue(1.0f)};
+    ParticleEmitter& moving = fixture.emitter(fixture.effect("flowing", turbulentEffect(flowing)), kSeed, "Flowing");
+    ParticleEmitter& fixed = fixture.emitter(fixture.effect("standing", turbulentEffect(standing)), kSeed, "Standing");
+    positionAfter(fixture, moving, 2.0f, kFramesPerSecond);
+
+    // Частицы почти не сдвинулись относительно узора, а узор ушёл на 6 м:
+    // шум под ними другой, значит и путь другой.
+    CHECK(glm::length(moving.particles().positions[0] - fixed.particles().positions[0]) > 0.05f);
 }
 
 TEST_CASE("ParticleEmitter: a disabled module does nothing, modules run in their own order")

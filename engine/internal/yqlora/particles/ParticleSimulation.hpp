@@ -155,6 +155,8 @@ private:
     ParticleBuffer m_particles;
     Random m_random;
     float m_time = 0.0f;
+    // С начала игры, без возврата на новом цикле: время течения шума.
+    float m_elapsed = 0.0f;
     bool m_emitting = false;
     // По шагу программы: остаток дробных рождений.
     std::vector<ParticleEmitCarry> m_carries;

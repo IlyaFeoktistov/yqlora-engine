@@ -10,8 +10,8 @@ Status marks: see [README](README.md).
 
 ## Decisions [done]
 
-Particles are in the MVP (after the run-time settings UI.10, before audio), except the module `Noise`: it comes
-with [noise](noise.md) after the MVP.
+Particles are in the MVP (after the run-time settings UI.10, before audio); the module `Noise` came
+with [noise](noise.md) (N.4a).
 
 - **Simulated on the CPU, drawn with instancing.** The RHI has no compute
   shaders on OpenGL 3.3, so the first version moves particles in C++
@@ -74,8 +74,11 @@ A `.yparticles` file (JSON, `FileFormat` version 1):
   moved, bursts), `Shape` (point, sphere, hemisphere, cone, box, circle,
   edge, a mesh surface, the spline on the emitter's node), `Start` (lifetime, speed, size, rotation, colour),
   `Gravity`, `Drag`, `VelocityOverLifetime`, `ColorOverLifetime`,
-  `SizeOverLifetime`, `RotationOverLifetime`, `Noise` (turbulence from a
-  [noise](noise.md) resource), `Collision` (with planes and with the
+  `SizeOverLifetime`, `RotationOverLifetime`, `Noise` (turbulence: a velocity
+  on top of its own from a [noise](noise.md), shared from a `.ynoise` or
+  its own settings, a noise per axis, `strength` m/s over the lifetime;
+  the pattern flows at `scroll` m/s by the time since the effect started,
+  without a jump at a new cycle), `Collision` (with planes and with the
   colliders of the physics world, by layer mask, through ray casts),
   `SubEmitter` (another effect on birth or
   death of a particle), `SpriteSheet` (frames of a texture over the

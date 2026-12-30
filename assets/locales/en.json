@@ -2210,7 +2210,9 @@
         "invert": "Invert",
         "normalize": "Normalize",
         "bumpStrength": "Bump strength",
-        "mapType": "Map type"
+        "mapType": "Map type",
+        "strength": "Strength",
+        "scroll": "Scroll"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -4033,6 +4035,12 @@
             "bumpStrength": "How steeply the normal map tilts the surface.",
             "colorSpace": "How the shader reads the grey image: Linear - numbers as they are (masks, roughness), sRGB - as a colour.",
             "mapType": "A grey image of the noise values or a normal map made from it as from heights."
+        },
+        "NoiseModule": {
+            "noise": "A shared noise from a .ynoise file, for example one for every smoke effect of a scene. Empty - the own noise below.",
+            "settings": "A noise of this effect only, when there is no shared one. Frequency is swirls per metre: lower makes larger swirls.",
+            "strength": "Speed the noise adds to a particle, m/s, at the strongest swirl; over the share of its life lived.",
+            "scroll": "How fast, m/s, the pattern of swirls flows along the axes of the effect: smoke is carried by the wind instead of turning in place."
         }
     },
     "builtinMesh": {
@@ -4345,6 +4353,7 @@
         "RotationOverLifetime": "Rotation over lifetime",
         "SpriteSheet": "Sprite sheet",
         "Collision": "Collision",
-        "SubEmitter": "Sub emitter"
+        "SubEmitter": "Sub emitter",
+        "Noise": "Noise"
     }
 }

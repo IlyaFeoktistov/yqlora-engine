@@ -52,6 +52,11 @@ Select `Flames` in Files and tune it in the inspector:
 5. **Size over lifetime** from 0.5 to 2: smoke spreads as it rises.
 6. The effect's `space` - `World`: carried by a moving node, smoke stays
    behind it like a trail.
+7. Add **Noise**: `strength` 0.5, frequency of its own noise 0.5 - smoke
+   billows in swirls half a metre wide. `scroll` (0, 0.5, 0) lifts the
+   pattern of swirls with the smoke. With many fires in a scene, make one
+   noise file (Create resource > Noise) and put it into the `noise` field
+   of every smoke effect: editing one file changes them all.
 
 ## 4. Sparks on a hit
 

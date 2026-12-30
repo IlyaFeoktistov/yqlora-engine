@@ -327,6 +327,7 @@ add_library(yqlora SHARED
     src/particles/ParticleEmitter.cpp
     src/particles/ParticleModuleTypes.cpp
     src/particles/ParticleOverLifetime.cpp
+    src/particles/ParticleNoise.cpp
     src/particles/ParticleShapes.cpp
     src/particles/ParticleSimulation.cpp
     src/particles/ParticleStart.cpp

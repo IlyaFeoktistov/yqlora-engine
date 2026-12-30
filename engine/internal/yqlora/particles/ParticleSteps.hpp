@@ -95,6 +95,10 @@ struct ParticleUpdate {
     Mat4 toWorld{1.0f};
     const ParticleRaycast* raycast = nullptr;
     std::vector<ParticleEvent>* events = nullptr;
+    // Секунды с начала игры эффекта, без возврата к нулю на новом цикле.
+    float time = 0.0f;
+    // nullptr - ресурсов нет (общий шум модуля Noise тогда не действует).
+    ResourceCache* resources = nullptr;
 };
 
 // Шаги модулей движка: по функции на то, что модуль делает. Список типов
@@ -105,6 +109,7 @@ void spawnParticles(const StartModule& module, ParticleSpawn& step);
 void updateParticles(const GravityModule& module, ParticleUpdate& step);
 void updateParticles(const DragModule& module, ParticleUpdate& step);
 void updateParticles(const VelocityOverLifetimeModule& module, ParticleUpdate& step);
+void updateParticles(const NoiseModule& module, ParticleUpdate& step);
 void updateParticles(const ColorOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const SizeOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const RotationOverLifetimeModule& module, ParticleUpdate& step);

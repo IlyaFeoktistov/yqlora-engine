@@ -3,6 +3,7 @@
 #include "yqlora/math/Curve.hpp"
 #include "yqlora/math/Gradient.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/math/Noise.hpp"
 #include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/particles/ParticleValues.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
@@ -10,6 +11,7 @@
 #include "yqlora/reflection/Record.hpp"
 #include "yqlora/render/DecalSystem.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/scene/Layers.hpp"
 
 #include <cstdint>
@@ -34,6 +36,7 @@ inline constexpr float kDefaultConeAngle = 25.0f;
 inline constexpr float kMaxConeAngle = 90.0f;
 inline constexpr float kFullArc = 360.0f;
 inline constexpr float kDefaultSpinSpeed = 45.0f;
+inline constexpr float kDefaultParticleNoiseFrequency = 0.5f;
 
 // Вспышка: count частиц сразу в миг time (секунды от начала цикла
 // эффекта), и ещё cycles - 1 раз через interval секунд.
@@ -174,6 +177,22 @@ struct RotationOverLifetimeModule {
     ParticleFloat speed = constantValue(kDefaultSpinSpeed);
 
     bool operator==(const RotationOverLifetimeModule&) const = default;
+};
+
+// Турбулентность: скорость поверх своей из шума в точке частицы, по шуму на
+// каждую ось, strength м/с при значении шума 1 (время кривой - доля
+// прожитого). Шум течёт со скоростью scroll (м/с), поэтому узор вихрей
+// движется, а не стоит на месте.
+struct NoiseModule {
+    static constexpr std::string_view kModuleName = "Noise";
+
+    // Общий шум из .ynoise; пусто - свой шум settings.
+    Ref<NoiseAsset> noise{};
+    NoiseSettings settings{.frequency = kDefaultParticleNoiseFrequency};
+    ParticleFloat strength = constantValue(1.0f);
+    Vec3 scroll{0.0f};
+
+    bool operator==(const NoiseModule&) const = default;
 };
 
 // Кадры текстуры по сетке columns x rows (слева направо, сверху вниз) за
@@ -380,6 +399,14 @@ YQLORA_RECORD(yqlora::ColorOverLifetimeModule, field("gradient", &yqlora::ColorO
 YQLORA_RECORD(yqlora::SizeOverLifetimeModule, field("curve", &yqlora::SizeOverLifetimeModule::curve))
 
 YQLORA_RECORD(yqlora::RotationOverLifetimeModule, field("speed", &yqlora::RotationOverLifetimeModule::speed))
+
+YQLORA_RECORD(
+    yqlora::NoiseModule,
+    field("noise", &yqlora::NoiseModule::noise),
+    field("settings", &yqlora::NoiseModule::settings),
+    field("strength", &yqlora::NoiseModule::strength),
+    field("scroll", &yqlora::NoiseModule::scroll)
+)
 
 YQLORA_RECORD(
     yqlora::SpriteSheetModule,

@@ -128,6 +128,7 @@ void ParticleSimulation::play(std::uint64_t seed, bool prewarm, const ParticleFr
 {
     m_random = Random(seed);
     m_time = 0.0f;
+    m_elapsed = 0.0f;
     m_emitting = true;
     m_carries.assign(m_program.steps.size(), {});
     m_lastWorld = frame.nodeWorld;
@@ -149,6 +150,7 @@ void ParticleSimulation::reset(std::uint64_t seed)
 {
     m_random = Random(seed);
     m_time = 0.0f;
+    m_elapsed = 0.0f;
     m_emitting = false;
     m_carries.assign(m_program.steps.size(), {});
 }
@@ -205,7 +207,10 @@ void ParticleSimulation::step(float deltaSeconds, const ParticleFrame& frame)
         .toWorld = toWorld,
         .raycast = frame.raycast ? &frame.raycast : nullptr,
         .events = m_program.recordsEvents ? &m_events : nullptr,
+        .time = m_elapsed,
+        .resources = frame.resources,
     };
+    m_elapsed += deltaSeconds;
     for (const ParticleProgram::Step& programStep : m_program.steps) {
         if (programStep.type->update) {
             programStep.type->update(programStep.module.get(), update);
