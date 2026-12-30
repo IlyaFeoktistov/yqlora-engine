@@ -17,6 +17,7 @@ set(YQLORA_GAME_LICENSES
     "msdfgen|${msdfgen_SOURCE_DIR}/LICENSE.txt"
     "Zstandard|${zstd_SOURCE_DIR}/LICENSE"
     "xxHash|${xxhash_SOURCE_DIR}/LICENSE"
+    "FastNoiseLite|${fastnoiselite_SOURCE_DIR}/LICENSE"
     "bc7enc_rdo (decoders)|${bc7enc_SOURCE_DIR}/LICENSE"
     "SPIRV-Cross|${spirv_cross_SOURCE_DIR}/LICENSE"
     "AMD FidelityFX FSR 1|${YQLORA_FFX_FSR_DIR}/license.txt"

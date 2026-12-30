@@ -126,6 +126,15 @@ FetchContent_Declare(xxhash
     SOURCE_SUBDIR do-not-build
 )
 
+# FastNoiseLite: процедурные шумы. Одни и те же алгоритмы заголовком C++ и
+# файлом GLSL, поэтому шум в коде и в шейдере совпадает. Тегов после 1.1.1
+# нет, закреплён коммит; только заголовки, без его CMake.
+FetchContent_Declare(fastnoiselite
+    GIT_REPOSITORY https://github.com/Auburn/FastNoiseLite.git
+    GIT_TAG 785f37a9ad76e283586a379675085f2063ae03f7
+    SOURCE_SUBDIR do-not-build
+)
+
 # zstd: сжатие записей пакета игры (.ypak). Собираем его файлы сами, двумя
 # библиотеками: распаковка нужна игре, сжатие - только сборке пакета. Без
 # ассемблерной распаковки: одни и те же исходники на всех компиляторах.
@@ -353,7 +362,7 @@ FetchContent_Declare(recastnavigation
 )
 
 FetchContent_MakeAvailable(
-    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace meshoptimizer bc7enc xxhash zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio recastnavigation
+    SDL3 glm nlohmann_json imgui imguizmo cgltf stb mikktspace meshoptimizer bc7enc xxhash fastnoiselite zstd miniz glslang spirv_cross JoltPhysics freetype harfbuzz msdfgen miniaudio recastnavigation
 )
 # Входит в разделяемую библиотеку движка.
 set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -367,6 +376,8 @@ add_library(miniaudio_headers INTERFACE)
 target_include_directories(miniaudio_headers SYSTEM INTERFACE ${miniaudio_SOURCE_DIR})
 add_library(xxhash_headers INTERFACE)
 target_include_directories(xxhash_headers SYSTEM INTERFACE ${xxhash_SOURCE_DIR})
+add_library(fastnoiselite_headers INTERFACE)
+target_include_directories(fastnoiselite_headers SYSTEM INTERFACE ${fastnoiselite_SOURCE_DIR}/Cpp)
 # Код входит в разделяемую библиотеку движка, поэтому позиционно-независимый.
 add_library(mikktspace STATIC ${mikktspace_SOURCE_DIR}/mikktspace.c)
 target_include_directories(mikktspace SYSTEM PUBLIC ${mikktspace_SOURCE_DIR})

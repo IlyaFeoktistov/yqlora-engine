@@ -272,6 +272,7 @@ add_library(yqlora SHARED
     src/math/Curve.cpp
     src/math/Euler.cpp
     src/math/Gradient.cpp
+    src/math/Noise.cpp
     src/math/Pose.cpp
     src/math/Random.cpp
     src/animation/Animation.cpp
@@ -623,7 +624,7 @@ target_include_directories(yqlora PUBLIC include PRIVATE src ${CMAKE_CURRENT_BIN
 target_link_libraries(yqlora
     PUBLIC glm::glm imgui_headers
     PRIVATE
-        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers bc7_codec zstd_decompress
+        yqlora_engine_code imgui SDL3::SDL3-static nlohmann_json::nlohmann_json xxhash_headers fastnoiselite_headers bc7_codec zstd_decompress
         Jolt freetype harfbuzz msdfgen miniaudio_headers stb_headers steam_audio detour
 )
 target_compile_definitions(yqlora PRIVATE YQLORA_ENGINE_VERSION="${PROJECT_VERSION}")

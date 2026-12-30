@@ -95,6 +95,7 @@ The program starts without a console and logs only warnings and errors;
 | [MikkTSpace](https://github.com/mmikk/MikkTSpace) | zlib |
 | [bc7enc_rdo](https://github.com/richgel999/bc7enc_rdo) | MIT or public domain |
 | [xxHash](https://github.com/Cyan4973/xxHash) | BSD-2-Clause |
+| [FastNoiseLite](https://github.com/Auburn/FastNoiseLite) | MIT |
 | [glslang](https://github.com/KhronosGroup/glslang) | BSD-3-Clause and others (see its LICENSE.txt) |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | Apache-2.0 |
 | [AMD FidelityFX FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) | MIT |

@@ -170,7 +170,7 @@ const Spline::Table& Spline::table() const
     if (m_table.built && m_table.revision == m_revision && m_table.world == placed) {
         return m_table;
     }
-    m_table = Table{.world = placed, .revision = m_revision, .built = true};
+    m_table = Table{.samples = {}, .world = placed, .revision = m_revision, .built = true};
     const std::size_t segments = segmentCount();
     if (segments == 0) {
         return m_table;

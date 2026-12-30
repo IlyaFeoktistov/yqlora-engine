@@ -121,6 +121,7 @@ add_executable(yqlora_tests
     test_ui_menus.cpp
     test_ui_templates.cpp
     test_curves.cpp
+    test_noise.cpp
     test_animation.cpp
     test_animation_player.cpp
     test_animation_editing.cpp

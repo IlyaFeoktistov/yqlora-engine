@@ -23,10 +23,11 @@ Status marks: see [README](README.md).
   the noise resource `.ynoise` (settings in a file, shared by scripts and
   textures), the noise texture `.ynoisetex` (an image made from a noise, a
   texture like any other for materials).
-- **Values are in [-1, 1]** for every kind; a texture maps them to [0, 1]
-  (or to [min, max] after normalizing).
+- **Values are in [-1, 1]** for every kind (`sample` clamps them: the
+  Ridged and PingPong fractals overshoot by a float rounding error); a
+  texture maps them to [0, 1] (or to [min, max] after normalizing).
 
-## Settings
+## Settings [done]
 
 `NoiseSettings` (a record, every field with a default and a range):
 
@@ -48,7 +49,7 @@ Status marks: see [README](README.md).
 Enum values are written by name (`YQLORA_ENUM_NAMES`), so the files stay
 readable and the C++ order can change.
 
-## Noise in code
+## Noise in code [done]
 
 ```cpp
 yqlora::Noise noise({.kind = NoiseKind::Perlin, .seed = 7, .frequency = 0.05f});
@@ -58,13 +59,18 @@ Vec3 warped = noise.warp(position);         // domain warp alone
 ```
 
 - `Noise` (`engine/include/yqlora/math/Noise.hpp`) is a value: settings in,
-  numbers out. `sample` is `const` and safe to call from several threads.
+  numbers out. `sample` is `const` and safe to call from several threads;
+  a copy is cheap (copies share the library objects, which `setSettings`
+  replaces whole). The library has one fractal type per object, and the
+  noise and its domain warp each have their own, so `Noise` holds two.
 - `setSettings` replaces all settings at once; there are no setters per
   field that would leave the object half changed.
 - A script takes a noise from a resource (`resource.noise()`) or keeps its
   own `NoiseSettings` field, shown in the inspector like any record.
 - Luau and visual scripts get `Noise` through the bindings generated from
-  the registry (its methods are registered), with nothing written by hand.
+  the registry, with nothing written by hand **[planned, with Luau]**: the
+  registry registers methods of components only, and value types get them
+  together with the bindings.
 
 ## Noise resource
 
@@ -158,7 +164,7 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
 
 ## Phases (a commit per phase)
 
-### N.1 Noise in code
+### N.1 Noise in code [done]
 
 - FastNoiseLite added (C++ and GLSL files, one commit pinned), its licence
   in the third party list.

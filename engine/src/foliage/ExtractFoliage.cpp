@@ -75,7 +75,8 @@ void extractFoliage(
         std::vector<std::vector<PartFrame>> kinds(data->kinds.size());
         for (std::size_t k = 0; k < data->kinds.size(); ++k) {
             for (const FoliageParts::Mesh& part : system->parts(data->kinds[k].prefab.id).meshes) {
-                PartFrame entry{.part = &part, .mesh = resources.get<MeshData>(part.mesh)};
+                PartFrame
+                    entry{.part = &part, .mesh = resources.get<MeshData>(part.mesh), .impostor = nullptr, .lists = {}};
                 if (!entry.mesh || !entry.mesh.data->skin.empty()) {
                     continue;
                 }
