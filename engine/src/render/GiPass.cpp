@@ -4,6 +4,7 @@
 #include "yqlora/render/CubeFaces.hpp"
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/FrameFormats.hpp"
+#include "yqlora/render/GpuZone.hpp"
 #include "yqlora/render/MeshLevels.hpp"
 #include "yqlora/render/MeshPass.hpp"
 #include "yqlora/render/Prepare.hpp"
@@ -37,6 +38,9 @@ constexpr float kCaptureReach = 30.0f;
 // Подмеш, что на грани съёмки меньше стольких пикселей по высоте, не
 // рисуется: в свет пробы он почти ничего не даёт.
 constexpr float kMinCapturePixels = 2.0f;
+// Ландшафт в съёмке - вокруг пробы и грубее: дальности его уровней на эту
+// долю (грань в 32 пикселя подробной земли не различает).
+constexpr float kCaptureTerrainLodScale = 0.125f;
 // Дальше полутора диагоналей ячейки расстояния до стен пробе не нужны.
 constexpr float kMaxDistanceCells = 1.5f;
 
@@ -307,6 +311,7 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             std::vector<DrawItem> coarse;
             std::vector<const DrawItem*> items;
             Frustum frustum;
+            Vec3 probe{0.0f};
         };
         auto faces = std::make_shared<std::array<Face, kCubeFaceCount>>();
         for (int face = 0; face < kCubeFaceCount; ++face) {
@@ -317,6 +322,7 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
             const ViewData faceView{.camera = {.view = view, .projection = projection, .position = probe}};
             Face& target = (*faces)[static_cast<std::size_t>(face)];
             target.frustum = frustumFromMatrix(viewProjection);
+            target.probe = probe;
             target.viewport = {.x = face * kFaceSize, .y = 0, .width = kFaceSize, .height = kFaceSize};
             target.resources = resources;
             target.resources.view = m_context.uniforms.push(
@@ -360,17 +366,18 @@ GiPass::Textures GiPass::addTo(RenderGraph& graph, const FrameInputs& inputs)
                           rhi::CommandList& commands,
                           const RenderGraph& passes
                       ) {
-                // Уровни ландшафта - по главной камере, как у видов: пробы
-                // видят ту же землю.
-                const Vec3 lodCamera = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
                 for (const Face& face : *faces) {
                     commands.setViewport(face.viewport);
                     const EngineResources faceResources = faceResourcesOf(face.resources, passes, textures);
-                    m_meshes.draw(commands, frame, face.items, faceResources, MeshPass::Depth::Written);
+                    {
+                        const GpuZone zone(commands, m_context.gpuZones, "gi capture meshes");
+                        m_meshes.draw(commands, frame, face.items, faceResources, MeshPass::Depth::Written);
+                    }
+                    const GpuZone zone(commands, m_context.gpuZones, "gi capture terrain");
                     m_terrains.draw(
                         commands,
                         frame,
-                        {.frustum = face.frustum, .lodCamera = lodCamera},
+                        {.frustum = face.frustum, .lodCamera = face.probe, .lodRangeScale = kCaptureTerrainLodScale},
                         MaterialPass::DepthWritingSurface,
                         kHdrColorFormat,
                         kDepthFormat,

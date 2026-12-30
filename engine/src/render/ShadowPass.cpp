@@ -4,6 +4,7 @@
 #include "yqlora/render/EnginePrograms.hpp"
 #include "yqlora/render/EngineUniforms.hpp"
 #include "yqlora/render/GpuMesh.hpp"
+#include "yqlora/render/GpuZone.hpp"
 #include "yqlora/render/MaterialBinding.hpp"
 #include "yqlora/render/PipelineCache.hpp"
 #include "yqlora/render/Prepare.hpp"
@@ -15,6 +16,24 @@
 namespace yqlora {
 
 namespace {
+
+// Заслоняющий, чья коробка по диагонали меньше стольких текселей карты, в
+// неё не рисуется.
+constexpr float kMinCasterTexels = 1.0f;
+
+// Сторона текселя области в метрах у ортографической карты (каскад
+// солнца); 0 - у перспективной (точечный, прожектор): там тексель зависит
+// от расстояния.
+float orthographicTexel(const Mat4& matrix, int width)
+{
+    const bool orthographic = matrix[0][3] == 0.0f && matrix[1][3] == 0.0f && matrix[2][3] == 0.0f;
+    const float scale = glm::length(Vec3(matrix[0][0], matrix[1][0], matrix[2][0]));
+    if (!orthographic || scale <= 0.0f || width <= 0) {
+        return 0.0f;
+    }
+
+    return 2.0f / (scale * static_cast<float>(width));
+}
 
 rhi::Viewport cellOf(int index, int columns, int cellSize)
 {
@@ -149,11 +168,16 @@ RenderGraph::TextureId ShadowPass::addMap(
     std::vector<std::vector<Caster>> casters(regions.size());
     for (std::size_t i = 0; i < regions.size(); ++i) {
         const Frustum frustum = frustumFromMatrix(regions[i].viewProjection);
+        const float texel = orthographicTexel(regions[i].viewProjection, regions[i].viewport.width);
         std::vector<Caster> tested;
         for (const DrawItem& item : frame.drawItems) {
             const FrameMaterial& material = frame.materials[item.material];
             const bool opaque = !blendsOver(material.data->blend);
             if (!item.castShadows || !opaque || !intersects(frustum, item.bounds)) {
+                continue;
+            }
+            // Меньше текселя карты тень не видна: каскад её не рисует.
+            if (texel > 0.0f && glm::length(item.bounds.max - item.bounds.min) < texel * kMinCasterTexels) {
                 continue;
             }
             const FrameOverrides* overrides = item.overrides != DrawItem::kNoOverrides
@@ -187,9 +211,13 @@ RenderGraph::TextureId ShadowPass::addMap(
                 );
                 m_bound = nullptr;
                 m_boundSkin.reset();
-                for (const Caster& caster : casters[i]) {
-                    drawCaster(commands, caster, view, frame);
+                {
+                    const GpuZone zone(commands, m_context.gpuZones, "shadow meshes");
+                    for (const Caster& caster : casters[i]) {
+                        drawCaster(commands, caster, view, frame);
+                    }
                 }
+                const GpuZone zone(commands, m_context.gpuZones, "shadow terrain");
                 m_terrains.draw(
                     commands,
                     frame,

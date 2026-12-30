@@ -16,7 +16,9 @@ constexpr double kPercentile95 = 0.95;
 constexpr double kPercentile99 = 0.99;
 // Строк зон и проходов в отчёте: дальше мелочь.
 constexpr std::size_t kTopZones = 40;
-constexpr std::size_t kTopPasses = 30;
+constexpr std::size_t kTopPasses = 40;
+// Пробелов отступа на уровень вложенности зоны видеокарты.
+constexpr std::size_t kNestIndent = 2;
 
 float percentile(std::vector<float> sorted, double share)
 {
@@ -40,12 +42,11 @@ void StatsReport::addFrame(const FrameSample& sample, const ProfileCapture& capt
     if (!sample.gpuPasses.empty()) {
         m_gpuMs += sample.gpuMs;
         ++m_gpuFrames;
+        // Вложенные зоны - под своим именем с отступом по вложенности.
         for (const GpuPassTime& pass : sample.gpuPasses) {
-            if (pass.depth == 0) {
-                Sum& sum = m_gpuPasses[pass.name];
-                sum.total += pass.milliseconds;
-                ++sum.calls;
-            }
+            Sum& sum = m_gpuPasses[std::string(static_cast<std::size_t>(pass.depth) * kNestIndent, ' ') + pass.name];
+            sum.total += pass.milliseconds;
+            ++sum.calls;
         }
     }
     for (const ProfileZoneRow& row : profileZoneTable(capture)) {

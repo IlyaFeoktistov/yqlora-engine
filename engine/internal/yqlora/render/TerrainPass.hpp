@@ -52,6 +52,9 @@ public:
     struct View {
         Frustum frustum;
         Vec3 lodCamera{0.0f};
+        // Множитель дальностей уровней (TerrainSettings::lodDistance):
+        // меньше 1 - грубые уровни ближе к камере уровней.
+        float lodRangeScale = 1.0f;
         LayerMask mask = kAllLayers;
         bool shadowCasters = false;
     };
