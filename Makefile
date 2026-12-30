@@ -1,8 +1,9 @@
 # Короткие команды для Linux/WSL. Вся логика сборки в CMakeLists.txt и CMakePresets.json.
-#   make            собрать (debug)
+#   make            собрать (dev: оптимизация, символы и assert)
 #   make test       собрать и прогнать тесты
 #   make run        собрать и запустить движок с редактором
 #   make release    собрать release; PRESET=release работает и с остальными целями
+#   PRESET=debug    без оптимизации, для пошаговой отладки движка
 #   make sanitize   собрать и прогнать тесты с AddressSanitizer и UBSan (только Linux)
 #   make format     отформатировать код по .clang-format
 #   make docs-check сверить документы с их русскими версиями
@@ -10,7 +11,7 @@
 #   make clean      удалить результаты сборки текущего пресета
 #   make distclean  удалить папку build целиком, вместе со скачанными зависимостями
 
-PRESET ?= debug
+PRESET ?= dev
 BUILD_DIR := build/$(PRESET)
 CLANG_FORMAT ?= clang-format
 SOURCES = $(shell find engine editor import backends apps tests examples assets/templates -name '*.cpp' -o -name '*.hpp')

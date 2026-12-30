@@ -12,8 +12,17 @@
             "binaryDir": "${sourceDir}/build/${presetName}"
         },
         {
+            "name": "dev",
+            "displayName": "Dev: optimized, with symbols and asserts (Ninja)",
+            "inherits": "base",
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+            }
+        },
+        {
             "name": "debug",
-            "displayName": "Debug (Ninja)",
+            "displayName": "Debug: no optimization, for stepping through the engine (Ninja)",
             "inherits": "base",
             "generator": "Ninja",
             "cacheVariables": {
@@ -61,6 +70,10 @@
     ],
     "buildPresets": [
         {
+            "name": "dev",
+            "configurePreset": "dev"
+        },
+        {
             "name": "debug",
             "configurePreset": "debug"
         },
@@ -71,6 +84,11 @@
         {
             "name": "asan",
             "configurePreset": "asan"
+        },
+        {
+            "name": "vs2022-dev",
+            "configurePreset": "vs2022",
+            "configuration": "RelWithDebInfo"
         },
         {
             "name": "vs2022-debug",
@@ -92,6 +110,11 @@
             }
         },
         {
+            "name": "dev",
+            "inherits": "base",
+            "configurePreset": "dev"
+        },
+        {
             "name": "debug",
             "inherits": "base",
             "configurePreset": "debug"
@@ -108,6 +131,12 @@
             "environment": {
                 "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
             }
+        },
+        {
+            "name": "vs2022-dev",
+            "inherits": "base",
+            "configurePreset": "vs2022",
+            "configuration": "RelWithDebInfo"
         },
         {
             "name": "vs2022-debug",

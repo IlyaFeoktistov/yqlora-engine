@@ -30,9 +30,9 @@ jobs:
           sudo apt-get install -y build-essential cmake ninja-build libx11-dev libxext-dev libxrandr-dev \
             libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev libwayland-dev \
             libxkbcommon-dev libegl-dev libdecor-0-dev
-      - run: cmake --preset debug
-      - run: cmake --build --preset debug
-      - run: ctest --preset debug
+      - run: cmake --preset dev
+      - run: cmake --build --preset dev
+      - run: ctest --preset dev
       # Ошибки памяти и неопределённое поведение, которые обычный прогон скрывает.
       - run: cmake --preset asan
       - run: cmake --build --preset asan --target yqlora_tests
@@ -55,6 +55,6 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-      - run: cmake --preset debug
-      - run: cmake --build --preset debug
-      - run: ctest --preset debug
+      - run: cmake --preset dev
+      - run: cmake --build --preset dev
+      - run: ctest --preset dev

@@ -67,10 +67,15 @@ make test   # собрать и прогнать тесты
 ### Windows
 
 ```powershell
-cmake --preset debug          # MinGW-w64 + Ninja; с Visual Studio пресет vs2022
-cmake --build --preset debug
-.\build\debug\bin\yqlora.exe
+cmake --preset dev            # MinGW-w64 + Ninja; с Visual Studio пресет vs2022
+cmake --build --preset dev
+.\build\dev\bin\yqlora.exe
 ```
+
+Пресеты сборки движка: `dev` (по умолчанию) - с оптимизацией, символами
+для отладчика и проверками `assert`; `debug` - без оптимизации, для
+пошаговой отладки самого движка, заметно медленнее; `release` - для
+выпуска, без проверок.
 
 Программа запускается без консоли и пишет в лог только предупреждения и ошибки;
 `yqlora.exe --debug` пишет всё и показывает лог в консоли.

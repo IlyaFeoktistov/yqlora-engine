@@ -269,11 +269,12 @@ bool ManipulatorGizmo::drawManipulator(GizmoContext& context)
             if (const auto hit = raycastSurfaces(context.session.scene(), ray, node)) {
                 world = withWorldPosition(*node, hit->point);
                 if (snap.alignToSurface) {
-                    Vec3 scale;
-                    Quat rotation;
-                    Vec3 position;
-                    Vec3 skew;
-                    Vec4 perspective;
+                    // Матрица, что не раскладывается, остаётся на месте попадания.
+                    Vec3 scale(1.0f);
+                    Quat rotation(1.0f, 0.0f, 0.0f, 0.0f);
+                    Vec3 position = hit->point;
+                    Vec3 skew(0.0f);
+                    Vec4 perspective(0.0f);
                     glm::decompose(world, scale, rotation, position, skew, perspective);
                     world = glm::translate(Mat4(1.0f), position) * glm::mat4_cast(alignUpTo(rotation, hit->normal))
                             * glm::scale(Mat4(1.0f), scale);

@@ -29,13 +29,13 @@ if ((${#files[@]})); then
     git add -- "${files[@]}"
 fi
 
-# Пресет из CMakePresets.json: debug (Ninja, на Windows с MinGW), а если
+# Пресет из CMakePresets.json: dev (Ninja, на Windows с MinGW), а если
 # сконфигурирован только Visual Studio, то он.
-configure=debug
-preset=debug
-if [[ ! -f build/debug/CMakeCache.txt && -f build/vs2022/CMakeCache.txt ]]; then
+configure=dev
+preset=dev
+if [[ ! -f build/dev/CMakeCache.txt && -f build/vs2022/CMakeCache.txt ]]; then
     configure=vs2022
-    preset=vs2022-debug
+    preset=vs2022-dev
 fi
 
 if ! command -v cmake >/dev/null; then

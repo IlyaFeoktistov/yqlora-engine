@@ -30,6 +30,11 @@ option(YQLORA_BUILD_TESTS "Build unit tests" ON)
 option(YQLORA_BUILD_EXAMPLES "Build the example game modules" ON)
 
 include(cmake/Dependencies.cmake)
+# RelWithDebInfo - пресет dev: оптимизация и символы, но assert движка
+# работают. Библиотеки выше уже настроены и остаются без своих проверок.
+foreach(lang C CXX)
+    string(REGEX REPLACE "[-/]DNDEBUG" "" CMAKE_${lang}_FLAGS_RELWITHDEBINFO "${CMAKE_${lang}_FLAGS_RELWITHDEBINFO}")
+endforeach()
 include(cmake/SteamAudio.cmake)
 include(cmake/CompilerWarnings.cmake)
 include(cmake/YqloraGameModule.cmake)

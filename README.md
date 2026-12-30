@@ -67,10 +67,15 @@ make test   # build and run the tests
 ### Windows
 
 ```powershell
-cmake --preset debug          # MinGW-w64 + Ninja; with Visual Studio use the vs2022 preset
-cmake --build --preset debug
-.\build\debug\bin\yqlora.exe
+cmake --preset dev            # MinGW-w64 + Ninja; with Visual Studio use the vs2022 preset
+cmake --build --preset dev
+.\build\dev\bin\yqlora.exe
 ```
+
+Engine build presets: `dev` (the default) is optimized, with symbols for
+the debugger and `assert` checks; `debug` has no optimization, for stepping
+through the engine itself, and is much slower; `release` is for shipping,
+without checks.
 
 The program starts without a console and logs only warnings and errors;
 `yqlora.exe --debug` logs everything and shows the log in a console.

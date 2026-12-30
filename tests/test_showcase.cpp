@@ -5991,9 +5991,12 @@ TEST_CASE("Showcase: the sound glade sounds, a crate hits loud, the pool muffles
     CHECK(world->busEffect(kEffectsBus, 0)->enabled);
     CHECK(world->busEffect(kMusicBus, 0)->enabled);
 
-    // В пещере отзвук - из запечённых проб.
+    // В пещере отзвук - из запечённых проб. Расчёт отзвука идёт в фоне в
+    // настоящем времени, а секунда игры в оптимизированной сборке проходит
+    // быстрее: отзвук считается сразу.
     player->setWorldPosition({0.0f, 0.1f, -32.0f});
     showcase.run(1.0f);
+    world->simulateReflectionsNow();
     CHECK_FALSE(world->busEffect(kEffectsBus, 0)->enabled);
     CHECK(world->reverbBaked());
 }
