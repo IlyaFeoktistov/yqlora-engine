@@ -1,6 +1,7 @@
 #include "yqlora/editor/ModelInspection.hpp"
 
 #include "yqlora/editor/EditorSession.hpp"
+#include "yqlora/editor/ImpostorBaking.hpp"
 #include "yqlora/editor/ResourceChoices.hpp"
 #include "yqlora/editor/ResourceInspection.hpp"
 #include "yqlora/import/GltfLoader.hpp"
@@ -26,6 +27,7 @@ std::optional<ModelInspection> inspectModel(EditorSession& session, ResourceId i
     const nlohmann::json import = importSettingsOf(session, id);
     inspection.import.scale = import.value(GltfLoader::kScaleSetting, GltfLoader::kDefaultScale);
     inspection.import.lods = readLodSettings(import);
+    inspection.import.impostor = readImpostorSetting(import);
     const nlohmann::json loops = import.value(GltfLoader::kAnimationLoopsSetting, nlohmann::json::object());
     const auto& subresources = project->resources().subresources(id);
     for (const std::string& key : model->animations) {
@@ -85,8 +87,13 @@ bool applyModelImport(EditorSession& session, ResourceId id, const ModelImport& 
     }
 
     writeLodSettings(json, settings.lods);
+    writeImpostorSetting(json, settings.impostor);
+    if (!applyImportSettings(session, id, json)) {
+        return false;
+    }
+    session.impostorBaking().check(id);
 
-    return applyImportSettings(session, id, json);
+    return true;
 }
 
 } // namespace yqlora::editor

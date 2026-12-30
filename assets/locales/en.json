@@ -1055,6 +1055,17 @@
             "lodScreenSizeHelp": "The level starts when the mesh takes less than this share of the screen height. Auto: when its simplification would be smaller than a pixel on a 1080p screen.",
             "lodAuto": "Auto",
             "addLod": "Add level",
+            "impostor": "Impostor",
+            "impostorHelp": "Far away the meshes of the model draw as a flat picture taken from many sides: thousands of trees on the horizon cost as one. The editor bakes it itself and again when the model or its materials change.",
+            "impostorFrames": "Frames per side",
+            "impostorFramesHelp": "How many directions the model is taken from: more makes the change of frames while walking around less visible, but the atlas bigger.",
+            "impostorFrameSize": "Frame size",
+            "impostorFrameSizeHelp": "The side of one frame in pixels: that is how much detail the impostor shows near its threshold.",
+            "impostorHemisphere": "Only from above and the sides",
+            "impostorHemisphereHelp": "Frames are taken only from the upper half: for things that stand on the ground and are not seen from below. Turn it off for things seen from below too.",
+            "impostorScreenSize": "Threshold",
+            "impostorScreenSizeHelp": "The share of the screen height below which the impostor draws instead of the model. Never above the threshold of the last level of detail.",
+            "impostorBaking": "Baking impostors",
             "removeLod": "Remove level"
         },
         "material": {

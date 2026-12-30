@@ -6,6 +6,8 @@
 #include "yqlora/editor/ui/widgets/DragDrop.hpp"
 #include "yqlora/editor/ui/widgets/IconButton.hpp"
 
+#include "yqlora/editor/EditorSession.hpp"
+#include "yqlora/editor/ImpostorBaking.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/render/MeshData.hpp"
@@ -34,6 +36,7 @@ constexpr float kLodScreenSpeed = 0.005f;
 constexpr float kLodFieldWidth = 6.0f;
 constexpr int kAnimationColumns = 3;
 constexpr float kLoopWidth = 7.0f;
+constexpr float kImpostorScreenSpeed = 0.002f;
 
 void drawMeshes(const ModelInspection& inspection)
 {
@@ -173,6 +176,52 @@ void drawLods(std::vector<LodSetting>& lods)
     }
 }
 
+// Импостеры мешей модели: галочка и, когда она стоит, их настройки; ниже -
+// идёт ли запекание.
+void drawImpostor(EditorContext& context, ResourceId id, std::optional<ImpostorSettings>& impostor)
+{
+    bool enabled = impostor.has_value();
+    if (ImGui::Checkbox(tr("editor.resource.impostor").c_str(), &enabled)) {
+        impostor = enabled ? std::optional(ImpostorSettings{}) : std::nullopt;
+    }
+    ImGui::SetItemTooltip("%s", tr("editor.resource.impostorHelp").c_str());
+    if (!impostor) {
+        return;
+    }
+    ImGui::Indent();
+    ImGui::SliderInt(
+        tr("editor.resource.impostorFrames").c_str(),
+        &impostor->frames,
+        kMinImpostorFrames,
+        kMaxImpostorFrames
+    );
+    ImGui::SetItemTooltip("%s", tr("editor.resource.impostorFramesHelp").c_str());
+    ImGui::SliderInt(
+        tr("editor.resource.impostorFrameSize").c_str(),
+        &impostor->frameSize,
+        kMinImpostorFrameSize,
+        kMaxImpostorFrameSize
+    );
+    ImGui::SetItemTooltip("%s", tr("editor.resource.impostorFrameSizeHelp").c_str());
+    ImGui::Checkbox(tr("editor.resource.impostorHemisphere").c_str(), &impostor->hemisphere);
+    ImGui::SetItemTooltip("%s", tr("editor.resource.impostorHemisphereHelp").c_str());
+    ImGui::DragFloat(
+        tr("editor.resource.impostorScreenSize").c_str(),
+        &impostor->screenSize,
+        kImpostorScreenSpeed,
+        0.0f,
+        1.0f,
+        "%.3f",
+        ImGuiSliderFlags_AlwaysClamp
+    );
+    ImGui::SetItemTooltip("%s", tr("editor.resource.impostorScreenSizeHelp").c_str());
+    const ImpostorBaking& baking = context.session.impostorBaking();
+    if (baking.baking(id)) {
+        ImGui::ProgressBar(baking.progress(), ImVec2(-FLT_MIN, 0.0f), tr("editor.resource.impostorBaking").c_str());
+    }
+    ImGui::Unindent();
+}
+
 } // namespace
 
 void ModelInspector::reset()
@@ -203,6 +252,7 @@ void ModelInspector::draw(EditorContext& context, ResourceId id)
         ImGuiSliderFlags_AlwaysClamp
     );
     drawLods(m_import->lods);
+    drawImpostor(context, id, m_import->impostor);
     switch (importButtons(*m_import != inspection->import)) {
     case ImportAction::Apply: applyModelImport(context.session, id, *m_import); break;
     case ImportAction::Revert: m_import = inspection->import; break;

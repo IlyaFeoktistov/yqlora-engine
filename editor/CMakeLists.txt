@@ -76,6 +76,7 @@ add_library(yqlora_editor STATIC
     src/ResourceEditing.cpp
     src/NavigationBaking.cpp
     src/ProbeBaking.cpp
+    src/ImpostorBaking.cpp
     src/AudioClipInspection.cpp
     src/AudioGizmoLines.cpp
     src/ShapeGizmoLines.cpp
@@ -123,7 +124,7 @@ target_include_directories(yqlora_editor PUBLIC include PRIVATE ${CMAKE_CURRENT_
 # Редактор разбирает исходники проекта и компилирует шейдеры: библиотека импорта.
 target_link_libraries(yqlora_editor
     PUBLIC yqlora::internal yqlora::import
-    PRIVATE nlohmann_json::nlohmann_json miniz
+    PRIVATE nlohmann_json::nlohmann_json miniz xxhash_headers
 )
 yqlora_set_warnings(yqlora_editor)
 # Сборка игры копирует проигрыватель, библиотеку движка и Steam Audio из

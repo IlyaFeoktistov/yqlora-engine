@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/ImpostorBaking.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/import/ImpostorFile.hpp>
 #include <yqlora/input/Input.hpp>
@@ -305,4 +306,23 @@ TEST_CASE("Impostors: far away a renderer of a model mesh draws the impostor qua
     CHECK(far.meshId == builtin::kPlaneMesh);
     CHECK(farShader == builtin::kImpostorShader);
     CHECK(far.world == near.world);
+}
+
+TEST_CASE("Impostors: the import setting reads back what was written, out-of-range values pressed to the limits")
+{
+    nlohmann::json import = nlohmann::json::object();
+    CHECK_FALSE(yqlora::editor::readImpostorSetting(import));
+    const ImpostorSettings settings{.frames = 8, .frameSize = 64, .hemisphere = false, .screenSize = 0.1f};
+    yqlora::editor::writeImpostorSetting(import, settings);
+    CHECK(yqlora::editor::readImpostorSetting(import) == settings);
+
+    import[yqlora::editor::kImpostorSetting]["frames"] = 1000;
+    import[yqlora::editor::kImpostorSetting]["frameSize"] = 1;
+    const auto pressed = yqlora::editor::readImpostorSetting(import);
+    REQUIRE(pressed);
+    CHECK(pressed->frames == kMaxImpostorFrames);
+    CHECK(pressed->frameSize == kMinImpostorFrameSize);
+
+    yqlora::editor::writeImpostorSetting(import, std::nullopt);
+    CHECK_FALSE(import.contains(yqlora::editor::kImpostorSetting));
 }

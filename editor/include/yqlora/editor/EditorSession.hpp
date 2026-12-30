@@ -6,6 +6,7 @@
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
 #include "yqlora/editor/GameLibrary.hpp"
+#include "yqlora/editor/ImpostorBaking.hpp"
 #include "yqlora/editor/NavigationBaking.hpp"
 #include "yqlora/editor/Pings.hpp"
 #include "yqlora/editor/PlayMode.hpp"
@@ -149,6 +150,13 @@ public:
     NavigationBaking& navigationBaking()
     {
         return m_navigationBaking;
+    }
+
+    // Импостеры моделей; печёт их вызов ImpostorBaking::update с рендерером
+    // (у сессии видеокарты нет).
+    ImpostorBaking& impostorBaking()
+    {
+        return m_impostorBaking;
     }
 
     ResourceEditing& resourceEditing()
@@ -399,6 +407,7 @@ private:
     BehaviorEditing m_behaviorEditing{*this};
     ProbeBaking m_probeBaking{*this};
     NavigationBaking m_navigationBaking{*this};
+    ImpostorBaking m_impostorBaking{*this};
     AudioPreview m_audioPreview{*this};
     Pings m_pings;
     SettingsEditing m_settingsEditing{*this};

@@ -72,6 +72,17 @@ If the levels are made by hand in a 3D program, name their objects
 instead. Something that must stay detailed (the hero) gets "Level of detail
 bias" -1 on its `MeshRenderer`, the background +1.
 
+Trees, houses and rocks far away can be drawn even cheaper: tick
+"Impostor" and press Apply. The editor bakes a flat picture of every mesh
+of the model taken from many sides (a progress bar shows it) and puts it
+next to the model in a hidden file; beyond "Threshold" (a share of the
+screen height) the model draws as that picture, lit like the model, with
+its shadow, and a thousand equal trees on the horizon cost one draw. When
+the model or its materials change, the editor bakes it again by itself.
+"Frames per side" and "Frame size" trade detail for memory; untick "Only
+from above and the sides" for something seen from below. A skinned mesh
+gets no impostor: a picture of one pose does not fit it.
+
 ## 5. Place it exactly
 
 While moving a node:

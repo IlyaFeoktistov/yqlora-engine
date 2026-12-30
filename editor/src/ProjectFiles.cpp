@@ -1,10 +1,12 @@
 #include "yqlora/editor/ProjectFiles.hpp"
+
 #include "yqlora/ai/BehaviorTreeFile.hpp"
 #include "yqlora/animation/AnimationFile.hpp"
 #include "yqlora/editor/BehaviorEditing.hpp"
 #include "yqlora/i18n/GameLanguage.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
+#include "yqlora/render/ImpostorData.hpp"
 
 #include "yqlora/ui/ThemeFile.hpp"
 
@@ -280,12 +282,21 @@ const NewResourceType kNewResourceTypes[] = {
      }},
 };
 
+// Файл, который живёт при другом и в Файлах не показывается: импостеры
+// модели (oak.glb.yimpostor у oak.glb). Он переезжает и удаляется вместе с
+// ним.
+fs::path companionOf(const fs::path& path)
+{
+    return fromUtf8(toGenericUtf8(path) + std::string(kImpostorFileExtension));
+}
+
 void scanDirectory(const fs::path& root, const fs::path& relative, ProjectFiles::Entry& out)
 {
     std::error_code ec;
     for (const fs::directory_entry& item : fs::directory_iterator(root / relative, ec)) {
         const std::string name = toUtf8(item.path().filename());
         if (name.empty() || name.front() == '.' || item.path().extension() == ResourceDatabase::metaExtension()
+            || item.path().extension() == kImpostorFileExtension
             || (relative.empty()
                 && std::ranges::find(Project::reservedNames(), name) != Project::reservedNames().end())) {
             continue;
@@ -731,6 +742,12 @@ std::optional<fs::path> ProjectFiles::rename(const fs::path& path, const std::st
         return std::nullopt;
     }
     m_project.resources().moved(path, target);
+    if (fs::exists(m_project.directory() / companionOf(path), ec)) {
+        fs::rename(m_project.directory() / companionOf(path), m_project.directory() / companionOf(target), ec);
+        if (!ec) {
+            m_project.resources().moved(companionOf(path), companionOf(target));
+        }
+    }
 
     return target;
 }
@@ -748,6 +765,9 @@ bool ProjectFiles::remove(const fs::path& path)
         return false;
     }
     m_project.resources().removed(path);
+    if (fs::remove(m_project.directory() / companionOf(path), ec)) {
+        m_project.resources().removed(companionOf(path));
+    }
 
     return true;
 }

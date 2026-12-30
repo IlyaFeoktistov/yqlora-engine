@@ -37,8 +37,12 @@ struct ImpostorFileEntry {
 // (ImpostorBaker): на каждый меш атласы с протянутыми краями, мипами и
 // сжатием, материал импостера над ними и ImpostorData, а главный ресурс
 // файла - ImpostorSetData со ссылками на них; всё в двоичной форме
-// ресурсов (ImpostorLoader). nullopt - атласы не той формы.
-YQLORA_IMPORT_API std::optional<std::vector<std::uint8_t>> impostorFileBytes(std::vector<ImpostorFileEntry> entries);
+// ресурсов (ImpostorLoader); source - ключ содержимого (ImpostorSetData).
+// nullopt - атласы не той формы.
+YQLORA_IMPORT_API std::optional<std::vector<std::uint8_t>> impostorFileBytes(
+    std::vector<ImpostorFileEntry> entries,
+    std::uint64_t source = 0
+);
 
 // Протягивает пиксели, покрытые по coverage (альфа атласа цвета, RGBA8),
 // в непокрытые на steps пикселей внутри каждого кадра frameSize; альфа

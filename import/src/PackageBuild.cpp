@@ -7,6 +7,7 @@
 #include "yqlora/project/GeneralSettings.hpp"
 #include "yqlora/project/Project.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
+#include "yqlora/render/ImpostorData.hpp"
 #include "yqlora/resource/BuiltinResources.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/resource/ResourceReferences.hpp"
@@ -154,6 +155,13 @@ private:
                 }
             }
             push(others, nameOf(file));
+            // Импостеры модели лежат рядом, и ссылок на них нет: идут с ней.
+            if (const auto path = m_project.resources().path(file)) {
+                const ResourceId impostors = m_project.resources().id(
+                    fromUtf8(toGenericUtf8(*path) + std::string(kImpostorFileExtension))
+                );
+                push({impostors}, nameOf(file));
+            }
         }
         if (const ReferenceFinder finder = m_references.find(kind)) {
             std::vector<ResourceId> ids;

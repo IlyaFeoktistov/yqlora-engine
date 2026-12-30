@@ -10,7 +10,8 @@ namespace {
 // 2: порог доли экрана.
 constexpr std::uint32_t kImpostorVersion = 2;
 constexpr std::array<std::string_view, 1> kExtensions{kImpostorFileExtension};
-constexpr std::uint32_t kImpostorSetVersion = 1;
+// 2: ключ содержимого.
+constexpr std::uint32_t kImpostorSetVersion = 2;
 constexpr std::array<std::string_view, 3> kNestedKinds{kinds::kImpostor, kinds::kMaterial, kinds::kTexture};
 // Взгляд ближе к оси Y, чем на такую долю, берёт "вверх" кадра по -Z.
 constexpr float kPoleThreshold = 0.999f;
@@ -52,6 +53,7 @@ void writeImpostorSet(const ImpostorSetData& data, ByteWriter& out)
         out.writeString(mesh);
         out.write(impostor);
     }
+    out.write(data.source);
 }
 
 void readImpostorSet(ByteReader& in, ImpostorSetData& data)
@@ -61,6 +63,7 @@ void readImpostorSet(ByteReader& in, ImpostorSetData& data)
         std::string mesh = in.readString();
         data.meshes[std::move(mesh)] = in.read<ResourceId>();
     }
+    data.source = in.read<std::uint64_t>();
 }
 
 } // namespace

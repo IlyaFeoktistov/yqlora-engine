@@ -3,6 +3,8 @@
 // сообщением.
 
 #include "EngineRegistry.hpp"
+#include "GltfBuilder.hpp"
+#include "TestFiles.hpp"
 #include "TestFrames.hpp"
 
 #include <doctest/doctest.h>
@@ -10,10 +12,16 @@
 #include <yqlora/debug/FrameStats.hpp>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/editor/EditorSession.hpp>
+#include <yqlora/editor/ImpostorBaking.hpp>
+#include <yqlora/editor/ModelInspection.hpp>
+#include <yqlora/editor/ProjectFiles.hpp>
+#include <yqlora/editor/ProjectSetup.hpp>
 #include <yqlora/editor/render/BackgroundPass.hpp>
 #include <yqlora/editor/render/GridPass.hpp>
 #include <yqlora/editor/render/OutlinePass.hpp>
 #include <yqlora/import/ImpostorFile.hpp>
+#include <yqlora/import/PackageBuild.hpp>
 #include <yqlora/import/ShaderBuild.hpp>
 #include <yqlora/import/ShaderDataBuild.hpp>
 #include <yqlora/input/Input.hpp>
@@ -21,6 +29,7 @@
 #include <yqlora/math/Half.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
+#include <yqlora/project/GeneralSettings.hpp>
 #include <yqlora/render/BloomPass.hpp>
 #include <yqlora/render/BuiltinTextures.hpp>
 #include <yqlora/render/ColorLut.hpp>
@@ -41,6 +50,7 @@
 #include <yqlora/render/ImpostorData.hpp>
 #include <yqlora/render/LensPass.hpp>
 #include <yqlora/render/MeshData.hpp>
+#include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/render/MotionHistory.hpp>
 #include <yqlora/render/OutputPass.hpp>
 #include <yqlora/render/Prepare.hpp>
@@ -53,6 +63,8 @@
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Scene.hpp>
+#include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/scripting/GameModule.hpp>
 #include <yqlora/shader/EngineShaders.hpp>
 #include <yqlora/terrain/Terrain.hpp>
 #include <yqlora/terrain/TerrainData.hpp>
@@ -82,6 +94,7 @@
 #include <stb_image_write.h>
 
 using namespace yqlora;
+namespace fs = std::filesystem;
 
 namespace {
 
@@ -1992,6 +2005,137 @@ TEST_CASE("OpenGL: turning around an impostor blends frames without jumps and it
     const Vec3 lit(-3.0f, 0.0f, 3.0f);
     CHECK(colourAt(impostor.scene, model, shadowed).g < 0.5f * colourAt(impostor.scene, model, lit).g);
     CHECK(colourAt(impostor.scene, quad, shadowed).g < 0.5f * colourAt(impostor.scene, quad, lit).g);
+}
+
+TEST_CASE(
+    "OpenGL: the editor bakes impostors of a model with the setting, again when it changes, and drops them without it"
+)
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    using namespace yqlora::editor;
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    Input input;
+    EngineServices services{input, registry};
+    GameModule gameModule{registry};
+    EditorSession session{services, serializer, gameModule};
+    std::string error;
+    const auto created = createProject(test::freshDirectory("impostor_baking"), "Game", serializer, error);
+    REQUIRE(created);
+    const fs::path directory = created->directory();
+    // Пирамида: видна со всех сторон.
+    const auto writeModel = [&](float height) {
+        test::GltfBuilder gltf;
+        const int positions = gltf.positions({-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1, 0, height, 0});
+        const int indices = gltf.accessor(
+            gltf.view(std::vector<std::uint16_t>{0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0}),
+            0,
+            5123,
+            12,
+            "SCALAR"
+        );
+        gltf.json["meshes"] = {
+            {{"name", "Tree"}, {"primitives", {{{"attributes", {{"POSITION", positions}}}, {"indices", indices}}}}}
+        };
+        gltf.json["nodes"] = {{{"name", "Tree"}, {"mesh", 0}}};
+        gltf.writeGltf(directory / "tree.gltf");
+    };
+    writeModel(2.0f);
+    REQUIRE(session.open(*Project::open(directory, registry)));
+    ResourceDatabase& database = session.project()->resources();
+    const ResourceId model = database.id("tree.gltf");
+    REQUIRE(model != 0);
+    ImpostorBaking& baking = session.impostorBaking();
+    // Кадров редактора, пока импостеры модели не запекутся.
+    const auto bake = [&] {
+        for (int frame = 0; frame < 64; ++frame) {
+            baking.update(*gl->renderer);
+        }
+        CHECK_FALSE(baking.baking(model));
+    };
+    const auto setImpostor = [&](std::optional<ImpostorSettings> settings) {
+        const auto inspection = inspectModel(session, model);
+        REQUIRE(inspection);
+        ModelImport import = inspection->import;
+        import.impostor = settings;
+        REQUIRE(applyModelImport(session, model, import));
+    };
+    const fs::path file = "tree.gltf.yimpostor";
+    const auto impostors = [&]() -> const ImpostorSetData* {
+        const ResourceId id = database.id(file);
+
+        return id != 0 ? session.resources().get<ImpostorSetData>(id).data : nullptr;
+    };
+
+    // Без настройки ничего не печётся.
+    bake();
+    CHECK_FALSE(fs::exists(directory / file));
+
+    setImpostor(ImpostorSettings{.frames = 4, .frameSize = 16});
+    bake();
+    REQUIRE(fs::exists(directory / file));
+    const ImpostorSetData* set = impostors();
+    REQUIRE(set);
+    REQUIRE(set->meshes.size() == 1);
+    const std::uint64_t first = set->source;
+    const auto framesOf = [&] {
+        const ImpostorSetData* current = impostors();
+        REQUIRE(current);
+        const ImpostorData* data = session.resources().get<ImpostorData>(current->meshes.begin()->second).data;
+        REQUIRE(data);
+
+        return data->frames;
+    };
+    CHECK(framesOf() == 4);
+    // Ничего не сменилось - не перепекается.
+    bake();
+    CHECK(impostors()->source == first);
+
+    // Сменились настройки - перепеклось.
+    setImpostor(ImpostorSettings{.frames = 5, .frameSize = 16});
+    bake();
+    CHECK(framesOf() == 5);
+    const std::uint64_t second = impostors()->source;
+    CHECK(second != first);
+
+    // Сменилась модель - перепеклось.
+    writeModel(3.0f);
+    session.resources().reloadChanged();
+    baking.check(model);
+    bake();
+    CHECK(impostors()->source != second);
+
+    // В Файлах импостеров не видно, а при переименовании модели они едут следом.
+    ProjectFiles files(*session.project());
+    const ProjectFiles::Entry root = files.scan();
+    CHECK(std::ranges::none_of(root.children, [](const ProjectFiles::Entry& entry) {
+        return entry.name.ends_with(".yimpostor");
+    }));
+    REQUIRE(files.rename("tree.gltf", "oak.gltf"));
+    CHECK(fs::exists(directory / "oak.gltf.yimpostor"));
+    CHECK(database.id("oak.gltf.yimpostor") != 0);
+    REQUIRE(files.rename("oak.gltf", "tree.gltf"));
+
+    // Уровень с мешем модели: в пакет игры импостеры идут вместе с моделью.
+    {
+        Scene level{services};
+        auto& root = level.createRoot<Node3D>("Level");
+        root.addComponent<MeshRenderer>().setMesh(ResourceRef{database.subresources(model).at("mesh:Tree")});
+        REQUIRE(serializer.save(level, directory / "level.yscene"));
+        const ResourceId levelId = database.add("level.yscene");
+        session.project()->settings().get<GeneralSettings>().startupScene = {levelId};
+        const PackageContents contents = collectPackageFiles(session.resources(), *session.project(), registry);
+        CHECK(std::ranges::find(contents.files, database.id(file)) != contents.files.end());
+    }
+
+    // Настройку сняли - файл удаляется.
+    setImpostor(std::nullopt);
+    bake();
+    CHECK_FALSE(fs::exists(directory / file));
+    CHECK(database.id(file) == 0);
 }
 
 TEST_CASE("OpenGL: a frame counts its draws and objects; GPU pass times come frames later, without waiting")

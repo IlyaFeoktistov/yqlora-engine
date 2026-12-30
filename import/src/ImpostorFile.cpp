@@ -164,9 +164,9 @@ bool addImpostor(const std::string& meshKey, ImpostorBake bake, std::vector<Load
 
 } // namespace
 
-std::optional<std::vector<std::uint8_t>> impostorFileBytes(std::vector<ImpostorFileEntry> entries)
+std::optional<std::vector<std::uint8_t>> impostorFileBytes(std::vector<ImpostorFileEntry> entries, std::uint64_t source)
 {
-    LoadedResource set = makeLoadedResource(std::string(), ImpostorSetData{});
+    LoadedResource set = makeLoadedResource(std::string(), ImpostorSetData{.source = source});
     std::vector<LoadedResource> resources;
     for (ImpostorFileEntry& entry : entries) {
         if (!addImpostor(entry.meshKey, std::move(entry.bake), resources)) {

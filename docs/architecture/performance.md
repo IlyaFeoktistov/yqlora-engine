@@ -234,7 +234,7 @@ Done in step 17 (vegetation), before FO.2: trees need levels and impostors.
   about its share of triangles; the level changes with the distance and
   the bias; shadows draw one level lower.
 
-### PE.4b Impostors
+### PE.4b Impostors [done]
 
 Done in step 17 (vegetation), after PE.4 and before FO.2.
 
@@ -275,10 +275,17 @@ A commit per part:
   maps draw it with its own depth variant and the quad turns to the light
   there too (the shader takes the viewer from the inverse view projection:
   shadow maps have no camera position).
-- **PE.4b-3 The editor.** The "Impostor" import setting of a model (frames,
+- **PE.4b-3 The editor** **[done]**. The "Impostor" import setting of a model (frames,
   hemisphere), baking in the background in the editor one mesh per frame
   and again when the model or its materials change, the hidden file next
-  to the model, the impostor in the model inspector, documents.
+  to the model, the impostor in the model inspector, documents. `ImpostorBaking` (editor
+  logic, `EditorApp` gives it the renderer) checks one model a frame:
+  whether its impostors are stale is told by the content key in the file
+  (`ImpostorSetData::source`: a hash of the meshes, materials, textures and
+  settings), not by the cache revisions, which live only in memory; a
+  model without the setting loses its file. The impostor file moves and is
+  deleted with its model, Files do not show it, and the game package takes
+  it with the model. A skinned mesh gets no impostor.
 - Tests: a frame picked from the side is the side view of the model, from
   above the top view; an impostor in place of the model matches its
   silhouette and mean brightness within a tolerance; turning the camera

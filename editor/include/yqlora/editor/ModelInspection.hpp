@@ -2,6 +2,7 @@
 
 #include "yqlora/animation/Animation.hpp"
 #include "yqlora/import/MeshOptimize.hpp"
+#include "yqlora/render/ImpostorData.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 
 #include <cstddef>
@@ -47,6 +48,8 @@ struct ModelImport {
     std::vector<AnimationLoopSetting> animationLoops{};
     // Уровни детализации мешей (kLodsSetting).
     std::vector<LodSetting> lods = defaultLodSettings();
+    // Импостеры мешей (kImpostorSetting); nullopt - их нет.
+    std::optional<ImpostorSettings> impostor{};
 
     bool operator==(const ModelImport&) const = default;
 };

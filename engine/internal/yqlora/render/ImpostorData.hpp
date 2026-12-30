@@ -6,6 +6,7 @@
 #include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <span>
@@ -82,6 +83,9 @@ struct ImpostorSetData {
     static constexpr std::string_view kResourceKind = kinds::kImpostorSet;
 
     std::map<std::string, ResourceId, std::less<>> meshes{};
+    // Ключ того, из чего запечено (меши, материалы, текстуры, настройки):
+    // редактор по нему видит, что импостеры устарели.
+    std::uint64_t source = 0;
 };
 
 // Направление на зрителя (единичное, в осях меша) для точки uv 0..1
