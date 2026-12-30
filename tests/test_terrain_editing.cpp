@@ -150,6 +150,80 @@ TEST_CASE("Terrain brush: full strength inside, a smooth falloff to nothing at t
     }
 }
 
+TEST_CASE("Terrain brush: the noise brush adds the noise in world axes times the strength, seamless between terrains")
+{
+    constexpr float kSeconds = 0.25f;
+    constexpr float kStrength = 0.5f;
+    const TerrainData data = makeTerrain(smallSettings(), kGround);
+    const TerrainHeightField field = terrainHeightField(data);
+    const auto noise = std::make_shared<const Noise>(
+        NoiseSettings{.kind = NoiseKind::Perlin, .seed = 2, .frequency = 0.1f}
+    );
+    const Vec3 placed(100.0f, 0.0f, -40.0f);
+    const TerrainBrush brush{
+        .radius = 8.0f,
+        .strength = kStrength,
+        .falloff = 0.5f,
+        .noise = noise,
+        .toWorld = glm::translate(Mat4(1.0f), placed),
+    };
+    const Vec2 center(32.0f, 32.0f);
+    const auto edit = sculptTerrain(field, TerrainTool::Noise, brush, center, kSeconds);
+    REQUIRE(edit);
+    int fullStrength = 0;
+    int changed = 0;
+    for (int z = 0; z < edit->region.height; ++z) {
+        for (int x = 0; x < edit->region.width; ++x) {
+            const Vec2 local = Vec2(static_cast<float>(edit->region.x + x), static_cast<float>(edit->region.z + z))
+                               * field.step;
+            const float height = edit->heights[static_cast<std::size_t>(z * edit->region.width + x)];
+            const float before = field.at(edit->region.x + x, edit->region.z + z);
+            changed += std::abs(height - before) > 1e-4f ? 1 : 0;
+            if (terrainBrushWeight(brush, local - center) < 1.0f) {
+                continue;
+            }
+            ++fullStrength;
+            const float expected = before
+                                   + kStrength * noise->sample(local.x + placed.x, local.y + placed.z)
+                                         * kTerrainRaiseRate * kSeconds;
+            CHECK(height == doctest::Approx(expected).epsilon(1e-4));
+        }
+    }
+    CHECK(fullStrength > 0);
+    CHECK(changed > fullStrength / 2);
+
+    // Ландшафт справа вплотную: точка общего края поднимается одинаково.
+    TerrainBrush right = brush;
+    right.toWorld = glm::translate(Mat4(1.0f), placed + Vec3(kSize, 0.0f, 0.0f));
+    const auto leftEdge = sculptTerrain(field, TerrainTool::Noise, brush, {kSize, 32.0f}, kSeconds);
+    const auto rightEdge = sculptTerrain(field, TerrainTool::Noise, right, {0.0f, 32.0f}, kSeconds);
+    REQUIRE(leftEdge);
+    REQUIRE(rightEdge);
+    const int row = field.side / 2 - leftEdge->region.z;
+    const int rightRow = field.side / 2 - rightEdge->region.z;
+    const float onLeft = leftEdge->heights[static_cast<std::size_t>(
+        row * leftEdge->region.width + (field.side - 1 - leftEdge->region.x)
+    )];
+    const float onRight = rightEdge->heights[static_cast<std::size_t>(
+        rightRow * rightEdge->region.width + (0 - rightEdge->region.x)
+    )];
+    CHECK(onLeft == doctest::Approx(onRight).epsilon(1e-4));
+
+    // Без шума кисть ничего не меняет.
+    TerrainBrush empty = brush;
+    empty.noise = nullptr;
+    const auto unchanged = sculptTerrain(field, TerrainTool::Noise, empty, center, kSeconds);
+    REQUIRE(unchanged);
+    for (int z = 0; z < unchanged->region.height; ++z) {
+        for (int x = 0; x < unchanged->region.width; ++x) {
+            CHECK(
+                unchanged->heights[static_cast<std::size_t>(z * unchanged->region.width + x)]
+                == field.at(unchanged->region.x + x, unchanged->region.z + z)
+            );
+        }
+    }
+}
+
 TEST_CASE("Terrain brush: raising for a second lifts the centre by its rate, smoothing and flattening level it")
 {
     TerrainData data = makeTerrain(smallSettings(), kGround);

@@ -323,6 +323,13 @@ std::optional<TerrainHeightEdit> sculptTerrain(
         switch (tool) {
         case TerrainTool::Raise: next = current + force * kTerrainRaiseRate * seconds; break;
         case TerrainTool::Lower: next = current - force * kTerrainRaiseRate * seconds; break;
+        case TerrainTool::Noise:
+            if (brush.noise) {
+                const Vec2 local = grid.position(x, z);
+                const Vec4 world = brush.toWorld * Vec4(local.x, 0.0f, local.y, 1.0f);
+                next = current + force * brush.noise->sample(world.x, world.z) * kTerrainRaiseRate * seconds;
+            }
+            break;
         case TerrainTool::Smooth: {
             float sum = 0.0f;
             for (int dz = -1; dz <= 1; ++dz) {

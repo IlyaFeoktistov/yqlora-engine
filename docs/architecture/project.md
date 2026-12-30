@@ -126,6 +126,12 @@ component, property, the type of their values and keys, and events; a
 track that does not read is kept as it was (the format is in
 [animation](animation.md#animation-resource-done)).
 
+`*.ynoise`: a noise - the fields of `NoiseSettings`; `*.ynoisetex`: a
+noise texture - a reference to a `.ynoise` or settings of its own, and the
+image (size, seamless, normal map); fields the engine does not know are
+kept when the editor writes them (the formats are in
+[noise](noise.md#noise-resource-done)).
+
 `*.yscene` and `*.yprefab` (a scene and a prefab, one format): the root
 node with its properties, components and children. A prefab instance stands
 in place of a node as a record: the prefab, the instance ID and the

@@ -66,6 +66,13 @@ public:
     // Текстура штампа кисти; 0 - кисть круглая.
     ResourceId stampTexture = 0;
 
+    // Шум кисти Noise (.ynoise); 0 - кисть ничего не меняет.
+    ResourceId noise = 0;
+
+    // Шум из ресурса noise (заново, когда ресурс или его ревизия сменились);
+    // nullptr - шума нет или он не загрузился.
+    std::shared_ptr<const Noise> brushNoise();
+
     // Маска штампа из stampTexture (заново, когда текстура или её ревизия
     // сменились); nullptr - штампа нет или текстура не загрузилась.
     std::shared_ptr<const TerrainStamp> stamp();
@@ -158,6 +165,12 @@ private:
         std::shared_ptr<const TerrainStamp> stamp;
     };
     StampCache m_stamp;
+    struct NoiseCache {
+        ResourceId noise = 0;
+        std::uint64_t revision = 0;
+        std::shared_ptr<const Noise> value;
+    };
+    NoiseCache m_noise;
     // По ресурсу: писатель помнит сжатые плитки прошлой записи.
     std::map<ResourceId, std::unique_ptr<TerrainFileWriter>> m_writers;
 };

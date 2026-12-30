@@ -10,6 +10,7 @@
 #include "yqlora/editor/Snapping.hpp"
 #include "yqlora/editor/TerrainImages.hpp"
 #include "yqlora/import/TerrainFileWriter.hpp"
+#include "yqlora/noise/NoiseFile.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -259,6 +260,21 @@ std::optional<Vec3> TerrainEditing::pointUnder(const Ray& ray) const
     return hit ? std::optional<Vec3>(hit->point) : std::nullopt;
 }
 
+std::shared_ptr<const Noise> TerrainEditing::brushNoise()
+{
+    const auto [data, revision] = m_session.resources().get<NoiseData>(noise);
+    if (!data) {
+        m_noise = {};
+
+        return nullptr;
+    }
+    if (m_noise.noise != noise || m_noise.revision != revision) {
+        m_noise = {.noise = noise, .revision = revision, .value = std::make_shared<const Noise>(data->settings)};
+    }
+
+    return m_noise.value;
+}
+
 std::shared_ptr<const TerrainStamp> TerrainEditing::stamp()
 {
     if (stampTexture == 0) {
@@ -388,6 +404,7 @@ void TerrainEditing::continueStroke(const Vec3& world, float seconds)
         return;
     }
     const std::shared_ptr<const TerrainStamp> mask = stamp();
+    const std::shared_ptr<const Noise> noiseOfBrush = tool == TerrainTool::Noise ? brushNoise() : nullptr;
     for (Terrain* terrain : editableTerrains()) {
         const TerrainData* data = terrain->terrainData();
         // Радиус кисти - в метрах мира, у ландшафта под масштабом - свой.
@@ -396,6 +413,8 @@ void TerrainEditing::continueStroke(const Vec3& world, float seconds)
         TerrainBrush local = brush;
         local.radius = brush.radius / std::max(scale, kMinTerrainBrushRadius);
         local.stamp = mask;
+        local.noise = noiseOfBrush;
+        local.toWorld = node->worldMatrix();
         const Vec3 point = toTerrain(*terrain, world);
         const Vec2 center(point.x, point.z);
         const float reach = local.radius * (mask ? glm::root_two<float>() : 1.0f);

@@ -92,7 +92,7 @@ The rest of the MVP, in this order; each stage has its plan with phases
 7. **The game interface** (step 8) **[done]**, with settings at run time and the menu templates (UI.10): [game interface](ui.md), the guide [player interface and menus](../guide/ui.md).
 8. **Running a game without the editor** (step 9) **[done]**: [building](build.md), the guide [building a game](../guide/build.md).
 9. **Particles** **[done]**: [particles](particles.md), the guide [fire and smoke](../guide/fire-and-smoke.md); the module `Noise`
-   comes with noise after the MVP.
+   came with noise (N.4a).
 10. **Audio** (step 7) **[done]**: [audio](audio.md), the guide [sound and music](../guide/audio.md).
 11. **Animation, skeletons, IK and ragdolls** **[done]**: [animation](animation.md), the guides
    [animating a door](../guide/animation.md) and
@@ -113,12 +113,12 @@ The rest of the MVP, in this order; each stage has its plan with phases
    and prefabs along them, editing in the viewport.
 16. **Terrain** **[done]**: [terrain](terrain.md), the guides [a valley with a cave](../guide/terrain.md) and [a forest and a meadow](../guide/vegetation.md);
    heights, level of detail, collisions, brushes.
-17. **Vegetation** **[next]**: [terrain](terrain.md) (FO.1a to FO.3): grass, bushes, trees and rocks
+17. **Vegetation** **[done]**: [terrain](terrain.md) (FO.1a to FO.3): grass, bushes, trees and rocks
    painted on the terrain and on any surface; they stand still until wind. Before
    the trees (FO.2) - levels of detail and impostors of
    [performance](performance.md) (PE.4, PE.4b): far trees are baked pictures.
-18. **Noise and wind**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
-   particles), [wind](wind.md) (WD.1 to WD.3): vegetation and cloth sway in it.
+18. **Noise and wind** **[next]**: [noise](noise.md) (N.1 to N.4 **[done]**, with the module `Noise` of
+   particles, the guide [noise in scripts, materials and shaders](../guide/noise.md)), [wind](wind.md) (WD.1 to WD.3): vegetation and cloth sway in it.
 19. **Cloth and ropes**: [cloth](cloth.md) (CL.1 to CL.4).
 20. **Reflections and material templates**: [materials](materials.md#reflections-planned)
    (RF.1 to RF.4): reflection probes, mirrors, glass and metal.

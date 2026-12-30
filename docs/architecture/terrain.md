@@ -246,7 +246,10 @@ its weight to the others).
   gullies and screes. Erosion only moves ground inside the square of the
   brush, its total stays. A sculpting stroke keeps the heights in floats
   until it ends: small changes per frame are not lost to the 16-bit step.
-  The noise brush comes with [noise](noise.md) (N.4).
+  The noise brush (tool `Noise`) raises and lowers the ground by a
+  `.ynoise` taken in world axes (`TerrainBrush::noise` and `toWorld`), so
+  neighbouring strokes and terrains join without seams; see
+  [noise](noise.md) (N.4c).
 - **Paint**: a layer (weights stay normalized) **[done]**.
 - **Holes**: cut, fill, cut by mesh, fill all (see
   [holes and caves](#holes-and-caves)) **[done]**.

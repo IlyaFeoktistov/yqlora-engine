@@ -174,6 +174,12 @@ own `ResourceId`, so a `ResourceRef` stays a single 64-bit number.
   fallback fonts from the import settings (see [player interface](ui.md)).
 - Themes of the player interface (`.ytheme`): `ThemeData`, a record (see
   [player interface](ui.md)).
+- Noises (`.ynoise`): `NoiseData`, the settings `NoiseSettings`; noise
+  textures (`.ynoisetex`): a `TextureData` made from a noise. The loader of
+  a noise texture reads its `.ynoise` by the path of its ID
+  (`LoadRequest::pathOf`, only for loaders that are not `threadSafe`) and
+  lists it in `LoadResult::dependencies`, so a changed noise makes the
+  texture again (see [noise](noise.md)).
 - Sounds (`.wav`, `.flac`, `.mp3`, `.ogg`): `AudioClipData`, the decoded
   frames or the file as is by the import settings `AudioClipImport` (see
   [audio](audio.md)).

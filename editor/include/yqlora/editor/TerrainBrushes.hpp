@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/math/Math.hpp"
+#include "yqlora/math/Noise.hpp"
 #include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/terrain/TerrainConstants.hpp"
 #include "yqlora/terrain/TerrainRegion.hpp"
@@ -27,6 +28,8 @@ enum class TerrainTool : std::uint8_t {
     Terrace,
     ThermalErosion,
     HydraulicErosion,
+    // Поднимает и опускает землю по шуму в осях мира.
+    Noise,
     Paint,
     CutHoles,
     FillHoles,
@@ -77,6 +80,11 @@ struct TerrainBrush {
     std::shared_ptr<const TerrainStamp> stamp{};
     float stampRotation = 0.0f;
     TerrainPaintRule rule{};
+    // Шум кисти Noise; nullptr - кисть ничего не меняет. Он берётся в осях
+    // мира (toWorld - из осей ландшафта в мир), поэтому штрихи по соседним
+    // местам и соседним ландшафтам сходятся без швов.
+    std::shared_ptr<const Noise> noise{};
+    Mat4 toWorld{1.0f};
 };
 
 inline constexpr float kMinTerrainBrushRadius = 0.25f;
@@ -122,7 +130,7 @@ TerrainHeightField terrainHeightField(const TerrainData& data);
 // Новые высоты отсчётов под кистью с серединой center (оси ландшафта, x и
 // z метров) за seconds секунд: Raise, Lower, Smooth, Flatten (к target),
 // SetHeight (к brush.height), Terrace, ThermalErosion, HydraulicErosion
-// (картина капель - по seed). Высоты в диапазоне ландшафта. nullopt -
+// (картина капель - по seed), Noise (подъём на значение шума, как Raise). Высоты в диапазоне ландшафта. nullopt -
 // кисть вне ландшафта или инструмент не про высоты.
 struct TerrainHeightEdit {
     TerrainRegion region;
@@ -215,6 +223,7 @@ YQLORA_ENUM_NAMES(
     "Terrace",
     "ThermalErosion",
     "HydraulicErosion",
+    "Noise",
     "Paint",
     "CutHoles",
     "FillHoles",

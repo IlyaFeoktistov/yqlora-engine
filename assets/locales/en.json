@@ -1332,7 +1332,8 @@
                 "CutHoles": "Cut holes",
                 "FillHoles": "Fill holes",
                 "PaintDetails": "Plant details",
-                "EraseDetails": "Mow details"
+                "EraseDetails": "Mow details",
+                "Noise": "Noise"
             },
             "toolHelp": {
                 "Raise": "Lifts the ground under the brush, faster in the middle.",
@@ -1347,8 +1348,11 @@
                 "CutHoles": "Cuts holes in the ground for cave mouths: no ground and no collisions there. The heights under a hole are kept.",
                 "FillHoles": "Fills holes back with the ground that was under them.",
                 "PaintDetails": "Thickens the chosen detail kind under the brush: grass, flowers, small stones. Keeps to the rules of slope, height and layer below.",
-                "EraseDetails": "Thins the chosen detail kind under the brush down to nothing: paths, mown lawns."
-            }
+                "EraseDetails": "Thins the chosen detail kind under the brush down to nothing: paths, mown lawns.",
+                "Noise": "Raises and lowers the ground by a noise: hills, bumps and roughness. The noise is taken in world axes, so neighbouring strokes and neighbouring terrains join without seams."
+            },
+            "noise": "Noise",
+            "noiseHelp": "A noise file (.ynoise) by which the brush raises and lowers the ground: frequency is the size of the hills, the fractal adds fine roughness on them. Empty - the brush changes nothing."
         },
         "foliage": {
             "noTarget": "Select a node with a Foliage component whose data is a project file to place instances with the brush.",

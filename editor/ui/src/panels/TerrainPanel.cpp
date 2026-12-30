@@ -36,6 +36,7 @@ constexpr ToolButton kTools[] = {
     {TerrainTool::Terrace, icons::kTerrainTerrace},
     {TerrainTool::ThermalErosion, icons::kTerrainThermal},
     {TerrainTool::HydraulicErosion, icons::kTerrainHydraulic},
+    {TerrainTool::Noise, icons::kTerrainNoise},
     {TerrainTool::Paint, icons::kTerrainPaint},
     {TerrainTool::CutHoles, icons::kTerrainCutHoles},
     {TerrainTool::FillHoles, icons::kTerrainFillHoles},
@@ -282,6 +283,14 @@ void TerrainPanel::draw(EditorContext& context)
             "%.0f"
         );
         fieldHelp("editor.terrain.reposeAngleHelp");
+    }
+    if (editing.tool == TerrainTool::Noise) {
+        ImGui::TextUnformatted(tr("editor.terrain.noise").c_str());
+        fieldHelp("editor.terrain.noiseHelp");
+        ResourceRef noise{editing.noise};
+        if (resourceField(kinds::kNoise, {}, noise, propertyEditorContext(context))) {
+            editing.noise = noise.id;
+        }
     }
     if (editing.tool == TerrainTool::Paint) {
         if (settings.layers.empty()) {

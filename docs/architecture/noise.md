@@ -8,7 +8,7 @@ values everywhere.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, in the MVP before wind]
+## Decisions [done]
 
 - **One source of algorithms**: [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
   (MIT), pinned to a commit like the other libraries. It ships the same
@@ -194,7 +194,7 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
 - Files shows a noise texture with its image as the icon 
   **[planned, with thumbnails of every texture]**: Files shows no picture
   of any file yet.
-- The noise brush of the Terrain panel takes a `.ynoise`.
+- The noise brush of the Terrain panel takes a `.ynoise` **[done]**.
 
 ## Phases (a commit per phase)
 
@@ -229,7 +229,10 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
   shader that writes `fnlGetNoise2D` gives the values of `Noise` at the same
   points within 1e-3.
 
-### N.4 Editor and documents
+### N.4 Editor and documents [done]
+
+Done in three commits: N.4a the module `Noise` of particles, N.4b the
+editor, N.4c the noise brush and the documents.
 
 - Creating both resources in Files, inspectors with the preview, icons.
 - The noise brush of the Terrain panel (see [terrain](terrain.md)): it

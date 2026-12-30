@@ -183,6 +183,7 @@ inline constexpr const char* kTerrainSetHeight = "\uE14B";    // ruler
 inline constexpr const char* kTerrainTerrace = "\uE067";      // chart-column-decreasing
 inline constexpr const char* kTerrainThermal = "\uE188";      // thermometer-sun
 inline constexpr const char* kTerrainHydraulic = "\uE0B5";    // droplets
+inline constexpr const char* kTerrainNoise = "\uE59C";        // blend
 inline constexpr const char* kTerrainPaint = "\uE2E7";        // paintbrush
 inline constexpr const char* kTerrainCutHoles = "\uE14E";     // scissors
 inline constexpr const char* kTerrainFillHoles = "\uE15D";    // shovel

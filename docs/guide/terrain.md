@@ -72,6 +72,9 @@ the file into `data` of a `Terrain` component.
    - "Water erosion" - rain drops run down the slopes and carry the ground
      to the hollows: gullies, ridges and deposits in the valleys. A drawn
      mountain looks a thousand years old after a couple of strokes.
+   - "Noise" - raises and lowers the ground by a noise file (.ynoise):
+     rolling hills and bumps in a few strokes, without seams between
+     strokes (see [noise](noise.md)).
 5. "Stamp" - a mask texture: the brush works by its red channel over a
    square with the side of two radii (a crater, a rock, a cave mouth).
    "Stamp rotation" turns it around the vertical, the square is seen in the
