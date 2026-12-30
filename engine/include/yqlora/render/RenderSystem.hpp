@@ -5,6 +5,7 @@
 
 #include <bitset>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -14,6 +15,7 @@ class Camera3D;
 class Decal;
 class Environment;
 class GiVolume;
+class ImpostorIndex;
 class Light3D;
 
 // О чём Extract пишет в лог один раз на сцену, а не каждый кадр.
@@ -36,7 +38,8 @@ class YQLORA_API RenderSystem final : public SceneSystem {
 public:
     YQLORA_TYPE(RenderSystem, SceneSystem)
 
-    using SceneSystem::SceneSystem;
+    explicit RenderSystem(Scene& scene);
+    ~RenderSystem() override;
 
     // Узлы отдаются для записи: система ими не владеет, а скрипт меняет через
     // неё небо, свет и камеру (смена дня и ночи, приближение).
@@ -71,6 +74,9 @@ public:
     // повторяющейся беде один раз на сцену.
     bool takeReport(RenderReport report) const;
 
+    // Импостеры мешей сцены для Extract (внутренний API рендера).
+    ImpostorIndex& impostors() const;
+
 private:
     // Камера сама входит в список, когда входит в сцену, и уходит вместе с ней.
     friend class Camera3D;
@@ -98,6 +104,8 @@ private:
     std::vector<Decal*> m_decals;
     // Снимок кадра читает сцену только для чтения, а сообщение - не состояние сцены.
     mutable std::bitset<static_cast<std::size_t>(RenderReport::Count)> m_reported;
+    // Появляется при первом обращении: Extract читает сцену через const.
+    mutable std::unique_ptr<ImpostorIndex> m_impostors;
 };
 
 // Порядок, с которым camera станет главной: на единицу меньше, чем у первой

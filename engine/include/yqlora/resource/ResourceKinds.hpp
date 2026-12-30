@@ -30,6 +30,7 @@ inline constexpr std::string_view kColorLut = "colorLut";
 inline constexpr std::string_view kTerrain = "terrain";
 inline constexpr std::string_view kTerrainLayer = "terrainLayer";
 inline constexpr std::string_view kImpostor = "impostor";
+inline constexpr std::string_view kImpostorSet = "impostorSet";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).

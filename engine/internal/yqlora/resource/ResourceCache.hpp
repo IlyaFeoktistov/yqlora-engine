@@ -21,6 +21,7 @@ namespace yqlora {
 class CookedFormats;
 class ImportCache;
 class Project;
+class ResourceDatabase;
 class ResourceLoader;
 class WorkerPool;
 
@@ -107,6 +108,9 @@ public:
     // проекта забываются, встроенные остаются. nullptr - проекта нет.
     // Проект изменяемый: при импорте (MetaPolicy::Import) кэш пишет его .meta.
     void setProject(Project* project);
+
+    // Ресурсы проекта (пути, ID, вложенные); nullptr - проекта нет.
+    const ResourceDatabase* database() const;
 
     // T - тип данных с T::kResourceKind (MeshData).
     template <typename T>

@@ -4,6 +4,7 @@
 #include "yqlora/render/Decal.hpp"
 #include "yqlora/render/Environment.hpp"
 #include "yqlora/render/GiVolume.hpp"
+#include "yqlora/render/ImpostorIndex.hpp"
 #include "yqlora/render/Light3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 
@@ -11,6 +12,22 @@
 #include <limits>
 
 namespace yqlora {
+
+RenderSystem::RenderSystem(Scene& scene)
+    : SceneSystem(scene)
+{
+}
+
+RenderSystem::~RenderSystem() = default;
+
+ImpostorIndex& RenderSystem::impostors() const
+{
+    if (!m_impostors) {
+        m_impostors = std::make_unique<ImpostorIndex>();
+    }
+
+    return *m_impostors;
+}
 
 std::vector<Camera3D*> RenderSystem::cameras() const
 {

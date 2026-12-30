@@ -6,7 +6,10 @@
 #include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
+#include <functional>
+#include <map>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace yqlora {
@@ -15,15 +18,15 @@ namespace yqlora {
 inline constexpr std::string_view kImpostorFileExtension = ".yimpostor";
 inline constexpr std::string_view kImpostorFileMagic = "YQIMPOST";
 
-// Ключи вложенных ресурсов файла импостера: материал и атласы.
-inline constexpr std::string_view kImpostorMaterialKey = "material:impostor";
-inline constexpr std::string_view kImpostorColorKey = "texture:color";
-inline constexpr std::string_view kImpostorNormalDepthKey = "texture:normalDepth";
-inline constexpr std::string_view kImpostorSurfaceKey = "texture:surface";
-inline constexpr std::string_view kImpostorEmissionKey = "texture:emission";
-
 // Поле ImpostorData со ссылкой на материал (NestedLink).
 inline constexpr std::string_view kImpostorMaterialField = "material";
+
+// Ключи вложенных ресурсов файла импостеров для меша модели с ключом
+// meshKey ("mesh:Trunk"): импостер, его материал и атлас (suffix - имя
+// атласа, "color" и другие).
+YQLORA_API std::string impostorKey(std::string_view meshKey);
+YQLORA_API std::string impostorMaterialKey(std::string_view meshKey);
+YQLORA_API std::string impostorAtlasKey(std::string_view meshKey, std::string_view suffix);
 
 // Как снимать импостер: кадров по стороне атласа, сторона кадра в
 // пикселях, только верхняя полусфера (то, что стоит на земле) или вся
@@ -32,6 +35,9 @@ struct ImpostorSettings {
     int frames = 12;
     int frameSize = 96;
     bool hemisphere = true;
+    // Доля высоты экрана, ниже которой меш рисуется импостером (как порог
+    // уровня детализации, MeshLod::screenSize).
+    float screenSize = 0.08f;
 
     bool operator==(const ImpostorSettings&) const = default;
 };
@@ -63,8 +69,19 @@ struct ImpostorData {
     bool hemisphere = true;
     Vec3 center{0.0f};
     float radius = 0.0f;
+    // Доля экрана, ниже которой рисуется импостер (ImpostorSettings).
+    float screenSize = 0.0f;
     // Материал импостера (встроенный шейдер Impostor над атласами).
     ResourceId material = 0;
+};
+
+// Файл импостеров модели (oak.glb.yimpostor рядом с oak.glb): импостеры её
+// мешей вложенными ресурсами. meshes - импостер по ключу меша в модели
+// ("mesh:Trunk"), ссылками на вложенные (поле ссылки - ключ меша).
+struct ImpostorSetData {
+    static constexpr std::string_view kResourceKind = kinds::kImpostorSet;
+
+    std::map<std::string, ResourceId, std::less<>> meshes{};
 };
 
 // Направление на зрителя (единичное, в осях меша) для точки uv 0..1
@@ -90,11 +107,13 @@ YQLORA_API Vec3 impostorFrameEye(const Vec3& center, float radius, const Vec3& d
 YQLORA_API Mat4 impostorFrameView(const Vec3& center, float radius, const Vec3& direction);
 YQLORA_API Mat4 impostorFrameProjection(float radius);
 
-// Двоичная форма ImpostorData (кэш импорта, пакет) и тело файла .yimpostor.
+// Двоичные формы ImpostorData и ImpostorSetData (кэш импорта, пакет, тело
+// файла .yimpostor).
 YQLORA_API CookedFormat impostorCookedFormat();
+YQLORA_API CookedFormat impostorSetCookedFormat();
 
-// Читает файл .yimpostor: импостер, его материал и атласы вложенными
-// ресурсами (см. impostorFileBytes в библиотеке импорта).
+// Читает файл .yimpostor: набор импостеров модели, их материалы и атласы
+// вложенными ресурсами (см. impostorFileBytes в библиотеке импорта).
 class YQLORA_API ImpostorLoader final : public ResourceLoader {
 public:
     std::span<const std::string_view> extensions() const override;

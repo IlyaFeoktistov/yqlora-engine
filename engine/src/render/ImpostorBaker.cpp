@@ -140,6 +140,7 @@ std::optional<ImpostorBake> ImpostorBaker::bake(const ImpostorBakeRequest& reque
         .hemisphere = settings.hemisphere,
         .center = (mesh.bounds.min + mesh.bounds.max) * 0.5f,
         .radius = std::max(glm::length(mesh.bounds.max - mesh.bounds.min) * 0.5f, kMinRadius),
+        .screenSize = settings.screenSize,
     };
     const ImpostorData& data = result.data;
     const int side = settings.frames * settings.frameSize;

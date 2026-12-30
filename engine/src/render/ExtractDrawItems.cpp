@@ -2,11 +2,15 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/render/FrameMaterials.hpp"
+#include "yqlora/render/ImpostorData.hpp"
+#include "yqlora/render/ImpostorIndex.hpp"
 #include "yqlora/render/MeshLevels.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/MeshSkin.hpp"
 #include "yqlora/render/Prepare.hpp"
+#include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/render/SkinData.hpp"
+#include "yqlora/resource/BuiltinResources.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
@@ -63,6 +67,8 @@ void extractDrawItems(
 )
 {
     ResourceCache& resources = scene.services().resources();
+    const RenderSystem* render = scene.system<RenderSystem>();
+    const LoadedData<MeshData> quad = resources.get<MeshData>(builtin::kPlaneMesh);
     for (const MeshRenderer* renderer : scene.components<MeshRenderer>()) {
         if (!renderer->activeAndEnabled()) {
             continue;
@@ -80,13 +86,34 @@ void extractDrawItems(
             const auto* skin = node->getComponent<MeshSkin>();
             extractSkin(scene, *node, *mesh.data, skin, frame, skinOffset, skinCount, bounds);
         }
+        // Импостер - последний уровень, у неподвижного меша модели с ним.
+        const ImpostorData* impostor = nullptr;
+        if (render && viewer && quad && skinCount == 0) {
+            if (const ResourceId id = render->impostors().find(resources, meshId); id != 0) {
+                impostor = resources.get<ImpostorData>(id).data;
+            }
+        }
+        const float impostorScreen = impostor ? impostor->screenSize : 0.0f;
         LevelChoice views;
         LevelChoice shadows;
-        if (!mesh.data->lods.empty() && viewer) {
+        if ((!mesh.data->lods.empty() || impostor) && viewer) {
             const float share = screenShare(bounds, *viewer) * lodDistanceScale;
-            views = chooseLevels(*mesh.data, share, renderer->lodBias);
-            shadows = chooseLevels(*mesh.data, share, renderer->lodBias + 1);
+            views = chooseLevels(*mesh.data, share, renderer->lodBias, impostorScreen);
+            shadows = chooseLevels(*mesh.data, share, renderer->lodBias + 1, impostorScreen);
         }
+        const std::size_t impostorAt = impostorLevel(*mesh.data);
+        // Квадрат импостера с его материалом - один на меш, у первого слота.
+        const auto addImpostor = [&](DrawItem base, float fade) {
+            base.mesh = quad.data;
+            base.meshId = builtin::kPlaneMesh;
+            base.meshRevision = quad.revision;
+            base.firstIndex = 0;
+            base.indexCount = static_cast<std::uint32_t>(quad.data->indices.size());
+            base.material = materials.surface(impostor->material);
+            base.overrides = DrawItem::kNoOverrides;
+            base.lodFade = fade;
+            frame.drawItems.push_back(base);
+        };
         // Тени своими элементами - только когда их уровни другие.
         const bool ownShadows = renderer->castShadows && shadows != views;
         for (std::size_t slot = 0; slot < mesh.data->submeshes.size(); ++slot) {
@@ -113,6 +140,13 @@ void extractDrawItems(
             // растворяется в пикселях с порогом ниже blend, next проявляется в них.
             const auto addLevels = [&](DrawItem base, const LevelChoice& choice) {
                 const auto add = [&](std::size_t level, float fade) {
+                    if (level == impostorAt) {
+                        if (slot == 0) {
+                            addImpostor(base, fade);
+                        }
+
+                        return;
+                    }
                     const IndexRange range = levelRange(*mesh.data, level, slot);
                     if (range.indexCount == 0) {
                         return;

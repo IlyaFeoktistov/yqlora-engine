@@ -257,7 +257,11 @@ A commit per part:
   roughness and metallic), compressed with zstd; its material (the
   built-in `Impostor` shader over these atlases) and the atlases are
   nested resources of the file.
-- **PE.4b-2 Drawing.** The impostor is the last level of the mesh: extract
+- **PE.4b-2 Drawing** **[done]**. The impostors of a model live in one file
+  next to it (`oak.glb.yimpostor`), its own resource is `ImpostorSetData`
+  (mesh key to impostor); `ImpostorIndex` finds the impostor of a mesh
+  through the resource database and remembers the answer until project
+  files change. The impostor is the last level of the mesh: extract
   adds a quad (a built-in mesh) with the impostor material, so the
   prepass, shadows, motion vectors, the level fade and the instancing of
   PE.5 work as for any submesh. The vertex shader turns the quad to the
@@ -265,7 +269,12 @@ A commit per part:
   frames around the view direction, blends them, shifts the lookup by the
   frame depth (parallax) and lights the surface through `shade()`. When
   to switch: a share of the screen, like the levels, with the renderer
-  bias and the Graphics `lodDistanceScale`.
+  bias and the Graphics `lodDistanceScale`; the threshold
+  (`ImpostorSettings::screenSize`, 0.08 by default) never rises above the
+  last level of the mesh. The material has a coverage cutoff, so shadow
+  maps draw it with its own depth variant and the quad turns to the light
+  there too (the shader takes the viewer from the inverse view projection:
+  shadow maps have no camera position).
 - **PE.4b-3 The editor.** The "Impostor" import setting of a model (frames,
   hemisphere), baking in the background in the editor one mesh per frame
   and again when the model or its materials change, the hidden file next

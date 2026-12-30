@@ -52,6 +52,11 @@ void ResourceCache::addLoader(std::unique_ptr<ResourceLoader> loader)
     m_loaders.push_back(std::move(loader));
 }
 
+const ResourceDatabase* ResourceCache::database() const
+{
+    return m_project ? &m_project->resources() : nullptr;
+}
+
 void ResourceCache::setProject(Project* project)
 {
     m_project = project;

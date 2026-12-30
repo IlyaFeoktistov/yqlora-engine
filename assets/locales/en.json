@@ -2759,6 +2759,17 @@
             "terrain": {
                 "heightBlend": "Width of the border between layers by their height: 0 - stones stick out of sand sharply, 1 - layers blend smoothly by their weights.",
                 "normalScale": "Strength of the bumps of the normal maps of the layers: 0 - flat, 1 - as made."
+            },
+            "impostor": {
+                "center": "The center of the sphere the frames were taken around, in mesh axes. Set by baking.",
+                "radius": "The radius of the sphere the frames were taken around. Set by baking.",
+                "frames": "How many frames per side of the atlas. Set by baking.",
+                "hemisphere": "1 - frames taken only from above and the sides (things that stand on the ground), 0 - from all around. Set by baking.",
+                "alphaCutoff": "Pixels covered less than this share are not drawn: the silhouette follows the cutoff.",
+                "colorMap": "The colour of the frames, alpha is coverage.",
+                "normalDepthMap": "The normals of the frames in mesh axes and the depth of every pixel: light and the shift between frames follow it.",
+                "surfaceMap": "Occlusion, roughness and metallic of the frames.",
+                "emissionMap": "The emission of the frames in nits."
             }
         },
         "CameraRig": {
@@ -4014,6 +4025,17 @@
         "terrain": {
             "heightBlend": "Height blend",
             "normalScale": "Normal strength"
+        },
+        "impostor": {
+            "center": "Center",
+            "radius": "Radius",
+            "frames": "Frames per side",
+            "hemisphere": "Hemisphere",
+            "alphaCutoff": "Coverage cutoff",
+            "colorMap": "Colour atlas",
+            "normalDepthMap": "Normal and depth atlas",
+            "surfaceMap": "Surface atlas",
+            "emissionMap": "Emission atlas"
         }
     },
     "control": {

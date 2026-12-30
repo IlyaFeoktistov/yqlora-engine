@@ -1,11 +1,29 @@
+#include "EngineRegistry.hpp"
+#include "GltfBuilder.hpp"
+#include "TestFiles.hpp"
+
 #include <doctest/doctest.h>
 
+#include <yqlora/core/EngineServices.hpp>
+#include <yqlora/import/ImportLoaders.hpp>
 #include <yqlora/import/ImpostorFile.hpp>
+#include <yqlora/input/Input.hpp>
 #include <yqlora/material/MaterialData.hpp>
+#include <yqlora/model/ModelData.hpp>
+#include <yqlora/project/Project.hpp>
+#include <yqlora/render/FrameExtract.hpp>
+#include <yqlora/render/FrameMaterials.hpp>
 #include <yqlora/render/ImpostorData.hpp>
+#include <yqlora/render/MeshLevels.hpp>
+#include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
+#include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/scene/Node3D.hpp>
+#include <yqlora/scene/Scene.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <vector>
 
 using namespace yqlora;
@@ -116,7 +134,7 @@ TEST_CASE("Impostors: dilation spreads covered pixels into empty ones inside eac
     CHECK(color[at(4, 1)] == 0);
 }
 
-TEST_CASE("Impostors: the file holds the impostor, its material and atlases, and reads back linked")
+TEST_CASE("Impostors: the file of a model holds an impostor per mesh with its material and atlases, linked")
 {
     constexpr int kFrames = 2;
     constexpr int kFrameSize = 16;
@@ -127,12 +145,12 @@ TEST_CASE("Impostors: the file holds the impostor, its material and atlases, and
         .frameSize = kFrameSize,
         .hemisphere = false,
         .center = Vec3(0.0f, 1.0f, 0.0f),
-        .radius = 2.0f
+        .radius = 2.0f,
     };
     bake.atlases[static_cast<std::size_t>(ImpostorChannel::Color)] = atlas(kSide, PixelFormat::Rgba8, 4);
     bake.atlases[static_cast<std::size_t>(ImpostorChannel::NormalDepth)] = atlas(kSide, PixelFormat::Rgba8, 4);
     bake.atlases[static_cast<std::size_t>(ImpostorChannel::Surface)] = atlas(kSide, PixelFormat::Rgba8, 4);
-    const auto bytes = impostorFileBytes(bake);
+    const auto bytes = impostorFileBytes({{"mesh:Trunk", bake}, {"mesh:Leaves", bake}});
     REQUIRE(bytes);
 
     const ImpostorLoader loader;
@@ -141,30 +159,150 @@ TEST_CASE("Impostors: the file holds the impostor, its material and atlases, and
         .bytes = {reinterpret_cast<const char*>(bytes->data()), bytes->size()},
     });
     REQUIRE(loaded.error.empty());
-    // Импостер, три атласа (свечения нет) и материал.
-    REQUIRE(loaded.resources.size() == 5);
-    const LoadedResource& impostor = loaded.resources.front();
-    CHECK(impostor.key.empty());
-    CHECK(impostor.kind == ImpostorData::kResourceKind);
-    const auto& data = *static_cast<const ImpostorData*>(impostor.data.get());
+    // Набор, и на каждый меш: три атласа (свечения нет), импостер и материал.
+    REQUIRE(loaded.resources.size() == 1 + 2 * 5);
+    const LoadedResource& set = loaded.resources.front();
+    CHECK(set.key.empty());
+    CHECK(set.kind == ImpostorSetData::kResourceKind);
+    REQUIRE(set.links.size() == 2);
+    CHECK(set.links[0].key == impostorKey("mesh:Trunk"));
+    CHECK(set.links[0].field == "mesh:Trunk");
+
+    const auto find = [&](const std::string& key) -> const LoadedResource* {
+        for (const LoadedResource& resource : loaded.resources) {
+            if (resource.key == key) {
+                return &resource;
+            }
+        }
+
+        return nullptr;
+    };
+    const LoadedResource* impostor = find(impostorKey("mesh:Leaves"));
+    REQUIRE(impostor);
+    CHECK(impostor->kind == ImpostorData::kResourceKind);
+    const auto& data = *static_cast<const ImpostorData*>(impostor->data.get());
     CHECK(data.frames == kFrames);
     CHECK(data.frameSize == kFrameSize);
     CHECK_FALSE(data.hemisphere);
     CHECK(data.radius == 2.0f);
-    REQUIRE(impostor.links.size() == 1);
-    CHECK(impostor.links.front().key == kImpostorMaterialKey);
+    REQUIRE(impostor->links.size() == 1);
+    CHECK(impostor->links.front().key == impostorMaterialKey("mesh:Leaves"));
 
-    const LoadedResource& material = loaded.resources.back();
-    CHECK(material.kind == MaterialData::kResourceKind);
-    const auto& materialData = *static_cast<const MaterialData*>(material.data.get());
+    const LoadedResource* material = find(impostorMaterialKey("mesh:Leaves"));
+    REQUIRE(material);
+    const auto& materialData = *static_cast<const MaterialData*>(material->data.get());
     CHECK(materialData.shader == builtin::kImpostorShader);
     CHECK(materialData.values.at(std::string(kImpostorFramesField)) == std::vector<float>{2.0f});
-    CHECK(material.links.size() == 3);
-    for (std::size_t i = 1; i + 1 < loaded.resources.size(); ++i) {
-        const auto& texture = *static_cast<const TextureData*>(loaded.resources[i].data.get());
-        CHECK(texture.width == kSide);
-        CHECK(texture.mipLevels > 1);
-    }
+    CHECK(material->links.size() == 3);
+    const LoadedResource* color = find(impostorAtlasKey("mesh:Leaves", "color"));
+    REQUIRE(color);
+    const auto& texture = *static_cast<const TextureData*>(color->data.get());
+    CHECK(texture.width == kSide);
+    CHECK(texture.mipLevels > 1);
 
     CHECK_FALSE(loader.load({.file = "broken.yimpostor", .bytes = "not an impostor"}).error.empty());
+}
+
+TEST_CASE("Impostors: the impostor is the level after the last level of the mesh, faded in at its threshold")
+{
+    MeshData mesh;
+    mesh.lods = {{.screenSize = 0.5f}, {.screenSize = 0.2f}};
+    const std::size_t impostor = impostorLevel(mesh);
+    CHECK(impostor == 3);
+    CHECK(chooseLevels(mesh, 0.3f, 0, 0.05f) == LevelChoice{.level = 1, .next = 1});
+    CHECK(chooseLevels(mesh, 0.1f, 0, 0.05f) == LevelChoice{.level = 2, .next = 2});
+    CHECK(chooseLevels(mesh, 0.01f, 0, 0.05f) == LevelChoice{.level = impostor, .next = impostor});
+    const LevelChoice fading = chooseLevels(mesh, 0.05f, 0, 0.05f);
+    CHECK(fading.level == 2);
+    CHECK(fading.next == impostor);
+    CHECK(fading.blend == doctest::Approx(0.5f));
+    // Без импостера дальше последнего уровня меша не идёт; сдвиг доходит до импостера.
+    CHECK(chooseLevels(mesh, 0.01f, 0).level == 2);
+    CHECK(chooseLevels(mesh, 0.1f, 1, 0.05f).level == impostor);
+    // Порог импостера выше последнего уровня меша прижимается к нему.
+    CHECK(chooseLevels(mesh, 0.21f, 0, 0.9f).level == 1);
+    // Меш без своих уровней: импостер - уровень 1.
+    const MeshData plain;
+    CHECK(chooseLevels(plain, 0.01f, 0, 0.05f) == LevelChoice{.level = 1, .next = 1});
+}
+
+TEST_CASE("Impostors: far away a renderer of a model mesh draws the impostor quad from the file next to the model")
+{
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    const auto directory = test::freshDirectory("impostor_extract");
+    REQUIRE(Project::create(directory, "Game", registry));
+    auto project = Project::open(directory, registry);
+    REQUIRE(project);
+    services.setProject(&*project);
+    addImportLoaders(services.resources());
+    services.resources().setMetaPolicy(MetaPolicy::Import);
+
+    test::GltfBuilder gltf;
+    const int positions = gltf.positions({-1, 0, 0, 1, 0, 0, 0, 2, 0});
+    gltf.json["meshes"] = {{{"name", "Tree"}, {"primitives", {{{"attributes", {{"POSITION", positions}}}}}}}};
+    gltf.json["nodes"] = {{{"name", "Tree"}, {"mesh", 0}}};
+    gltf.writeGltf(directory / "tree.gltf");
+    const ResourceId model = project->resources().add("tree.gltf");
+    REQUIRE(services.resources().get<ModelData>(model));
+    ResourceId mesh = 0;
+    std::string meshKey;
+    for (const auto& [key, id] : project->resources().subresources(model)) {
+        if (key.starts_with("mesh:")) {
+            mesh = id;
+            meshKey = key;
+        }
+    }
+    REQUIRE(mesh != 0);
+
+    constexpr int kFrames = 2;
+    constexpr int kFrameSize = 16;
+    ImpostorBake bake;
+    bake.data = {
+        .frames = kFrames,
+        .frameSize = kFrameSize,
+        .center = Vec3(0.0f, 1.0f, 0.0f),
+        .radius = 1.5f,
+        .screenSize = 0.05f
+    };
+    for (const ImpostorChannel channel :
+         {ImpostorChannel::Color, ImpostorChannel::NormalDepth, ImpostorChannel::Surface}) {
+        bake.atlases[static_cast<std::size_t>(channel)] = atlas(kFrames * kFrameSize, PixelFormat::Rgba8, 4);
+    }
+    const auto bytes = impostorFileBytes({{meshKey, bake}});
+    REQUIRE(bytes);
+    std::ofstream(directory / "tree.gltf.yimpostor", std::ios::binary)
+        .write(reinterpret_cast<const char*>(bytes->data()), static_cast<std::streamsize>(bytes->size()));
+    REQUIRE(project->resources().add("tree.gltf.yimpostor") != 0);
+
+    Scene scene{services};
+    auto& root = scene.createRoot<Node3D>("Root");
+    root.addComponent<MeshRenderer>().setMesh(ResourceRef{mesh});
+    scene.updateTransforms();
+    const auto draws = [&](float distance) {
+        FrameData frame;
+        FrameMaterials materials(services.resources(), frame);
+        const Vec3 eye(0.0f, 1.0f, distance);
+        const CameraData camera{
+            .view = glm::lookAt(eye, Vec3(0.0f, 1.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f)),
+            .projection = math::perspective(glm::radians(60.0f), 1.0f, 0.1f, 1000.0f),
+            .position = eye,
+        };
+        extractDrawItems(scene, materials, &camera, 1.0f, frame);
+        // Элемент видов; тени могут рисовать уровень грубее своим.
+        const auto view = std::ranges::find_if(frame.drawItems, [](const DrawItem& item) {
+            return !item.shadowOnly;
+        });
+        REQUIRE(view != frame.drawItems.end());
+
+        return std::pair(*view, frame.materials[view->material].shaderId);
+    };
+    const auto [near, nearShader] = draws(3.0f);
+    CHECK(near.meshId == mesh);
+    CHECK(nearShader == builtin::kStandardShader);
+    const auto [far, farShader] = draws(300.0f);
+    CHECK(far.meshId == builtin::kPlaneMesh);
+    CHECK(farShader == builtin::kImpostorShader);
+    CHECK(far.world == near.world);
 }

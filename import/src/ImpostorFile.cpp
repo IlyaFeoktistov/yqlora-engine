@@ -21,15 +21,15 @@ constexpr int kAlphaByte = 3;
 
 struct AtlasEntry {
     ImpostorChannel channel;
-    std::string_view key;
+    std::string_view suffix;
     std::string_view map;
 };
 
 constexpr std::array<AtlasEntry, kImpostorChannels> kAtlases{{
-    {ImpostorChannel::Color, kImpostorColorKey, kImpostorColorMap},
-    {ImpostorChannel::NormalDepth, kImpostorNormalDepthKey, kImpostorNormalDepthMap},
-    {ImpostorChannel::Surface, kImpostorSurfaceKey, kImpostorSurfaceMap},
-    {ImpostorChannel::Emission, kImpostorEmissionKey, kImpostorEmissionMap},
+    {ImpostorChannel::Color, "color", kImpostorColorMap},
+    {ImpostorChannel::NormalDepth, "normalDepth", kImpostorNormalDepthMap},
+    {ImpostorChannel::Surface, "surface", kImpostorSurfaceMap},
+    {ImpostorChannel::Emission, "emission", kImpostorEmissionMap},
 }};
 
 bool sameShape(const TextureData& atlas, int side, PixelFormat format, int bytesPerPixel)
@@ -105,17 +105,20 @@ void dilateImpostorAtlas(
     }
 }
 
-std::optional<std::vector<std::uint8_t>> impostorFileBytes(ImpostorBake bake)
+namespace {
+
+// Импостер одного меша: ImpostorData, материал и атласы - в resources.
+// false - атласы не той формы.
+bool addImpostor(const std::string& meshKey, ImpostorBake bake, std::vector<LoadedResource>& resources)
 {
     const ImpostorData& data = bake.data;
     const int side = data.frames * data.frameSize;
     const std::size_t colorIndex = static_cast<std::size_t>(ImpostorChannel::Color);
     const std::vector<std::uint8_t> coverage = bake.atlases[colorIndex].pixels;
     if (side <= 0 || !sameShape(bake.atlases[colorIndex], side, PixelFormat::Rgba8, kRgba8Bytes)) {
-        return std::nullopt;
+        return false;
     }
-
-    std::vector<LoadedResource> resources;
+    const std::string materialKey = impostorMaterialKey(meshKey);
     auto material = std::make_shared<MaterialData>(MaterialData{
         .shader = builtin::kImpostorShader,
         .cull = MaterialCull::None,
@@ -124,11 +127,7 @@ std::optional<std::vector<std::uint8_t>> impostorFileBytes(ImpostorBake bake)
     material->values[std::string(kImpostorHemisphereField)] = {data.hemisphere ? 1.0f : 0.0f};
     material->values[std::string(kImpostorCenterField)] = {data.center.x, data.center.y, data.center.z};
     material->values[std::string(kImpostorRadiusField)] = {data.radius};
-    LoadedResource materialResource{
-        .key = std::string(kImpostorMaterialKey),
-        .kind = MaterialData::kResourceKind,
-        .data = material,
-    };
+    LoadedResource materialResource{.key = materialKey, .kind = MaterialData::kResourceKind, .data = material};
     for (const AtlasEntry& entry : kAtlases) {
         TextureData& atlas = bake.atlases[static_cast<std::size_t>(entry.channel)];
         if (atlas.pixels.empty() && entry.channel == ImpostorChannel::Emission) {
@@ -137,7 +136,7 @@ std::optional<std::vector<std::uint8_t>> impostorFileBytes(ImpostorBake bake)
         const bool hdr = entry.channel == ImpostorChannel::Emission;
         const int bytesPerPixel = hdr ? kRgba16FloatBytes : kRgba8Bytes;
         if (!sameShape(atlas, side, hdr ? PixelFormat::Rgba16Float : PixelFormat::Rgba8, bytesPerPixel)) {
-            return std::nullopt;
+            return false;
         }
         dilateImpostorAtlas(
             atlas.pixels,
@@ -151,13 +150,31 @@ std::optional<std::vector<std::uint8_t>> impostorFileBytes(ImpostorBake bake)
         atlas.sampling.mipmaps = true;
         atlas.sampling.wrap = TextureWrap::Clamp;
         prepareTexture(atlas, TextureUsage::Color, true);
-        materialResource.links.push_back({std::string(entry.key), std::string(entry.map)});
-        resources.push_back(makeLoadedResource(std::string(entry.key), std::move(atlas)));
+        const std::string key = impostorAtlasKey(meshKey, entry.suffix);
+        materialResource.links.push_back({key, std::string(entry.map)});
+        resources.push_back(makeLoadedResource(key, std::move(atlas)));
     }
-    LoadedResource impostor = makeLoadedResource(std::string(), data);
-    impostor.links.push_back({std::string(kImpostorMaterialKey), std::string(kImpostorMaterialField)});
-    resources.insert(resources.begin(), std::move(impostor));
+    LoadedResource impostor = makeLoadedResource(impostorKey(meshKey), data);
+    impostor.links.push_back({materialKey, std::string(kImpostorMaterialField)});
+    resources.push_back(std::move(impostor));
     resources.push_back(std::move(materialResource));
+
+    return true;
+}
+
+} // namespace
+
+std::optional<std::vector<std::uint8_t>> impostorFileBytes(std::vector<ImpostorFileEntry> entries)
+{
+    LoadedResource set = makeLoadedResource(std::string(), ImpostorSetData{});
+    std::vector<LoadedResource> resources;
+    for (ImpostorFileEntry& entry : entries) {
+        if (!addImpostor(entry.meshKey, std::move(entry.bake), resources)) {
+            return std::nullopt;
+        }
+        set.links.push_back({impostorKey(entry.meshKey), entry.meshKey});
+    }
+    resources.insert(resources.begin(), std::move(set));
 
     CookedFormats formats;
     addEngineCookedFormats(formats);

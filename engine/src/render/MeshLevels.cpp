@@ -25,15 +25,23 @@ float screenShare(const Bounds& bounds, const CameraData& camera)
     return radius * scale / distance;
 }
 
-LevelChoice chooseLevels(const MeshData& mesh, float share, int bias)
+LevelChoice chooseLevels(const MeshData& mesh, float share, int bias, float impostorScreenSize)
 {
-    const auto last = static_cast<int>(mesh.lods.size());
+    const std::size_t thresholds = mesh.lods.size() + (impostorScreenSize > 0.0f ? 1 : 0);
+    const auto last = static_cast<int>(thresholds);
     const auto shifted = [&](std::size_t level) {
         return static_cast<std::size_t>(std::clamp(static_cast<int>(level) + bias, 0, last));
     };
-    // Порог уровня i (i >= 1) - lods[i - 1].screenSize, пороги убывают.
-    for (std::size_t i = 1; i <= mesh.lods.size(); ++i) {
-        const float threshold = mesh.lods[i - 1].screenSize;
+    // Порог уровня i (i >= 1) - lods[i - 1].screenSize, за ними - порог
+    // импостера; пороги убывают.
+    for (std::size_t i = 1; i <= thresholds; ++i) {
+        // Импостер раньше последнего уровня меша не встаёт: пороги не растут.
+        const float threshold = i <= mesh.lods.size()
+                                    ? mesh.lods[i - 1].screenSize
+                                    : std::min(
+                                          impostorScreenSize,
+                                          mesh.lods.empty() ? impostorScreenSize : mesh.lods.back().screenSize
+                                      );
         const float low = threshold * (1.0f - kLodFadeBand);
         const float high = threshold * (1.0f + kLodFadeBand);
         if (share >= high) {
@@ -50,7 +58,7 @@ LevelChoice chooseLevels(const MeshData& mesh, float share, int bias)
         }
     }
 
-    return {.level = shifted(mesh.lods.size()), .next = shifted(mesh.lods.size())};
+    return {.level = shifted(thresholds), .next = shifted(thresholds)};
 }
 
 } // namespace yqlora

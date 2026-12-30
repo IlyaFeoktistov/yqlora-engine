@@ -28,7 +28,14 @@ struct LevelChoice {
 YQLORA_API float screenShare(const Bounds& bounds, const CameraData& camera);
 
 // Уровни меша для доли экрана share, сдвинутые на bias уровней (больше -
-// грубее) и не дальше последнего.
-YQLORA_API LevelChoice chooseLevels(const MeshData& mesh, float share, int bias);
+// грубее) и не дальше последнего. С impostorScreenSize > 0 за последним
+// уровнем меша идёт ещё один - импостер (impostorLevel), с этим порогом.
+YQLORA_API LevelChoice chooseLevels(const MeshData& mesh, float share, int bias, float impostorScreenSize = 0.0f);
+
+// Номер уровня импостера у меша: за всеми уровнями самого меша.
+inline std::size_t impostorLevel(const MeshData& mesh)
+{
+    return mesh.lods.size() + 1;
+}
 
 } // namespace yqlora

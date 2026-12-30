@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -26,11 +27,18 @@ inline constexpr std::string_view kImpostorEmissionMap = "emissionMap";
 // силуэта: мипы и смешивание кадров не тянут на край фон.
 inline constexpr int kImpostorDilation = 8;
 
-// Байты файла .yimpostor из запечённого (ImpostorBaker): атласы с
-// протянутыми краями, мипами и сжатием, материал импостера над ними и
-// ImpostorData - в двоичной форме ресурсов (ImpostorLoader). nullopt -
-// атласы не той формы.
-YQLORA_IMPORT_API std::optional<std::vector<std::uint8_t>> impostorFileBytes(ImpostorBake bake);
+// Запечённый импостер меша модели с ключом meshKey ("mesh:Trunk").
+struct ImpostorFileEntry {
+    std::string meshKey;
+    ImpostorBake bake;
+};
+
+// Байты файла импостеров модели (.yimpostor) из запечённого
+// (ImpostorBaker): на каждый меш атласы с протянутыми краями, мипами и
+// сжатием, материал импостера над ними и ImpostorData, а главный ресурс
+// файла - ImpostorSetData со ссылками на них; всё в двоичной форме
+// ресурсов (ImpostorLoader). nullopt - атласы не той формы.
+YQLORA_IMPORT_API std::optional<std::vector<std::uint8_t>> impostorFileBytes(std::vector<ImpostorFileEntry> entries);
 
 // Протягивает пиксели, покрытые по coverage (альфа атласа цвета, RGBA8),
 // в непокрытые на steps пикселей внутри каждого кадра frameSize; альфа

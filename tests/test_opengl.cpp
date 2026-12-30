@@ -13,6 +13,7 @@
 #include <yqlora/editor/render/BackgroundPass.hpp>
 #include <yqlora/editor/render/GridPass.hpp>
 #include <yqlora/editor/render/OutlinePass.hpp>
+#include <yqlora/import/ImpostorFile.hpp>
 #include <yqlora/import/ShaderBuild.hpp>
 #include <yqlora/import/ShaderDataBuild.hpp>
 #include <yqlora/input/Input.hpp>
@@ -37,6 +38,7 @@
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
 #include <yqlora/render/ImpostorBaker.hpp>
+#include <yqlora/render/ImpostorData.hpp>
 #include <yqlora/render/LensPass.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MotionHistory.hpp>
@@ -1765,6 +1767,231 @@ TEST_CASE("OpenGL: an impostor bake sees the model from the side in side frames 
     const auto glow = baker.bake({.mesh = &box, .meshId = 910001, .meshRevision = 1, .materials = {glowing}}, cache);
     REQUIRE(glow);
     CHECK_FALSE(glow->atlases[static_cast<std::size_t>(ImpostorChannel::Emission)].pixels.empty());
+}
+
+// Импостер меша: запечён, записан в файл и прочитан, как в проекте; атласы и
+// материал - ресурсами cache. Отдаёт ID материала импостера.
+ResourceId loadedImpostor(
+    Renderer& renderer,
+    ResourceCache& cache,
+    const MeshData& mesh,
+    ResourceId meshId,
+    std::vector<ResourceId> materials,
+    const ImpostorSettings& settings
+)
+{
+    ImpostorBaker baker(renderer.context());
+    auto bake = baker.bake(
+        {.mesh = &mesh, .meshId = meshId, .meshRevision = 1, .materials = std::move(materials), .settings = settings},
+        cache
+    );
+    REQUIRE(bake);
+    const auto bytes = impostorFileBytes({{"mesh:Test", std::move(*bake)}});
+    REQUIRE(bytes);
+    LoadResult loaded = ImpostorLoader{}.load({
+        .file = "test.glb.yimpostor",
+        .bytes = {reinterpret_cast<const char*>(bytes->data()), bytes->size()},
+    });
+    REQUIRE(loaded.error.empty());
+    std::map<std::string, ResourceId> ids;
+    for (const LoadedResource& resource : loaded.resources) {
+        if (resource.kind == TextureData::kResourceKind) {
+            ids[resource.key] = cache.addRuntime(*static_cast<const TextureData*>(resource.data.get()));
+        }
+    }
+    for (const LoadedResource& resource : loaded.resources) {
+        if (resource.kind == MaterialData::kResourceKind) {
+            MaterialData material = *static_cast<const MaterialData*>(resource.data.get());
+            for (const NestedLink& link : resource.links) {
+                material.textures[link.field] = ids.at(link.key);
+            }
+
+            return cache.addRuntime(std::move(material));
+        }
+    }
+    FAIL("the impostor file has no material");
+
+    return 0;
+}
+
+// Сцена импостера: плоскость, солнце и в начале координат либо меш, либо
+// квадрат импостера на его месте.
+struct ImpostorScene {
+    ShadowScene scene;
+    ResourceCache cache;
+    MeshData model;
+    MeshData quad = makePlane();
+    ResourceId modelMaterial = 0;
+    ResourceId impostorMaterial = 0;
+
+    void place(const Vec3& eye, const Vec3& target)
+    {
+        scene.frame.views.front().camera.view = glm::lookAt(eye, target, Vec3(0.0f, 1.0f, 0.0f));
+        scene.frame.views.front().camera.position = eye;
+    }
+
+    // Пиксели кадра с мешем (impostor = false) или с импостером.
+    std::vector<std::byte> render(Renderer& renderer, bool impostor)
+    {
+        FrameData& frame = scene.frame;
+        frame.drawItems.resize(1);
+        frame.materials.resize(1);
+        FrameMaterials materials(cache, frame);
+        const Mat4 world(1.0f);
+        DrawItem item{
+            .mesh = impostor ? &quad : &model,
+            .meshId = impostor ? ResourceId{910012} : ResourceId{910011},
+            .meshRevision = 1,
+            .indexCount = static_cast<std::uint32_t>((impostor ? quad : model).indices.size()),
+            .world = world,
+            .bounds = transformBounds(model.bounds, world),
+            .material = materials.surface(impostor ? impostorMaterial : modelMaterial),
+        };
+        frame.drawItems.push_back(item);
+
+        return scene.render(renderer);
+    }
+};
+
+// Доля пикселей, которые закрывает один из масков, а не оба, и средний цвет
+// там, где закрывают оба.
+struct MaskCompare {
+    float mismatch = 0.0f;
+    Vec3 meanA{0.0f};
+    Vec3 meanB{0.0f};
+};
+
+bool reddish(const std::vector<std::byte>& pixels, int x, int y)
+{
+    const Pixel pixel = pixelAt(pixels, x, y, ShadowScene::kTargetSize);
+
+    return pixel[0] > 2 * pixel[1] + 10;
+}
+
+MaskCompare compareMasks(const std::vector<std::byte>& a, const std::vector<std::byte>& b)
+{
+    int either = 0;
+    int both = 0;
+    MaskCompare result;
+    for (int y = 0; y < ShadowScene::kTargetSize; ++y) {
+        for (int x = 0; x < ShadowScene::kTargetSize; ++x) {
+            const bool inA = reddish(a, x, y);
+            const bool inB = reddish(b, x, y);
+            either += inA || inB ? 1 : 0;
+            if (inA && inB) {
+                ++both;
+                const Pixel pa = pixelAt(a, x, y, ShadowScene::kTargetSize);
+                const Pixel pb = pixelAt(b, x, y, ShadowScene::kTargetSize);
+                result.meanA += Vec3(linearOf(pa[0]), linearOf(pa[1]), linearOf(pa[2]));
+                result.meanB += Vec3(linearOf(pb[0]), linearOf(pb[1]), linearOf(pb[2]));
+            }
+        }
+    }
+    result.mismatch = either > 0 ? 1.0f - static_cast<float>(both) / static_cast<float>(either) : 1.0f;
+    if (both > 0) {
+        result.meanA /= static_cast<float>(both);
+        result.meanB /= static_cast<float>(both);
+    }
+
+    return result;
+}
+
+TEST_CASE("OpenGL: an impostor in place of the model matches its silhouette and brightness")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    ImpostorScene impostor;
+    impostor.scene.frame.lights = {shadowSun(Vec3(-0.3f, -1.0f, -0.5f), ShadowMode::None)};
+    // Коробка 1 x 3 x 1, повёрнутая, чтобы сбоку было видно две грани.
+    impostor.model = makeCube();
+    const auto turn = [](float x, float z) {
+        constexpr float kAngle = 0.4f;
+        return Vec2(x * std::cos(kAngle) - z * std::sin(kAngle), x * std::sin(kAngle) + z * std::cos(kAngle));
+    };
+    for (Vertex& vertex : impostor.model.vertices) {
+        vertex.position.y = vertex.position.y * 3.0f + 1.5f;
+        const Vec2 turned = turn(vertex.position.x, vertex.position.z);
+        vertex.position.x = turned.x;
+        vertex.position.z = turned.y;
+        const Vec2 normal = turn(vertex.normal.x, vertex.normal.z);
+        vertex.normal.x = normal.x;
+        vertex.normal.z = normal.y;
+    }
+    impostor.model.bounds = {Vec3(-0.75f, 0.0f, -0.75f), Vec3(0.75f, 3.0f, 0.75f)};
+    impostor.modelMaterial = impostor.cache.addRuntime(
+        MaterialData{.values = {{"baseColor", {0.8f, 0.1f, 0.1f, 1.0f}}}}
+    );
+    impostor.impostorMaterial = loadedImpostor(
+        *gl->renderer,
+        impostor.cache,
+        impostor.model,
+        910011,
+        {impostor.modelMaterial},
+        {.frames = 16, .frameSize = 64, .hemisphere = true}
+    );
+
+    // С нескольких сторон, и между кадрами: силуэт и цвет те же с допуском.
+    for (const Vec3& eye : {Vec3(7.0f, 2.5f, 1.0f), Vec3(-3.0f, 5.0f, 6.0f), Vec3(2.0f, 8.0f, -3.0f)}) {
+        CAPTURE(eye);
+        impostor.place(eye, Vec3(0.0f, 1.5f, 0.0f));
+        const auto model = impostor.render(*gl->renderer, false);
+        const auto quad = impostor.render(*gl->renderer, true);
+        const MaskCompare compared = compareMasks(model, quad);
+        CHECK(compared.mismatch < 0.2f);
+        CHECK(compared.meanB.r == doctest::Approx(compared.meanA.r).epsilon(0.2));
+    }
+}
+
+TEST_CASE("OpenGL: turning around an impostor blends frames without jumps and it casts a shadow like the model")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    ImpostorScene impostor;
+    impostor.scene.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+    impostor.model = makeSphere();
+    for (Vertex& vertex : impostor.model.vertices) {
+        vertex.position = vertex.position * 2.0f + Vec3(0.0f, 1.5f, 0.0f);
+    }
+    impostor.model.bounds = {Vec3(-1.0f, 0.5f, -1.0f), Vec3(1.0f, 2.5f, 1.0f)};
+    impostor.modelMaterial = impostor.cache.addRuntime(
+        MaterialData{.values = {{"baseColor", {0.8f, 0.1f, 0.1f, 1.0f}}}}
+    );
+    impostor.impostorMaterial = loadedImpostor(
+        *gl->renderer,
+        impostor.cache,
+        impostor.model,
+        910021,
+        {impostor.modelMaterial},
+        {.frames = 12, .frameSize = 48, .hemisphere = true}
+    );
+
+    // Шар со всех сторон одинаков: средний цвет импостера при обходе почти
+    // не меняется, соседние шаги - без скачка.
+    std::optional<float> previous;
+    for (int step = 0; step <= 30; ++step) {
+        const float angle = glm::radians(3.0f * static_cast<float>(step));
+        impostor.place(Vec3(std::cos(angle) * 8.0f, 3.0f, std::sin(angle) * 8.0f), Vec3(0.0f, 1.5f, 0.0f));
+        const auto quad = impostor.render(*gl->renderer, true);
+        const MaskCompare self = compareMasks(quad, quad);
+        if (previous) {
+            CHECK(std::abs(self.meanA.r - *previous) < 0.05f * *previous + 0.01f);
+        }
+        previous = self.meanA.r;
+    }
+
+    // Сверху: тень импостера на плоскости - там же, где тень шара.
+    impostor.place(Vec3(0.0f, 10.0f, 0.001f), Vec3(0.0f));
+    const auto model = impostor.render(*gl->renderer, false);
+    const auto quad = impostor.render(*gl->renderer, true);
+    // Солнце светит к -X и вниз: тень шара - около x = -1.5.
+    const Vec3 shadowed(-1.5f, 0.0f, 0.0f);
+    const Vec3 lit(-3.0f, 0.0f, 3.0f);
+    CHECK(colourAt(impostor.scene, model, shadowed).g < 0.5f * colourAt(impostor.scene, model, lit).g);
+    CHECK(colourAt(impostor.scene, quad, shadowed).g < 0.5f * colourAt(impostor.scene, quad, lit).g);
 }
 
 TEST_CASE("OpenGL: a frame counts its draws and objects; GPU pass times come frames later, without waiting")

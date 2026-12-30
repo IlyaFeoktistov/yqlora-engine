@@ -43,6 +43,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/decal.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/decals.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/terrain.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/impostor.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/standard.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/error.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/physical_sky.yshader
@@ -52,6 +53,7 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/toon.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/decal.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/terrain.yshader
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/impostor.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_unlit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/particle_lit.yshader
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/atmosphere/march.glsl
@@ -428,6 +430,7 @@ add_library(yqlora SHARED
     src/render/DrawBatches.cpp
     src/render/ImpostorData.cpp
     src/render/ImpostorBaker.cpp
+    src/render/ImpostorIndex.cpp
     src/render/FullscreenProgram.cpp
     src/render/BloomPass.cpp
     src/render/MotionHistory.cpp

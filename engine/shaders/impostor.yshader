@@ -1,0 +1,215 @@
+#version 450
+
+// Импостер: вдали вместо меша - квадрат к зрителю с его картинкой из атласа
+// кадров (ImpostorData). Кадры выбираются по направлению на зрителя, три
+// ближних смешиваются, точка сдвигается к поверхности по глубине кадра, а
+// освещается запечённая поверхность обычным shade(): свет, тени и туман -
+// те же, что у меша. Материал делает запекание; руками его не собирают.
+#include <yqlora/impostor.glsl>
+#include <yqlora/standard.glsl>
+
+layout(set = 2, binding = 0, std140) uniform Material {
+    // Сфера, с которой сняты кадры, в осях меша.
+    vec3 center;       //@ default(0, 0, 0) label("shaderField.impostor.center") tooltip("help.shader.impostor.center")
+    float radius;      //@ default(1) label("shaderField.impostor.radius") tooltip("help.shader.impostor.radius")
+    float frames;      //@ default(12) label("shaderField.impostor.frames") tooltip("help.shader.impostor.frames")
+    // 1 - кадры только верхней полусферы, 0 - всей сферы.
+    float hemisphere;  //@ range(0, 1) default(1) label("shaderField.impostor.hemisphere") tooltip("help.shader.impostor.hemisphere")
+    // Пиксель с покрытием ниже порога не рисуется: по нему - силуэт.
+    float alphaCutoff; //@ range(0, 1) default(0.5) label("shaderField.impostor.alphaCutoff") tooltip("help.shader.impostor.alphaCutoff")
+} material;
+
+// sRGB: цвет, альфа - покрытие.
+layout(set = 2, binding = 1) uniform sampler2D colorMap;       //@ default(white) label("shaderField.impostor.colorMap") tooltip("help.shader.impostor.colorMap")
+// Линейная: нормаль в осях меша (xyz * 0.5 + 0.5), альфа - глубина кадра.
+layout(set = 2, binding = 2) uniform sampler2D normalDepthMap; //@ default(normal) label("shaderField.impostor.normalDepthMap") tooltip("help.shader.impostor.normalDepthMap")
+// Линейная: затенение, шероховатость, металличность.
+layout(set = 2, binding = 3) uniform sampler2D surfaceMap;     //@ default(white) label("shaderField.impostor.surfaceMap") tooltip("help.shader.impostor.surfaceMap")
+// Свечение в нитах.
+layout(set = 2, binding = 4) uniform sampler2D emissionMap;    //@ default(black) label("shaderField.impostor.emissionMap") tooltip("help.shader.impostor.emissionMap")
+
+// Места 4-10 переменных между стадиями: свои у импостера (0-3 - у
+// standard.glsl, 11-13 - у экземпляров и векторов движения).
+#define YQLORA_IMPOSTOR_LOCAL_LOCATION 4
+#define YQLORA_IMPOSTOR_EYE_LOCATION 5
+#define YQLORA_IMPOSTOR_FRAMES_LOCATION 6
+#define YQLORA_IMPOSTOR_THIRD_LOCATION 7
+#define YQLORA_IMPOSTOR_MODEL_LOCATION 8
+
+bool impostorHemisphere()
+{
+    return material.hemisphere > 0.5;
+}
+
+#ifdef YQLORA_VERTEX
+
+// Точка квадрата в осях меша.
+layout(location = YQLORA_IMPOSTOR_LOCAL_LOCATION) out vec3 vLocal;
+// Зритель в осях меша: w = 1 - точка (перспектива), w = 0 - направление
+// лучей в сцену (ортографическая проекция, каскады теней).
+layout(location = YQLORA_IMPOSTOR_EYE_LOCATION) flat out vec4 vEye;
+// Кадры и веса (impostorPickFrames): первые два, третий и два веса.
+layout(location = YQLORA_IMPOSTOR_FRAMES_LOCATION) flat out vec4 vFrames;
+layout(location = YQLORA_IMPOSTOR_THIRD_LOCATION) flat out vec4 vThird;
+// Поворот и масштаб меша в мир: из него - нормали и точка поверхности.
+layout(location = YQLORA_IMPOSTOR_MODEL_LOCATION) flat out mat3 vModel;
+
+// Матрица меша в мир; у группы экземпляров - ещё и экземпляра.
+mat4 impostorModel()
+{
+#ifdef YQLORA_INSTANCED
+    vInstanceTint = aInstanceTint.rgb;
+
+    return object.model * fadedInstanceMatrix();
+#else
+    return object.model;
+#endif
+}
+
+void main()
+{
+    mat4 model = impostorModel();
+    mat4 toLocal = inverse(model);
+    // Камера вида - точка, куда проекция сводит лучи (её клип - (0, 0, z,
+    // 0)); у ортографической проекции такой точки нет, есть направление,
+    // вдоль которого растёт глубина. Так и у теней, где камеры в блоке нет.
+    vec4 eye = inverse(view.viewProjection) * vec4(0.0, 0.0, 1.0, 0.0);
+    vec3 toViewer;
+    if (abs(eye.w) > 1e-6) {
+        vec3 point = (toLocal * vec4(eye.xyz / eye.w, 1.0)).xyz;
+        vEye = vec4(point, 1.0);
+        toViewer = normalize(point - material.center);
+    } else {
+        vec3 into = normalize(mat3(toLocal) * eye.xyz);
+        vEye = vec4(into, 0.0);
+        toViewer = -into;
+    }
+    mat3 basis = impostorFrameBasis(toViewer);
+    vec2 corner = aUv0 * 2.0 - 1.0;
+    vec3 local = material.center + (basis[0] * corner.x + basis[1] * corner.y) * material.radius;
+    vec2 third;
+    vec3 weights;
+    impostorPickFrames(toViewer, material.frames, impostorHemisphere(), vFrames, third, weights);
+    vThird = vec4(third, weights.xy);
+    vModel = mat3(model);
+    vLocal = local;
+
+    vec4 world = model * vec4(local, 1.0);
+    vWorldPosition = world.xyz;
+    vNormal = mat3(model) * toViewer;
+    vUv0 = aUv0;
+    vTangent = vec4(mat3(model) * basis[0], 1.0);
+    gl_Position = view.viewProjection * world;
+#ifdef YQLORA_VELOCITY
+#ifdef YQLORA_INSTANCED
+    mat4 previousModel = object.previousModel * fadedInstanceMatrix();
+#else
+    mat4 previousModel = object.previousModel;
+#endif
+    vCurrentClip = view.unjitteredViewProjection * world;
+    vPreviousClip = view.previousViewProjection * previousModel * vec4(local, 1.0);
+#endif
+}
+#endif
+
+#ifdef YQLORA_FRAGMENT
+
+layout(location = YQLORA_IMPOSTOR_LOCAL_LOCATION) in vec3 vLocal;
+layout(location = YQLORA_IMPOSTOR_EYE_LOCATION) flat in vec4 vEye;
+layout(location = YQLORA_IMPOSTOR_FRAMES_LOCATION) flat in vec4 vFrames;
+layout(location = YQLORA_IMPOSTOR_THIRD_LOCATION) flat in vec4 vThird;
+layout(location = YQLORA_IMPOSTOR_MODEL_LOCATION) flat in mat3 vModel;
+
+// Ближе к плоскости кадра, чем на такую долю, луч параллакс не двигает.
+const float YQLORA_IMPOSTOR_MIN_RAY = 0.001;
+
+struct ImpostorSample {
+    vec4 color;
+    vec4 normalDepth;
+    vec3 surface;
+    vec3 emission;
+    // Точка поверхности в осях меша.
+    vec3 local;
+};
+
+// Точка в осях меша - в координаты кадра 0..1 (v - вверх по картинке).
+vec2 impostorFrameUv(vec3 local, mat3 basis)
+{
+    vec3 offset = local - material.center;
+
+    return vec2(dot(offset, basis[0]), dot(offset, basis[1])) / (2.0 * material.radius) + 0.5;
+}
+
+// Координаты кадра frame в атласе; полтекселя от края кадра, чтобы
+// фильтрация не брала соседний.
+vec2 impostorAtlasUv(vec2 frame, vec2 uv)
+{
+    float inset = 0.5 * material.frames / float(textureSize(colorMap, 0).x);
+
+    return (frame + clamp(uv, vec2(inset), vec2(1.0 - inset))) / material.frames;
+}
+
+ImpostorSample impostorSample(vec2 frame, vec3 ray)
+{
+    vec3 direction = impostorFrameDirection(frame, material.frames, impostorHemisphere());
+    mat3 basis = impostorFrameBasis(direction);
+    vec3 point = vLocal;
+    vec2 uv = impostorFrameUv(point, basis);
+    // Параллакс: точка квадрата идёт вдоль луча к поверхности, глубина
+    // которой записана в кадре (0 - перед сферы, 1 - её зад).
+    float along = dot(ray, direction);
+    if (abs(along) > YQLORA_IMPOSTOR_MIN_RAY) {
+        float depth = texture(normalDepthMap, impostorAtlasUv(frame, uv)).a;
+        float surface = material.radius * (1.0 - 2.0 * depth);
+        point += ray * ((surface - dot(point - material.center, direction)) / along);
+        uv = impostorFrameUv(point, basis);
+    }
+    ImpostorSample result;
+    result.local = point;
+    vec2 atlas = impostorAtlasUv(frame, uv);
+    bool inside = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+    result.color = inside ? texture(colorMap, atlas) : vec4(0.0);
+    result.normalDepth = texture(normalDepthMap, atlas);
+    result.surface = texture(surfaceMap, atlas).rgb;
+    result.emission = texture(emissionMap, atlas).rgb;
+
+    return result;
+}
+
+void main()
+{
+    vec3 ray = vEye.w > 0.5 ? normalize(vLocal - vEye.xyz) : vEye.xyz;
+    ImpostorSample samples[3] = ImpostorSample[3](
+        impostorSample(vFrames.xy, ray),
+        impostorSample(vFrames.zw, ray),
+        impostorSample(vThird.xy, ray)
+    );
+    vec3 weights = vec3(vThird.zw, 1.0 - vThird.z - vThird.w);
+    float coverage = 0.0;
+    vec3 baseColor = vec3(0.0);
+    vec3 normal = vec3(0.0);
+    vec3 surface = vec3(0.0);
+    vec3 emission = vec3(0.0);
+    vec3 local = vec3(0.0);
+    for (int i = 0; i < 3; ++i) {
+        float weight = weights[i] * samples[i].color.a;
+        coverage += weight;
+        baseColor += samples[i].color.rgb * weight;
+        normal += (samples[i].normalDepth.xyz * 2.0 - 1.0) * weight;
+        surface += samples[i].surface * weight;
+        emission += samples[i].emission * weight;
+        local += samples[i].local * weight;
+    }
+    if (coverage < material.alphaCutoff) {
+        discard;
+    }
+    Surface result = defaultSurface(vWorldPosition + vModel * (local / coverage - vLocal), vec3(0.0, 1.0, 0.0));
+    result.normal = normalize(transpose(inverse(vModel)) * normal);
+    result.baseColor = baseColor / coverage;
+    result.occlusion = surface.r / coverage;
+    result.roughness = surface.g / coverage;
+    result.metallic = surface.b / coverage;
+    result.emission = emission / coverage;
+    fragColor = shade(result);
+}
+#endif

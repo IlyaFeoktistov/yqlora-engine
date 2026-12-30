@@ -93,6 +93,7 @@ void addEngineCookedFormats(CookedFormats& formats)
     formats.add(textureCookedFormat());
     formats.add(shaderCookedFormat());
     formats.add(impostorCookedFormat());
+    formats.add(impostorSetCookedFormat());
 }
 
 } // namespace yqlora

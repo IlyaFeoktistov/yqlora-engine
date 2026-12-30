@@ -7,10 +7,11 @@ namespace yqlora {
 
 namespace {
 
-// 1: первая форма.
-constexpr std::uint32_t kImpostorVersion = 1;
+// 2: порог доли экрана.
+constexpr std::uint32_t kImpostorVersion = 2;
 constexpr std::array<std::string_view, 1> kExtensions{kImpostorFileExtension};
-constexpr std::array<std::string_view, 2> kNestedKinds{kinds::kMaterial, kinds::kTexture};
+constexpr std::uint32_t kImpostorSetVersion = 1;
+constexpr std::array<std::string_view, 3> kNestedKinds{kinds::kImpostor, kinds::kMaterial, kinds::kTexture};
 // Взгляд ближе к оси Y, чем на такую долю, берёт "вверх" кадра по -Z.
 constexpr float kPoleThreshold = 0.999f;
 // Камера кадра - на этом числе радиусов от центра: сфера целиком между
@@ -29,6 +30,7 @@ void writeImpostor(const ImpostorData& data, ByteWriter& out)
     out.write(data.hemisphere);
     out.write(data.center);
     out.write(data.radius);
+    out.write(data.screenSize);
     out.write(data.material);
 }
 
@@ -39,10 +41,45 @@ void readImpostor(ByteReader& in, ImpostorData& data)
     data.hemisphere = in.read<bool>();
     data.center = in.read<Vec3>();
     data.radius = in.read<float>();
+    data.screenSize = in.read<float>();
     data.material = in.read<ResourceId>();
 }
 
+void writeImpostorSet(const ImpostorSetData& data, ByteWriter& out)
+{
+    out.writeSize(data.meshes.size());
+    for (const auto& [mesh, impostor] : data.meshes) {
+        out.writeString(mesh);
+        out.write(impostor);
+    }
+}
+
+void readImpostorSet(ByteReader& in, ImpostorSetData& data)
+{
+    const std::size_t count = in.readSize();
+    for (std::size_t i = 0; i < count && !in.failed(); ++i) {
+        std::string mesh = in.readString();
+        data.meshes[std::move(mesh)] = in.read<ResourceId>();
+    }
+}
+
 } // namespace
+
+std::string impostorKey(std::string_view meshKey)
+{
+    return std::string(kinds::kImpostor) + ":" + std::string(subresourceLocalKey(meshKey));
+}
+
+std::string impostorMaterialKey(std::string_view meshKey)
+{
+    return std::string(kinds::kMaterial) + ":impostor/" + std::string(subresourceLocalKey(meshKey));
+}
+
+std::string impostorAtlasKey(std::string_view meshKey, std::string_view suffix)
+{
+    return std::string(kinds::kTexture) + ":impostor/" + std::string(subresourceLocalKey(meshKey)) + "/"
+           + std::string(suffix);
+}
 
 Vec3 impostorDirection(const Vec2& uv, bool hemisphere)
 {
@@ -132,6 +169,16 @@ CookedFormat impostorCookedFormat()
     return format;
 }
 
+CookedFormat impostorSetCookedFormat()
+{
+    CookedFormat format = cookedFormat<ImpostorSetData, writeImpostorSet, readImpostorSet>(kImpostorSetVersion);
+    format.link = [](void* data, std::string_view field, ResourceId id) {
+        static_cast<ImpostorSetData*>(data)->meshes[std::string(field)] = id;
+    };
+
+    return format;
+}
+
 std::span<const std::string_view> ImpostorLoader::extensions() const
 {
     return kExtensions;
@@ -139,7 +186,7 @@ std::span<const std::string_view> ImpostorLoader::extensions() const
 
 std::string_view ImpostorLoader::kind() const
 {
-    return ImpostorData::kResourceKind;
+    return ImpostorSetData::kResourceKind;
 }
 
 std::span<const std::string_view> ImpostorLoader::nestedKinds() const

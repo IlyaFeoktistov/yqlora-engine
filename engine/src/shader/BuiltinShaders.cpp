@@ -16,6 +16,7 @@ std::span<const BuiltinShader> builtinShaders()
         {builtin::kToonShader, "Toon", "toon.yshader"},
         {builtin::kDecalShader, "Decal", "decal.yshader"},
         {builtin::kTerrainShader, "Terrain", "terrain.yshader"},
+        {builtin::kImpostorShader, "Impostor", "impostor.yshader"},
         {builtin::kParticleUnlitShader, "Particle Unlit", "particle_unlit.yshader"},
         {builtin::kParticleLitShader, "Particle Lit", "particle_lit.yshader"},
     };
