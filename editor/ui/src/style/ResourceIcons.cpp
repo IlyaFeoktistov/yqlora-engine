@@ -11,6 +11,7 @@
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
+#include "yqlora/noise/NoiseFile.hpp"
 #include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/ColorLut.hpp"
@@ -39,6 +40,8 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {ModelData::kResourceKind, icons::kModelFile},
     {MeshData::kResourceKind, icons::kMesh},
     {TextureData::kResourceKind, icons::kImageFile},
+    {kNoiseTextureKind, icons::kImageFile},
+    {NoiseData::kResourceKind, icons::kNoiseFile},
     {ShaderData::kResourceKind, icons::kShaderFile},
     {kSkyShaderKind, icons::kSkyShader},
     {kParticleShaderKind, icons::kParticleEffectFile},

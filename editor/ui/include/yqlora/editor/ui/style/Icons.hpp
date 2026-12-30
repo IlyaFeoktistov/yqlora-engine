@@ -161,6 +161,7 @@ inline constexpr const char* kPrefab = "\uE129";          // package
 inline constexpr const char* kCodeFile = "\uE0C3";        // file-code
 inline constexpr const char* kModelFile = "\uE310";       // file-box
 inline constexpr const char* kImageFile = "\uE31C";       // file-image
+inline constexpr const char* kNoiseFile = "\uE59C";       // blend
 inline constexpr const char* kShaderFile = "\uE59C";      // blend
 inline constexpr const char* kSkyShader = "\uE179";       // sunrise
 inline constexpr const char* kMaterialFile = "\uE1DD";    // palette

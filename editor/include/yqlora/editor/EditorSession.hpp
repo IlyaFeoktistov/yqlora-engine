@@ -9,6 +9,7 @@
 #include "yqlora/editor/GameLibrary.hpp"
 #include "yqlora/editor/ImpostorBaking.hpp"
 #include "yqlora/editor/NavigationBaking.hpp"
+#include "yqlora/editor/NoiseTextureEditing.hpp"
 #include "yqlora/editor/Pings.hpp"
 #include "yqlora/editor/PlayMode.hpp"
 #include "yqlora/editor/PointPick.hpp"
@@ -165,6 +166,11 @@ public:
         return m_resourceEditing;
     }
 
+    NoiseTextureEditing& noiseTextureEditing()
+    {
+        return m_noiseTextureEditing;
+    }
+
     // Кисти панели "Ландшафт": штрихи с отменой и настройки ресурса.
     TerrainEditing& terrainEditing()
     {
@@ -306,6 +312,7 @@ public:
     {
         updateModified(deltaSeconds);
         m_resourceEditing.update(deltaSeconds);
+        m_noiseTextureEditing.update(deltaSeconds);
         m_animationEditing.update(deltaSeconds);
         m_probeBaking.update();
         m_navigationBaking.update();
@@ -410,6 +417,7 @@ private:
     PrefabEditing m_prefabEditing{*this};
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
+    NoiseTextureEditing m_noiseTextureEditing{*this};
     TerrainEditing m_terrainEditing{*this};
     FoliageEditing m_foliageEditing{*this};
     AnimationEditing m_animationEditing{*this};

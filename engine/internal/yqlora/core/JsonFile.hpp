@@ -5,7 +5,9 @@
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
+#include <initializer_list>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace yqlora {
@@ -39,6 +41,28 @@ inline std::optional<nlohmann::json> readJsonFile(const std::filesystem::path& f
 inline bool writeJsonFile(const std::filesystem::path& file, const nlohmann::json& json)
 {
     return platform::writeFileAtomically(file, json.dump(kJsonIndent) + '\n');
+}
+
+// Объект document поверх объекта, который уже лежит в file: поля, которых в
+// document нет (их записала версия поновее или убранное поле записи),
+// остаются, кроме перечисленных в removed. Нет файла или в нём не объект -
+// пишется document как есть.
+inline bool updateJsonFile(
+    const std::filesystem::path& file,
+    const nlohmann::json& document,
+    std::initializer_list<std::string_view> removed = {}
+)
+{
+    auto existing = readJsonFile(file);
+    if (!existing || !existing->is_object()) {
+        return writeJsonFile(file, document);
+    }
+    for (const std::string_view key : removed) {
+        existing->erase(std::string(key));
+    }
+    existing->update(document);
+
+    return writeJsonFile(file, *existing);
 }
 
 } // namespace yqlora

@@ -86,6 +86,7 @@ void EditorSession::close()
 {
     // Неоконченная правка ресурса дописывается в файл, пока проект открыт.
     m_resourceEditing.finish();
+    m_noiseTextureEditing.finish();
     stop();
     m_animationEditing.clear();
     m_behaviorEditing.clear();

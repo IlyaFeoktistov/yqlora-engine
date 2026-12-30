@@ -986,7 +986,9 @@
             "newTerrainShader": "Шейдер ландшафта",
             "newTerrainMaterial": "Материал ландшафта",
             "newTerrain": "Ландшафт",
-            "newFoliage": "Растительность"
+            "newFoliage": "Растительность",
+            "newNoise": "Шум",
+            "newNoiseTexture": "Текстура шума"
         },
         "play": {
             "play": "Запустить",
@@ -1134,7 +1136,8 @@
             "behaviorTree": "Дерево поведения",
             "terrain": "Ландшафт",
             "terrainLayer": "Слой ландшафта",
-            "foliage": "Растительность"
+            "foliage": "Растительность",
+            "noise": "Шум"
         },
         "prefab": {
             "revert": "Вернуть к префабу",

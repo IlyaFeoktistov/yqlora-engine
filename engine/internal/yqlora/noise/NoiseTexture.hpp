@@ -76,7 +76,7 @@ YQLORA_API std::optional<NoiseTextureSettings> noiseTextureFromJson(const nlohma
 // Свой шум settings пишется, только когда ссылки noise нет.
 YQLORA_API nlohmann::json noiseTextureToJson(const NoiseTextureSettings& texture);
 
-// Атомарно (platform::writeFileAtomically).
+// Атомарно; поля, которых нет в записи, остаются в файле (updateJsonFile).
 YQLORA_API bool writeNoiseTextureFile(const std::filesystem::path& file, const NoiseTextureSettings& texture);
 
 // Текстура из .ynoisetex. Общий шум читает файлом через LoadRequest::pathOf

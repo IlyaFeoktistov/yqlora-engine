@@ -266,7 +266,7 @@ Json noiseTextureToJson(const NoiseTextureSettings& texture)
 
 bool writeNoiseTextureFile(const std::filesystem::path& file, const NoiseTextureSettings& texture)
 {
-    return writeJsonFile(file, noiseTextureToJson(texture));
+    return updateJsonFile(file, noiseTextureToJson(texture), {kNoiseField, kSettingsField});
 }
 
 std::span<const std::string_view> NoiseTextureLoader::extensions() const

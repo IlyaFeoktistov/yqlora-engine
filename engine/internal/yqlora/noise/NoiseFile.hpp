@@ -32,7 +32,7 @@ YQLORA_API std::optional<NoiseSettings> noiseFromJson(const nlohmann::json& docu
 
 YQLORA_API nlohmann::json noiseToJson(const NoiseSettings& settings);
 
-// Атомарно (platform::writeFileAtomically).
+// Атомарно; поля, которых нет в записи, остаются в файле (updateJsonFile).
 YQLORA_API bool writeNoiseFile(const std::filesystem::path& file, const NoiseSettings& settings);
 
 class YQLORA_API NoiseLoader final : public ResourceLoader {

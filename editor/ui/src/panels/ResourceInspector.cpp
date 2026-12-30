@@ -18,11 +18,14 @@
 
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/editor/ui/inspectors/NoiseInspectors.hpp"
 #include "yqlora/foliage/FoliageData.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
+#include "yqlora/noise/NoiseFile.hpp"
+#include "yqlora/noise/NoiseTexture.hpp"
 #include "yqlora/particles/ParticleEffect.hpp"
 #include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/render/TextureData.hpp"
@@ -58,18 +61,27 @@ ResourceInspector::ResourceInspector()
     m_inspectors.emplace(TranslationData::kResourceKind, std::make_unique<TranslationInspector>());
     m_inspectors.emplace(ParticleEffectData::kResourceKind, std::make_unique<ParticleEffectInspector>());
     m_inspectors.emplace(AudioClipData::kResourceKind, std::make_unique<AudioClipInspector>());
+    m_inspectors.emplace(NoiseData::kResourceKind, std::make_unique<NoiseInspector>());
+    m_fileInspectors.emplace(kNoiseTextureFileExtension, std::make_unique<NoiseTextureInspector>());
 }
 
 ResourceInspector::~ResourceInspector() = default;
 
 void ResourceInspector::draw(EditorContext& context, const ResourceInspection& inspection)
 {
-    const auto found = m_inspectors.find(inspection.kind);
-    ResourceKindInspector* inspector = found != m_inspectors.end() ? found->second.get() : nullptr;
+    ResourceKindInspector* inspector = nullptr;
+    if (const auto byFile = m_fileInspectors.find(toGenericUtf8(inspection.path.extension()));
+        byFile != m_fileInspectors.end() && inspection.nestedKey.empty()) {
+        inspector = byFile->second.get();
+    } else if (const auto byKind = m_inspectors.find(inspection.kind); byKind != m_inspectors.end()) {
+        inspector = byKind->second.get();
+    }
     if (inspection.id != m_id) {
         m_id = inspection.id;
-        for (auto& [kind, each] : m_inspectors) {
-            each->reset();
+        for (auto* inspectors : {&m_inspectors, &m_fileInspectors}) {
+            for (auto& [kind, each] : *inspectors) {
+                each->reset();
+            }
         }
     }
     const bool nested = !inspection.nestedKey.empty();

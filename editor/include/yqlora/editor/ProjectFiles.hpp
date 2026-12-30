@@ -28,6 +28,8 @@ struct PhysicsMaterialData;
 struct TerrainData;
 struct FoliageData;
 struct TerrainLayerData;
+struct NoiseSettings;
+struct NoiseTextureSettings;
 enum class ShaderKind : std::uint8_t;
 
 } // namespace yqlora
@@ -52,6 +54,8 @@ inline constexpr std::string_view kTerrainMaterialKind = "terrainMaterial";
 inline constexpr std::string_view kMainMenuKind = "mainMenu";
 inline constexpr std::string_view kPauseMenuKind = "pauseMenu";
 inline constexpr std::string_view kSettingsMenuKind = "settingsMenu";
+// Текстура шума: ресурс вида текстуры, но создаётся своим файлом.
+inline constexpr std::string_view kNoiseTextureKind = "noiseTexture";
 
 class ProjectFiles;
 
@@ -249,6 +253,22 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const TerrainLayerData& data
+    );
+
+    // Шум name.ynoise в папке folder с настройками settings. nullopt, если
+    // имя не годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createNoise(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const NoiseSettings& settings
+    );
+
+    // Текстура шума name.ynoisetex в папке folder с настройками texture.
+    // nullopt, если имя не годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createNoiseTexture(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const NoiseTextureSettings& texture
     );
 
     // Тема интерфейса игрока name.ytheme в папке folder со значениями data

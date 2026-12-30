@@ -75,6 +75,7 @@ add_library(yqlora_editor STATIC
     src/Inspection.cpp
     src/LayerUsage.cpp
     src/ResourceEditing.cpp
+    src/NoiseTextureEditing.cpp
     src/NavigationBaking.cpp
     src/ProbeBaking.cpp
     src/ImpostorBaking.cpp
@@ -184,6 +185,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/inspectors/ResourceKindInspector.cpp
     ui/src/inspectors/ShaderInspector.cpp
     ui/src/inspectors/TextureInspector.cpp
+    ui/src/inspectors/NoiseInspectors.cpp
     ui/src/inspectors/AudioClipInspector.cpp
     ui/src/inspectors/FontInspector.cpp
     ui/src/menu/MainMenu.cpp

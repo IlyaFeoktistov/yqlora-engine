@@ -20,6 +20,8 @@
 #include "yqlora/foliage/FoliageFile.hpp"
 #include "yqlora/import/TerrainFileWriter.hpp"
 #include "yqlora/material/MaterialFile.hpp"
+#include "yqlora/noise/NoiseFile.hpp"
+#include "yqlora/noise/NoiseTexture.hpp"
 #include "yqlora/physics/PhysicsMaterialFile.hpp"
 #include "yqlora/platform/Files.hpp"
 #include "yqlora/project/Project.hpp"
@@ -244,6 +246,22 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createFoliage(folder, name, FoliageData{});
+     }},
+    {NoiseData::kResourceKind,
+     "editor.files.newNoise",
+     "New Noise",
+     kNoiseFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createNoise(folder, name, NoiseSettings{});
+     }},
+    {kNoiseTextureKind,
+     "editor.files.newNoiseTexture",
+     "New Noise Texture",
+     kNoiseTextureFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createNoiseTexture(folder, name, NoiseTextureSettings{});
      }},
     {ThemeData::kResourceKind,
      "editor.files.newTheme",
@@ -666,6 +684,28 @@ std::optional<fs::path> ProjectFiles::createTerrainLayer(
 {
     return createFile(TerrainLayerData::kResourceKind, folder, name, [&](const fs::path& file) {
         return writeTerrainLayerFile(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createNoise(
+    const fs::path& folder,
+    std::string_view name,
+    const NoiseSettings& settings
+)
+{
+    return createFile(NoiseData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeNoiseFile(file, settings);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createNoiseTexture(
+    const fs::path& folder,
+    std::string_view name,
+    const NoiseTextureSettings& texture
+)
+{
+    return createFile(kNoiseTextureKind, folder, name, [&](const fs::path& file) {
+        return writeNoiseTextureFile(file, texture);
     });
 }
 

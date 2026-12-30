@@ -20,13 +20,15 @@ namespace {
 // Превью не выше этой доли ширины панели.
 constexpr float kPreviewMaxAspect = 1.0f;
 
-void drawPreview(EditorContext& context, ResourceId id, const LoadedData<TextureData>& texture)
+} // namespace
+
+void drawTexturePreview(EditorContext& context, ResourceId id, std::uint64_t revision, const TextureData& texture)
 {
     ImGui::Spacing();
-    ImGui::Text("%s: %d x %d", tr("editor.resource.size").c_str(), texture.data->width, texture.data->height);
-    const UiTexture ui = context.host.renderer().uiTexture(id, texture.revision, *texture.data);
+    ImGui::Text("%s: %d x %d", tr("editor.resource.size").c_str(), texture.width, texture.height);
+    const UiTexture ui = context.host.renderer().uiTexture(id, revision, texture);
     const float width = ImGui::GetContentRegionAvail().x;
-    const float aspect = static_cast<float>(texture.data->height) / static_cast<float>(texture.data->width);
+    const float aspect = static_cast<float>(texture.height) / static_cast<float>(texture.width);
     const float height = width * std::min(aspect, kPreviewMaxAspect);
     const float shownWidth = height / aspect;
     ImGui::Image(
@@ -36,6 +38,8 @@ void drawPreview(EditorContext& context, ResourceId id, const LoadedData<Texture
         ImVec2(ui.uv1.x, ui.uv1.y)
     );
 }
+
+namespace {
 
 // Подсказка key у последнего элемента при наведении.
 void tooltip(const char* key)
@@ -76,7 +80,7 @@ void TextureInspector::draw(EditorContext& context, ResourceId id)
     if (!m_import) {
         m_import = inspection->import;
     }
-    drawPreview(context, id, inspection->texture);
+    drawTexturePreview(context, id, inspection->texture.revision, *inspection->texture.data);
 
     ImGui::SeparatorText(tr("editor.resource.import").c_str());
     ImGui::BeginDisabled(!inspection->editable);

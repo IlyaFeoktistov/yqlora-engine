@@ -986,7 +986,9 @@
             "newTerrainShader": "Terrain Shader",
             "newTerrainMaterial": "Terrain Material",
             "newTerrain": "Terrain",
-            "newFoliage": "Foliage"
+            "newFoliage": "Foliage",
+            "newNoise": "Noise",
+            "newNoiseTexture": "Noise Texture"
         },
         "play": {
             "play": "Play",
@@ -1134,7 +1136,8 @@
             "behaviorTree": "Behaviour tree",
             "terrain": "Terrain",
             "terrainLayer": "Terrain layer",
-            "foliage": "Foliage"
+            "foliage": "Foliage",
+            "noise": "Noise"
         },
         "prefab": {
             "revert": "Revert to prefab",

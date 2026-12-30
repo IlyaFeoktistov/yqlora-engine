@@ -89,10 +89,10 @@ A `.ynoise` file (JSON, `FileFormat` version 1) holds one `NoiseSettings`:
 ```
 
 - Created in Files ("Create resource > Noise") through the creation window,
-  lies anywhere in the project **[planned, N.4]**.
+  lies anywhere in the project.
 - A field missing in the file takes its default; a field the record no
   longer has is kept in the file and written back by the inspector (as
-  with materials) **[planned, N.4]**.
+  with materials).
 - A change raises the revision; noise textures that use it are made again:
   the texture loader reads the `.ynoise` by the path of its ID
   (`LoadRequest::pathOf`) and lists it in `LoadResult::dependencies`, so
@@ -172,10 +172,28 @@ float value = fnlGetNoise3D(state, position.x, position.y, position.z);
 
 ## Editor
 
-- The inspector of a `.ynoise` and a `.ynoisetex` shows the fields of the
-  record and a preview image (256 x 256, made again after an edit, at most
-  once per frame); edits go straight into the file, as with materials.
-- Files shows a noise texture with its image as the icon.
+- Both are created in Files ("Create resource > Noise" and "Noise
+  Texture") through the creation window **[done]**.
+- The inspector of a `.ynoise` shows the fields of `NoiseSettings` and a
+  256 x 256 preview made again by a new revision, at most once per frame.
+  An edit goes into the resource cache at once (`ResourceEditing`), the
+  file is written when the edit is done, and then the files that read it
+  are loaded again (`ResourceCache::reloadDependents`: by the list of
+  dependencies, not by file times, which two quick writes can share)
+  **[done]**.
+- The inspector of a `.ynoisetex` shows the fields of
+  `NoiseTextureSettings` and the finished image from the cache. The cache
+  holds the image, not the settings, so `NoiseTextureEditing` reads them
+  from the file and writes them back when the edit is done (and at most
+  `ResourceEditing::kWritesPerSecond` times a second while dragging: a
+  large image takes a while); the image is made again after the write. The
+  inspector is chosen by the file extension before the kind of resource
+  **[done]**.
+- Writing either file keeps the fields the record does not have
+  (`updateJsonFile`) **[done]**.
+- Files shows a noise texture with its image as the icon 
+  **[planned, with thumbnails of every texture]**: Files shows no picture
+  of any file yet.
 - The noise brush of the Terrain panel takes a `.ynoise`.
 
 ## Phases (a commit per phase)

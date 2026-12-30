@@ -26,6 +26,10 @@ private:
     // Чей файл сейчас показан: другой файл - правка настроек начинается заново.
     ResourceId m_id = 0;
     std::map<std::string_view, std::unique_ptr<ResourceKindInspector>, std::less<>> m_inspectors;
+    // Файлы, у которых вид ресурса общий, а инспектор свой (текстура шума -
+    // текстура, но её настройки не настройки импорта картинки): по
+    // расширению, раньше вида.
+    std::map<std::string_view, std::unique_ptr<ResourceKindInspector>, std::less<>> m_fileInspectors;
 };
 
 } // namespace yqlora::editor

@@ -10,6 +10,7 @@
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/ResourceInspection.hpp"
 #include "yqlora/material/MaterialFile.hpp"
+#include "yqlora/noise/NoiseFile.hpp"
 #include "yqlora/physics/PhysicsMaterialFile.hpp"
 #include "yqlora/terrain/TerrainLayerFile.hpp"
 
@@ -21,10 +22,13 @@ namespace yqlora::editor {
 
 namespace {
 
-// Виды, которые правятся в инспекторе, и запись их файла.
+// Виды, которые правятся в инспекторе, и запись их файла. rebuildsOthers:
+// из файла строятся другие ресурсы (текстуры шума из шума), и после записи
+// кэш перечитывает их.
 struct ResourceWriter {
     std::string_view kind;
     bool (*write)(ResourceCache& cache, ResourceId id, const std::filesystem::path& file);
+    bool rebuildsOthers = false;
 };
 
 template <typename T, bool (*Write)(const std::filesystem::path&, const T&)>
@@ -35,6 +39,11 @@ bool writeAs(ResourceCache& cache, ResourceId id, const std::filesystem::path& f
     return data && Write(file, *data);
 }
 
+bool writeNoiseData(const std::filesystem::path& file, const NoiseData& data)
+{
+    return writeNoiseFile(file, data.settings);
+}
+
 const ResourceWriter kWriters[] = {
     {MaterialData::kResourceKind, writeAs<MaterialData, writeMaterialFile>},
     {PhysicsMaterialData::kResourceKind, writeAs<PhysicsMaterialData, writePhysicsMaterialFile>},
@@ -43,6 +52,7 @@ const ResourceWriter kWriters[] = {
     {ThemeData::kResourceKind, writeAs<ThemeData, writeThemeFile>},
     {TranslationData::kResourceKind, writeAs<TranslationData, writeTranslationFile>},
     {ParticleEffectData::kResourceKind, writeAs<ParticleEffectData, writeParticleEffectFile>},
+    {NoiseData::kResourceKind, writeAs<NoiseData, writeNoiseData>, true},
 };
 
 const ResourceWriter* writerOf(std::string_view kind)
@@ -106,6 +116,9 @@ bool ResourceEditing::write()
         log::error("Resource '{}' is not written", path ? toGenericUtf8(*path) : std::to_string(id));
 
         return false;
+    }
+    if (writer->rebuildsOthers) {
+        cache().reloadDependents(id);
     }
 
     return true;

@@ -11,6 +11,7 @@
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/MaterialPreview.hpp>
 #include <yqlora/editor/ModelInspection.hpp>
+#include <yqlora/editor/NoiseTextureEditing.hpp>
 #include <yqlora/editor/Picking.hpp>
 #include <yqlora/editor/ProjectFiles.hpp>
 #include <yqlora/editor/ProjectSetup.hpp>
@@ -26,6 +27,8 @@
 #include <yqlora/math/Ray.hpp>
 #include <yqlora/model/ModelData.hpp>
 #include <yqlora/model/ModelPrefab.hpp>
+#include <yqlora/noise/NoiseFile.hpp>
+#include <yqlora/noise/NoiseTexture.hpp>
 #include <yqlora/physics/PhysicsMaterialData.hpp>
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
 #include <yqlora/project/GeneralSettings.hpp>
@@ -824,6 +827,71 @@ TEST_CASE_FIXTURE(
     REQUIRE(session.undo());
     renderer = session.findNode(cubeId)->getComponent<MeshRenderer>();
     CHECK(renderer->materials().empty());
+}
+
+TEST_CASE_FIXTURE(Fixture, "Noise: a noise and its texture made in Files; editing either rebuilds the texture")
+{
+    constexpr int kSide = 32;
+    ProjectFiles files(*session.project());
+    const auto noiseFile = findNewResourceType(NoiseData::kResourceKind)->create(files, {}, "Hills", {serializer, {}});
+    const auto textureFile = findNewResourceType(kNoiseTextureKind)->create(files, {}, "HillsMap", {serializer, {}});
+    REQUIRE(noiseFile);
+    REQUIRE(textureFile);
+    CHECK(noiseFile->extension() == kNoiseFileExtension);
+    CHECK(textureFile->extension() == kNoiseTextureFileExtension);
+    const ResourceId noise = session.project()->resources().id(*noiseFile);
+    const ResourceId texture = session.project()->resources().id(*textureFile);
+    CHECK(session.resources().kindOf(*textureFile) == kinds::kTexture);
+
+    // Текстура берёт общий шум.
+    NoiseTextureEditing& textureEditing = session.noiseTextureEditing();
+    REQUIRE(textureEditing.settings(texture));
+    CHECK(*textureEditing.settings(texture) == NoiseTextureSettings{});
+    NoiseTextureSettings shared{.width = kSide, .height = kSide};
+    shared.noise.id = noise;
+    textureEditing.change(texture, shared);
+    CHECK(textureEditing.pending());
+    REQUIRE(textureEditing.finish());
+    const auto first = session.resources().get<TextureData>(texture);
+    REQUIRE(first);
+    CHECK(first.data->width == kSide);
+    CHECK(first.data->pixels == buildNoiseTexture(shared, Noise(NoiseSettings{})).pixels);
+
+    // Правка шума в инспекторе перестраивает текстуру после записи файла.
+    ResourceEditing& editing = session.resourceEditing();
+    CHECK(editing.editable(noise));
+    const NoiseSettings reseeded{.kind = NoiseKind::Perlin, .seed = 9};
+    REQUIRE(editing.change<NoiseData>(noise, [&](NoiseData& data) {
+        data.settings = reseeded;
+    }));
+    REQUIRE(editing.finish());
+    const auto second = session.resources().get<TextureData>(texture);
+    REQUIRE(second);
+    CHECK(second.revision > first.revision);
+    CHECK(second.data->pixels == buildNoiseTexture(shared, Noise(reseeded)).pixels);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Noise: fields the record does not have stay in the file when it is written")
+{
+    const fs::path file = directory / "Clouds.ynoise";
+    nlohmann::json document = noiseToJson(NoiseSettings{});
+    document["fromNewerVersion"] = 5;
+    REQUIRE(writeJsonFile(file, document));
+    REQUIRE(writeNoiseFile(file, NoiseSettings{.seed = 4}));
+    const auto written = readJsonFile(file);
+    REQUIRE(written);
+    CHECK((*written)["fromNewerVersion"] == 5);
+    CHECK((*written)["seed"] == 4);
+
+    const fs::path textureFile = directory / "Clouds.ynoisetex";
+    NoiseTextureSettings own;
+    REQUIRE(writeNoiseTextureFile(textureFile, own));
+    NoiseTextureSettings shared;
+    shared.noise.id = 0x1234;
+    REQUIRE(writeNoiseTextureFile(textureFile, shared));
+    std::string error;
+    CHECK(noiseTextureFromJson(*readJsonFile(textureFile), error));
+    CHECK_FALSE(readJsonFile(textureFile)->contains("settings"));
 }
 
 TEST_CASE("Resource folders: every folder with resources and the folders above it, sorted")

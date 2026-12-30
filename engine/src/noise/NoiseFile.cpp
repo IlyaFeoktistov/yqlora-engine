@@ -52,7 +52,7 @@ Json noiseToJson(const NoiseSettings& settings)
 
 bool writeNoiseFile(const std::filesystem::path& file, const NoiseSettings& settings)
 {
-    return writeJsonFile(file, noiseToJson(settings));
+    return updateJsonFile(file, noiseToJson(settings));
 }
 
 std::span<const std::string_view> NoiseLoader::extensions() const

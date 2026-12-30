@@ -167,6 +167,29 @@ std::size_t ResourceCache::reloadChanged()
     return reloaded;
 }
 
+std::size_t ResourceCache::reloadDependents(ResourceId file)
+{
+    const auto path = m_project ? m_project->resources().path(file) : std::nullopt;
+    if (!path) {
+        return 0;
+    }
+    const fs::path full = (m_project->directory() / *path).lexically_normal();
+    std::vector<fs::path> dependents;
+    for (const auto& [loaded, entry] : m_files) {
+        const bool reads = std::ranges::any_of(entry.dependencies, [&](const auto& dependency) {
+            return dependency.first.lexically_normal() == full;
+        });
+        if (reads) {
+            dependents.push_back(loaded);
+        }
+    }
+    for (const fs::path& dependent : dependents) {
+        loadFile(dependent);
+    }
+
+    return dependents.size();
+}
+
 const ResourceCache::Entry* ResourceCache::entryOf(ResourceId id)
 {
     if (id == 0) {
