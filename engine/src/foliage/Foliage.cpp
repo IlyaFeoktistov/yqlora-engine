@@ -62,7 +62,7 @@ bool Foliage::remove(std::size_t index)
     return true;
 }
 
-std::size_t Foliage::removeInRadius(const Vec3& point, float radius)
+std::size_t Foliage::removeInRadius(const Vec3& point, float radius, std::uint32_t kind)
 {
     const auto* node = dynamic_cast<const Node3D*>(owner());
     if (!node || instances().empty()) {
@@ -71,6 +71,9 @@ std::size_t Foliage::removeInRadius(const Vec3& point, float radius)
     const Mat4& world = node->worldMatrix();
     const float squared = radius * radius;
     const auto inside = [&](const FoliageInstance& instance) {
+        if (kind != kAnyFoliageKind && instance.kind != kind) {
+            return false;
+        }
         const Vec3 offset = Vec3(world * Vec4(instance.position, 1.0f)) - point;
 
         return glm::dot(offset, offset) < squared;

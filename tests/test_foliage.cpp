@@ -164,6 +164,13 @@ TEST_CASE_FIXTURE(FoliageFixture, "Foliage: add, remove and removeInRadius chang
     CHECK(file->instances.size() == 9);
     foliage->resetChanges();
     CHECK(foliage->instances().size() == 9);
+
+    // Только один вид: кусты вокруг остаются.
+    data.kinds.push_back({.prefab = {tree}});
+    data.instances.push_back({.position = Vec3(2.0f, 0.0f, -2.0f), .kind = 1});
+    write(data);
+    CHECK(foliage->removeInRadius(Vec3(2.0f, 0.0f, -2.0f), 2.5f, 1) == 1);
+    CHECK(foliage->instances().size() == 9);
 }
 
 TEST_CASE_FIXTURE(FoliageFixture, "Foliage: 10000 trees of one kind draw as one instanced item per level and material")

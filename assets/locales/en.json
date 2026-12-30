@@ -729,6 +729,7 @@
             "animation": "Animation",
             "behaviorTree": "Behaviour tree",
             "terrain": "Terrain",
+            "foliage": "Foliage",
             "profiler": "Profiler"
         },
         "scripts": {
@@ -876,7 +877,8 @@
             "createMesh": "Mesh",
             "saveAsModel": "Save as model...",
             "saveAsModelTitle": "Save as model (glTF)",
-            "createTerrain": "Terrain"
+            "createTerrain": "Terrain",
+            "createFoliage": "Foliage"
         },
         "chain": {
             "title": "Chain",
@@ -983,7 +985,8 @@
             "newTerrainLayer": "Terrain Layer",
             "newTerrainShader": "Terrain Shader",
             "newTerrainMaterial": "Terrain Material",
-            "newTerrain": "Terrain"
+            "newTerrain": "Terrain",
+            "newFoliage": "Foliage"
         },
         "play": {
             "play": "Play",
@@ -1130,7 +1133,8 @@
             "acousticProbes": "Acoustic probes",
             "behaviorTree": "Behaviour tree",
             "terrain": "Terrain",
-            "terrainLayer": "Terrain layer"
+            "terrainLayer": "Terrain layer",
+            "foliage": "Foliage"
         },
         "prefab": {
             "revert": "Revert to prefab",
@@ -1341,6 +1345,47 @@
                 "FillHoles": "Fills holes back with the ground that was under them.",
                 "PaintDetails": "Thickens the chosen detail kind under the brush: grass, flowers, small stones. Keeps to the rules of slope, height and layer below.",
                 "EraseDetails": "Thins the chosen detail kind under the brush down to nothing: paths, mown lawns."
+            }
+        },
+        "foliage": {
+            "noTarget": "Select a node with a Foliage component whose data is a project file to place instances with the brush.",
+            "create": "Create Foliage",
+            "radius": "Size",
+            "radiusHelp": "The brush radius in metres. [ and ] change it in the scene view.",
+            "density": "Density",
+            "densityHelp": "How many instances of the kind the brush places per 100 square metres. Holding the brush longer does not make it denser: it only brings the count up to the density.",
+            "spacing": "Spacing",
+            "spacingHelp": "Instances of the kind are never closer to each other than this many metres.",
+            "scale": "Scale",
+            "scaleHelp": "Every new instance takes its own scale between the two.",
+            "randomYaw": "Random turn",
+            "randomYawHelp": "Every new instance is turned its own way around the vertical, so a forest does not look like copies.",
+            "alignToNormal": "Along the surface",
+            "alignToNormalHelp": "An instance stands perpendicular to the surface instead of straight up: rocks on a slope, mushrooms on a trunk.",
+            "allKinds": "All kinds",
+            "allKindsHelp": "Erase instances of any kind, not only the chosen one.",
+            "rules": "Limits",
+            "bySlope": "By slope",
+            "bySlopeHelp": "Place only on surfaces with a slope within these limits, in degrees: no trees on cliffs.",
+            "slopeRange": "Slope",
+            "byHeight": "By height",
+            "byHeightHelp": "Place only at world heights within these limits, in metres: no pines above the tree line.",
+            "heightRange": "Height from and to",
+            "kind": "Kind",
+            "kindList": "Kinds",
+            "noKinds": "No kinds yet: drop a prefab or a model into the field below.",
+            "addKind": "New kind",
+            "addKindHelp": "The prefab or model of a new kind. An instance takes only its meshes and colliders: scripts and other components do not run on an instance, a tree with behaviour is placed as a node. The models of the kind get impostors; everything else about kinds is in the inspector of the foliage file.",
+            "instances": "Instances",
+            "hint": "Left mouse button in the scene view draws with the brush on any surface; one stroke is one undo step. [ and ] - size, Esc - brush off.",
+            "off": "The brush is off: choose a tool above.",
+            "tool": {
+                "Paint": "Paint",
+                "Erase": "Erase"
+            },
+            "toolHelp": {
+                "Paint": "Places instances of the chosen kind under the brush up to the density.",
+                "Erase": "Removes instances under the brush."
             }
         },
         "profiler": {
@@ -2136,6 +2181,7 @@
         "weightResolution": "Weight resolution",
         "detailResolution": "Detail resolution",
         "details": "Details",
+        "kinds": "Kinds",
         "tintFrom": "Tint from",
         "tintTo": "Tint to",
         "alignToNormal": "Lean with the slope",
@@ -3894,6 +3940,15 @@
         },
         "Foliage": {
             "data": "The foliage file: kinds (prefab, shadows, distance) and the placed instances."
+        },
+        "FoliageKind": {
+            "prefab": "The prefab or model of the kind: an instance takes only its meshes and colliders. The models of a new kind get impostors, so far trees are drawn as pictures.",
+            "castShadows": "Instances of the kind cast shadows.",
+            "maxDistance": "Instances of the kind are not drawn farther than this many metres from the camera; 0 - always drawn (an impostor far away).",
+            "lodBias": "Shifts the level of detail: 1 draws a level coarser than the size on screen asks for, -1 a level finer."
+        },
+        "FoliageData": {
+            "kinds": "Kinds of instances: trees, bushes, rocks. A removed kind takes its instances away; the brush of the Foliage panel places instances."
         }
     },
     "builtinMesh": {

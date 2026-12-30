@@ -20,6 +20,9 @@ inline constexpr std::string_view kFoliageFileExtension = ".yfoliage";
 // тысяч деревьев - несколько сотен тел, а не десять тысяч.
 inline constexpr float kFoliageCell = 32.0f;
 
+// Любой вид - для выборки по виду (Foliage::removeInRadius).
+inline constexpr std::uint32_t kAnyFoliageKind = ~std::uint32_t{0};
+
 // Вид экземпляров: префаб (или модель), из которого берутся меши и
 // коллайдеры, и как его рисовать.
 struct FoliageKind {
@@ -64,3 +67,6 @@ YQLORA_RECORD(
     field("maxDistance", &yqlora::FoliageKind::maxDistance).range(0.0f, 100000.0f),
     field("lodBias", &yqlora::FoliageKind::lodBias)
 )
+
+// Поля - только виды: экземпляры ставит кисть, их в инспекторе нет.
+YQLORA_RECORD(yqlora::FoliageData, field("kinds", &yqlora::FoliageData::kinds))

@@ -118,7 +118,8 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
     them on any surface (terrain, meshes, blockout), not only on terrain.
     Of a prefab an instance takes only its meshes and colliders; other
     components of the prefab are not run (a tree that has behaviour is a
-    prefab placed as a node, not an instance), and the brush says so once.
+    prefab placed as a node, not an instance); the hint of the new kind
+    field says so.
   - **Colliders of instances** are one static compound body per cell of
     `kFoliageCell` metres, made by `Foliage` through `PhysicsWorld`
     directly: ten thousand trees are a few hundred bodies, not ten
@@ -253,14 +254,30 @@ its weight to the others).
   kind; planting keeps to the rules of placement below (no grass on a
   road), mowing goes down to nothing. The kinds are edited in the
   `.yterrain` inspector.
-- **Instances**: paint and erase instances of the selected prefabs with
-  density, random rotation and scale ranges, alignment to the normal,
-  slope and height limits; a click puts one.
+- **Instances** **[done]** - a Foliage panel of its own for a selected
+  node with a `Foliage` whose data is a project file (`FoliageEditing`;
+  without one - a "Create Foliage" button, as "Create > Foliage" in the
+  scene tree and in Files). Painting brings the number of instances of
+  the kind in the circle up to the density (per 100 sq. m), never closer
+  than the spacing: holding the brush longer does not make it denser.
+  Every try is a ray to the surface along its normal under the centre of
+  the brush (`raycastSurfaces`: meshes and terrains), so instances stand
+  on any surface; the scale is random within its range, the turn random
+  around the vertical, with alignment - around the normal. Erasing
+  removes instances of the kind (or of all kinds) in the circle. A stroke
+  edits the copy of the component, the end of a stroke is one undo step:
+  the history keeps the difference (the removed ones with their indices
+  and the ones added at the end), not a copy of the file, and the
+  `.yfoliage` is written at once. Kinds are edited in the `.yfoliage`
+  inspector or added by the field of the panel: instances follow their
+  kind (`remapFoliageKinds`), a removed kind takes its own away, and the
+  models of a new prefab get an impostor.
 - **Rules of placement** for paint **[done]**: a layer goes only where
   the slope and the height are within their limits and not over a chosen
   layer (cliffs get rock, grass not on roads); past a limit the weight
   fades over `kRuleSlopeFade` degrees and `kRuleHeightFade` metres.
-  Instances (FO.2) will take the same rules.
+  Instances have hard slope and height limits: an instance either stands
+  or not.
 - **Import and export** **[done]**, in the `.yterrain` inspector: 16-bit
   PNG and RAW height maps (0 to 65535 over the terrain's height range),
   8-bit PNG weight maps per layer (the other layers share the rest in
@@ -323,8 +340,8 @@ in mud, footprints and tracks in snow - that fill up again over time.
   point of each (with its height), so a game needs neither the size nor
   the grid of the resource.
 - `Foliage`: `instances()`, `add`, `remove`, `removeInRadius` (cutting
-  trees, clearing a path), `instanceAt(hit)`: a `RaycastHit` on an instance
-  names the `Foliage` and its index.
+  trees, clearing a path; optionally of one kind only), `instanceAt(hit)`:
+  a `RaycastHit` on an instance names the `Foliage` and its index.
 - Details **[done]**: `Terrain::setDetailDensity(kind, region, values)`,
   for grass burnt or mown in a game; `detailRegionAround(x, z, radius)`
   and `detailTexelPosition(x, z)` say where, as for the weights.
@@ -470,7 +487,7 @@ Details and instances sway from WD.2 (wind comes after vegetation).
 - Tests: a stroke raises the density under the brush by its strength and
   not outside; erase lowers it to zero; undo puts the tiles back.
 
-### FO.2 Instances
+### FO.2 Instances [done]
 
 A commit per part:
 
@@ -492,15 +509,19 @@ A commit per part:
   `kFoliageCell` (`PhysicsFoliage`, see [physics](physics.md)) from the
   colliders of the prefab of each kind, `instanceAt(hit)`, a removed
   instance loses its collider in the next step or query.
-- **FO.2c The brush.** The instance brush on any surface with slope and
-  height limits, erasing, undo per stroke.
+- **FO.2c The brush** **[done]**. The instance brush on any surface with
+  slope and height limits, erasing, undo per stroke, the Foliage panel,
+  the `.yfoliage` inspector, "Create > Foliage"; a new kind turns on the
+  impostor for the models of its prefab.
 - Tests: the file keeps kinds and instances; `add`, `remove` and
   `removeInRadius` change the copy and not the file; 10 000 instances of
   one tree draw as one instanced item per level and material; instances
   stand at their places rotated and scaled, beyond `maxDistance` they are
   not drawn; on OpenGL they are seen where they stand and cast shadows;
-  painted instances stand on the surface and keep the slope and height
-  limits; a ray hits an instance and names it; a removed instance loses
+  painted instances stand on the surface (terrain and mesh) up to the
+  density, no closer than the spacing, and keep the slope and height
+  limits; a stroke is one undo step and is written to the file, erasing
+  leaves other kinds alone; a new kind turns on impostors for its models; a ray hits an instance and names it; a removed instance loses
   its collider in the next step; one body per cell.
 
 ### FO.3 Documents

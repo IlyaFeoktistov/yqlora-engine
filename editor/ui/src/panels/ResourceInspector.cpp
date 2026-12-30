@@ -2,6 +2,7 @@
 
 #include "yqlora/editor/ui/core/EditorContext.hpp"
 #include "yqlora/editor/ui/inspectors/AudioClipInspector.hpp"
+#include "yqlora/editor/ui/inspectors/FoliageInspector.hpp"
 #include "yqlora/editor/ui/inspectors/FontInspector.hpp"
 #include "yqlora/editor/ui/inspectors/MaterialInspector.hpp"
 #include "yqlora/editor/ui/inspectors/ModelInspector.hpp"
@@ -17,6 +18,7 @@
 
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/core/Utf8Path.hpp"
+#include "yqlora/foliage/FoliageData.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
@@ -50,6 +52,7 @@ ResourceInspector::ResourceInspector()
         std::make_unique<RecordResourceInspector<TerrainLayerData>>()
     );
     m_inspectors.emplace(TerrainData::kResourceKind, std::make_unique<TerrainInspector>());
+    m_inspectors.emplace(FoliageData::kResourceKind, std::make_unique<FoliageInspector>());
     m_inspectors.emplace(FontData::kResourceKind, std::make_unique<FontInspector>());
     m_inspectors.emplace(ThemeData::kResourceKind, std::make_unique<ThemeInspector>());
     m_inspectors.emplace(TranslationData::kResourceKind, std::make_unique<TranslationInspector>());

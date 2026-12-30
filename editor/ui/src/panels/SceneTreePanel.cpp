@@ -12,6 +12,7 @@
 #include "yqlora/editor/DecalEditing.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/EditorSettings.hpp"
+#include "yqlora/editor/FoliageEditing.hpp"
 #include "yqlora/editor/MeshCreation.hpp"
 #include "yqlora/editor/ModelExport.hpp"
 #include "yqlora/editor/PostProcessEditing.hpp"
@@ -129,6 +130,9 @@ void SceneTreePanel::draw(EditorContext& context)
                 if (ImGui::MenuItem(tr("editor.tree.createTerrain").c_str())) {
                     m_terrain = true;
                 }
+                if (ImGui::MenuItem(tr("editor.tree.createFoliage").c_str())) {
+                    m_foliage = true;
+                }
                 if (ImGui::BeginMenu(tr("editor.tree.createVolume").c_str())) {
                     for (const std::string_view type : volumeTypes()) {
                         if (ImGui::MenuItem(typeDisplayName(scene.services().registry(), std::string(type)).c_str())) {
@@ -178,6 +182,9 @@ void SceneTreePanel::draw(EditorContext& context)
     }
     if (std::exchange(m_terrain, false)) {
         createTerrain(session, context.settings.snap);
+    }
+    if (std::exchange(m_foliage, false)) {
+        createFoliage(session);
     }
     if (m_deleteRequested) {
         // Копия: удаление меняет сам выбор.

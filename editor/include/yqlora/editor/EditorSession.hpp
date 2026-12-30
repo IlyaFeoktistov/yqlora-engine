@@ -5,6 +5,7 @@
 #include "yqlora/editor/BehaviorEditing.hpp"
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
+#include "yqlora/editor/FoliageEditing.hpp"
 #include "yqlora/editor/GameLibrary.hpp"
 #include "yqlora/editor/ImpostorBaking.hpp"
 #include "yqlora/editor/NavigationBaking.hpp"
@@ -168,6 +169,12 @@ public:
     TerrainEditing& terrainEditing()
     {
         return m_terrainEditing;
+    }
+
+    // Кисть панели "Растительность": штрихи с отменой и виды экземпляров.
+    FoliageEditing& foliageEditing()
+    {
+        return m_foliageEditing;
     }
 
     // Панель "Анимация": правка анимаций с отменой, запись и предпросмотр.
@@ -375,6 +382,7 @@ private:
     friend class AnimationEditing;
     friend class BehaviorEditing;
     friend class TerrainEditing;
+    friend class FoliageEditing;
 
     // Во время игры правка сцены в историю не попадает: по Stop сцена вернётся
     // как была. Правка настроек попадает всегда, она переживает Stop.
@@ -403,6 +411,7 @@ private:
     PreviewLighting m_previewLighting{m_services};
     ResourceEditing m_resourceEditing{*this};
     TerrainEditing m_terrainEditing{*this};
+    FoliageEditing m_foliageEditing{*this};
     AnimationEditing m_animationEditing{*this};
     BehaviorEditing m_behaviorEditing{*this};
     ProbeBaking m_probeBaking{*this};

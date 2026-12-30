@@ -17,6 +17,7 @@
 #include "yqlora/core/Utf8Path.hpp"
 #include "yqlora/editor/NewScene.hpp"
 #include "yqlora/editor/ProjectSetup.hpp"
+#include "yqlora/foliage/FoliageFile.hpp"
 #include "yqlora/import/TerrainFileWriter.hpp"
 #include "yqlora/material/MaterialFile.hpp"
 #include "yqlora/physics/PhysicsMaterialFile.hpp"
@@ -235,6 +236,14 @@ const NewResourceType kNewResourceTypes[] = {
      false,
      [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
          return files.createTerrain(folder, name, makeTerrain(TerrainSettings{}));
+     }},
+    {FoliageData::kResourceKind,
+     "editor.files.newFoliage",
+     "New Foliage",
+     kFoliageFileExtension,
+     false,
+     [](ProjectFiles& files, const fs::path& folder, std::string_view name, const NewResourceContext&) {
+         return files.createFoliage(folder, name, FoliageData{});
      }},
     {ThemeData::kResourceKind,
      "editor.files.newTheme",
@@ -668,6 +677,17 @@ std::optional<fs::path> ProjectFiles::createTerrain(
 {
     return createFile(TerrainData::kResourceKind, folder, name, [&](const fs::path& file) {
         return TerrainFileWriter().write(file, data);
+    });
+}
+
+std::optional<fs::path> ProjectFiles::createFoliage(
+    const fs::path& folder,
+    std::string_view name,
+    const FoliageData& data
+)
+{
+    return createFile(FoliageData::kResourceKind, folder, name, [&](const fs::path& file) {
+        return writeFoliageFile(file, data);
     });
 }
 

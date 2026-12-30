@@ -1,5 +1,6 @@
 #include "yqlora/editor/ResourceEditing.hpp"
 
+#include "yqlora/foliage/FoliageFile.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/particles/ParticleEffectFile.hpp"
 #include "yqlora/ui/ThemeFile.hpp"
@@ -38,6 +39,7 @@ const ResourceWriter kWriters[] = {
     {MaterialData::kResourceKind, writeAs<MaterialData, writeMaterialFile>},
     {PhysicsMaterialData::kResourceKind, writeAs<PhysicsMaterialData, writePhysicsMaterialFile>},
     {TerrainLayerData::kResourceKind, writeAs<TerrainLayerData, writeTerrainLayerFile>},
+    {FoliageData::kResourceKind, writeAs<FoliageData, writeFoliageFile>},
     {ThemeData::kResourceKind, writeAs<ThemeData, writeThemeFile>},
     {TranslationData::kResourceKind, writeAs<TranslationData, writeTranslationFile>},
     {ParticleEffectData::kResourceKind, writeAs<ParticleEffectData, writeParticleEffectFile>},

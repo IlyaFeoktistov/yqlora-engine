@@ -11,6 +11,7 @@
 #include "yqlora/editor/ui/panels/BehaviorTreePanel.hpp"
 #include "yqlora/editor/ui/panels/EditorSettingsPanel.hpp"
 #include "yqlora/editor/ui/panels/FileSystemPanel.hpp"
+#include "yqlora/editor/ui/panels/FoliagePanel.hpp"
 #include "yqlora/editor/ui/panels/GamePanel.hpp"
 #include "yqlora/editor/ui/panels/InspectorPanel.hpp"
 #include "yqlora/editor/ui/panels/ProfilerPanel.hpp"
@@ -80,6 +81,7 @@ EditorApp::EditorApp()
     m_panels.push_back(std::make_unique<AnimationPanel>());
     m_panels.push_back(std::make_unique<BehaviorTreePanel>());
     m_panels.push_back(std::make_unique<TerrainPanel>());
+    m_panels.push_back(std::make_unique<FoliagePanel>());
     auto profilerPanel = std::make_unique<ProfilerPanel>();
     m_profilerPanel = profilerPanel.get();
     m_panels.push_back(std::move(profilerPanel));

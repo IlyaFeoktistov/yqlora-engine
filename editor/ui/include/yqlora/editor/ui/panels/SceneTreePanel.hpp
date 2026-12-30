@@ -78,6 +78,7 @@ private:
     std::optional<std::string> m_volume;
     bool m_decal = false;
     bool m_terrain = false;
+    bool m_foliage = false;
     bool m_spline = false;
     std::optional<ResourceId> m_mesh;
     // Узел, отпущенный над другим узлом: перенос к нему. Alt при отпускании

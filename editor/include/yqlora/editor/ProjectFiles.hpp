@@ -26,6 +26,7 @@ class SceneSerializer;
 struct MaterialData;
 struct PhysicsMaterialData;
 struct TerrainData;
+struct FoliageData;
 struct TerrainLayerData;
 enum class ShaderKind : std::uint8_t;
 
@@ -232,6 +233,14 @@ public:
         const std::filesystem::path& folder,
         std::string_view name,
         const TerrainData& data
+    );
+
+    // Растительность name.yfoliage в папке folder со значениями data.
+    // nullopt, если имя не годится, занято или файл не записался.
+    std::optional<std::filesystem::path> createFoliage(
+        const std::filesystem::path& folder,
+        std::string_view name,
+        const FoliageData& data
     );
 
     // Слой ландшафта name.yterrainlayer в папке folder со значениями data.

@@ -40,9 +40,10 @@ public:
     // такого нет.
     bool remove(std::size_t index);
 
-    // Убирает экземпляры, чья точка ближе radius к point (в мире): рубка,
-    // расчистка пути. Отдаёт, сколько убрано.
-    std::size_t removeInRadius(const Vec3& point, float radius);
+    // Убирает экземпляры вида kind (kAnyFoliageKind - любого), чья точка
+    // ближе radius к point (в мире): рубка, расчистка пути. Отдаёт, сколько
+    // убрано.
+    std::size_t removeInRadius(const Vec3& point, float radius, std::uint32_t kind = kAnyFoliageKind);
 
     // Экземпляр, в который попал луч или фигура (PhysicsWorld::raycast):
     // его номер, если попали в экземпляр этого Foliage; иначе nullopt.
