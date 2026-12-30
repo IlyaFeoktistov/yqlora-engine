@@ -14,9 +14,12 @@
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
+#include <yqlora/resource/ResourceDatabase.hpp>
+#include <yqlora/resource/ResourceReferences.hpp>
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/SceneSerializer.hpp>
+#include <yqlora/terrain/TerrainData.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -216,4 +219,30 @@ TEST_CASE_FIXTURE(
     CHECK(center.y == doctest::Approx(5.0f + 1.0f));
     CHECK(glm::length(Vec3(world[0])) == doctest::Approx(2.0f));
     CHECK(view->bounds.min.y == doctest::Approx(5.0f));
+}
+
+TEST_CASE("Package references: a terrain names its layers and detail meshes, a layer its textures, foliage its prefabs")
+{
+    ResourceReferences references;
+    addEngineResourceReferences(references);
+    const auto found = [&](std::string_view kind, const void* data) {
+        const ReferenceFinder finder = references.find(kind);
+        REQUIRE(finder);
+        test::EngineRegistry registry;
+        ResourceCache cache;
+        const ResourceDatabase database;
+        std::vector<ResourceId> ids;
+        finder(data, {cache, database, registry}, ids);
+        std::ranges::sort(ids);
+
+        return ids;
+    };
+    TerrainData terrain;
+    terrain.settings.layers = {{11}, {12}};
+    terrain.settings.details = {{.mesh = {21}, .material = {22}}};
+    CHECK(found(kinds::kTerrain, &terrain) == std::vector<ResourceId>{11, 12, 21, 22});
+    const TerrainLayerData layer{.albedo = {31}, .normal = {32}, .mask = {33}, .physicsMaterial = {34}};
+    CHECK(found(kinds::kTerrainLayer, &layer) == std::vector<ResourceId>{31, 32, 33, 34});
+    const FoliageData foliage{.kinds = {{.prefab = {41}}, {.prefab = {42}}}};
+    CHECK(found(kinds::kFoliage, &foliage) == std::vector<ResourceId>{41, 42});
 }

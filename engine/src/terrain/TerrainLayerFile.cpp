@@ -3,6 +3,7 @@
 #include "yqlora/core/FileFormat.hpp"
 #include "yqlora/core/JsonFile.hpp"
 #include "yqlora/reflection/PropertyJson.hpp"
+#include "yqlora/resource/ResourceReferences.hpp"
 
 #include <algorithm>
 #include <array>
@@ -65,6 +66,12 @@ std::span<const std::string_view> TerrainLayerLoader::extensions() const
 std::string_view TerrainLayerLoader::kind() const
 {
     return TerrainLayerData::kResourceKind;
+}
+
+void terrainLayerReferences(const void* data, const ReferenceContext&, std::vector<ResourceId>& out)
+{
+    const auto& layer = *static_cast<const TerrainLayerData*>(data);
+    out.insert(out.end(), {layer.albedo.id, layer.normal.id, layer.mask.id, layer.physicsMaterial.id});
 }
 
 LoadResult TerrainLayerLoader::load(const LoadRequest& request) const

@@ -30,6 +30,8 @@ void addEngineResourceReferences(ResourceReferences& references)
     references.add(kinds::kAnimation, animationReferences);
     references.add(kinds::kBehaviorTree, behaviorTreeReferences);
     references.add(kinds::kFoliage, foliageReferences);
+    references.add(kinds::kTerrain, terrainReferences);
+    references.add(kinds::kTerrainLayer, terrainLayerReferences);
 }
 
 void collectResourceIds(const PropertyValue& value, std::vector<ResourceId>& out)

@@ -3,6 +3,7 @@
 #include "yqlora/core/FileFormat.hpp"
 #include "yqlora/reflection/PropertyJson.hpp"
 #include "yqlora/resource/ByteStream.hpp"
+#include "yqlora/resource/ResourceReferences.hpp"
 
 #include <zstd.h>
 
@@ -282,6 +283,18 @@ std::optional<TerrainData> terrainFromBytes(std::span<const std::uint8_t> bytes,
     }
 
     return data;
+}
+
+void terrainReferences(const void* data, const ReferenceContext&, std::vector<ResourceId>& out)
+{
+    const TerrainSettings& settings = static_cast<const TerrainData*>(data)->settings;
+    for (const Ref<TerrainLayerData>& layer : settings.layers) {
+        out.push_back(layer.id);
+    }
+    for (const TerrainDetail& detail : settings.details) {
+        out.push_back(detail.mesh.id);
+        out.push_back(detail.material.id);
+    }
 }
 
 std::span<const std::string_view> TerrainLoader::extensions() const

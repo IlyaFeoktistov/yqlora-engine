@@ -39,7 +39,7 @@ private:
 };
 
 // Ссылки видов движка: сцены и префабы, материалы, темы, шрифты, эффекты
-// частиц, анимации, деревья поведения.
+// частиц, анимации, деревья поведения, ландшафты и их слои, растительность.
 YQLORA_API void addEngineResourceReferences(ResourceReferences& references);
 
 // Ресурсы в значении свойства, и в списках и записях внутри него.
@@ -48,6 +48,8 @@ YQLORA_API void collectResourceIds(const PropertyValue& value, std::vector<Resou
 // Функции видов, каждая у своих данных.
 void sceneReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void prefabReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
+void terrainReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
+void terrainLayerReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void materialReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void themeReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
 void fontReferences(const void* data, const ReferenceContext& context, std::vector<ResourceId>& out);
