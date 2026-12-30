@@ -67,6 +67,7 @@ PhysicsWorld::Impl* PhysicsWorld::readyForQuery()
         m_impl->bodies.placeMoved();
     }
     m_impl->chains.sync();
+    m_impl->foliage.sync();
     m_impl->characters.sync();
 
     return m_impl.get();

@@ -559,6 +559,7 @@ add_library(yqlora SHARED
     src/physics/PhysicsChain.cpp
     src/physics/PhysicsChainControl.cpp
     src/physics/PhysicsChains.cpp
+    src/physics/PhysicsFoliage.cpp
     src/physics/PhysicsCharacters.cpp
     src/physics/PhysicsJoints.cpp
     src/physics/PhysicsDebug.cpp

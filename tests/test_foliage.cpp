@@ -8,6 +8,8 @@
 #include <yqlora/foliage/Foliage.hpp>
 #include <yqlora/foliage/FoliageFile.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/physics/BoxCollider.hpp>
+#include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/FrameExtract.hpp>
 #include <yqlora/render/FrameMaterials.hpp>
@@ -28,6 +30,7 @@
 #include <cmath>
 #include <fstream>
 #include <iterator>
+#include <set>
 
 using namespace yqlora;
 namespace fs = std::filesystem;
@@ -47,6 +50,7 @@ struct FoliageFixture {
         auto& trunk = root.addChild<Node3D>("Trunk");
         trunk.transform().setPosition(Vec3(0.0f, 0.5f, 0.0f));
         trunk.addComponent<MeshRenderer>().setMesh(ResourceRef{builtin::kCubeMesh});
+        trunk.addComponent<BoxCollider>();
         REQUIRE(writeJsonFile(directory / "tree.yprefab", nlohmann::json::parse(serializer.toJson(prefab))));
         tree = project->resources().add("tree.yprefab");
         REQUIRE(tree != 0);
@@ -245,4 +249,48 @@ TEST_CASE("Package references: a terrain names its layers and detail meshes, a l
     CHECK(found(kinds::kTerrainLayer, &layer) == std::vector<ResourceId>{31, 32, 33, 34});
     const FoliageData foliage{.kinds = {{.prefab = {41}}, {.prefab = {42}}}};
     CHECK(found(kinds::kFoliage, &foliage) == std::vector<ResourceId>{41, 42});
+}
+
+TEST_CASE_FIXTURE(
+    FoliageFixture,
+    "Foliage: a ray hits an instance and names it, a removed one loses its collider, one body per cell"
+)
+{
+    // Сетка 40 x 40 с шагом 2 м - несколько ячеек.
+    write({.kinds = {{.prefab = {tree}}}, .instances = grid(40, 2.0f)});
+    PhysicsWorld* world = scene.system<PhysicsWorld>();
+    REQUIRE(world);
+    const auto down = [&](float x, float z) {
+        return world->raycast(Vec3(x, 10.0f, z), Vec3(0.0f, -1.0f, 0.0f), 20.0f);
+    };
+    // Экземпляр (3, 5) сетки - номер 5 * 40 + 3, его куб - от 0 до 1 м над землёй.
+    const std::size_t index = 5 * 40 + 3;
+    const auto hit = down(6.0f, -10.0f);
+    REQUIRE(hit);
+    CHECK(hit->point.y == doctest::Approx(1.0f));
+    CHECK(hit->instance == static_cast<int>(index));
+    CHECK(foliage->instanceAt(*hit) == index);
+    // Между деревьями - мимо.
+    CHECK_FALSE(down(7.0f, -11.0f));
+    // Ячеек столько, сколько разных клеток kFoliageCell заняли экземпляры.
+    std::set<std::pair<int, int>> occupied;
+    for (const FoliageInstance& instance : foliage->instances()) {
+        occupied.insert({
+            static_cast<int>(std::floor(instance.position.x / kFoliageCell)),
+            static_cast<int>(std::floor(instance.position.z / kFoliageCell)),
+        });
+    }
+    const std::size_t cells = occupied.size();
+    CHECK(cells > 1);
+    CHECK(world->bodyCount() == cells);
+
+    // Убрали дерево до него: номер сдвинулся, тела те же.
+    REQUIRE(foliage->remove(0));
+    const auto shifted = down(6.0f, -10.0f);
+    REQUIRE(shifted);
+    CHECK(foliage->instanceAt(*shifted) == index - 1);
+    // Убрали его само - в следующем запросе коллайдера нет.
+    REQUIRE(foliage->remove(index - 1));
+    CHECK_FALSE(down(6.0f, -10.0f));
+    CHECK(world->bodyCount() == cells);
 }

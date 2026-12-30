@@ -39,6 +39,9 @@ struct RaycastHit {
     NodeRef node;
     ComponentRef<Collider> collider;
     int link = kNoLink;
+    // Номер экземпляра растительности (Foliage::instanceAt), если попали в
+    // него; иначе kNoInstance.
+    int instance = kNoInstance;
     // Точка на коллайдере в мире и его нормаль в ней (наружу).
     Vec3 point{0.0f};
     Vec3 normal{0.0f};
@@ -65,6 +68,7 @@ YQLORA_RECORD(
     field("node", &yqlora::RaycastHit::node),
     field("collider", &yqlora::RaycastHit::collider),
     field("link", &yqlora::RaycastHit::link),
+    field("instance", &yqlora::RaycastHit::instance),
     field("point", &yqlora::RaycastHit::point),
     field("normal", &yqlora::RaycastHit::normal),
     field("distance", &yqlora::RaycastHit::distance),

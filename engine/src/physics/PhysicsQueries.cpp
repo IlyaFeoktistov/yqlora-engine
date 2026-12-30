@@ -113,6 +113,7 @@ std::optional<RaycastHit> PhysicsQueries::hitOf(
         .node = NodeRef{side->owner},
         .collider = collider,
         .link = side->link,
+        .instance = side->instance,
         .point = point,
         .normal = normal ? *normal : fromJolt(locked.GetWorldSpaceSurfaceNormal(part, toJolt(point))),
         .distance = distance,

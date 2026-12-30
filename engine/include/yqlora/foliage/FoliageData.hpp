@@ -15,6 +15,11 @@ namespace yqlora {
 
 inline constexpr std::string_view kFoliageFileExtension = ".yfoliage";
 
+// Сторона ячейки растительности в метрах по X и Z мира: коллайдеры
+// экземпляров ячейки - одно неподвижное составное тело, поэтому десять
+// тысяч деревьев - несколько сотен тел, а не десять тысяч.
+inline constexpr float kFoliageCell = 32.0f;
+
 // Вид экземпляров: префаб (или модель), из которого берутся меши и
 // коллайдеры, и как его рисовать.
 struct FoliageKind {

@@ -404,6 +404,14 @@ the body.
   are the link index (`kNoLink` elsewhere), the collider is empty; an
   overlap gives the chain node once. Contacts of a link go to
   `onCollisionEnter`, `onCollisionStay` and `onCollisionExit` of the chain.
+- **Foliage is bodies of this file** (`PhysicsFoliage`): the colliders of
+  `Foliage` instances are one compound static body per `kFoliageCell`
+  (32 m) along X and Z of the world, in the middle of the cell. The node of
+  a hit or contact is the `Foliage` node, the collider is empty,
+  `RaycastHit::instance` and `Collision::otherInstance` are the instance
+  index (`kNoInstance` elsewhere), `Foliage::instanceAt` names it. A cell is
+  rebuilt only when its instances change; when instances before it are
+  removed, only the indices of its body change.
 
 **Where the engine ends and the game begins.** The engine gives the chain,
 its limits, the muscles, the grip and the API to set bends. How the

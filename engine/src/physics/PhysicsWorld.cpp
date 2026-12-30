@@ -56,6 +56,7 @@ PhysicsWorld::Impl::Impl(Scene& scene, PhysicsRuntime& physicsRuntime, const Phy
     , characters(system, bodies, {objectVsBroadPhase, pairs}, physicsRuntime.tempAllocator())
     , joints(scene, system, bodies, ignores)
     , chains(scene, system, bodies, physicsRuntime.materials())
+    , foliage(scene, system, bodies, physicsRuntime.meshShapes(), physicsRuntime.materials())
     , ragdolls(scene, system, bodies, physicsRuntime.materials(), ignores)
     , contacts(scene, bodies)
     , queries(system, bodies)
@@ -142,6 +143,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.bodies.flush();
     world.joints.sync();
     world.chains.sync();
+    world.foliage.sync();
     world.ragdolls.sync();
     world.characters.sync();
     PhysicsMaterialCache& materials = world.runtime.materials();

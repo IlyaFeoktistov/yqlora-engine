@@ -9,6 +9,7 @@
 #include "yqlora/physics/PhysicsChains.hpp"
 #include "yqlora/physics/PhysicsCharacters.hpp"
 #include "yqlora/physics/PhysicsContacts.hpp"
+#include "yqlora/physics/PhysicsFoliage.hpp"
 #include "yqlora/physics/PhysicsJoints.hpp"
 #include "yqlora/physics/PhysicsQueries.hpp"
 #include "yqlora/physics/PhysicsRagdolls.hpp"
@@ -46,6 +47,8 @@ struct PhysicsWorld::Impl {
     PhysicsJoints joints;
     // После тел: звенья уходят раньше мира тел, который знает их как звенья.
     PhysicsChains chains;
+    // После тел: тела ячеек уходят раньше мира тел, который знает их.
+    PhysicsFoliage foliage;
     // После тел и скреплений мира: тела рэгдоллов уходят раньше них.
     PhysicsRagdolls ragdolls;
     PhysicsContacts contacts;

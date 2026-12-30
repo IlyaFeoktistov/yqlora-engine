@@ -172,6 +172,7 @@ void PhysicsContacts::emitCollision(Phase phase, const Touch& touch)
             .otherCollider = colliderRef(other.part),
             .link = self.link,
             .otherLink = other.link,
+            .otherInstance = other.instance,
             .points = touch.points,
             .normal = touch.normal * sign,
             .relativeVelocity = touch.relativeVelocity * -sign,

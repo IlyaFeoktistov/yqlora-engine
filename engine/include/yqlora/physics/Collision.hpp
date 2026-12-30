@@ -13,6 +13,8 @@ class Collider;
 
 // Номер звена у стороны, которая не звено цепи тел (PhysicsChain).
 inline constexpr int kNoLink = -1;
+// Номер экземпляра у стороны, которая не экземпляр растительности (Foliage).
+inline constexpr int kNoInstance = -1;
 
 // Столкновение одного коллайдера тела с коллайдером другого тела: запись
 // событий RigidBody::onCollisionEnter, onCollisionStay и onCollisionExit.
@@ -27,6 +29,9 @@ struct Collision {
     // Своё звено и звено другого, если сторона - цепь тел; иначе kNoLink.
     int link = kNoLink;
     int otherLink = kNoLink;
+    // Экземпляр растительности другого, если другой - Foliage (дерево,
+    // в которое врезались); иначе kNoInstance.
+    int otherInstance = kNoInstance;
     // Точки контакта в мире; у выхода - пусто.
     std::vector<Vec3> points;
     // Единичная нормаль контакта: куда другое тело толкает это.
@@ -54,6 +59,7 @@ YQLORA_RECORD(
     field("otherCollider", &yqlora::Collision::otherCollider),
     field("link", &yqlora::Collision::link),
     field("otherLink", &yqlora::Collision::otherLink),
+    field("otherInstance", &yqlora::Collision::otherInstance),
     field("points", &yqlora::Collision::points),
     field("normal", &yqlora::Collision::normal),
     field("relativeVelocity", &yqlora::Collision::relativeVelocity),

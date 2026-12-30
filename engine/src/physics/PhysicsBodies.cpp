@@ -835,6 +835,28 @@ void PhysicsBodies::wakeAll()
     }
 }
 
+void PhysicsBodies::addFoliageBody(JPH::BodyID id, NodeId owner, std::vector<std::uint32_t> instances)
+{
+    m_byJoltId[id.GetIndexAndSequenceNumber()] = {.owner = owner, .kind = JoltBodyKind::Foliage};
+    m_foliageInstances[id.GetIndexAndSequenceNumber()] = std::move(instances);
+    ++m_staticRevision;
+}
+
+void PhysicsBodies::setFoliageInstances(JPH::BodyID id, std::vector<std::uint32_t> instances)
+{
+    m_foliageInstances[id.GetIndexAndSequenceNumber()] = std::move(instances);
+}
+
+void PhysicsBodies::removeFoliageBody(JPH::BodyID id)
+{
+    if (m_bodyRemoved) {
+        m_bodyRemoved(id);
+    }
+    m_byJoltId.erase(id.GetIndexAndSequenceNumber());
+    m_foliageInstances.erase(id.GetIndexAndSequenceNumber());
+    ++m_staticRevision;
+}
+
 std::optional<ContactSide> PhysicsBodies::sideOf(std::uint32_t joltId, std::uint32_t part) const
 {
     const auto found = m_byJoltId.find(joltId);
@@ -847,6 +869,19 @@ std::optional<ContactSide> PhysicsBodies::sideOf(std::uint32_t joltId, std::uint
     }
     if (kind == JoltBodyKind::ChainLink) {
         return ContactSide{owner, BodyPart{.collider = 0, .node = owner}, false, link};
+    }
+    if (kind == JoltBodyKind::Foliage) {
+        const auto instances = m_foliageInstances.find(joltId);
+        const std::uint32_t index = part == kSolePart ? 0 : part;
+        if (instances == m_foliageInstances.end() || index >= instances->second.size()) {
+            return std::nullopt;
+        }
+
+        return ContactSide{
+            .owner = owner,
+            .part = BodyPart{.collider = 0, .node = owner},
+            .instance = static_cast<int>(instances->second[index]),
+        };
     }
     const Body& body = m_bodies.at(owner);
     if (kind == JoltBodyKind::Sensor) {

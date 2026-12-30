@@ -1,6 +1,7 @@
 #include "yqlora/foliage/FoliageSystem.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/physics/Collider.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -8,12 +9,17 @@
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/SceneBranches.hpp"
 
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <variant>
+
 namespace yqlora {
 
 namespace {
 
-// Меши ветки node с местом относительно корня (parent - место родителя).
-void collectMeshes(const Node& node, const Mat4& parent, FoliageParts& parts)
+// Меши и коллайдеры ветки node с местом относительно корня (parent - место
+// родителя).
+void collectParts(const Node& node, const Mat4& parent, FoliageParts& parts)
 {
     Mat4 local = parent;
     if (const auto* spatial = dynamic_cast<const Node3D*>(&node)) {
@@ -31,8 +37,19 @@ void collectMeshes(const Node& node, const Mat4& parent, FoliageParts& parts)
         }
         parts.meshes.push_back(std::move(mesh));
     }
+    for (const Collider* collider : node.getComponents<Collider>()) {
+        const ColliderShape shape = collider->shape();
+        if (collider->isTrigger() || std::holds_alternative<HeightFieldShape>(shape)) {
+            continue;
+        }
+        parts.colliders.push_back({
+            .shape = shape,
+            .local = glm::translate(local, collider->center()) * glm::mat4_cast(collider->rotation()),
+            .material = collider->material(),
+        });
+    }
     for (const auto& child : node.children()) {
-        collectMeshes(*child, local, parts);
+        collectParts(*child, local, parts);
     }
 }
 
@@ -60,11 +77,14 @@ const FoliageParts& FoliageSystem::parts(ResourceId prefab) const
     // Корень экземпляра стоит в начале координат: его место - у экземпляра.
     if (const std::unique_ptr<Node>
             root = SceneBranches::instantiate(services.registry(), prefab, PrefabSources::of(services))) {
-        collectMeshes(*root, Mat4(1.0f), parts);
+        collectParts(*root, Mat4(1.0f), parts);
         if (const auto* spatial = dynamic_cast<const Node3D*>(root.get())) {
             const Mat4 toRoot = glm::inverse(spatial->transform().matrix());
             for (FoliageParts::Mesh& mesh : parts.meshes) {
                 mesh.local = toRoot * mesh.local;
+            }
+            for (FoliageParts::Collider& collider : parts.colliders) {
+                collider.local = toRoot * collider.local;
             }
         }
     }

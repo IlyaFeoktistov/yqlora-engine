@@ -488,9 +488,10 @@ A commit per part:
   coarser; an instance in a fade band carries its fade in the alpha of its
   tint, so neighbours fade on their own. `add`, `remove`, `removeInRadius`
   change a copy of the running game; the file is not written.
-- **FO.2b Colliders and rays.** One compound static body per
-  `kFoliageCell`, `instanceAt(hit)`, a removed instance loses its collider
-  in the next step.
+- **FO.2b Colliders and rays** **[done]**. One compound static body per
+  `kFoliageCell` (`PhysicsFoliage`, see [physics](physics.md)) from the
+  colliders of the prefab of each kind, `instanceAt(hit)`, a removed
+  instance loses its collider in the next step or query.
 - **FO.2c The brush.** The instance brush on any surface with slope and
   height limits, erasing, undo per stroke.
 - Tests: the file keeps kinds and instances; `add`, `remove` and

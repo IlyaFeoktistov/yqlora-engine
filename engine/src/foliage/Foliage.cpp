@@ -1,6 +1,8 @@
 #include "yqlora/foliage/Foliage.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
+#include "yqlora/physics/PhysicsWorld.hpp"
+#include "yqlora/physics/PhysicsWorldAccess.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
@@ -78,6 +80,23 @@ std::size_t Foliage::removeInRadius(const Vec3& point, float radius)
     }
 
     return std::erase_if(editable().instances, inside);
+}
+
+std::optional<std::size_t> Foliage::instanceAt(const RaycastHit& hit) const
+{
+    if (!owner() || hit.node.id != owner()->id() || hit.instance == kNoInstance
+        || static_cast<std::size_t>(hit.instance) >= instances().size()) {
+        return std::nullopt;
+    }
+
+    return static_cast<std::size_t>(hit.instance);
+}
+
+void Foliage::onEnterScene()
+{
+    if (PhysicsWorld* world = owner()->scene()->system<PhysicsWorld>()) {
+        PhysicsWorldAccess::ensureWorld(*world);
+    }
 }
 
 std::uint64_t Foliage::revision() const

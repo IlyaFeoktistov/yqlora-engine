@@ -55,6 +55,8 @@ struct ContactSide {
     BodyPart part;
     bool trigger = false;
     int link = kNoLink;
+    // Экземпляр растительности (тело ячейки Foliage); иначе kNoInstance.
+    int instance = kNoInstance;
 };
 
 // Тела Jolt вслед за деревом сцены. Хозяин тела - узел: с RigidBody (тело
@@ -164,6 +166,15 @@ public:
     // попадания в него - в этот узел с номером звена.
     void addChainLink(JPH::BodyID id, NodeId owner, ComponentId chain, int link);
     void removeChainLink(JPH::BodyID id);
+    // Тело ячейки растительности на узле owner (PhysicsFoliage): касания и
+    // попадания в него - в этот узел с номером экземпляра части формы;
+    // instances - номер экземпляра по номеру части.
+    void addFoliageBody(JPH::BodyID id, NodeId owner, std::vector<std::uint32_t> instances);
+    // Номера экземпляров частей сменились (экземпляры до них убрали), а
+    // форма та же.
+    void setFoliageInstances(JPH::BodyID id, std::vector<std::uint32_t> instances);
+    void removeFoliageBody(JPH::BodyID id);
+
     // Цепь и номер звена тела Jolt joltId; nullopt - это не звено.
     std::optional<std::pair<ComponentId, int>> chainLinkOf(std::uint32_t joltId) const;
 
@@ -257,6 +268,7 @@ private:
         Sensor,
         Character,
         ChainLink,
+        Foliage,
     };
 
     // Хозяин тела Jolt и что это за тело; у звена - его цепь и номер.
@@ -345,6 +357,8 @@ private:
     std::unordered_map<ComponentId, JPH::BodyID> m_colliderBodies;
     // Звено цепи (узел цепи, номер) - его тело Jolt.
     std::map<std::pair<NodeId, int>, JPH::BodyID> m_chainLinks;
+    // Номера экземпляров по частям форм тел растительности.
+    std::unordered_map<std::uint32_t, std::vector<std::uint32_t>> m_foliageInstances;
     std::function<void(JPH::BodyID)> m_bodyRemoved;
     std::vector<NodeId> m_dirtyBranches;
     std::unordered_set<NodeId> m_dirtyOwners;

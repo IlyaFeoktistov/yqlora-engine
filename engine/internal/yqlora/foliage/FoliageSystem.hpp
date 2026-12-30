@@ -2,6 +2,9 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/physics/ColliderShape.hpp"
+#include "yqlora/physics/PhysicsMaterialData.hpp"
+#include "yqlora/reflection/Property.hpp"
 #include "yqlora/resource/ResourceId.hpp"
 #include "yqlora/scene/SceneSystem.hpp"
 
@@ -12,7 +15,7 @@
 namespace yqlora {
 
 // Что экземпляр вида берёт из своего префаба: меши с материалами слотов и
-// местом в осях корня префаба. Узлы, скрипты и прочие компоненты префаба у
+// коллайдеры с местом в осях корня префаба. Узлы, скрипты и прочие компоненты префаба у
 // экземпляра не работают.
 struct FoliageParts {
     struct Mesh {
@@ -23,7 +26,16 @@ struct FoliageParts {
         bool receiveShadows = true;
     };
 
+    // Коллайдер префаба (не триггер): фигура в своих осях, место в осях
+    // корня и материал.
+    struct Collider {
+        ColliderShape shape;
+        Mat4 local{1.0f};
+        Ref<PhysicsMaterialData> material{};
+    };
+
     std::vector<Mesh> meshes{};
+    std::vector<Collider> colliders{};
     // Данные префаба, из которых сделаны части: другие - префаб перечитан.
     const void* source = nullptr;
 };

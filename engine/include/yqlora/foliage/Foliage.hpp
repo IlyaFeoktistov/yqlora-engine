@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/foliage/FoliageData.hpp"
+#include "yqlora/physics/PhysicsQuery.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/resource/ResourceKinds.hpp"
 #include "yqlora/scene/Component.hpp"
@@ -43,6 +44,10 @@ public:
     // расчистка пути. Отдаёт, сколько убрано.
     std::size_t removeInRadius(const Vec3& point, float radius);
 
+    // Экземпляр, в который попал луч или фигура (PhysicsWorld::raycast):
+    // его номер, если попали в экземпляр этого Foliage; иначе nullopt.
+    std::optional<std::size_t> instanceAt(const RaycastHit& hit) const;
+
     // Растёт с каждой правкой копии и сменой ресурса: по ней рисование и
     // столкновения узнают, что экземпляры другие.
     std::uint64_t revision() const;
@@ -50,6 +55,11 @@ public:
     // Копию идущей игры забыть: снова рисуется ресурс (редактор после
     // правки файла).
     void resetChanges();
+
+protected:
+    // Столкновения экземпляров живут в мире физики сцены: он появляется
+    // вместе с растительностью.
+    void onEnterScene() override;
 
 private:
     // Копия для правок; живёт, пока её не забудут.
