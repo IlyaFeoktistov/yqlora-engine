@@ -167,6 +167,7 @@ inline constexpr const char* kMaterialFile = "\uE1DD";    // palette
 inline constexpr const char* kPhysicsMaterial = "\uE581"; // brick-wall
 inline constexpr const char* kTerrainFile = "\uE231";     // mountain
 inline constexpr const char* kTerrainLayer = "\uE52A";    // layers-2
+inline constexpr const char* kFoliage = "\uE2F5";         // trees
 
 // Кисти панели "Ландшафт".
 inline constexpr const char* kTerrainRaise = "\uE1E4";        // arrow-big-up

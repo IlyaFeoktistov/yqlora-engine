@@ -68,7 +68,7 @@ void standardVertex()
     vec4 local = instance * vec4(aPosition, 1.0);
     vec3 normal = transpose(inverse(turn)) * aNormal;
     vec3 tangent = turn * aTangent.xyz;
-    vInstanceTint = aInstanceTint.rgb;
+    vInstanceTint = aInstanceTint;
 #else
     vec4 local = vec4(aPosition, 1.0);
     vec3 normal = aNormal;

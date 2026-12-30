@@ -7,6 +7,7 @@
 #include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClip.hpp"
 #include "yqlora/editor/ProjectFiles.hpp"
+#include "yqlora/foliage/FoliageData.hpp"
 #include "yqlora/i18n/Translation.hpp"
 #include "yqlora/material/MaterialData.hpp"
 #include "yqlora/model/ModelData.hpp"
@@ -53,6 +54,7 @@ constexpr std::pair<std::string_view, const char*> kIcons[] = {
     {PhysicsMaterialData::kResourceKind, icons::kPhysicsMaterial},
     {TerrainData::kResourceKind, icons::kTerrainFile},
     {TerrainLayerData::kResourceKind, icons::kTerrainLayer},
+    {FoliageData::kResourceKind, icons::kFoliage},
     {FontData::kResourceKind, icons::kFontFile},
     {ThemeData::kResourceKind, icons::kThemeFile},
     {TranslationData::kResourceKind, icons::kTranslationFile},

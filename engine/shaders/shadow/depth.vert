@@ -19,6 +19,7 @@ void main()
                  + skin.bones[int(joints.z)] * weights.z + skin.bones[int(joints.w)] * weights.w;
     gl_Position = view.viewProjection * object.model * bones * vec4(position, 1.0);
 #elif defined(YQLORA_INSTANCED)
+    vInstanceTint = aInstanceTint;
     gl_Position = view.viewProjection * object.model * fadedInstanceMatrix() * vec4(position, 1.0);
 #else
     gl_Position = view.viewProjection * object.model * vec4(position, 1.0);

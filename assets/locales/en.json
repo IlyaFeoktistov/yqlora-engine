@@ -657,8 +657,15 @@
             "name": "Terrain",
             "description": "Ground of an open world from a terrain resource: heights, layers of ground blended by their weights, holes for caves. Near the camera the grid is fine, farther away coarser, without gaps or jumps. The corner of the terrain is at the node, its sides go along +X and +Z."
         },
+        "Foliage": {
+            "name": "Foliage",
+            "description": "Placed instances - trees, bushes, rocks, logs - from a foliage file. They draw as instances with their own levels of detail and impostors far away, not as nodes: thousands of trees stay cheap. Only the meshes of the prefab of a kind are taken; positions are in the axes of the node."
+        },
         "TerrainSystem": {
             "description": "Terrains of the scene: the frame draws the ground by them, physics and the brushes of the editor find it."
+        },
+        "FoliageSystem": {
+            "description": "The foliage of the scene: the meshes of the kinds from their prefabs for the frame and physics."
         },
         "TerrainCollider": {
             "name": "Terrain collider",
@@ -3884,6 +3891,9 @@
             "material": "Material with a terrain shader: how the layers look together. Empty - the built-in terrain material.",
             "lodDistance": "Up to this distance from the camera the grid is the finest, metres; each next level is twice as coarse and reaches twice as far.",
             "castShadows": "The terrain casts shadows of lights that have shadows: hills shade valleys."
+        },
+        "Foliage": {
+            "data": "The foliage file: kinds (prefab, shadows, distance) and the placed instances."
         }
     },
     "builtinMesh": {

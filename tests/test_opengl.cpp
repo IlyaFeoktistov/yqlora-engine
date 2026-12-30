@@ -12,6 +12,7 @@
 #include <yqlora/debug/FrameStats.hpp>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/core/JsonFile.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/ImpostorBaking.hpp>
 #include <yqlora/editor/ModelInspection.hpp>
@@ -20,6 +21,8 @@
 #include <yqlora/editor/render/BackgroundPass.hpp>
 #include <yqlora/editor/render/GridPass.hpp>
 #include <yqlora/editor/render/OutlinePass.hpp>
+#include <yqlora/foliage/Foliage.hpp>
+#include <yqlora/foliage/FoliageFile.hpp>
 #include <yqlora/import/ImpostorFile.hpp>
 #include <yqlora/import/PackageBuild.hpp>
 #include <yqlora/import/ShaderBuild.hpp>
@@ -2136,6 +2139,63 @@ TEST_CASE(
     bake();
     CHECK_FALSE(fs::exists(directory / file));
     CHECK(database.id(file) == 0);
+}
+
+TEST_CASE("OpenGL: foliage instances stand where they are placed and cast shadows")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    test::EngineRegistry registry;
+    SceneSerializer serializer{registry};
+    Input input;
+    EngineServices services{input, registry};
+    const fs::path directory = test::freshDirectory("foliage_render");
+    REQUIRE(Project::create(directory, "Game", registry));
+    auto project = Project::open(directory, registry);
+    REQUIRE(project);
+    services.setProject(&*project);
+    // Префаб - красный куб 0.6 м на корне.
+    const ResourceId red = services.resources().addRuntime(
+        MaterialData{.values = {{"baseColor", {1.0f, 0.0f, 0.0f, 1.0f}}}}
+    );
+    {
+        Scene prefab{services};
+        auto& root = prefab.createRoot<Node3D>("Bush");
+        auto& body = root.addChild<Node3D>("Body");
+        body.transform().setPosition(Vec3(0.0f, 0.3f, 0.0f));
+        body.transform().setScale(Vec3(0.6f));
+        auto& renderer = body.addComponent<MeshRenderer>();
+        renderer.setMesh(ResourceRef{builtin::kCubeMesh});
+        renderer.setMaterials({ResourceRef{red}});
+        REQUIRE(writeJsonFile(directory / "bush.yprefab", nlohmann::json::parse(serializer.toJson(prefab))));
+    }
+    const ResourceId bush = project->resources().add("bush.yprefab");
+    FoliageData data{.kinds = {{.prefab = {bush}}}};
+    const std::array<Vec3, 3> places{Vec3(-2.0f, 0.0f, 0.0f), Vec3(1.0f, 0.0f, 2.0f), Vec3(2.0f, 0.0f, -2.0f)};
+    for (const Vec3& place : places) {
+        data.instances.push_back({.position = place});
+    }
+    REQUIRE(writeFoliageFile(directory / "bushes.yfoliage", data));
+    Scene scene{services};
+    scene.createRoot<Node3D>("Garden").addComponent<Foliage>().data = {project->resources().add("bushes.yfoliage")};
+    scene.updateTransforms();
+
+    ShadowScene shadows;
+    shadows.frame.lights = {shadowSun(Vec3(-1.0f, -1.0f, 0.0f), ShadowMode::Hard)};
+    FrameMaterials materials(services.resources(), shadows.frame);
+    extractFoliage(scene, materials, &shadows.frame.views.front().camera, 1.0f, shadows.frame);
+    const auto pixels = shadows.render(*gl->renderer);
+    for (const Vec3& place : places) {
+        CAPTURE(place);
+        const Vec3 top = colourAt(shadows, pixels, place + Vec3(0.0f, 0.6f, 0.0f));
+        CHECK(top.r > 4.0f * top.g);
+        // Тень - к -X от куба (солнце светит к -X и вниз): от -0.3 до -0.9.
+        const Vec3 shade = colourAt(shadows, pixels, place + Vec3(-0.6f, 0.0f, 0.0f));
+        const Vec3 open = colourAt(shadows, pixels, place + Vec3(0.0f, 0.0f, 0.9f));
+        CHECK(shade.g < 0.5f * open.g);
+    }
 }
 
 TEST_CASE("OpenGL: a frame counts its draws and objects; GPU pass times come frames later, without waiting")

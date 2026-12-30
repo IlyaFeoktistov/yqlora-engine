@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -105,7 +106,8 @@ struct FrameOverrides {
 
 // Экземпляр меша (вариант шейдера YQLORA_INSTANCED): три строки аффинной
 // матрицы в осях владельца элемента и линейный оттенок, на который
-// умножается базовый цвет (a не используется).
+// умножается базовый цвет; в a - растворение уровня детализации экземпляра,
+// как DrawItem::lodFade (1 - своего нет, тогда растворение элемента).
 struct MeshInstance {
     Vec4 rows[3]{Vec4(1.0f, 0.0f, 0.0f, 0.0f), Vec4(0.0f, 1.0f, 0.0f, 0.0f), Vec4(0.0f, 0.0f, 1.0f, 0.0f)};
     Vec4 tint{1.0f};
@@ -156,6 +158,11 @@ struct DrawItem {
     const std::vector<MeshInstance>* instances = nullptr;
     std::uint64_t instancesId = 0;
     std::uint64_t instancesRevision = 0;
+    // Список экземпляров только этого кадра (растительность выбирает их по
+    // камере): instances указывает в него, а видеокарта получает его один
+    // раз за кадр, не храня между кадрами. Общий, чтобы адрес списка не
+    // достался другому, пока кадр рисуется.
+    std::shared_ptr<const std::vector<MeshInstance>> frameInstances{};
     // Экземпляры сжимаются в ничто от fade.x до fade.y метров от камеры
     // главного вида (и в тенях); fade.y <= 0 - не сжимаются.
     Vec2 fade{0.0f};

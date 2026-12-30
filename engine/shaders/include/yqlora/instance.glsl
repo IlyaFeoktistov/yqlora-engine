@@ -51,12 +51,14 @@ mat4 fadedInstanceMatrix()
 }
 #endif
 
+// Оттенок экземпляра и, в w, его растворение уровня детализации
+// (MeshInstance::tint).
 #ifdef YQLORA_VERTEX
-layout(location = YQLORA_INSTANCE_TINT_VARYING) out vec3 vInstanceTint;
+layout(location = YQLORA_INSTANCE_TINT_VARYING) out vec4 vInstanceTint;
 #endif
 
 #ifdef YQLORA_FRAGMENT
-layout(location = YQLORA_INSTANCE_TINT_VARYING) in vec3 vInstanceTint;
+layout(location = YQLORA_INSTANCE_TINT_VARYING) in vec4 vInstanceTint;
 #endif
 
 #endif
@@ -66,10 +68,27 @@ layout(location = YQLORA_INSTANCE_TINT_VARYING) in vec3 vInstanceTint;
 vec3 instanceTint()
 {
 #if defined(YQLORA_INSTANCED) && defined(YQLORA_FRAGMENT)
-    return vInstanceTint;
+    return vInstanceTint.rgb;
 #else
     return vec3(1.0);
 #endif
+}
+
+// Растворение уровня детализации фрагмента: у экземпляра - своё (w оттенка,
+// 1 - нет своего, тогда элемента), у остальных - элемента.
+float lodFadeOfFragment()
+{
+#if defined(YQLORA_INSTANCED) && defined(YQLORA_FRAGMENT)
+    return vInstanceTint.w != 1.0 ? vInstanceTint.w : object.lodFade;
+#else
+    return object.lodFade;
+#endif
+}
+
+// Отбрасывает фрагмент, которого нет у уровня в полосе растворения.
+void discardLodFade()
+{
+    discardLodFadeAt(lodFadeOfFragment());
 }
 
 #endif

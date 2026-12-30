@@ -472,14 +472,35 @@ Details and instances sway from WD.2 (wind comes after vegetation).
 
 ### FO.2 Instances
 
-- `Foliage` with its list, instanced drawing by mesh and material, LODs
-  and impostors (PE.4, PE.4b, done just before) and distance culling, compound static bodies per cell, the instance
-  brush on any surface, `instanceAt`, `remove`, `removeInRadius`.
-- Tests: painted instances stand on the surface and keep the slope and
-  height limits; a ray hits an instance and names it; a removed instance
-  loses its collider in the next step; 10 000 instances of one tree draw
-  in one instanced draw per LOD and material and make one body per
-  cell; the list survives save and load.
+A commit per part:
+
+- **FO.2a The list and drawing** **[done]**. `Foliage` (on a `Node3D`)
+  draws the instances of a `.yfoliage` file (`FoliageData`: kinds - a
+  prefab, shadows, `maxDistance`, `lodBias` - and instances - kind,
+  position, rotation, scale - one after another as bytes, not scene
+  records, since there are tens of thousands). `FoliageSystem` unfolds the
+  prefab of a kind once and keeps its meshes with materials and places
+  until the prefab file is read again. Extract picks the level of detail
+  of every instance on its own (the impostor last, PE.4b) and gathers the
+  instances of one mesh, level and submesh into one item with a list of
+  this frame (`DrawItem::frameInstances`, uploaded once a frame into a
+  ring, not kept between frames); shadows get their own lists one level
+  coarser; an instance in a fade band carries its fade in the alpha of its
+  tint, so neighbours fade on their own. `add`, `remove`, `removeInRadius`
+  change a copy of the running game; the file is not written.
+- **FO.2b Colliders and rays.** One compound static body per
+  `kFoliageCell`, `instanceAt(hit)`, a removed instance loses its collider
+  in the next step.
+- **FO.2c The brush.** The instance brush on any surface with slope and
+  height limits, erasing, undo per stroke.
+- Tests: the file keeps kinds and instances; `add`, `remove` and
+  `removeInRadius` change the copy and not the file; 10 000 instances of
+  one tree draw as one instanced item per level and material; instances
+  stand at their places rotated and scaled, beyond `maxDistance` they are
+  not drawn; on OpenGL they are seen where they stand and cast shadows;
+  painted instances stand on the surface and keep the slope and height
+  limits; a ray hits an instance and names it; a removed instance loses
+  its collider in the next step; one body per cell.
 
 ### FO.3 Documents
 

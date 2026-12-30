@@ -62,6 +62,19 @@ YQLORA_API void extractDrawItems(
     FrameData& frame
 );
 
+// Включённые Foliage на пространственных узлах: экземпляры каждого меша вида
+// по уровням детализации (свой у каждого экземпляра, как у extractDrawItems,
+// импостер - последним) - по DrawItem со списком кадра на меш, уровень и
+// подмеш; тени - своими элементами на уровень грубее. Дальше maxDistance
+// вида от viewer экземпляры не рисуются.
+YQLORA_API void extractFoliage(
+    const Scene& scene,
+    FrameMaterials& materials,
+    const CameraData* viewer,
+    float lodDistanceScale,
+    FrameData& frame
+);
+
 // Включённые ParticleEmitter с живыми частицами на пространственных узлах:
 // по ParticleDrawItem на эмиттер, частицы - в frame.particleInstances.
 YQLORA_API void extractParticles(const Scene& scene, FrameMaterials& materials, FrameData& frame);

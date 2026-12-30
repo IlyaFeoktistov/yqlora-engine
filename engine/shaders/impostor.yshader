@@ -58,7 +58,7 @@ layout(location = YQLORA_IMPOSTOR_MODEL_LOCATION) flat out mat3 vModel;
 mat4 impostorModel()
 {
 #ifdef YQLORA_INSTANCED
-    vInstanceTint = aInstanceTint.rgb;
+    vInstanceTint = aInstanceTint;
 
     return object.model * fadedInstanceMatrix();
 #else

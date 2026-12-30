@@ -112,15 +112,17 @@ layout(set = 3, binding = 0, std140) uniform Object {
 } object;
 
 // Отбрасывает фрагмент, которого нет у уровня детализации в полосе
-// растворения. Порог - шум по пикселю экрана (interleaved gradient noise,
-// Jimenez 2014), один у обоих уровней: вместе они закрывают каждый пиксель
-// ровно один раз, а сглаживание по кадрам смешивает их в полупрозрачность.
-void discardLodFade()
+// растворения fade (DrawItem::lodFade). Порог - шум по пикселю экрана
+// (interleaved gradient noise, Jimenez 2014), один у обоих уровней: вместе
+// они закрывают каждый пиксель ровно один раз, а сглаживание по кадрам
+// смешивает их в полупрозрачность. Без доли - discardLodFade() из
+// instance.glsl: у экземпляров растворение своё.
+void discardLodFadeAt(float fade)
 {
 #ifdef YQLORA_FRAGMENT
-    if (object.lodFade != 0.0) {
+    if (fade != 0.0) {
         float threshold = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        if ((object.lodFade > 0.0) != (threshold < abs(object.lodFade))) {
+        if ((fade > 0.0) != (threshold < abs(fade))) {
             discard;
         }
     }

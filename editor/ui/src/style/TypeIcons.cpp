@@ -23,6 +23,7 @@
 #include "yqlora/camera/FollowCamera.hpp"
 #include "yqlora/camera/StaticCamera.hpp"
 #include "yqlora/camera/ThirdPersonCamera.hpp"
+#include "yqlora/foliage/Foliage.hpp"
 #include "yqlora/gameplay/Checkpoint.hpp"
 #include "yqlora/gameplay/DamageZone.hpp"
 #include "yqlora/gameplay/Health.hpp"
@@ -171,6 +172,7 @@ const IconRow kIcons[] = {
     {GiVolume::staticTypeName(), icons::kGiVolume},
     {Decal::staticTypeName(), icons::kDecal},
     {Terrain::staticTypeName(), icons::kTerrainFile},
+    {Foliage::staticTypeName(), icons::kFoliage},
     {Spline::staticTypeName(), icons::kSpline},
     {SplineMesh::staticTypeName(), icons::kMesh},
     {SplineScatter::staticTypeName(), icons::kPrefab},

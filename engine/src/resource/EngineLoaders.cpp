@@ -4,6 +4,7 @@
 #include "yqlora/animation/AnimationFile.hpp"
 #include "yqlora/audio/AcousticProbeData.hpp"
 #include "yqlora/audio/AudioClipLoader.hpp"
+#include "yqlora/foliage/FoliageFile.hpp"
 #include "yqlora/i18n/TranslationFile.hpp"
 #include "yqlora/material/MaterialLoader.hpp"
 #include "yqlora/navigation/NavigationMeshData.hpp"
@@ -42,6 +43,7 @@ void addEngineLoaders(ResourceCache& cache)
     cache.addLoader(std::make_unique<TerrainLoader>());
     cache.addLoader(std::make_unique<TerrainLayerLoader>());
     cache.addLoader(std::make_unique<ImpostorLoader>());
+    cache.addLoader(std::make_unique<FoliageLoader>());
     cache.addLoader(std::make_unique<SceneFileLoader>(SceneSerializer::fileExtension(), kinds::kScene));
     cache.addLoader(std::make_unique<SceneFileLoader>(kPrefabFileExtension, kinds::kPrefab));
     for (const SourceFormat* format : {&gltfSourceFormat(), &imageSourceFormat(), &shaderSourceFormat()}) {

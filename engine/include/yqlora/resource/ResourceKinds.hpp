@@ -31,6 +31,7 @@ inline constexpr std::string_view kTerrain = "terrain";
 inline constexpr std::string_view kTerrainLayer = "terrainLayer";
 inline constexpr std::string_view kImpostor = "impostor";
 inline constexpr std::string_view kImpostorSet = "impostorSet";
+inline constexpr std::string_view kFoliage = "foliage";
 
 // Ресурс вида kind годится полю вида fieldKind: тот же вид, а полю префаба -
 // ещё и модель (модель - префаб, который только читается из файла).
@@ -99,6 +100,10 @@ struct ColorLutAsset {
 // Ресурс ландшафта (.yterrain): сами карты - внутренний тип движка.
 struct TerrainAsset {
     static constexpr std::string_view kResourceKind = kinds::kTerrain;
+};
+
+struct FoliageAsset {
+    static constexpr std::string_view kResourceKind = kinds::kFoliage;
 };
 
 struct NavigationMeshAsset {

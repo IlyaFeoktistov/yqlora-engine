@@ -52,6 +52,7 @@ add_executable(yqlora_tests
     test_decals.cpp
     test_draw_batches.cpp
     test_impostors.cpp
+    test_foliage.cpp
     test_splines.cpp
     test_terrain.cpp
     test_terrain_details.cpp

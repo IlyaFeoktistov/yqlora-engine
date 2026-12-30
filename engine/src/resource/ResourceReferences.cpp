@@ -1,5 +1,6 @@
 #include "yqlora/resource/ResourceReferences.hpp"
 
+#include "yqlora/foliage/FoliageFile.hpp"
 #include "yqlora/resource/ResourceKinds.hpp"
 
 #include <variant>
@@ -28,6 +29,7 @@ void addEngineResourceReferences(ResourceReferences& references)
     references.add(kinds::kParticleEffect, particleEffectReferences);
     references.add(kinds::kAnimation, animationReferences);
     references.add(kinds::kBehaviorTree, behaviorTreeReferences);
+    references.add(kinds::kFoliage, foliageReferences);
 }
 
 void collectResourceIds(const PropertyValue& value, std::vector<ResourceId>& out)

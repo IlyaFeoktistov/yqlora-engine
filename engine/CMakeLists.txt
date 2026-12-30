@@ -456,6 +456,10 @@ add_library(yqlora SHARED
     src/terrain/TerrainLod.cpp
     src/terrain/TerrainSurface.cpp
     src/terrain/TerrainTypes.cpp
+    src/foliage/Foliage.cpp
+    src/foliage/FoliageFile.cpp
+    src/foliage/FoliageSystem.cpp
+    src/foliage/ExtractFoliage.cpp
     src/render/DecalAtlas.cpp
     src/render/DecalTable.cpp
     src/render/DecalGrid.cpp

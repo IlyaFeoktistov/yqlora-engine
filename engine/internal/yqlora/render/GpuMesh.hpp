@@ -1,6 +1,8 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/render/BufferRing.hpp"
+#include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/GpuResourceCache.hpp"
 #include "yqlora/rhi/Device.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
@@ -8,6 +10,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace yqlora {
 
@@ -47,16 +52,14 @@ YQLORA_API void drawMesh(
 // (DrawItem::instances), см. GpuResourceCache.
 class YQLORA_API GpuMeshCache {
 public:
-    explicit GpuMeshCache(rhi::Device& device)
-        : m_device(device)
-    {
-    }
+    explicit GpuMeshCache(rhi::Device& device);
 
     const GpuMesh& get(const DrawItem& item);
     const GpuMesh& get(ResourceId id, std::uint64_t revision, const MeshData& mesh);
     // Экземпляры элемента с непустым списком: грузятся, когда их ещё нет
-    // или ревизия другая.
-    const rhi::Buffer& instances(const DrawItem& item);
+    // или ревизия другая; список кадра (DrawItem::frameInstances) - один
+    // раз за кадр в кольцо кадра.
+    BufferSlice instances(const DrawItem& item);
 
     // Сколько раз списки экземпляров грузились в видеопамять (тесты).
     std::uint64_t instanceUploads() const
@@ -64,16 +67,18 @@ public:
         return m_instanceUploads;
     }
 
-    void endFrame()
-    {
-        m_meshes.endFrame();
-        m_instances.endFrame();
-    }
+    // Кадр показан (Device::present).
+    void endFrame();
 
 private:
     rhi::Device& m_device;
     GpuResourceCache<GpuMesh> m_meshes;
     GpuResourceCache<rhi::Buffer> m_instances;
+    BufferRing m_frameRing;
+    // Списки кадра, уже лежащие в кольце: по адресу списка, с самим списком,
+    // чтобы адрес не освободился до конца кадра.
+    std::unordered_map<const void*, std::pair<std::shared_ptr<const std::vector<MeshInstance>>, BufferSlice>>
+        m_frameLists;
     std::uint64_t m_instanceUploads = 0;
 };
 

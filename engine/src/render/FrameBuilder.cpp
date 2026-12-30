@@ -88,6 +88,10 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, 
         YQLORA_PROFILE_ZONE("Extract meshes");
         extractDrawItems(scene, materials, viewer ? &*viewer : nullptr, graphics.lodDistanceScale, frame);
     }
+    {
+        YQLORA_PROFILE_ZONE("Extract foliage");
+        extractFoliage(scene, materials, viewer ? &*viewer : nullptr, graphics.lodDistanceScale, frame);
+    }
     if (const DecalSystem* decals = scene.system<DecalSystem>()) {
         decals->gridCache().assign(frame);
     } else {

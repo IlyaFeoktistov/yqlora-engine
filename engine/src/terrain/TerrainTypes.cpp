@@ -1,5 +1,7 @@
 #include "yqlora/terrain/TerrainTypes.hpp"
 
+#include "yqlora/foliage/Foliage.hpp"
+#include "yqlora/foliage/FoliageSystem.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -14,6 +16,7 @@ namespace yqlora {
 void registerTerrainTypes(TypeRegistry& registry)
 {
     registry.registerSystem<TerrainSystem>();
+    registry.registerSystem<FoliageSystem>();
     registry.registerComponent<Terrain>()
         .category(std::string(categories::kTerrain))
         .requiresNode<Node3D>()
@@ -24,6 +27,11 @@ void registerTerrainTypes(TypeRegistry& registry)
         .min(kMinTerrainLodDistance)
         .property("castShadows", &Terrain::castShadows);
     registry.registerComponent<TerrainCollider>().requiresComponent<Terrain>();
+    // Растительность - часть ландшафта в меню, но стоит на любой поверхности.
+    registry.registerComponent<Foliage>()
+        .category(std::string(categories::kTerrain))
+        .requiresNode<Node3D>()
+        .property("data", &Foliage::data);
 }
 
 } // namespace yqlora

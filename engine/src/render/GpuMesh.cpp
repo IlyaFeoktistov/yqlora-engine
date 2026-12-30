@@ -82,14 +82,48 @@ const GpuMesh& GpuMeshCache::get(ResourceId id, std::uint64_t revision, const Me
     });
 }
 
-const rhi::Buffer& GpuMeshCache::instances(const DrawItem& item)
+namespace {
+
+// Начальная ёмкость кольца списков кадра: тысяча экземпляров; растёт само.
+constexpr std::size_t kFrameInstancesCapacity = 1024 * sizeof(MeshInstance);
+
+} // namespace
+
+GpuMeshCache::GpuMeshCache(rhi::Device& device)
+    : m_device(device)
+    , m_frameRing(device, rhi::BufferUsage::Vertex, sizeof(MeshInstance), kFrameInstancesCapacity)
 {
-    return m_instances.get(item.instancesId, item.instancesRevision, [&] {
+}
+
+void GpuMeshCache::endFrame()
+{
+    m_meshes.endFrame();
+    m_instances.endFrame();
+    m_frameLists.clear();
+    m_frameRing.reset();
+}
+
+BufferSlice GpuMeshCache::instances(const DrawItem& item)
+{
+    if (item.frameInstances) {
+        auto [found, added] = m_frameLists.try_emplace(item.frameInstances.get());
+        if (added) {
+            found->second = {
+                item.frameInstances,
+                m_frameRing.push(std::as_bytes(std::span(*item.frameInstances))),
+            };
+        }
+
+        return found->second.second;
+    }
+    const rhi::Buffer& buffer = m_instances.get(item.instancesId, item.instancesRevision, [&] {
         ++m_instanceUploads;
         const std::span<const std::byte> bytes = std::as_bytes(std::span(*item.instances));
 
         return m_device.createBuffer({.size = bytes.size(), .usage = rhi::BufferUsage::Vertex}, bytes);
     });
+
+    return {&buffer, 0, buffer.desc().size};
 }
 
 void drawItem(rhi::CommandList& commands, GpuMeshCache& meshes, const DrawItem& item)
@@ -102,12 +136,13 @@ void drawItem(rhi::CommandList& commands, GpuMeshCache& meshes, const DrawItem& 
     if (item.instances->empty()) {
         return;
     }
+    const BufferSlice instances = meshes.instances(item);
     drawItemInstances(
         commands,
         meshes,
         item,
-        meshes.instances(item),
-        0,
+        *instances.buffer,
+        instances.offset,
         static_cast<std::uint32_t>(item.instances->size())
     );
 }
