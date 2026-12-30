@@ -47,7 +47,9 @@ vec3 flatAmbientLight()
 
 vec4 shadeToon(Surface surface, ToonLighting toon)
 {
-#ifndef YQLORA_SHADES_COLOR
+#if defined(YQLORA_IMPOSTOR_CAPTURE) && defined(YQLORA_FRAGMENT)
+    return impostorCaptureResult(surface);
+#elif !defined(YQLORA_SHADES_COLOR)
     return uncoloredResult(surface.alpha);
 #else
     discardLodFade();

@@ -492,6 +492,25 @@ inline const UniformLayout kDecalBakeBlock{
     },
 };
 
+// Кадр запекания импостера (lighting.glsl, ImpostorBaker): сфера, направление
+// кадра и канал.
+struct alignas(16) ImpostorBakeUniforms {
+    Vec4 centerRadius{0.0f};
+    Vec4 direction{0.0f};
+    int channel = 0;
+};
+
+inline const UniformLayout kImpostorBakeBlock{
+    "ImpostorBake",
+    {kViewSet, 19},
+    sizeof(ImpostorBakeUniforms),
+    {
+        YQLORA_UNIFORM_MEMBER(ImpostorBakeUniforms, centerRadius),
+        YQLORA_UNIFORM_MEMBER(ImpostorBakeUniforms, direction),
+        YQLORA_UNIFORM_MEMBER(ImpostorBakeUniforms, channel),
+    },
+};
+
 // Ландшафт (terrain.glsl): размеры, камера уровней, схождение вершин по
 // уровням и слои по каналам весов (вектор на карту весов).
 
@@ -583,6 +602,7 @@ inline const UniformLayout* const kEngineBlocks[] = {
     &kPostBlock,
     &kCloudPassBlock,
     &kDecalBakeBlock,
+    &kImpostorBakeBlock,
     &kTerrainBlock,
 };
 

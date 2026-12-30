@@ -238,13 +238,38 @@ Done in step 17 (vegetation), before FO.2: trees need levels and impostors.
 
 Done in step 17 (vegetation), after PE.4 and before FO.2.
 
-- The impostor baker (frames on an octahedron, atlases of colour, normal
-  with depth and roughness with metallic), the `.yimpostor` resource,
-  the "Impostor" import setting baked in the background and again when the
-  model or its materials change, the
-  impostor as the last level of `MeshRenderer` and of foliage instances: a
-  quad facing the camera, picking and blending three frames, parallax by
-  depth, lighting through `shade()`, shadows, the dithered change.
+A commit per part:
+
+- **PE.4b-1 Baking and the resource** **[done]**. An impostor is made per mesh of a
+  model, with the materials the model gives it. `Renderer::bakeImpostor`
+  draws the mesh from the directions of an octahedron (a hemisphere or the
+  whole sphere) into an atlas of frames with the `YQLORA_IMPOSTOR_CAPTURE`
+  shader variant: `shade()` writes the surface instead of light, a channel
+  set per pass (the RHI draws into one target), so a material with its own
+  lighting still gives its colour; the pixels are read back, rows in
+  texture coordinates, and the colour is spread into empty pixels of each
+  frame so mipmaps do not pull the background onto the silhouette. By
+  default 12 x 12 frames of 96 pixels; an emission atlas only for a mesh
+  that glows.
+  `ImpostorData` (`.yimpostor`, an engine loader, writing in the import
+  library like terrain) holds the frames, the box and three atlases
+  (base colour with alpha in sRGB, normal with depth, occlusion with
+  roughness and metallic), compressed with zstd; its material (the
+  built-in `Impostor` shader over these atlases) and the atlases are
+  nested resources of the file.
+- **PE.4b-2 Drawing.** The impostor is the last level of the mesh: extract
+  adds a quad (a built-in mesh) with the impostor material, so the
+  prepass, shadows, motion vectors, the level fade and the instancing of
+  PE.5 work as for any submesh. The vertex shader turns the quad to the
+  camera (to the light in shadow maps), the fragment shader picks three
+  frames around the view direction, blends them, shifts the lookup by the
+  frame depth (parallax) and lights the surface through `shade()`. When
+  to switch: a share of the screen, like the levels, with the renderer
+  bias and the Graphics `lodDistanceScale`.
+- **PE.4b-3 The editor.** The "Impostor" import setting of a model (frames,
+  hemisphere), baking in the background in the editor one mesh per frame
+  and again when the model or its materials change, the hidden file next
+  to the model, the impostor in the model inspector, documents.
 - Tests: a frame picked from the side is the side view of the model, from
   above the top view; an impostor in place of the model matches its
   silhouette and mean brightness within a tolerance; turning the camera

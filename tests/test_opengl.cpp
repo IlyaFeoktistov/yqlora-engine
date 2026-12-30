@@ -36,6 +36,7 @@
 #include <yqlora/render/GpuMesh.hpp>
 #include <yqlora/render/GraphicsBackend.hpp>
 #include <yqlora/render/HistoryTextures.hpp>
+#include <yqlora/render/ImpostorBaker.hpp>
 #include <yqlora/render/LensPass.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MotionHistory.hpp>
@@ -1674,6 +1675,96 @@ TEST_CASE("OpenGL: identical cubes draw as one instanced call, the picture is th
         worst = std::max(worst, std::abs(std::to_integer<int>(grouped[i]) - std::to_integer<int>(separate[i])));
     }
     CHECK(worst <= kTolerance);
+}
+
+// Покрытый прямоугольник кадра (x, y) атласа цвета импостера: ширина и высота
+// в пикселях; цвет и нормаль - в его середине.
+struct ImpostorFrameView {
+    int width = 0;
+    int height = 0;
+    std::array<std::uint8_t, 4> color{};
+    std::array<std::uint8_t, 4> normalDepth{};
+};
+
+ImpostorFrameView impostorFrame(const ImpostorBake& bake, int x, int y)
+{
+    const int size = bake.data.frameSize;
+    const int side = bake.data.frames * size;
+    const auto& color = bake.atlases[static_cast<std::size_t>(ImpostorChannel::Color)].pixels;
+    const auto& normal = bake.atlases[static_cast<std::size_t>(ImpostorChannel::NormalDepth)].pixels;
+    int left = size;
+    int right = -1;
+    int top = size;
+    int bottom = -1;
+    for (int row = 0; row < size; ++row) {
+        for (int column = 0; column < size; ++column) {
+            const std::size_t pixel = static_cast<std::size_t>((y * size + row) * side + x * size + column) * 4;
+            if (color[pixel + 3] > 127) {
+                left = std::min(left, column);
+                right = std::max(right, column);
+                top = std::min(top, row);
+                bottom = std::max(bottom, row);
+            }
+        }
+    }
+    ImpostorFrameView view{.width = right - left + 1, .height = bottom - top + 1};
+    const std::size_t middle = static_cast<std::size_t>((y * size + size / 2) * side + x * size + size / 2) * 4;
+    std::copy_n(color.begin() + static_cast<std::ptrdiff_t>(middle), 4, view.color.begin());
+    std::copy_n(normal.begin() + static_cast<std::ptrdiff_t>(middle), 4, view.normalDepth.begin());
+
+    return view;
+}
+
+TEST_CASE("OpenGL: an impostor bake sees the model from the side in side frames and from above in the top frame")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    // Коробка 1 x 3 x 1: сбоку - высокая, сверху - квадрат.
+    MeshData box = makeCube();
+    for (Vertex& vertex : box.vertices) {
+        vertex.position.y *= 3.0f;
+    }
+    box.bounds.min.y *= 3.0f;
+    box.bounds.max.y *= 3.0f;
+    ResourceCache cache;
+    const ResourceId red = cache.addRuntime(MaterialData{.values = {{"baseColor", {1.0f, 0.0f, 0.0f, 1.0f}}}});
+    // Пять кадров по стороне полусферы: середина (2, 2) - взгляд сверху,
+    // край (4, 4) - сбоку по +X.
+    constexpr int kFrames = 5;
+    ImpostorBaker baker(gl->renderer->context());
+    const auto bake = baker.bake(
+        {
+            .mesh = &box,
+            .meshId = 910001,
+            .meshRevision = 1,
+            .materials = {red},
+            .settings = {.frames = kFrames, .frameSize = 32, .hemisphere = true},
+        },
+        cache
+    );
+    REQUIRE(bake);
+    CHECK(bake->data.frames == kFrames);
+    CHECK(bake->atlases[static_cast<std::size_t>(ImpostorChannel::Emission)].pixels.empty());
+
+    const ImpostorFrameView side = impostorFrame(*bake, kFrames - 1, kFrames - 1);
+    const ImpostorFrameView top = impostorFrame(*bake, kFrames / 2, kFrames / 2);
+    CHECK(side.height > 2 * side.width);
+    CHECK(std::abs(top.height - top.width) <= 2);
+    // Красный в sRGB; нормаль видимой грани - на зрителя: сбоку +X, сверху +Y.
+    CHECK(side.color[0] > 200);
+    CHECK(side.color[1] < 30);
+    CHECK(side.normalDepth[0] > 230);
+    CHECK(top.normalDepth[1] > 230);
+    // Глубина передней грани - ближе середины сферы.
+    CHECK(side.normalDepth[3] < 128);
+
+    // Светящийся материал получает атлас свечения, и файл из запечённого читается.
+    const ResourceId glowing = cache.addRuntime(MaterialData{.values = {{"emissionIntensity", {100.0f}}}});
+    const auto glow = baker.bake({.mesh = &box, .meshId = 910001, .meshRevision = 1, .materials = {glowing}}, cache);
+    REQUIRE(glow);
+    CHECK_FALSE(glow->atlases[static_cast<std::size_t>(ImpostorChannel::Emission)].pixels.empty());
 }
 
 TEST_CASE("OpenGL: a frame counts its draws and objects; GPU pass times come frames later, without waiting")

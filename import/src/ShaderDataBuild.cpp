@@ -183,6 +183,18 @@ ShaderDataResult buildShaderData(
             result.errors.insert(result.errors.end(), instanced.errors.begin(), instanced.errors.end());
             data.*variant.desc = std::move(instanced.desc);
         }
+        ShaderBuildResult impostor = buildShader(
+            compiler,
+            {
+                .name = built.desc->name,
+                .vertexPath = path,
+                .fragmentPath = path,
+                .defines = {{.name = kImpostorCaptureDefine}},
+                .layouts = layouts,
+            }
+        );
+        result.errors.insert(result.errors.end(), impostor.errors.begin(), impostor.errors.end());
+        data.impostorDesc = std::move(impostor.desc);
     }
     if (data.kind == ShaderKind::Surface || data.kind == ShaderKind::Terrain) {
         for (const bool skinned : {false, true}) {

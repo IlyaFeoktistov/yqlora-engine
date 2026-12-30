@@ -162,6 +162,16 @@ rhi::PipelineDesc passPipelineDesc(const FrameMaterial& material, MaterialPass p
             .cull = rhi::CullMode::None,
         };
     }
+    if (pass == MaterialPass::ImpostorCapture) {
+        // Кадр импостера рисует ближнюю поверхность сам, без смешивания:
+        // прозрачное запекатель не берёт.
+        return {
+            .vertexLayout = meshVertexLayout(),
+            .depthTest = true,
+            .depthWrite = true,
+            .cull = material.data->cull == MaterialCull::Back ? rhi::CullMode::Back : rhi::CullMode::None,
+        };
+    }
     // Глубину непрозрачного уже нарисовал предпроход тем же положением
     // вершин (invariant gl_Position): проходит только видимая поверхность.
     // Без предпрохода непрозрачное пишет глубину само.
@@ -280,6 +290,13 @@ const rhi::Pipeline* PipelineCache::get(
     case MaterialPass::InstancedShadowDepth:
     case MaterialPass::InstancedDepthPrepass: shader = shaders.instancedDepth.get(); break;
     case MaterialPass::InstancedVelocity: shader = shaders.instancedVelocity.get(); break;
+    case MaterialPass::ImpostorCapture:
+        if (!shaders.impostorTried && material.shader->impostorDesc) {
+            shaders.impostor = createShader(m_device, *material.shader->impostorDesc);
+        }
+        shaders.impostorTried = true;
+        shader = shaders.impostor.get();
+        break;
     }
     if (!shader) {
         return nullptr;

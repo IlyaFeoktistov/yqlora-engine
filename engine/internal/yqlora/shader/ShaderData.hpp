@@ -119,6 +119,9 @@ struct ShaderData {
     std::optional<rhi::ShaderDesc> instancedDesc{};
     std::optional<rhi::ShaderDesc> instancedDepthDesc{};
     std::optional<rhi::ShaderDesc> instancedVelocityDesc{};
+    // У поверхностного шейдера: он же с определением YQLORA_IMPOSTOR_CAPTURE,
+    // поверхность вместо света для запекания импостера (ImpostorBaker).
+    std::optional<rhi::ShaderDesc> impostorDesc{};
     // Размер блока Material; 0 - блока нет.
     std::uint32_t materialSize = 0;
     // В порядке объявления в шейдере.
@@ -126,7 +129,7 @@ struct ShaderData {
     std::vector<MaterialTexture> textures{};
 
     // Все варианты по порядку: так их пишет и читает кэш.
-    std::array<std::optional<rhi::ShaderDesc>*, 10> variants()
+    std::array<std::optional<rhi::ShaderDesc>*, 11> variants()
     {
         return {
             &captureDesc,
@@ -139,10 +142,11 @@ struct ShaderData {
             &instancedDesc,
             &instancedDepthDesc,
             &instancedVelocityDesc,
+            &impostorDesc,
         };
     }
 
-    std::array<const std::optional<rhi::ShaderDesc>*, 10> variants() const
+    std::array<const std::optional<rhi::ShaderDesc>*, 11> variants() const
     {
         return {
             &captureDesc,
@@ -155,6 +159,7 @@ struct ShaderData {
             &instancedDesc,
             &instancedDepthDesc,
             &instancedVelocityDesc,
+            &impostorDesc,
         };
     }
 

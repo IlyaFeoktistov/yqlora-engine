@@ -62,7 +62,58 @@ struct Surface {
 //     #else
 // Растворение уровня детализации (discardLodFade) - тоже здесь и в начале
 // цветного освещения.
-#if defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
+#if defined(YQLORA_IMPOSTOR_CAPTURE) && defined(YQLORA_FRAGMENT)
+// Запекание импостера (ImpostorBaker): вместо света - поверхность, по
+// набору каналов за проход (channel). Цели и их форматы - в ImpostorBaker.
+layout(set = 1, binding = 19, std140) uniform ImpostorBake {
+    // xyz - центр сферы импостера в осях меша, w - её радиус.
+    vec4 centerRadius;
+    // xyz - направление кадра на зрителя.
+    vec4 direction;
+    int channel;
+} impostorBake;
+
+// Каналы: повторяют ImpostorChannel в ImpostorBaker.hpp.
+#define YQLORA_IMPOSTOR_COLOR 0
+#define YQLORA_IMPOSTOR_NORMAL_DEPTH 1
+#define YQLORA_IMPOSTOR_SURFACE 2
+#define YQLORA_IMPOSTOR_EMISSION 3
+
+// Поверхность в канал запекания; альфа 1 - пиксель покрыт.
+vec4 impostorCaptureResult(Surface surface)
+{
+    if (impostorBake.channel == YQLORA_IMPOSTOR_COLOR) {
+        return vec4(surface.baseColor, 1.0);
+    }
+    if (impostorBake.channel == YQLORA_IMPOSTOR_NORMAL_DEPTH) {
+        // Глубина от передней точки сферы (0) до задней (1) вдоль взгляда.
+        float radius = impostorBake.centerRadius.w;
+        float ahead = dot(surface.position - impostorBake.centerRadius.xyz, impostorBake.direction.xyz);
+        float depth = clamp((radius - ahead) / (2.0 * radius), 0.0, 1.0);
+
+        return vec4(normalize(surface.normal) * 0.5 + 0.5, depth);
+    }
+    if (impostorBake.channel == YQLORA_IMPOSTOR_SURFACE) {
+        return vec4(surface.occlusion, surface.roughness, surface.metallic, 1.0);
+    }
+
+    return vec4(surface.emission, 1.0);
+}
+
+// Шейдер без поверхности (только свечение) запекается чёрным, с нормалью
+// вверх, на середине глубины.
+vec4 uncoloredResult(float alpha)
+{
+    if (impostorBake.channel == YQLORA_IMPOSTOR_NORMAL_DEPTH) {
+        return vec4(0.5, 1.0, 0.5, 0.5);
+    }
+    if (impostorBake.channel == YQLORA_IMPOSTOR_SURFACE) {
+        return vec4(1.0, 1.0, 0.0, 1.0);
+    }
+
+    return vec4(0.0, 0.0, 0.0, 1.0);
+}
+#elif defined(YQLORA_VELOCITY) && defined(YQLORA_FRAGMENT)
 vec4 uncoloredResult(float alpha)
 {
     discardLodFade();
@@ -335,7 +386,9 @@ vec3 surfaceLight(Surface surface)
 // HDR-цели. Альфа - из поверхности.
 vec4 shade(Surface surface)
 {
-#ifndef YQLORA_SHADES_COLOR
+#if defined(YQLORA_IMPOSTOR_CAPTURE) && defined(YQLORA_FRAGMENT)
+    return impostorCaptureResult(surface);
+#elif !defined(YQLORA_SHADES_COLOR)
     return uncoloredResult(surface.alpha);
 #else
     discardLodFade();

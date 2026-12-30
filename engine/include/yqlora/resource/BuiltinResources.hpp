@@ -36,6 +36,8 @@ inline constexpr ResourceId kToonShader = 0x109;
 inline constexpr ResourceId kDecalShader = 0x10A;
 // Ландшафт: слои по весам с переходом по высоте.
 inline constexpr ResourceId kTerrainShader = 0x10B;
+// Импостер: квадрат к камере с картинкой меша из атласа кадров (ImpostorData).
+inline constexpr ResourceId kImpostorShader = 0x10C;
 
 // Материал пустого слота: шейдер Standard, белый.
 inline constexpr ResourceId kDefaultMaterial = 0x201;

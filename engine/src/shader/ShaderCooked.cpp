@@ -9,7 +9,7 @@ namespace yqlora {
 
 namespace {
 
-constexpr std::uint32_t kShaderVersion = 7;
+constexpr std::uint32_t kShaderVersion = 8;
 
 template <typename T, typename Write>
 void writeList(const std::vector<T>& items, ByteWriter& out, Write write)

@@ -55,6 +55,9 @@ enum class MaterialPass : std::uint8_t {
     InstancedShadowDepth,
     InstancedVelocity,
     InstancedDepthPrepass,
+    // Запекание импостера (ImpostorBaker): вариант YQLORA_IMPOSTOR_CAPTURE
+    // пишет поверхность вместо света, с глубиной.
+    ImpostorCapture,
 };
 
 // Какие вершины у подмеша: обычные, со скином или экземплярами.
@@ -117,6 +120,9 @@ private:
         std::unique_ptr<rhi::Shader> instanced;
         std::unique_ptr<rhi::Shader> instancedDepth;
         std::unique_ptr<rhi::Shader> instancedVelocity;
+        // Создаётся при первом запекании импостера: в обычном кадре не нужен.
+        std::unique_ptr<rhi::Shader> impostor;
+        bool impostorTried = false;
     };
 
     GpuResourceCache<Shaders> m_shaders;

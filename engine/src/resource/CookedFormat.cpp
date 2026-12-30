@@ -1,5 +1,7 @@
 #include "yqlora/resource/CookedFormat.hpp"
 
+#include "yqlora/render/ImpostorData.hpp"
+
 #include <algorithm>
 #include <cassert>
 
@@ -90,6 +92,7 @@ void addEngineCookedFormats(CookedFormats& formats)
     formats.add(materialCookedFormat());
     formats.add(textureCookedFormat());
     formats.add(shaderCookedFormat());
+    formats.add(impostorCookedFormat());
 }
 
 } // namespace yqlora

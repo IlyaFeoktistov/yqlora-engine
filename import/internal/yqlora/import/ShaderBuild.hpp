@@ -25,6 +25,8 @@ inline constexpr char kSkyCloudsDefine[] = "YQLORA_SKY_CLOUDS";
 inline constexpr char kDepthDefine[] = "YQLORA_DEPTH";
 // Вариант векторов движения поверхностного шейдера (velocity.glsl).
 inline constexpr char kVelocityDefine[] = "YQLORA_VELOCITY";
+// Вариант запекания импостера поверхностного шейдера (lighting.glsl).
+inline constexpr char kImpostorCaptureDefine[] = "YQLORA_IMPOSTOR_CAPTURE";
 
 struct ShaderBuildRequest {
     std::string name{};

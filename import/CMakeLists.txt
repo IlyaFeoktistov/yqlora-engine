@@ -39,6 +39,7 @@ add_library(yqlora_import SHARED
     src/ShaderReflect.cpp
     src/StbImage.cpp
     src/TerrainFileWriter.cpp
+    src/ImpostorFile.cpp
     src/TextureImport.cpp
     src/TexturePrepare.cpp
     src/ZstdCompress.cpp

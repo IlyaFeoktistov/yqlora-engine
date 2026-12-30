@@ -426,6 +426,8 @@ add_library(yqlora SHARED
     src/render/ExposurePass.cpp
     src/render/DownsamplePass.cpp
     src/render/DrawBatches.cpp
+    src/render/ImpostorData.cpp
+    src/render/ImpostorBaker.cpp
     src/render/FullscreenProgram.cpp
     src/render/BloomPass.cpp
     src/render/MotionHistory.cpp
