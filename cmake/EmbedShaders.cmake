@@ -1,11 +1,12 @@
 # Вшивает файлы шейдеров в заголовок C++: таблица kEmbeddedShaders из пар
 # (путь относительно ROOT, текст). Запускается при сборке:
-#   cmake -DOUTPUT=<header> -DROOT=<папка> -DNAMESPACE=<пространство имён> -DSHADERS=<файлы через |>
-#         [-DNAMED_SHADERS=<путь>файл через |>] -P EmbedShaders.cmake
-# NAMED_SHADERS - файлы вне ROOT (заголовки библиотек) под заданным путём.
+#   cmake -DOUTPUT=<header> -DROOT=<папка> -DNAMESPACE=<пространство имён> -DLIST=<файл списка> -P EmbedShaders.cmake
+# Файл списка задаёт SHADERS (файлы под ROOT) и, если нужно, NAMED_SHADERS - файлы
+# вне ROOT (заголовки библиотек) парами "путь>файл". Список идёт файлом, а не
+# аргументом: в cmd.exe строка команды не длиннее 8191 знака.
 # Так исходники шейдеров лежат отдельными файлами, а собранной программе они не нужны на диске.
 
-string(REPLACE "|" ";" SHADERS "${SHADERS}")
+include(${LIST})
 set(DELIMITER "yqlora_shader")
 set(CONTENT "// Сгенерировано cmake/EmbedShaders.cmake из файлов шейдеров, не править руками.
 #pragma once
@@ -24,10 +25,7 @@ foreach(SHADER ${SHADERS})
     file(RELATIVE_PATH PATH ${ROOT} ${SHADER})
     list(APPEND ENTRIES "${PATH}>${SHADER}")
 endforeach()
-if(NAMED_SHADERS)
-    string(REPLACE "|" ";" NAMED_SHADERS "${NAMED_SHADERS}")
-    list(APPEND ENTRIES ${NAMED_SHADERS})
-endif()
+list(APPEND ENTRIES ${NAMED_SHADERS})
 
 foreach(ENTRY ${ENTRIES})
     string(REPLACE ">" ";" PARTS "${ENTRY}")

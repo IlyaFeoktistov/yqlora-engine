@@ -125,21 +125,21 @@ set(YQLORA_LIBRARY_SHADER_FILES
     ${YQLORA_FASTNOISELITE_GLSL}
 )
 set(YQLORA_ENGINE_SHADERS_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedShaders.hpp)
-# Список через "|": точку с запятой в команде разрезала бы оболочка.
-string(REPLACE ";" "|" YQLORA_ENGINE_SHADERS_ARG "${YQLORA_ENGINE_SHADERS}")
-# У чужих - путь и файл через ">", пары через "|".
+# У чужих - путь и файл через ">": "|" в списке пар занят под их разделитель.
 string(REPLACE "|" ">" YQLORA_LIBRARY_SHADERS_PAIRS "${YQLORA_LIBRARY_SHADERS}")
-string(REPLACE ";" "|" YQLORA_LIBRARY_SHADERS_ARG "${YQLORA_LIBRARY_SHADERS_PAIRS}")
+set(YQLORA_ENGINE_SHADERS_LIST ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedShaders.cmake)
+file(GENERATE OUTPUT ${YQLORA_ENGINE_SHADERS_LIST} CONTENT
+    "set(SHADERS \"${YQLORA_ENGINE_SHADERS}\")\nset(NAMED_SHADERS \"${YQLORA_LIBRARY_SHADERS_PAIRS}\")\n")
 add_custom_command(
     OUTPUT ${YQLORA_ENGINE_SHADERS_HEADER}
     COMMAND ${CMAKE_COMMAND}
         -DOUTPUT=${YQLORA_ENGINE_SHADERS_HEADER}
         -DROOT=${CMAKE_CURRENT_SOURCE_DIR}/shaders
         -DNAMESPACE=yqlora::shaders
-        -DSHADERS=${YQLORA_ENGINE_SHADERS_ARG}
-        -DNAMED_SHADERS=${YQLORA_LIBRARY_SHADERS_ARG}
+        -DLIST=${YQLORA_ENGINE_SHADERS_LIST}
         -P ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
-    DEPENDS ${YQLORA_ENGINE_SHADERS} ${YQLORA_LIBRARY_SHADER_FILES} ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
+    DEPENDS ${YQLORA_ENGINE_SHADERS} ${YQLORA_LIBRARY_SHADER_FILES} ${YQLORA_ENGINE_SHADERS_LIST}
+        ${PROJECT_SOURCE_DIR}/cmake/EmbedShaders.cmake
     COMMENT "Embedding engine shaders"
     VERBATIM
 )
