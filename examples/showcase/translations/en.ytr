@@ -36,6 +36,7 @@
         "showcase.hint.cave": "A cave of blockout shapes under the hill: the terrain has a hole where its meshes pass through the ground",
         "showcase.hint.chain": "A chain bridge: links on swing and twist joints, fixed at both ends",
         "showcase.hint.chop": "Punch a tree (left mouse button) - it disappears with its trunk: the punch script calls Foliage::remove for the instance it hit",
+        "showcase.hint.cloth": "Cloth and ropes are Jolt soft bodies in the same wind: the flag flaps on its pole and jumps with each blast, the curtain sways under its bar, a rope sags between two posts and another hangs free. In the editor: select one and press Simulate, paint pinning with the brush, Gizmos > Physics: cloth shows the particles and the air",
         "showcase.hint.coins": "Collect the coins: walk into them",
         "showcase.hint.controls": "WASD - walk, mouse - look, wheel - zoom, Space - jump, Shift - run, E - use, Esc - pause",
         "showcase.hint.crates": "Crates with an impact sound: push or throw them - a harder hit is louder",
@@ -134,7 +135,7 @@
         "showcase.sign.paths": "The paths: navigation",
         "showcase.sign.rails": "The rails: splines",
         "showcase.sign.range": "The shooting range: decals",
-        "showcase.sign.wind": "The meadow: wind and noise",
+        "showcase.sign.wind": "The meadow: wind, noise and cloth",
         "showcase.sign.workshop": "The workshop: physics, carrying and boxing rings",
         "showcase.sign.yard": "The animation yard",
         "showcase.title": "Yqlora Showcase"

@@ -10,9 +10,9 @@ inside is in the [cloth architecture](../architecture/cloth.md).
 
 ## 1. A flag on a pole
 
-1. Make a node with a plane mesh: "Create > Mesh > Plane grid (water)" (it has
-   64 x 64 cells; a flag is fine with your own grid of 10-20 cells). Stand
-   it up and stretch it to the size of the flag.
+1. Make a node with the cloth mesh: "Create > Mesh > Cloth (24 x 24 grid)",
+   a 1 x 1 m plane of 625 particles. Stand it up and stretch it to the size
+   of the flag.
 2. Add the **Cloth** component (the "Physics" section). In the edited
    scene the cloth is just its mesh; the soft body exists only in the game
    and in the preview.

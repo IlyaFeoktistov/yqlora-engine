@@ -1,11 +1,11 @@
 {
-    "id": "e40b1dba0930f7de",
+    "id": "4d18194b2f7fea93",
     "subresources": {
-        "impostor:Oak": "29536bf4ad00b79d",
-        "material:impostor/Oak": "94c04f5a45781512",
-        "texture:impostor/Oak/color": "311c773e5b0de8df",
-        "texture:impostor/Oak/normalDepth": "5810cc80948e8943",
-        "texture:impostor/Oak/surface": "e81a1a7f0fb65e8b"
+        "impostor:Oak": "b319add1cca82b9c",
+        "material:impostor/Oak": "9d16ca7de61b591e",
+        "texture:impostor/Oak/color": "14d216509429432a",
+        "texture:impostor/Oak/normalDepth": "41bb7e94c92e08be",
+        "texture:impostor/Oak/surface": "7e6c18dc3a6cd110"
     },
     "version": 1
 }

@@ -51,9 +51,11 @@
 #include <yqlora/core/JsonId.hpp>
 #include <yqlora/editor/BodyChainBuilder.hpp>
 #include <yqlora/editor/ChainBuilder.hpp>
+#include <yqlora/editor/ClothEditing.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/ImpostorBaking.hpp>
 #include <yqlora/editor/NewScene.hpp>
+#include <yqlora/editor/RopeBuilder.hpp>
 #include <yqlora/editor/TerrainBrushes.hpp>
 #include <yqlora/editor/TerrainErosion.hpp>
 #include <yqlora/foliage/Foliage.hpp>
@@ -99,6 +101,7 @@
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/CapsuleCollider.hpp>
 #include <yqlora/physics/CharacterController.hpp>
+#include <yqlora/physics/Cloth.hpp>
 #include <yqlora/physics/ConvexCollider.hpp>
 #include <yqlora/physics/CylinderCollider.hpp>
 #include <yqlora/physics/Joint.hpp>
@@ -107,6 +110,7 @@
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
 #include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/RigidBody.hpp>
+#include <yqlora/physics/Rope.hpp>
 #include <yqlora/physics/SphereCollider.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
@@ -130,6 +134,7 @@
 #include <yqlora/render/PointLight3D.hpp>
 #include <yqlora/render/PostProcessSystem.hpp>
 #include <yqlora/render/PostProcessVolume.hpp>
+#include <yqlora/render/PrimitiveMeshes.hpp>
 #include <yqlora/render/Renderer.hpp>
 #include <yqlora/render/SpotLight3D.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
@@ -497,7 +502,15 @@ constexpr Text kTexts[] = {
      "the instance it hit",
      "Ударьте дерево (левая кнопка мыши) - оно пропадёт вместе со стволом: скрипт удара зовёт Foliage::remove для "
      "экземпляра, в который попал"},
-    {"showcase.sign.wind", "The meadow: wind and noise", "Луг: ветер и шумы"},
+    {"showcase.sign.wind", "The meadow: wind, noise and cloth", "Луг: ветер, шумы и ткань"},
+    {"showcase.hint.cloth",
+     "Cloth and ropes are Jolt soft bodies in the same wind: the flag flaps on its pole and jumps with each blast, the "
+     "curtain sways under its bar, a rope sags between two posts and another hangs free. In the editor: select one and "
+     "press Simulate, paint pinning with the brush, Gizmos > Physics: cloth shows the particles and the air",
+     "Ткань и верёвки - мягкие тела Jolt в том же ветре: флаг полощется на древке и дёргается от каждого взрыва, штора "
+     "колышется под перекладиной, одна верёвка провисает между столбами, другая висит свободно. В редакторе: выберите "
+     "любую и нажмите \"Симулировать\", закрепление рисуется кистью, Гизмо > Физика: частицы тканей показывает частицы "
+     "и воздух"},
     {"showcase.hint.wind",
      "One wind zone blows over the whole world: grass, flowers and tree crowns sway in it, gusts roll over the "
      "meadow as waves, and the wind sound grows with each gust. In the editor: Gizmos > Wind shows the field as arrows",
@@ -708,6 +721,10 @@ struct Assets {
     ResourceId lampGlowMaterial = 0;
     ResourceId crateMaterial = 0;
     ResourceId waterMaterial = 0;
+    // Ткань видна с обеих сторон; верёвка - трубка.
+    ResourceId flagCloth = 0;
+    ResourceId curtainCloth = 0;
+    ResourceId ropeMaterial = 0;
     ResourceId flameMaterial = 0;
     ResourceId ice = 0;
     ResourceId bouncy = 0;
@@ -4756,6 +4773,121 @@ void addWorldWind(const Generator& generator, Node& root)
     generator.script(node, "WindSound", {{"fullSpeed", 12.0f}, {"maxVolume", 0.7f}});
 }
 
+// Ткань в квартале "Ветер": флаг у мины (его дёргает взрыв), штора под
+// перекладиной в ветре мира, верёвка между столбами и свободно висящая.
+void buildCloth(const Generator& generator, Node3D& area)
+{
+    const Assets& assets = generator.assets;
+    constexpr auto kRow = static_cast<int>(kClothGridSegments) + 1;
+    // Ткань из встроенного меша 1 x 1 в плоскости XZ; стоймя верхний ряд
+    // (вершины 0..kRow-1) вверху, левый столбец - вершины v * kRow.
+    const auto cloth = [&](const std::string& name,
+                           ResourceId material,
+                           const Vec3& position,
+                           const Vec3& size,
+                           editor::ClothPreset preset) -> Cloth& {
+        Node3D& node = meshNode(area, name, builtin::kClothMesh, material, position);
+        node.transform().setRotationDegrees({90.0f, 0.0f, 0.0f});
+        node.transform().setScale({size.x, 1.0f, size.y});
+        auto& result = node.addComponent<Cloth>();
+        editor::applyClothPreset(result, preset);
+
+        return result;
+    };
+
+    // Флаг 2 x 1.2 м на древке у мины: край у древка закреплён.
+    block(
+        area,
+        "Flag Pole",
+        BlockoutKind::Cylinder,
+        {0.12f, 4.5f, 0.12f},
+        {4.0f, 2.25f, -4.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    Cloth& flag = cloth("Flag", assets.flagCloth, {5.06f, 3.8f, -4.0f}, {2.0f, 1.2f, 0.0f}, editor::ClothPreset::Flag);
+    std::vector<float> pole(static_cast<std::size_t>(kRow * kRow), kFreeWeight);
+    for (int v = 0; v < kRow; ++v) {
+        pole[static_cast<std::size_t>(v * kRow)] = kPinnedWeight;
+    }
+    flag.setPinWeights(pole);
+
+    // Штора 3 x 2.6 м под перекладиной: верхний ряд закреплён.
+    block(
+        area,
+        "Curtain Bar",
+        BlockoutKind::Box,
+        {3.4f, 0.1f, 0.1f},
+        {-3.0f, 3.0f, -13.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    for (const float x : {-4.65f, -1.35f}) {
+        block(
+            area,
+            x < -3.0f ? "Curtain Post Left" : "Curtain Post Right",
+            BlockoutKind::Box,
+            {0.1f, 3.0f, 0.1f},
+            {x, 1.5f, -13.0f},
+            builtin::kBlockoutDarkMaterial
+        );
+    }
+    Cloth& curtain = cloth(
+        "Curtain",
+        assets.curtainCloth,
+        {-3.0f, 1.65f, -13.0f},
+        {3.0f, 2.6f, 0.0f},
+        editor::ClothPreset::Curtain
+    );
+    std::vector<float> top(static_cast<std::size_t>(kRow), kPinnedWeight);
+    curtain.setPinWeights(top);
+
+    // Верёвка между столбами с запасом в пятую часть и свободно висящая.
+    for (const float z : {-3.0f, 4.0f}) {
+        block(
+            area,
+            z < 0.0f ? "Rope Post Far" : "Rope Post Near",
+            BlockoutKind::Box,
+            {0.2f, 2.6f, 0.2f},
+            {17.0f, 1.3f, z},
+            builtin::kBlockoutDarkMaterial
+        );
+    }
+    const auto addRope = [&](const editor::RopeSettings& settings) {
+        std::unique_ptr<Node> made = editor::buildRope(settings, {});
+        REQUIRE(made);
+        made->getComponent<MeshRenderer>()->setMaterials({{assets.ropeMaterial}});
+        area.addChild(std::move(made));
+    };
+    addRope(
+        {.name = "Rope", .start = {17.0f, 2.55f, -3.0f}, .end = {17.0f, 2.55f, 4.0f}, .slack = 0.2f, .radius = 0.02f}
+    );
+    block(
+        area,
+        "Hook Beam",
+        BlockoutKind::Box,
+        {0.2f, 0.2f, 1.6f},
+        {17.0f, 3.5f, 7.0f},
+        builtin::kBlockoutDarkMaterial
+    );
+    block(
+        area,
+        "Hook Post",
+        BlockoutKind::Box,
+        {0.2f, 3.5f, 0.2f},
+        {17.0f, 1.75f, 7.7f},
+        builtin::kBlockoutDarkMaterial
+    );
+    addRope(
+        {.name = "Hanging Rope",
+         .start = {17.0f, 3.4f, 6.4f},
+         .end = {17.0f, 1.0f, 6.4f},
+         .slack = 0.0f,
+         .radius = 0.03f,
+         .attachEnd = false}
+    );
+
+    hint(generator, area, "Cloth Hint", {10.0f, 0.0f, 0.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.cloth");
+}
+
 // Квартал "Ветер": луг, где видно ветер мира, взрыв ветра раз в пять
 // секунд, сквозняк полосой, две трубы - дым с модулем ветра и без, и
 // столбы с текстурами шума.
@@ -4823,6 +4955,7 @@ void buildWind(const Generator& generator, Node3D& area)
         block(area, name, BlockoutKind::Box, {2.0f, 3.0f, 2.0f}, {x, 1.5f, 9.0f}, material);
     }
     hint(generator, area, "Noise Hint", {11.0f, 0.0f, 5.0f}, {9.0f, 3.0f, 4.0f}, "showcase.hint.noise");
+    buildCloth(generator, area);
 }
 
 // Участок сетки высот field (side отсчётов через step) вокруг точки мира
@@ -5434,6 +5567,20 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     lampGlow.values["emission"] = {1.0f, 0.8f, 0.55f};
     lampGlow.values["emissionIntensity"] = {40000.0f};
     assets.lampGlowMaterial = material("LampGlow", lampGlow);
+    MaterialData flagCloth;
+    flagCloth.values["baseColor"] = {0.75f, 0.12f, 0.1f, 1.0f};
+    flagCloth.values["roughness"] = {0.85f};
+    flagCloth.cull = MaterialCull::None;
+    assets.flagCloth = material("Flag Cloth", flagCloth);
+    MaterialData curtainCloth;
+    curtainCloth.values["baseColor"] = {0.2f, 0.32f, 0.55f, 1.0f};
+    curtainCloth.values["roughness"] = {0.9f};
+    curtainCloth.cull = MaterialCull::None;
+    assets.curtainCloth = material("Curtain Cloth", curtainCloth);
+    MaterialData rope;
+    rope.values["baseColor"] = {0.55f, 0.42f, 0.25f, 1.0f};
+    rope.values["roughness"] = {0.95f};
+    assets.ropeMaterial = material("Rope", rope);
     MaterialData swamp;
     swamp.values["baseColor"] = {0.25f, 0.32f, 0.12f, 1.0f};
     swamp.values["roughness"] = {0.9f};
@@ -6929,6 +7076,44 @@ TEST_CASE("Showcase: on the meadow the blast blows out in pulses, the wind sound
         return emitter.particleCount() > 0 ? sum / static_cast<float>(emitter.particleCount()) : 0.0f;
     };
     CHECK(sideways(*drifting) > sideways(*still) + 1.0f);
+}
+
+TEST_CASE("Showcase: on the meadow the flag flies in the wind, the curtain sways and the rope sags between its posts")
+{
+    Showcase showcase;
+    startInArea(showcase, "Wind");
+    auto* flag = findInLevel<Cloth>(showcase, "Wind/Flag");
+    auto* curtain = findInLevel<Cloth>(showcase, "Wind/Curtain");
+    auto* rope = findInLevel<Rope>(showcase, "Wind/Rope");
+    auto* hanging = findInLevel<Rope>(showcase, "Wind/Hanging Rope");
+    REQUIRE(flag);
+    REQUIRE(curtain);
+    REQUIRE(rope);
+    REQUIRE(hanging);
+    // Игрок с камерой - у ткани: дальняя ткань по бюджету скорости замирает.
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    REQUIRE(player);
+    player->setWorldPosition(kWindAt + Vec3(8.0f, 0.5f, 2.0f));
+    showcase.run(1.0f);
+    REQUIRE(flag->vertexCount() > 0);
+    CHECK_FALSE(flag->frozen());
+    const int row = static_cast<int>(kClothGridSegments) + 1;
+    // Свободный край флага ходит на ветру и от взрывов: за окно больше
+    // периода взрыва он хоть раз уходит от древка вбок.
+    const int tip = row / 2 * row + row - 1;
+    const Vec3 pole = flag->vertexPosition(row / 2 * row);
+    float sideways = 0.0f;
+    for (int i = 0; i < 60; ++i) {
+        showcase.run(0.1f);
+        const Vec3 away = flag->vertexPosition(tip) - pole;
+        sideways = std::max(sideways, std::abs(away.z));
+    }
+    CHECK(sideways > 0.3f);
+    // Закреплённое на месте, свободное провисло.
+    CHECK(glm::length(flag->vertexPosition(row / 2 * row) - pole) < 1e-3f);
+    CHECK(curtain->vertexPosition(0).y > curtain->vertexPosition(row * row - 1).y + 2.0f);
+    CHECK(rope->point(0.5f).y < rope->point(0.0f).y - 0.5f);
+    CHECK(hanging->point(1.0f).y < hanging->point(0.0f).y - 2.0f);
 }
 
 TEST_CASE("Showcase: trees and bushes have levels of detail and baked impostors for the distance")

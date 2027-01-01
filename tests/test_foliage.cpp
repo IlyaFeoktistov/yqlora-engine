@@ -157,8 +157,12 @@ TEST_CASE_FIXTURE(FoliageFixture, "Foliage: add, remove and removeInRadius chang
     CHECK(foliage->instances().size() == 4);
 
     std::string error;
-    std::ifstream stream(directory / "forest.yfoliage", std::ios::binary);
-    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+    std::vector<std::uint8_t> bytes;
+    {
+        // Файл закрывается до следующей записи: Windows не заменяет открытый файл.
+        std::ifstream stream(directory / "forest.yfoliage", std::ios::binary);
+        bytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+    }
     const auto file = foliageFromBytes(bytes, error);
     REQUIRE(file);
     CHECK(file->instances.size() == 9);

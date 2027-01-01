@@ -2,7 +2,7 @@
     "root": {
         "children": [
             {
-                "id": "ad93911f0d88af50",
+                "id": "c3e3c53c355d1e60",
                 "overrides": [
                     {
                         "node": "a354fd1ff0c467c5",
@@ -44,17 +44,17 @@
                         "node": "19264449817bf8f3",
                         "property": "materials",
                         "value": [
-                            "1fda610584b8bcab",
-                            "43f141147041b78a"
+                            "6dec0600123ee2f7",
+                            "8acce8023cc40128"
                         ]
                     }
                 ],
-                "prefab": "755c646e17fb3f35"
+                "prefab": "290989ee9d395740"
             }
         ],
         "components": [
             {
-                "id": "5a8f04a5459a2e46",
+                "id": "b2b95f86d2491f0d",
                 "properties": {
                     "position": [
                         0.0,
@@ -75,7 +75,7 @@
                 "type": "Transform3D"
             },
             {
-                "id": "14c37dc9d6046924",
+                "id": "02f5529ee5ad5f55",
                 "properties": {
                     "center": [
                         0.0,
@@ -86,7 +86,7 @@
                     "enabled": true,
                     "height": 9.0,
                     "isTrigger": false,
-                    "material": "52cb3bbce8bfaaf5",
+                    "material": "aa0ab2d71c601d6a",
                     "onTriggerEnter": [],
                     "onTriggerExit": [],
                     "radius": 0.30000001192092896,
@@ -99,7 +99,7 @@
                 "type": "CapsuleCollider"
             }
         ],
-        "id": "b3ec8ca6b5d44171",
+        "id": "21c01b98700a29d0",
         "properties": {
             "active": true,
             "groups": [],

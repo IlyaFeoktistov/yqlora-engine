@@ -13,8 +13,13 @@ std::span<const BuiltinMesh> builtinMeshes()
         {builtin::kPlaneMesh, "plane", &makePlane},
         {builtin::kCapsuleMesh, "capsule", &makeCapsule},
         {builtin::kCylinderMesh, "cylinder", &makeCylinder},
-        {builtin::kPlaneGridMesh, "plane grid", [] {
+        {builtin::kPlaneGridMesh,
+         "plane grid",
+         [] {
              return makePlaneGrid(kPlaneGridSegments);
+         }},
+        {builtin::kClothMesh, "cloth", [] {
+             return makePlaneGrid(kClothGridSegments);
          }},
     };
 

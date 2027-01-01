@@ -1,8 +1,8 @@
 {
-    "albedo": "bb178414b78aa6dc",
-    "mask": "9e86c9d604f4db29",
-    "normal": "fcf6825b96630eb1",
-    "physicsMaterial": "5231019b64f6b636",
+    "albedo": "15f961f5b3b36650",
+    "mask": "fbd0a3e2397a6f7e",
+    "normal": "0fe6ab174b41aff8",
+    "physicsMaterial": "1508f7d26ce51aa8",
     "tiling": 6.0,
     "triplanar": true,
     "version": 1

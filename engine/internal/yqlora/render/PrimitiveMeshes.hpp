@@ -16,6 +16,8 @@ YQLORA_API MeshData makePlane();  // 1 x 1 на плоскости XZ, норм�
 YQLORA_API MeshData makePlaneGrid(std::uint32_t segments);
 // Клеток по стороне у встроенной плоскости с сеткой (builtin::kPlaneGridMesh).
 inline constexpr std::uint32_t kPlaneGridSegments = 64;
+// Клеток на сторону встроенного меша ткани: 25 x 25 = 625 частиц.
+inline constexpr std::uint32_t kClothGridSegments = 24;
 // Ось Y, радиус 0.5, высота 2 (у капсулы - вместе с полусферами): как у
 // коллайдеров по умолчанию, поэтому игрок из капсулы - меш и коллайдер одного размера.
 YQLORA_API MeshData makeCapsule();

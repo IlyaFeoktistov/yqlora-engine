@@ -4200,7 +4200,8 @@
         "plane": "Plane",
         "capsule": "Capsule",
         "cylinder": "Cylinder",
-        "plane_grid": "Plane grid (water)"
+        "plane_grid": "Plane grid (water)",
+        "cloth": "Cloth (24 x 24 grid)"
     },
     "category": {
         "Logic": "Logic",
