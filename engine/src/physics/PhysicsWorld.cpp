@@ -7,6 +7,7 @@
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
 #include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/physics/Cloth.hpp"
 #include "yqlora/physics/Collider.hpp"
 #include "yqlora/physics/Joint.hpp"
 #include "yqlora/physics/JoltBodyMass.hpp"
@@ -58,6 +59,7 @@ PhysicsWorld::Impl::Impl(Scene& scene, PhysicsRuntime& physicsRuntime, const Phy
     , chains(scene, system, bodies, physicsRuntime.materials())
     , foliage(scene, system, bodies, physicsRuntime.meshShapes(), physicsRuntime.materials())
     , ragdolls(scene, system, bodies, physicsRuntime.materials(), ignores)
+    , cloths(scene, system, bodies, physicsRuntime.materials(), physicsRuntime.tempAllocator())
     , contacts(scene, bodies)
     , queries(system, bodies)
 {
@@ -76,6 +78,7 @@ PhysicsWorld::Impl::Impl(Scene& scene, PhysicsRuntime& physicsRuntime, const Phy
     system.SetCombineFriction(combineJoltFriction);
     system.SetCombineRestitution(combineJoltRestitution);
     system.SetContactListener(&listener);
+    system.SetSoftBodyContactListener(&cloths);
 }
 
 PhysicsWorld::PhysicsWorld(Scene& scene)
@@ -145,6 +148,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.chains.sync();
     world.foliage.sync();
     world.ragdolls.sync();
+    world.cloths.sync();
     world.characters.sync();
     PhysicsMaterialCache& materials = world.runtime.materials();
     materials.refresh(scene().services().resources());
@@ -157,6 +161,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.bodies.beforeStep(stepSeconds);
     world.chains.beforeStep();
     world.ragdolls.beforeStep(stepSeconds);
+    world.cloths.beforeStep();
     const JPH::EPhysicsUpdateError errors = world.system.Update(
         stepSeconds,
         kCollisionStepsPerStep,
@@ -169,6 +174,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     const std::vector<RawContact> touches = world.listener.take();
     world.chains.afterStep(touches);
     world.ragdolls.afterStep();
+    world.cloths.afterStep();
     world.contacts.deliver(touches);
     // У флагов Jolt нет operator~: новые ошибки - побитово по числам.
     using Flags = std::underlying_type_t<JPH::EPhysicsUpdateError>;
@@ -185,6 +191,7 @@ void PhysicsWorld::update(float /*deltaSeconds*/)
         const float fraction = scene().time().fixedStepFraction();
         m_impl->bodies.interpolate(fraction);
         m_impl->chains.interpolate(fraction);
+        m_impl->cloths.interpolate(fraction);
     }
 }
 
@@ -271,6 +278,17 @@ PhysicsRagdolls* PhysicsWorldJolt::ragdollsOf(Scene& scene)
     return world && world->m_impl ? &world->m_impl->ragdolls : nullptr;
 }
 
+PhysicsCloths* PhysicsWorldJolt::clothsOf(const Component& component)
+{
+    PhysicsWorld::Impl* impl = existingImplOf(component);
+    if (!impl) {
+        return nullptr;
+    }
+    impl->cloths.sync();
+
+    return &impl->cloths;
+}
+
 JoltWorld PhysicsWorldJolt::worldOf(const Component& component)
 {
     PhysicsWorld::Impl* impl = createdImplOf(component);
@@ -335,6 +353,27 @@ void PhysicsWorldAccess::tuned(Ragdoll& ragdoll)
 {
     if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(ragdoll)) {
         impl->ragdolls.tuned(ragdoll);
+    }
+}
+
+void PhysicsWorldAccess::changed(Cloth& cloth)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::createdImplOf(cloth)) {
+        impl->cloths.changed(cloth);
+    }
+}
+
+void PhysicsWorldAccess::left(Cloth& cloth)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(cloth)) {
+        impl->cloths.left(cloth);
+    }
+}
+
+void PhysicsWorldAccess::tuned(Cloth& cloth)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(cloth)) {
+        impl->cloths.tuned(cloth);
     }
 }
 
@@ -404,6 +443,11 @@ float PhysicsWorldAccess::bodyMass(const PhysicsWorld& world, NodeId owner)
 std::uint64_t PhysicsWorldAccess::meshShapesCooked(const PhysicsWorld& world)
 {
     return world.m_impl ? world.m_impl->runtime.meshShapes().cooked() : 0;
+}
+
+std::size_t PhysicsWorldAccess::softBodyCount(const PhysicsWorld& world)
+{
+    return world.m_impl ? world.m_impl->cloths.softBodyCount() : 0;
 }
 
 void PhysicsWorldAccess::flush(PhysicsWorld& world)

@@ -63,6 +63,7 @@ inline constexpr const char* kSliderJoint = "\uE1C6";        // move-horizontal
 inline constexpr const char* kDistanceJoint = "\uE14B";      // ruler
 inline constexpr const char* kConeJoint = "\uE523";          // cone
 inline constexpr const char* kPhysicsChain = "\uE5DA";       // worm
+inline constexpr const char* kCloth = "\uE0D1";              // flag
 inline constexpr const char* kScript = "\uE093";             // code
 inline constexpr const char* kCameraRig = "\uE064";          // camera
 inline constexpr const char* kStaticCamera = "\uE57D";       // cctv

@@ -9,6 +9,7 @@
 namespace yqlora {
 
 class CharacterController;
+class Cloth;
 class Collider;
 class Joint;
 class PhysicsChain;
@@ -42,6 +43,11 @@ struct YQLORA_API PhysicsWorldAccess {
     static void changed(Ragdoll& ragdoll);
     static void left(Ragdoll& ragdoll);
     static void tuned(Ragdoll& ragdoll);
+    // Ткань вошла в сцену или её мягкое тело нужно построить заново, ушла,
+    // сменила значения, которые применяются к готовому телу.
+    static void changed(Cloth& cloth);
+    static void left(Cloth& cloth);
+    static void tuned(Cloth& cloth);
 
     // Для проверок: число тел и масса тела узла-хозяина (0 - тела нет).
     // Тела перестраиваются перед шагом, поэтому числа - на последний шаг.
@@ -49,6 +55,8 @@ struct YQLORA_API PhysicsWorldAccess {
     static float bodyMass(const PhysicsWorld& world, NodeId owner);
     // Сколько форм из мешей приготовила среда мира.
     static std::uint64_t meshShapesCooked(const PhysicsWorld& world);
+    // Мягких тел в мире Jolt (ткани и верёвки).
+    static std::size_t softBodyCount(const PhysicsWorld& world);
     // Перестраивает изменённые тела сейчас, как перед шагом.
     static void flush(PhysicsWorld& world);
 };

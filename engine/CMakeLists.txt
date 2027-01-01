@@ -558,6 +558,9 @@ add_library(yqlora SHARED
     src/physics/CapsuleCollider.cpp
     src/physics/CharacterController.cpp
     src/physics/CharacterControllerControl.cpp
+    src/physics/Cloth.cpp
+    src/physics/ClothControl.cpp
+    src/physics/ClothMesh.cpp
     src/physics/ColliderMeshSource.cpp
     src/physics/ColliderShape.cpp
     src/physics/ConvexCollider.cpp
@@ -579,6 +582,7 @@ add_library(yqlora SHARED
     src/physics/PhysicsChain.cpp
     src/physics/PhysicsChainControl.cpp
     src/physics/PhysicsChains.cpp
+    src/physics/PhysicsCloths.cpp
     src/physics/PhysicsFoliage.cpp
     src/physics/PhysicsCharacters.cpp
     src/physics/PhysicsJoints.cpp

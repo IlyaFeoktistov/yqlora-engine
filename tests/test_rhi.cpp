@@ -354,6 +354,50 @@ TEST_CASE("GpuMeshCache: a new revision replaces the copy")
     CHECK(cache.get(item).indexCount == 6);
 }
 
+TEST_CASE("GpuMeshCache: a mesh that moves every frame rewrites its vertices in place, never a buffer a frame drew")
+{
+    RecordingDevice device;
+    GpuMeshCache cache(device);
+    MeshData mesh;
+    mesh.vertices = {{Vec3(0.0f), Vec3(0.0f, 1.0f, 0.0f)}, {Vec3(1.0f), Vec3(0.0f, 1.0f, 0.0f)}};
+    mesh.indices = {0, 1, 0};
+    DrawItem item{.mesh = &mesh, .meshId = 7, .meshRevision = 1};
+    const GpuMesh* copy = &cache.get(item);
+    cache.endFrame();
+
+    // Кадр за кадром: та же копия, а буфер вершин не тот, которым рисовал
+    // любой из кадров в полёте.
+    std::vector<const rhi::Buffer*> drawn;
+    for (std::uint64_t revision = 2; revision < 8; ++revision) {
+        mesh.vertices[1].position.y = static_cast<float>(revision);
+        item.meshRevision = revision;
+        const GpuMesh& gpu = cache.get(item);
+        CHECK(&gpu == copy);
+        for (std::size_t back = 1; back < rhi::kFramesInFlight && back <= drawn.size(); ++back) {
+            CHECK(gpu.vertices.get() != drawn[drawn.size() - back]);
+        }
+        drawn.push_back(gpu.vertices.get());
+        cache.endFrame();
+    }
+    CHECK(cache.vertexRewrites() == 6);
+
+    SUBCASE("a second revision in the same frame makes a new copy")
+    {
+        item.meshRevision = 100;
+        cache.get(item);
+        item.meshRevision = 101;
+        cache.get(item);
+        CHECK(cache.vertexRewrites() == 7);
+    }
+    SUBCASE("other indices make a new copy")
+    {
+        mesh.indices = {1, 0, 1};
+        item.meshRevision = 100;
+        cache.get(item);
+        CHECK(cache.vertexRewrites() == 6);
+    }
+}
+
 TEST_CASE("Renderer: a frame with the editor passes goes through the RHI contracts")
 {
     // Рендерер не знает API: на тестовом устройстве он проходит все его проверки

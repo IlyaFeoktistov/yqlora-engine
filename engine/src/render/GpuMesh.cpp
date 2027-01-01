@@ -3,6 +3,10 @@
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/MeshData.hpp"
 
+#define XXH_INLINE_ALL
+#include <xxhash.h>
+
+#include <algorithm>
 #include <cstddef>
 #include <span>
 
@@ -32,6 +36,26 @@ rhi::VertexLayout meshVertexLayout()
     };
 }
 
+namespace {
+
+// Отпечаток индексов всех уровней подряд, как их получает видеокарта, без
+// сборки общего списка.
+std::uint64_t indexHashOf(const MeshData& data)
+{
+    XXH3_state_t* state = XXH3_createState();
+    XXH3_64bits_reset(state);
+    XXH3_64bits_update(state, data.indices.data(), data.indices.size() * sizeof(std::uint32_t));
+    for (const MeshLod& lod : data.lods) {
+        XXH3_64bits_update(state, lod.indices.data(), lod.indices.size() * sizeof(std::uint32_t));
+    }
+    const std::uint64_t hash = XXH3_64bits_digest(state);
+    XXH3_freeState(state);
+
+    return hash;
+}
+
+} // namespace
+
 std::unique_ptr<GpuMesh> uploadMesh(rhi::Device& device, const MeshData& data)
 {
     const std::span<const std::byte> vertices = std::as_bytes(std::span(data.vertices));
@@ -42,6 +66,7 @@ std::unique_ptr<GpuMesh> uploadMesh(rhi::Device& device, const MeshData& data)
     mesh->vertices = device.createBuffer({.size = vertices.size(), .usage = rhi::BufferUsage::Vertex}, vertices);
     mesh->indices = device.createBuffer({.size = indices.size(), .usage = rhi::BufferUsage::Index}, indices);
     mesh->indexCount = static_cast<std::uint32_t>(drawn.size());
+    mesh->indexHash = indexHashOf(data);
     if (!data.skin.empty()) {
         const std::span<const std::byte> skin = std::as_bytes(std::span(data.skin));
         mesh->skin = device.createBuffer({.size = skin.size(), .usage = rhi::BufferUsage::Vertex}, skin);
@@ -77,9 +102,48 @@ const GpuMesh& GpuMeshCache::get(const DrawItem& item)
 
 const GpuMesh& GpuMeshCache::get(ResourceId id, std::uint64_t revision, const MeshData& mesh)
 {
-    return m_meshes.get(id, revision, [&] {
-        return uploadMesh(m_device, mesh);
-    });
+    return m_meshes.get(
+        id,
+        revision,
+        [&] {
+            auto gpu = uploadMesh(m_device, mesh);
+            gpu->writtenFrame = m_frame;
+
+            return gpu;
+        },
+        [&](GpuMesh& gpu, std::uint64_t /*oldRevision*/) {
+            return rewrite(gpu, mesh);
+        }
+    );
+}
+
+bool GpuMeshCache::rewrite(GpuMesh& gpu, const MeshData& mesh)
+{
+    const std::span<const std::byte> vertices = std::as_bytes(std::span(mesh.vertices));
+    // Вторая запись за кадр попала бы в буфер, которым этот кадр уже
+    // рисовал: тогда копия заново.
+    const bool same = gpu.writtenFrame != m_frame && !gpu.skin && mesh.skin.empty()
+                      && gpu.vertices->desc().size == vertices.size() && gpu.indexHash == indexHashOf(mesh);
+    if (!same || vertices.empty()) {
+        return false;
+    }
+    if (gpu.spareVertices.empty()) {
+        // Первая смена: неподвижный буфер уходит, когда его дорисуют.
+        const rhi::BufferDesc desc{.size = vertices.size(), .usage = rhi::BufferUsage::Vertex, .dynamic = true};
+        gpu.vertices = m_device.createBuffer(desc);
+        for (int i = 1; i < rhi::kFramesInFlight; ++i) {
+            gpu.spareVertices.push_back(m_device.createBuffer(desc));
+        }
+    } else {
+        // Запасной, которым дольше всех не рисовали, - спереди.
+        std::swap(gpu.vertices, gpu.spareVertices.front());
+        std::rotate(gpu.spareVertices.begin(), gpu.spareVertices.begin() + 1, gpu.spareVertices.end());
+    }
+    gpu.vertices->write(0, vertices);
+    gpu.writtenFrame = m_frame;
+    ++m_vertexRewrites;
+
+    return true;
 }
 
 namespace {
@@ -97,6 +161,7 @@ GpuMeshCache::GpuMeshCache(rhi::Device& device)
 
 void GpuMeshCache::endFrame()
 {
+    ++m_frame;
     m_meshes.endFrame();
     m_instances.endFrame();
     m_frameLists.clear();

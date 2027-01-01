@@ -864,7 +864,7 @@ std::optional<ContactSide> PhysicsBodies::sideOf(std::uint32_t joltId, std::uint
         return std::nullopt;
     }
     const auto [owner, kind, link, chain] = found->second;
-    if (kind == JoltBodyKind::Character) {
+    if (kind == JoltBodyKind::Character || kind == JoltBodyKind::SoftBody) {
         return ContactSide{owner, BodyPart{.collider = 0, .node = owner}, false};
     }
     if (kind == JoltBodyKind::ChainLink) {
@@ -1113,6 +1113,23 @@ void PhysicsBodies::addCharacterBody(JPH::BodyID id, NodeId owner)
 }
 
 void PhysicsBodies::removeCharacterBody(JPH::BodyID id)
+{
+    m_byJoltId.erase(id.GetIndexAndSequenceNumber());
+}
+
+bool PhysicsBodies::isCharacterBody(std::uint32_t joltId) const
+{
+    const auto found = m_byJoltId.find(joltId);
+
+    return found != m_byJoltId.end() && found->second.kind == JoltBodyKind::Character;
+}
+
+void PhysicsBodies::addSoftBody(JPH::BodyID id, NodeId owner)
+{
+    m_byJoltId[id.GetIndexAndSequenceNumber()] = {owner, JoltBodyKind::SoftBody};
+}
+
+void PhysicsBodies::removeSoftBody(JPH::BodyID id)
 {
     m_byJoltId.erase(id.GetIndexAndSequenceNumber());
 }

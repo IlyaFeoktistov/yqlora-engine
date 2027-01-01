@@ -4,14 +4,51 @@
 #include "yqlora/physics/JoltMaterials.hpp"
 
 #include <Jolt/Physics/Body/Body.h>
+#include <Jolt/Physics/Collision/Shape/CompoundShape.h>
+#include <Jolt/Physics/Collision/Shape/DecoratedShape.h>
+#include <Jolt/Physics/SoftBody/SoftBodyMotionProperties.h>
 
 namespace yqlora {
 
 namespace {
 
+const PhysicsMaterialData& dataOf(const JPH::PhysicsMaterial* material)
+{
+    return static_cast<const JoltPhysicsMaterial*>(material)->data();
+}
+
+// Материал фигуры без части: первая выпуклая фигура в глубину. У сетки и
+// карты высот номер треугольника нужен, без него - материал по умолчанию.
+const JPH::PhysicsMaterial* wholeMaterialOf(const JPH::Shape& shape)
+{
+    switch (shape.GetType()) {
+    case JPH::EShapeType::Convex: return shape.GetMaterial(JPH::SubShapeID());
+    case JPH::EShapeType::Decorated:
+        return wholeMaterialOf(*static_cast<const JPH::DecoratedShape&>(shape).GetInnerShape());
+    case JPH::EShapeType::Compound: {
+        const auto& compound = static_cast<const JPH::CompoundShape&>(shape);
+        return compound.GetNumSubShapes() > 0 ? wholeMaterialOf(*compound.GetSubShape(0).mShape)
+                                              : JPH::PhysicsMaterial::sDefault.GetPtr();
+    }
+    default: return JPH::PhysicsMaterial::sDefault.GetPtr();
+    }
+}
+
 const PhysicsMaterialData& materialOf(const JPH::Body& body, const JPH::SubShapeID& part)
 {
-    return static_cast<const JoltPhysicsMaterial*>(body.GetShape()->GetMaterial(part))->data();
+    // Касание мягкого тела Jolt сводит без частей (пустые SubShapeID), а
+    // пустая часть у составной фигуры или у мягкого тела - номер за концом.
+    if (!part.IsEmpty()) {
+        return dataOf(body.GetShape()->GetMaterial(part));
+    }
+    if (body.IsSoftBody()) {
+        const auto& soft = *static_cast<const JPH::SoftBodyMotionProperties*>(body.GetMotionProperties());
+        const JPH::PhysicsMaterialList& materials = soft.GetMaterials();
+
+        return dataOf(materials.empty() ? JPH::PhysicsMaterial::sDefault.GetPtr() : materials.front().GetPtr());
+    }
+
+    return dataOf(wholeMaterialOf(*body.GetShape()));
 }
 
 } // namespace

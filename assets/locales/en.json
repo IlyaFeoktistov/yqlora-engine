@@ -162,6 +162,10 @@
             "description": "A long body that bends along its length: a snake, a worm, a tail, a tentacle. Links are capsules with muscles toward a target bend and a grip on the ground.",
             "name": "Body chain"
         },
+        "Cloth": {
+            "description": "A flag, curtain, cape or awning: the node mesh hangs from pinned vertices, collides with bodies and characters and sways.",
+            "name": "Cloth"
+        },
         "RigidBody": {
             "description": "A rigid body: the node moves by forces and collisions, or is moved by code (kinematic), or stays put (static).",
             "name": "Rigid body"
@@ -1662,6 +1666,13 @@
         "maxTorque": "Muscle torque, N*m",
         "sideGrip": "Side grip",
         "forwardGrip": "Forward grip",
+        "stretchStiffness": "Stretch stiffness",
+        "shearStiffness": "Shear stiffness",
+        "bendStiffness": "Bend stiffness",
+        "massPerArea": "Mass per m², kg",
+        "pinDistance": "Pinned slack, m",
+        "collisionLayers": "Collides with layers",
+        "collideWithCharacters": "Collides with characters",
         "normalHalfConeAngle": "Swing along the normal",
         "planeHalfConeAngle": "Swing across the normal",
         "twistMax": "Twist max",
@@ -2747,6 +2758,19 @@
             "onCollisionEnter": "Methods called when a link starts touching another body.",
             "onCollisionStay": "Methods called after every physics step while a link keeps touching another body.",
             "onCollisionExit": "Methods called when a link stops touching another body."
+        },
+        "Cloth": {
+            "stretchStiffness": "How much the cloth resists stretching, from 0 to 1: 1 barely stretches (cotton, sail), lower is knitwear and rubber.",
+            "shearStiffness": "How much the cells of the cloth resist skewing, from 0 to 1. 0 means no constraint at all.",
+            "bendStiffness": "How much the cloth resists folding, from 0 to 1: 0 folds like silk, near 1 like leather or canvas.",
+            "massPerArea": "Mass of a square metre of cloth in kg: silk about 0.05, cotton 0.2-0.3, canvas 0.5.",
+            "damping": "The share of speed the vertices lose per second: more makes the cloth settle sooner and move thickly.",
+            "material": "Friction and restitution of the cloth. Empty means the default physics material from the project settings.",
+            "thickness": "Collision radius of the vertices in metres: the cloth lies this high above a surface and does not flicker in it.",
+            "pinDistance": "How far a vertex with a pin weight between 0 and 1 can move from its place at the anchor: the weight times this distance, in metres.",
+            "iterations": "Solver iterations per physics step: more makes the cloth stretch less and collide more precisely, but costs more.",
+            "collisionLayers": "Layers the cloth collides with, on top of the project layer matrix.",
+            "collideWithCharacters": "Whether the cloth collides with characters: turn it off for a cape that is worn by the character anyway."
         },
         "PhysicsSettings": {
             "gravity": "The acceleration of falling in m/s² for the whole world: -9.81 along Y on the Earth, -1.62 on the Moon.",

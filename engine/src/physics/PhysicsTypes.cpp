@@ -3,6 +3,7 @@
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
 #include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/physics/Cloth.hpp"
 #include "yqlora/physics/ConvexCollider.hpp"
 #include "yqlora/physics/CylinderCollider.hpp"
 #include "yqlora/physics/Joint.hpp"
@@ -15,6 +16,7 @@
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/MeshData.hpp"
+#include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/scene/Node3D.hpp"
 
 #include <vector>
@@ -253,6 +255,44 @@ void registerPhysicsTypes(TypeRegistry& registry)
         .event("onCollisionEnter", &PhysicsChain::onCollisionEnter, {"collision"})
         .event("onCollisionStay", &PhysicsChain::onCollisionStay, {"collision"})
         .event("onCollisionExit", &PhysicsChain::onCollisionExit, {"collision"});
+
+    registry.registerComponent<Cloth>()
+        .category(std::string(categories::kPhysics))
+        .guide(std::string(guides::kPhysics))
+        .requiresNode<Node3D>()
+        .requiresComponent<MeshRenderer>()
+        .property("stretchStiffness", &Cloth::stretchStiffness, &Cloth::setStretchStiffness)
+        .range(0.0f, 1.0f)
+        .property("shearStiffness", &Cloth::shearStiffness, &Cloth::setShearStiffness)
+        .range(0.0f, 1.0f)
+        .property("bendStiffness", &Cloth::bendStiffness, &Cloth::setBendStiffness)
+        .range(0.0f, 1.0f)
+        .property("massPerArea", &Cloth::massPerArea, &Cloth::setMassPerArea)
+        .min(kMinClothMass)
+        .property("damping", &Cloth::damping, &Cloth::setDamping)
+        .min(0.0f)
+        .property("material", &Cloth::material, &Cloth::setMaterial)
+        .property("thickness", &Cloth::thickness, &Cloth::setThickness)
+        .min(0.0f)
+        .property("pinDistance", &Cloth::pinDistance, &Cloth::setPinDistance)
+        .min(0.0f)
+        .property("iterations", &Cloth::iterations, &Cloth::setIterations)
+        .range(kMinClothIterations, kMaxClothIterations)
+        .property("collisionLayers", &Cloth::collisionLayers, &Cloth::setCollisionLayers, PropertyHint::Layers)
+        .property("collideWithCharacters", &Cloth::collideWithCharacters, &Cloth::setCollideWithCharacters)
+        // Веса и якоря задаёт кисть закрепления и код, а не поля инспектора.
+        .property("pinWeights", &Cloth::pinWeights, &Cloth::setPinWeights)
+        .notShown()
+        .property("anchors", &Cloth::anchors, &Cloth::setAnchors)
+        .notShown()
+        .method("pinWeight", &Cloth::pinWeight, {{"vertex"}})
+        .method("setPinWeight", &Cloth::setPinWeight, {{"vertex"}, {"weight"}})
+        .method("pin", &Cloth::pin, {{"vertex"}, {"node"}})
+        .method("unpin", &Cloth::unpin, {{"vertex"}})
+        .method("addImpulse", &Cloth::addImpulse, {{"position"}, {"impulse"}, {"radius"}})
+        .method("teleport", &Cloth::teleport)
+        .method("vertexCount", &Cloth::vertexCount)
+        .method("vertexPosition", &Cloth::vertexPosition, {{"vertex"}});
 
     registry.registerSettings<PhysicsSettings>("physics")
         .property("gravity", &PhysicsSettings::gravity, &PhysicsSettings::setGravity)

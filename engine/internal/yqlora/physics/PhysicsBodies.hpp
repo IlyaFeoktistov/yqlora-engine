@@ -161,6 +161,13 @@ public:
     // попадания в него - касания и попадания в этот узел, без коллайдера.
     void addCharacterBody(JPH::BodyID id, NodeId owner);
     void removeCharacterBody(JPH::BodyID id);
+    // Внутреннее ли это тело персонажа (потоки шага только читают).
+    bool isCharacterBody(std::uint32_t joltId) const;
+
+    // Мягкое тело ткани на узле owner (PhysicsCloths): попадания в него -
+    // в этот узел, без коллайдера.
+    void addSoftBody(JPH::BodyID id, NodeId owner);
+    void removeSoftBody(JPH::BodyID id);
 
     // Тело звена link цепи chain на узле owner (PhysicsChains): касания и
     // попадания в него - в этот узел с номером звена.
@@ -269,6 +276,7 @@ private:
         Character,
         ChainLink,
         Foliage,
+        SoftBody,
     };
 
     // Хозяин тела Jolt и что это за тело; у звена - его цепь и номер.

@@ -7,6 +7,7 @@
 #include "yqlora/rhi/Device.hpp"
 #include "yqlora/shader/ShaderProfile.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -32,6 +33,16 @@ struct GpuMesh {
     std::unique_ptr<rhi::Buffer> skin;
     // Индексов всех уровней детализации подряд (drawnIndices).
     std::uint32_t indexCount = 0;
+    // Отпечаток индексов: ревизия с теми же индексами и числом вершин
+    // переписывает только вершины.
+    std::uint64_t indexHash = 0;
+    // Меш, который уже менялся (меш из кода: ткань, блокаут), рисуется из
+    // динамических буферов вершин по кругу: vertices и запасные. Новая
+    // ревизия пишется в запасной, которым дольше всех не рисовали, и он
+    // становится vertices. Пусто - вершины неподвижные.
+    std::vector<std::unique_ptr<rhi::Buffer>> spareVertices;
+    // Кадр последней записи вершин (GpuMeshCache::endFrame).
+    std::uint64_t writtenFrame = 0;
 };
 
 YQLORA_API std::unique_ptr<GpuMesh> uploadMesh(rhi::Device& device, const MeshData& data);
@@ -55,6 +66,8 @@ public:
     explicit GpuMeshCache(rhi::Device& device);
 
     const GpuMesh& get(const DrawItem& item);
+    // Новая ревизия с теми же индексами и числом вершин переписывает
+    // вершины на месте (см. GpuMesh::spareVertices), иначе копия - заново.
     const GpuMesh& get(ResourceId id, std::uint64_t revision, const MeshData& mesh);
     // Экземпляры элемента с непустым списком: грузятся, когда их ещё нет
     // или ревизия другая; список кадра (DrawItem::frameInstances) - один
@@ -67,10 +80,18 @@ public:
         return m_instanceUploads;
     }
 
+    // Сколько раз вершины переписывались на месте (тесты).
+    std::uint64_t vertexRewrites() const
+    {
+        return m_vertexRewrites;
+    }
+
     // Кадр показан (Device::present).
     void endFrame();
 
 private:
+    bool rewrite(GpuMesh& gpu, const MeshData& mesh);
+
     rhi::Device& m_device;
     GpuResourceCache<GpuMesh> m_meshes;
     GpuResourceCache<rhi::Buffer> m_instances;
@@ -80,6 +101,8 @@ private:
     std::unordered_map<const void*, std::pair<std::shared_ptr<const std::vector<MeshInstance>>, BufferSlice>>
         m_frameLists;
     std::uint64_t m_instanceUploads = 0;
+    std::uint64_t m_vertexRewrites = 0;
+    std::uint64_t m_frame = 0;
 };
 
 // Подмеш элемента кадра: один меш или все его экземпляры одним вызовом;

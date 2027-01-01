@@ -46,6 +46,7 @@
 #include "yqlora/physics/BoxCollider.hpp"
 #include "yqlora/physics/CapsuleCollider.hpp"
 #include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/physics/Cloth.hpp"
 #include "yqlora/physics/ConvexCollider.hpp"
 #include "yqlora/physics/CylinderCollider.hpp"
 #include "yqlora/physics/Joint.hpp"
@@ -136,6 +137,7 @@ const IconRow kIcons[] = {
     {DistanceJoint::staticTypeName(), icons::kDistanceJoint},
     {ConeJoint::staticTypeName(), icons::kConeJoint},
     {PhysicsChain::staticTypeName(), icons::kPhysicsChain},
+    {Cloth::staticTypeName(), icons::kCloth},
     {Script::staticTypeName(), icons::kScript},
     {CameraRig::staticTypeName(), icons::kCameraRig},
     {StaticCamera::staticTypeName(), icons::kStaticCamera},
