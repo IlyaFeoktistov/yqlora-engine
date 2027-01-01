@@ -22,6 +22,20 @@ void Cloth::teleport()
     }
 }
 
+bool Cloth::frozen() const
+{
+    const PhysicsCloths* cloths = PhysicsWorldJolt::clothsOf(*this);
+
+    return !cloths || cloths->frozen(*this);
+}
+
+int Cloth::activeIterations() const
+{
+    const PhysicsCloths* cloths = PhysicsWorldJolt::clothsOf(*this);
+
+    return cloths ? cloths->activeIterations(*this) : 0;
+}
+
 int Cloth::vertexCount() const
 {
     const PhysicsCloths* cloths = PhysicsWorldJolt::clothsOf(*this);

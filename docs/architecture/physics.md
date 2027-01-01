@@ -66,7 +66,9 @@ is wired as its documentation and samples recommend; nothing here is new.
 - **Gravity** and the solver iterations are in the Physics section. A world
   starts with the gravity of the settings; `setGravity` from a script
   changes it until the scene ends; a change of the settings during Play is
-  applied at once (the editor), also over a script's value.
+  applied at once (the editor), also over a script's value. The section
+  also holds the air density and the budget of cloth particles (see
+  [cloth](cloth.md)).
 - **Units**: metres, kilograms, seconds; gravity -9.81 along Y by default.
 - **Contacts are reported on the main thread**: Jolt calls its listener
   on worker threads, so the listener only records touches into a buffer,

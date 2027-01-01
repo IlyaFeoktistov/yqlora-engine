@@ -82,6 +82,41 @@ void Cloth::setIterations(int iterations)
     tuned();
 }
 
+void Cloth::setDragCoefficient(float coefficient)
+{
+    m_dragCoefficient = std::max(coefficient, 0.0f);
+}
+
+void Cloth::setLiftCoefficient(float coefficient)
+{
+    m_liftCoefficient = std::max(coefficient, 0.0f);
+}
+
+void Cloth::setWindInfluence(float influence)
+{
+    m_windInfluence = std::max(influence, 0.0f);
+}
+
+void Cloth::setReducedIterations(int iterations)
+{
+    m_reducedIterations = std::clamp(iterations, kMinClothIterations, kMaxClothIterations);
+}
+
+void Cloth::setSimulateDistance(float distance)
+{
+    m_simulateDistance = std::max(distance, 0.0f);
+}
+
+void Cloth::setReducedDistance(float distance)
+{
+    m_reducedDistance = std::max(distance, 0.0f);
+}
+
+void Cloth::setMaxVertices(int vertices)
+{
+    m_maxVertices = std::max(vertices, 0);
+}
+
 void Cloth::setCollisionLayers(LayerMask mask)
 {
     m_collisionLayers = mask;

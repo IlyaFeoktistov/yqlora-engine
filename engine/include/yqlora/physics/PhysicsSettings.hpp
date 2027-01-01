@@ -22,6 +22,12 @@ inline constexpr int kDefaultVelocitySteps = 10;
 inline constexpr int kDefaultPositionSteps = 2;
 inline constexpr int kMinSolverSteps = 1;
 inline constexpr int kMaxSolverSteps = 255;
+// Плотность воздуха у земли при 15 градусах, кг/м^3: по ней ткань
+// чувствует ветер и сопротивление воздуха.
+inline constexpr float kDefaultAirDensity = 1.225f;
+// Частиц тканей, которые симулируются в сцене разом, по умолчанию: около
+// десятка флагов и плащей по несколько сотен частиц.
+inline constexpr int kDefaultClothBudget = 8192;
 
 // Раздел Physics настроек проекта: гравитация, итерации решателя, материал
 // коллайдеров без своего и какие слои сталкиваются. Применяется сразу, в том числе во время Play: мир
@@ -68,6 +74,23 @@ public:
     // Материал коллайдера с материалом material: свой или по умолчанию.
     ResourceId materialFor(Ref<PhysicsMaterialData> material) const;
 
+    // Плотность воздуха, кг/м^3; не меньше 0.
+    float airDensity() const
+    {
+        return m_airDensity;
+    }
+
+    void setAirDensity(float density);
+
+    // Сколько частиц тканей симулируется в сцене разом; сверх него
+    // замирают самые дальние от главной камеры ткани. Не меньше 0.
+    int clothBudget() const
+    {
+        return m_clothBudget;
+    }
+
+    void setClothBudget(int particles);
+
     LayerCollisionMatrix& collisions()
     {
         return m_collisions;
@@ -84,6 +107,8 @@ private:
     int m_positionSteps = kDefaultPositionSteps;
     Ref<PhysicsMaterialData> m_defaultMaterial{builtin::kDefaultPhysicsMaterial};
     LayerCollisionMatrix m_collisions;
+    float m_airDensity = kDefaultAirDensity;
+    int m_clothBudget = kDefaultClothBudget;
 };
 
 // Раздел Physics открытого проекта, а без проекта - значения по умолчанию.

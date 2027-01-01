@@ -161,7 +161,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.bodies.beforeStep(stepSeconds);
     world.chains.beforeStep();
     world.ragdolls.beforeStep(stepSeconds);
-    world.cloths.beforeStep();
+    world.cloths.beforeStep(stepSeconds);
     const JPH::EPhysicsUpdateError errors = world.system.Update(
         stepSeconds,
         kCollisionStepsPerStep,

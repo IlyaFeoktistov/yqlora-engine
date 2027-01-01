@@ -14,6 +14,16 @@ void PhysicsSettings::setVelocitySteps(int steps)
     m_velocitySteps = std::clamp(steps, kMinSolverSteps, kMaxSolverSteps);
 }
 
+void PhysicsSettings::setAirDensity(float density)
+{
+    m_airDensity = std::max(density, 0.0f);
+}
+
+void PhysicsSettings::setClothBudget(int particles)
+{
+    m_clothBudget = std::max(particles, 0);
+}
+
 void PhysicsSettings::setPositionSteps(int steps)
 {
     m_positionSteps = std::clamp(steps, kMinSolverSteps, kMaxSolverSteps);

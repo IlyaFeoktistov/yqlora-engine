@@ -3,6 +3,7 @@
 // Только для кода движка, который включает Jolt (Jolt.h - раньше этого файла).
 
 #include "yqlora/math/Math.hpp"
+#include "yqlora/physics/ClothLevels.hpp"
 #include "yqlora/physics/ClothMesh.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/render/MeshData.hpp"
@@ -32,6 +33,7 @@ class Cloth;
 class PhysicsBodies;
 class PhysicsMaterialCache;
 class Scene;
+class WindSystem;
 
 // Ткани мира сцены (Cloth): у каждой своё мягкое тело Jolt из частиц её
 // меша отрисовки (ClothMesh). Закреплённые вершины ведёт скиннинг мягкого
@@ -39,7 +41,9 @@ class Scene;
 // кинематическая, между 0 и 1 - она не дальше своего расстояния от места у
 // якоря. После шага частицы ставят вершины меша из кода, который рисует
 // MeshRenderer ткани. Мягкие тела есть только в идущей сцене. Заодно
-// фильтр касаний мягких тел: слои ткани и персонажи.
+// фильтр касаний мягких тел: слои ткани и персонажи. Перед шагом на грани
+// действует воздух (ветер и сопротивление), а бюджет скорости решает, с
+// какими итерациями идёт ткань и не замерла ли она.
 class PhysicsCloths final : public JPH::SoftBodyContactListener {
 public:
     PhysicsCloths(
@@ -60,10 +64,11 @@ public:
     void tuned(Cloth& cloth);
     void left(const Cloth& cloth);
 
-    // Строит, перестраивает и убирает тела (участие в игре, меш, слой).
+    // Строит, перестраивает и убирает тела (участие в игре, меш, слой),
+    // затем раздаёт уровни бюджета скорости.
     void sync();
-    // Перед шагом: закреплённые вершины - к якорям, фильтры касаний.
-    void beforeStep();
+    // Перед шагом: закреплённые вершины - к якорям, воздух, фильтры касаний.
+    void beforeStep(float stepSeconds);
     // После шага: положения частиц.
     void afterStep();
     // Меши тканей - положение между двумя последними шагами (fraction - доля шага).
@@ -71,6 +76,8 @@ public:
 
     void teleport(const Cloth& cloth);
     void addImpulse(const Cloth& cloth, const Vec3& position, const Vec3& impulse, float radius);
+    bool frozen(const Cloth& cloth) const;
+    int activeIterations(const Cloth& cloth) const;
     int vertexCount(const Cloth& cloth) const;
     Vec3 vertexPosition(const Cloth& cloth, int vertex) const;
 
@@ -114,12 +121,31 @@ private:
         bool stale = true;
         bool dirty = true;
         bool tune = false;
+        // Уровень по дальности и применённое состояние: замерла ли, с
+        // какими итерациями; матрица узла, когда замерла.
+        ClothLevel level = ClothLevel::Full;
+        bool frozen = false;
+        int iterations = 0;
+        Mat4 frozenNode{1.0f};
+        // Шар вокруг частиц после последнего шага: для дальности и экрана.
+        Vec3 center{0.0f};
+        float radius = 0.0f;
+        bool warnedSize = false;
     };
 
     void build(Entry& entry);
     void destroy(Entry& entry);
     void configure(Entry& entry);
     void releaseMesh(Entry& entry);
+    // Уровни бюджета скорости по главной камере и бюджету проекта.
+    void plan();
+    void freeze(Entry& entry);
+    void thaw(Entry& entry);
+    // Переносит все частицы преобразованием мира shift (узел ткани сдвинут).
+    void carry(Entry& entry, const Mat4& shift);
+    // Сопротивление и подъём граней от ветра за шаг stepSeconds.
+    void blow(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind);
+    void bound(Entry& entry);
     // Мировые матрицы суставов сейчас; ушедший якорь - на последнем месте.
     std::vector<Mat4> jointWorlds(const Entry& entry) const;
     // Скиннинг суставов в их текущем положении; twice - и прошлое положение

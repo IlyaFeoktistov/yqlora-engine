@@ -116,6 +116,68 @@ public:
 
     void setIterations(int iterations);
 
+    // Воздух. Сопротивление грани поперёк неё и подъём вбок от встречного
+    // потока: коэффициенты, как у пластины (около 1 и меньше). Ветер
+    // считается умноженным на windInfluence: 0 - ткань ветра не чувствует,
+    // но сопротивление воздуха остаётся.
+    float dragCoefficient() const
+    {
+        return m_dragCoefficient;
+    }
+
+    void setDragCoefficient(float coefficient);
+
+    float liftCoefficient() const
+    {
+        return m_liftCoefficient;
+    }
+
+    void setLiftCoefficient(float coefficient);
+
+    float windInfluence() const
+    {
+        return m_windInfluence;
+    }
+
+    void setWindInfluence(float influence);
+
+    // Бюджет скорости. Ближе simulateDistance к главной камере ткань идёт с
+    // iterations, до reducedDistance и вне экрана - с reducedIterations,
+    // дальше замирает и едет с узлом в последней позе, м. Ткань с частицами
+    // больше maxVertices не симулируется совсем.
+    int reducedIterations() const
+    {
+        return m_reducedIterations;
+    }
+
+    void setReducedIterations(int iterations);
+
+    float simulateDistance() const
+    {
+        return m_simulateDistance;
+    }
+
+    void setSimulateDistance(float distance);
+
+    float reducedDistance() const
+    {
+        return m_reducedDistance;
+    }
+
+    void setReducedDistance(float distance);
+
+    int maxVertices() const
+    {
+        return m_maxVertices;
+    }
+
+    void setMaxVertices(int vertices);
+
+    // Замерла ли ткань сейчас (дальность, бюджет, maxVertices) и с
+    // какими итерациями идёт; вне идущей сцены - замерла, 0.
+    bool frozen() const;
+    int activeIterations() const;
+
     // Слои, с которыми ткань сталкивается (поверх матрицы слоёв проекта), и
     // сталкивается ли она с персонажами.
     LayerMask collisionLayers() const
@@ -189,6 +251,13 @@ private:
     float m_thickness = 0.01f;
     float m_pinDistance = 0.1f;
     int m_iterations = 8;
+    float m_dragCoefficient = 1.0f;
+    float m_liftCoefficient = 0.5f;
+    float m_windInfluence = 1.0f;
+    int m_reducedIterations = 3;
+    float m_simulateDistance = 30.0f;
+    float m_reducedDistance = 80.0f;
+    int m_maxVertices = 4096;
     LayerMask m_collisionLayers = kAllLayers;
     bool m_collideWithCharacters = true;
     std::vector<float> m_pinWeights;

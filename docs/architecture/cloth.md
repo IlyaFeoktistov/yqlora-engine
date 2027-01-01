@@ -68,25 +68,47 @@ many of them in a game scene.
   each step they are skinned at their nodes' current places, so a moved
   anchor moves its pinned vertices in the same step and wakes a sleeping
   cloth; a vertex is bound at the place it has when the body is built.
-- **Wind** [planned, CL.2] from [wind](wind.md): before each simulation step the force on
-  a face is `0.5 * airDensity * dragCoefficient * area * (vRel . n) *
-  |vRel . n|` along its normal, where `vRel` is the wind minus the face's
-  velocity, plus a lift part by `liftCoefficient` across it; it is shared
-  among the face's vertices as a change of their velocities (Jolt lets the
-  vertices of a soft body be changed between steps). Air drag works
-  without wind too (a cape lifts when running). `airDensity` is a
-  setting of the Physics section, 1.225 kg/m3 by default.
-- **The budget of speed** [planned, CL.2].
-  - `maxVertices` per cloth and a project limit (`Physics.clothBudget`) of
-    simulated vertices in the scene; over it, the farthest cloths freeze.
-  - **By distance**: within `simulateDistance` a cloth runs with its
-    `iterations`; up to `reducedDistance` with `reducedIterations`
-    (Jolt's iteration count is per soft body); farther it freezes: its
-    soft body is deactivated and the drawn mesh keeps its last pose,
-    moved rigidly with the node. Distances are to the main camera and have
-    a hysteresis, so a cloth on the border does not switch every frame.
-  - **Off screen** a cloth runs with `reducedIterations`.
-  - **Sleep**: Jolt's own sleep of a soft body that stopped; wind wakes it.
+- **Wind and air** [done] from [wind](wind.md): before each step the
+  force on a face is `0.5 * airDensity * dragCoefficient * area * (vRel .
+  n) * |vRel . n|` along its normal, where `vRel` is the wind (times
+  `windInfluence`) minus the face's velocity, plus a lift across the flow,
+  toward the side of the face it blows on, `0.5 * airDensity *
+  liftCoefficient * area * |vRel|^2 * cos * sin` of the angle between the
+  flow and the normal. The wind is sampled at the particles (there are
+  fewer of them than faces), a face takes the mean of its corners. A third
+  of the force goes to each corner as a change of its velocity (Jolt lets
+  the vertices of a soft body be changed between steps); the change is
+  capped at the particle's speed relative to the air, so a light cloth in
+  a storm does not overshoot the wind and jitter. Air drag works without
+  wind too (a cape lifts when running, a falling sheet slows to about 2
+  m/s). `airDensity` is a setting of the Physics section, 1.225 kg/m3 by
+  default. Wind wakes a sleeping cloth.
+- **The budget of speed** [done]. Levels are given after the bodies are
+  built, before each step, from the main camera (`RenderSystem::mainCamera`;
+  without a camera every cloth is near).
+  - `maxVertices` per cloth: a cloth with more particles does not simulate
+    at all (a warning once): a guard against an accidentally detailed
+    mesh. A project limit (`Physics.clothBudget`, 8192) of simulated
+    particles in the scene: places go by nearness to the camera, and once
+    a cloth does not fit, it and all farther ones freeze, even small ones.
+  - **By distance** from the camera to the sphere around the particles:
+    within `simulateDistance` a cloth runs with its `iterations`; up to
+    `reducedDistance` with `reducedIterations` (Jolt's iteration count is
+    per soft body); farther it freezes. A level moves its border by 10%
+    (`kClothDistanceHysteresis`): a cloth leaves at `border * 1.1` and
+    comes back at `border * 0.9`, so on the border it does not switch
+    every frame.
+  - **Frozen**: the soft body is deactivated (again each step, whatever
+    touched it), the drawn mesh keeps its last pose in the node's axes and
+    so rides rigidly with the node, `vertexPosition` moves with it too.
+    Thawing carries the particles by the node's move since freezing, like
+    `teleport`.
+  - **Off screen** a cloth runs with `reducedIterations`. Physics does not
+    know the window, so "on screen" is a cone around the camera's view
+    that holds the corner of a 21:9 frame (`kWidestScreenAspect`): a
+    visible cloth is never taken for an invisible one.
+  - **Sleep**: Jolt's own sleep of a soft body that stopped; wind and a
+    moved anchor wake it.
   - GPU simulation is Jolt's (its compute backends, off in the build now)
     and comes later behind the same component.
 - **Ropes are cloth with one line** [planned, CL.3]. `Rope` is a soft body of a line of
@@ -113,10 +135,11 @@ the renderer's `mesh`.
   first convex shape),
   `thickness` (the collision radius of vertices). `selfCollision`
   [planned]: Jolt's soft bodies do not collide with themselves.
-- Air [planned, CL.2]: `dragCoefficient`, `liftCoefficient`,
-  `windInfluence`.
-- Budget: `iterations` [done]; `reducedIterations`, `simulateDistance`,
-  `reducedDistance`, `maxVertices` [planned, CL.2].
+- Air [done]: `dragCoefficient` (1), `liftCoefficient` (0.5),
+  `windInfluence` (1).
+- Budget [done]: `iterations` (8), `reducedIterations` (3),
+  `simulateDistance` (30 m), `reducedDistance` (80 m), `maxVertices`
+  (4096); `frozen()` and `activeIterations()` tell the level now.
 - `collisionLayers` (the layers it collides with, on top of the project's
   layer matrix) and `collideWithCharacters` [done]: Jolt asks the soft
   body contact listener of the world about each body a cloth meets.
@@ -177,7 +200,7 @@ boat by its force: the game, from the API above and the wind field.
   in the same step; `teleport` moves the whole cloth without stretching;
   a scene that does not run builds no soft bodies.
 
-### CL.2 Wind, air and the budget
+### CL.2 Wind, air and the budget [done]
 
 - Drag and lift by faces from the wind field, distance levels with
   hysteresis, the scene budget, off-screen iterations, sleep.

@@ -11,11 +11,14 @@
 #include "yqlora/physics/PhysicsLayers.hpp"
 #include "yqlora/physics/PhysicsMaterialCache.hpp"
 #include "yqlora/physics/PhysicsSettings.hpp"
+#include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
+#include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/render/RuntimeMeshes.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/wind/WindSystem.hpp"
 
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
@@ -51,6 +54,10 @@ constexpr float kStiffestCompliance = 1.0e-7f;
 // мягкой на растяжение ткани - ещё на kSoftestLraStretch больше.
 constexpr float kLraSlack = 0.01f;
 constexpr float kSoftestLraStretch = 1.0f;
+
+// Изменение скорости частицы воздухом за шаг, м/с, которое будит уснувшую
+// ткань: меньше него ткань в штиль спит.
+constexpr float kWakingSpeedChange = 1.0e-3f;
 
 float complianceOf(float stiffness)
 {
@@ -286,6 +293,9 @@ void PhysicsCloths::build(Entry& entry)
     skin(entry, true);
     entry.current = particles(entry);
     entry.previous = entry.current;
+    entry.frozen = false;
+    entry.iterations = cloth.iterations();
+    bound(entry);
 
     const EngineServices& services = m_scene.services();
     if (entry.runtimeMesh.id == 0 || !updateRuntimeMesh(services, entry.runtimeMesh, entry.drawn)) {
@@ -338,7 +348,6 @@ void PhysicsCloths::configure(Entry& entry)
     }
     JPH::Body& body = lock.GetBody();
     JPH::SoftBodyMotionProperties& soft = softOf(body);
-    soft.SetNumIterations(static_cast<JPH::uint32>(cloth.iterations()));
     soft.SetLinearDamping(cloth.damping());
     soft.SetVertexRadius(cloth.thickness());
 }
@@ -410,13 +419,21 @@ void PhysicsCloths::sync()
             configure(entry);
         }
     }
+    plan();
 }
 
-void PhysicsCloths::beforeStep()
+void PhysicsCloths::beforeStep(float stepSeconds)
 {
     JPH::BodyInterface& bodies = m_system.GetBodyInterface();
+    const float airDensity = physicsSettingsOf(m_scene.services()).airDensity();
+    const WindSystem* wind = m_scene.system<WindSystem>();
     for (auto& [id, entry] : m_cloths) {
         if (entry.id.IsInvalid()) {
+            continue;
+        }
+        // Замершая ткань стоит, даже если её задело тело или сдвинулся якорь.
+        if (entry.frozen) {
+            bodies.DeactivateBody(entry.id);
             continue;
         }
         const Cloth& cloth = *entry.cloth;
@@ -430,6 +447,7 @@ void PhysicsCloths::beforeStep()
         }
         entry.jointWorlds = std::move(worlds);
         skin(entry, false);
+        blow(entry, stepSeconds, airDensity, wind);
     }
 }
 
@@ -443,6 +461,7 @@ void PhysicsCloths::afterStep()
         entry.previous = entry.current;
         if (bodies.IsActive(entry.id)) {
             entry.current = particles(entry);
+            bound(entry);
         }
     }
 }
@@ -452,7 +471,8 @@ void PhysicsCloths::interpolate(float fraction)
     std::vector<Vec3> local;
     for (auto& [id, entry] : m_cloths) {
         const Node3D* node = entry.cloth ? nodeOf(*entry.cloth) : nullptr;
-        if (entry.id.IsInvalid() || !node || entry.current.size() != entry.mesh.positions.size()) {
+        // Меш замершей ткани - в осях узла: он и так едет с ним.
+        if (entry.id.IsInvalid() || entry.frozen || !node || entry.current.size() != entry.mesh.positions.size()) {
             continue;
         }
         const Mat4& nodeWorld = node->worldMatrix();
@@ -475,15 +495,8 @@ void PhysicsCloths::interpolate(float fraction)
     }
 }
 
-void PhysicsCloths::teleport(const Cloth& cloth)
+void PhysicsCloths::carry(Entry& entry, const Mat4& shift)
 {
-    const auto found = m_cloths.find(cloth.id());
-    const Node3D* node = nodeOf(cloth);
-    if (found == m_cloths.end() || found->second.id.IsInvalid() || !node) {
-        return;
-    }
-    Entry& entry = found->second;
-    const Mat4 shift = node->worldMatrix() * glm::inverse(entry.stepNode);
     const Mat3 turn(shift);
     {
         const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
@@ -499,12 +512,28 @@ void PhysicsCloths::teleport(const Cloth& cloth)
             vertex.mVelocity = toJolt(turn * fromJolt(vertex.mVelocity));
         }
     }
-    m_system.GetBodyInterface().ActivateBody(entry.id);
-    entry.stepNode = node->worldMatrix();
+    entry.stepNode = nodeOf(*entry.cloth)->worldMatrix();
     entry.jointWorlds = jointWorlds(entry);
     skin(entry, true);
     entry.current = particles(entry);
     entry.previous = entry.current;
+    bound(entry);
+}
+
+void PhysicsCloths::teleport(const Cloth& cloth)
+{
+    const auto found = m_cloths.find(cloth.id());
+    const Node3D* node = nodeOf(cloth);
+    if (found == m_cloths.end() || found->second.id.IsInvalid() || !node) {
+        return;
+    }
+    Entry& entry = found->second;
+    // Замершую ткань перенесёт её оттаивание: она и так едет с узлом.
+    if (entry.frozen) {
+        return;
+    }
+    carry(entry, node->worldMatrix() * glm::inverse(entry.stepNode));
+    m_system.GetBodyInterface().ActivateBody(entry.id);
 }
 
 void PhysicsCloths::addImpulse(const Cloth& cloth, const Vec3& position, const Vec3& impulse, float radius)
@@ -563,7 +592,213 @@ Vec3 PhysicsCloths::vertexPosition(const Cloth& cloth, int vertex) const
         return Vec3(0.0f);
     }
 
-    return entry->current[static_cast<std::size_t>(vertex)];
+    const Vec3& position = entry->current[static_cast<std::size_t>(vertex)];
+    if (!entry->frozen) {
+        return position;
+    }
+    // Замершая ткань едет с узлом в последней позе.
+    const Mat4 shift = nodeOf(*entry->cloth)->worldMatrix() * glm::inverse(entry->frozenNode);
+
+    return transformPoint(shift, position);
+}
+
+bool PhysicsCloths::frozen(const Cloth& cloth) const
+{
+    const Entry* entry = entryOf(cloth);
+
+    return !entry || entry->frozen;
+}
+
+int PhysicsCloths::activeIterations(const Cloth& cloth) const
+{
+    const Entry* entry = entryOf(cloth);
+
+    return entry && !entry->frozen ? entry->iterations : 0;
+}
+
+void PhysicsCloths::bound(Entry& entry)
+{
+    if (entry.current.empty()) {
+        return;
+    }
+    Vec3 low = entry.current.front();
+    Vec3 high = low;
+    for (const Vec3& point : entry.current) {
+        low = glm::min(low, point);
+        high = glm::max(high, point);
+    }
+    entry.center = (low + high) * 0.5f;
+    entry.radius = glm::length(high - low) * 0.5f;
+}
+
+void PhysicsCloths::freeze(Entry& entry)
+{
+    entry.frozen = true;
+    entry.frozenNode = nodeOf(*entry.cloth)->worldMatrix();
+    entry.previous = entry.current;
+    m_system.GetBodyInterface().DeactivateBody(entry.id);
+}
+
+void PhysicsCloths::thaw(Entry& entry)
+{
+    entry.frozen = false;
+    // Пока ткань стояла, узел мог уехать: частицы - туда же, что и меш.
+    carry(entry, nodeOf(*entry.cloth)->worldMatrix() * glm::inverse(entry.frozenNode));
+    m_system.GetBodyInterface().ActivateBody(entry.id);
+}
+
+void PhysicsCloths::plan()
+{
+    const auto* render = m_scene.system<RenderSystem>();
+    const Camera3D* camera = render ? render->mainCamera() : nullptr;
+    const Vec3 eye = camera ? camera->worldPosition() : Vec3(0.0f);
+    const Vec3 forward = camera ? camera->worldForward() : Vec3(0.0f);
+    std::vector<Entry*> simulated;
+    std::vector<ClothDemand> demands;
+    for (auto& [id, entry] : m_cloths) {
+        if (entry.id.IsInvalid()) {
+            continue;
+        }
+        const Cloth& cloth = *entry.cloth;
+        const auto particles = static_cast<int>(entry.mesh.positions.size());
+        if (particles > cloth.maxVertices()) {
+            if (!entry.warnedSize) {
+                entry.warnedSize = true;
+                log::warn(
+                    "Physics: cloth '{}' has {} particles, more than its maxVertices {}; it does not simulate",
+                    cloth.owner()->name(),
+                    particles,
+                    cloth.maxVertices()
+                );
+            }
+            entry.level = ClothLevel::Frozen;
+            continue;
+        }
+        // Без камеры дальности нет: все ткани рядом.
+        // Замершая ткань едет с узлом: её шар - туда же.
+        const Vec3 center = entry.frozen ? transformPoint(
+                                               nodeOf(cloth)->worldMatrix() * glm::inverse(entry.frozenNode),
+                                               entry.center
+                                           )
+                                         : entry.center;
+        const float distance = camera ? std::max(glm::length(center - eye) - entry.radius, 0.0f) : 0.0f;
+        entry.level = clothLevelAt(entry.level, distance, cloth.simulateDistance(), cloth.reducedDistance());
+        if (entry.level != ClothLevel::Frozen) {
+            simulated.push_back(&entry);
+            demands.push_back({particles, distance});
+        }
+    }
+    const std::vector<bool> over = clothBudgetFreezes(demands, physicsSettingsOf(m_scene.services()).clothBudget());
+
+    std::size_t next = 0;
+    for (auto& [id, entry] : m_cloths) {
+        if (entry.id.IsInvalid()) {
+            continue;
+        }
+        const bool inBudget = next < simulated.size() && simulated[next] == &entry ? !over[next++] : false;
+        const bool freezing = entry.level == ClothLevel::Frozen || !inBudget;
+        if (freezing != entry.frozen) {
+            freezing ? freeze(entry) : thaw(entry);
+        }
+        if (freezing) {
+            continue;
+        }
+        const Cloth& cloth = *entry.cloth;
+        const bool seen = !camera || insideViewCone(eye, forward, camera->fovDegrees(), entry.center, entry.radius);
+        const int iterations = entry.level == ClothLevel::Full && seen ? cloth.iterations() : cloth.reducedIterations();
+        if (iterations != entry.iterations) {
+            entry.iterations = iterations;
+            const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
+            if (lock.Succeeded()) {
+                softOf(lock.GetBody()).SetNumIterations(static_cast<JPH::uint32>(iterations));
+            }
+        }
+    }
+}
+
+void PhysicsCloths::blow(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind)
+{
+    const Cloth& cloth = *entry.cloth;
+    const float drag = 0.5f * airDensity * cloth.dragCoefficient();
+    const float lift = 0.5f * airDensity * cloth.liftCoefficient();
+    if (drag <= 0.0f && lift <= 0.0f) {
+        return;
+    }
+    const float influence = cloth.windInfluence();
+    bool blown = false;
+    {
+        const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
+        if (!lock.Succeeded()) {
+            return;
+        }
+        JPH::Body& body = lock.GetBody();
+        JPH::SoftBodyMotionProperties& soft = softOf(body);
+        auto& vertices = soft.GetVertices();
+        const JPH::RMat44 centerOfMass = body.GetCenterOfMassTransform();
+        // Ветер - в частицах: их меньше, чем граней, а грань берёт среднее.
+        std::vector<Vec3> winds(vertices.size(), Vec3(0.0f));
+        if (wind && influence > 0.0f) {
+            for (std::size_t i = 0; i < vertices.size(); ++i) {
+                winds[i] = wind->velocityAt(fromJolt(centerOfMass * vertices[i].mPosition)) * influence;
+            }
+        }
+        std::vector<Vec3> changes(vertices.size(), Vec3(0.0f));
+        for (const JPH::SoftBodySharedSettings::Face& face : soft.GetFaces()) {
+            const auto& a = vertices[face.mVertex[0]];
+            const auto& b = vertices[face.mVertex[1]];
+            const auto& c = vertices[face.mVertex[2]];
+            const Vec3 cross = fromJolt((b.mPosition - a.mPosition).Cross(c.mPosition - a.mPosition));
+            const float doubleArea = glm::length(cross);
+            if (doubleArea <= math::kEpsilon) {
+                continue;
+            }
+            const float area = 0.5f * doubleArea;
+            const Vec3 normal = cross / doubleArea;
+            const Vec3 faceVelocity = fromJolt(a.mVelocity + b.mVelocity + c.mVelocity) / 3.0f;
+            const Vec3 air = (winds[face.mVertex[0]] + winds[face.mVertex[1]] + winds[face.mVertex[2]]) / 3.0f;
+            const Vec3 relative = air - faceVelocity;
+            const float across = glm::dot(relative, normal);
+            const float speed = glm::length(relative);
+            if (speed <= math::kEpsilon) {
+                continue;
+            }
+            // Сопротивление - поперёк грани, подъём - вбок от потока к той
+            // стороне грани, на которую он дует.
+            Vec3 force = normal * (drag * area * across * std::abs(across));
+            const Vec3 facing = across < 0.0f ? -normal : normal;
+            const Vec3 side = facing - relative * (glm::dot(facing, relative) / (speed * speed));
+            const float sideLength = glm::length(side);
+            if (lift > 0.0f && sideLength > math::kEpsilon) {
+                const float cosine = std::abs(across) / speed;
+                const float sine = std::sqrt(std::max(1.0f - cosine * cosine, 0.0f));
+                force += side / sideLength * (lift * area * speed * speed * cosine * sine);
+            }
+            for (const JPH::uint32 corner : face.mVertex) {
+                changes[corner] += force / static_cast<float>(MeshData::kTriangleCorners);
+            }
+        }
+        for (std::size_t i = 0; i < vertices.size(); ++i) {
+            auto& vertex = vertices[i];
+            if (vertex.mInvMass <= 0.0f) {
+                continue;
+            }
+            const Vec3 relative = winds[i] - fromJolt(vertex.mVelocity);
+            Vec3 change = changes[i] * (vertex.mInvMass * stepSeconds);
+            // Воздух не разгоняет частицу сильнее, чем до его скорости:
+            // лёгкая ткань в сильном ветре иначе перелетала бы его и дрожала.
+            const float limit = glm::length(relative);
+            const float length = glm::length(change);
+            if (length > limit) {
+                change *= limit / length;
+            }
+            vertex.mVelocity += toJolt(change);
+            blown = blown || length > kWakingSpeedChange;
+        }
+    }
+    // Ветер будит уснувшую ткань.
+    if (blown && !m_system.GetBodyInterface().IsActive(entry.id)) {
+        m_system.GetBodyInterface().ActivateBody(entry.id);
+    }
 }
 
 std::size_t PhysicsCloths::softBodyCount() const

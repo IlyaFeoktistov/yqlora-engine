@@ -560,6 +560,7 @@ add_library(yqlora SHARED
     src/physics/CharacterControllerControl.cpp
     src/physics/Cloth.cpp
     src/physics/ClothControl.cpp
+    src/physics/ClothLevels.cpp
     src/physics/ClothMesh.cpp
     src/physics/ColliderMeshSource.cpp
     src/physics/ColliderShape.cpp

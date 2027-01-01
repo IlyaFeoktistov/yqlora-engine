@@ -101,7 +101,7 @@ still. A zone at a point:
   root), and the point goes down so the stem keeps its length. Motion vectors take the bend of the previous frame by
   `previousTime`, so TAA does not smear the swaying. An own surface shader
   calls `standardVertex(flexibility)` or `windBend` itself.
-- **Cloth** (see [cloth](cloth.md)): a force on each face by the wind
+- **Cloth** [done] (see [cloth](cloth.md)): a force on each face by the wind
   velocity relative to the face, along its normal.
 - **Particles** [done] (see [particles](particles.md)): a `Wind` module
   pulls the particle's velocity toward the wind at its point with the rate
@@ -169,7 +169,7 @@ game, reading the same field.
 ### WD.3 Readers and documents [done]
 
 - The `Wind` particle module, the [Wind](../guide/wind.md) guide, this file. The
-  wind force of cloth is in [CL.2](cloth.md#cl2-wind-air-and-the-budget).
+  wind force of cloth is in [CL.2](cloth.md#cl2-wind-air-and-the-budget-done).
 - Tests: a still particle with `influence` 1 in a 5 m/s wind approaches
   the wind's velocity as `1 - e^-t`; a particle with `influence` 0 does not
   feel it.

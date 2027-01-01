@@ -1,4 +1,5 @@
 #include "EngineRegistry.hpp"
+#include "TestFiles.hpp"
 
 #include <doctest/doctest.h>
 
@@ -6,9 +7,13 @@
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/Cloth.hpp>
+#include <yqlora/physics/ClothLevels.hpp>
 #include <yqlora/physics/ClothMesh.hpp>
+#include <yqlora/physics/PhysicsSettings.hpp>
 #include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/PhysicsWorldAccess.hpp>
+#include <yqlora/project/Project.hpp>
+#include <yqlora/render/Camera3D.hpp>
 #include <yqlora/render/MeshData.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/render/PrimitiveMeshes.hpp>
@@ -17,13 +22,17 @@
 #include <yqlora/scene/Node3D.hpp>
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/Transform3D.hpp>
+#include <yqlora/wind/WindZone.hpp>
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <filesystem>
+#include <optional>
 #include <vector>
 
 using namespace yqlora;
@@ -347,4 +356,199 @@ TEST_CASE_FIXTURE(Fixture, "Cloth: a scene that does not play builds no soft bod
     scene.setPlaying(true);
     run(0.1f);
     CHECK(softBodies() == 1);
+}
+
+namespace {
+
+// Ровный ветер speed вдоль -Z без порывов и турбулентности.
+WindZone& steadyWind(Scene& scene, float speed)
+{
+    auto& node = scene.root()->addChild<Node3D>("Wind");
+    auto& zone = node.addComponent<WindZone>();
+    zone.speed = speed;
+    zone.turbulence = 0.0f;
+    zone.gustStrength = 0.0f;
+
+    return zone;
+}
+
+// Угол от вертикали вниз до направления от середины верхнего края к
+// середине нижнего, градусы: 0 - висит, 90 - лежит по горизонтали.
+float liftDegrees(const Cloth& cloth)
+{
+    const Vec3 top = cloth.vertexPosition(kRow / 2);
+    const Vec3 bottom = cloth.vertexPosition((kRow - 1) * kRow + kRow / 2);
+    const Vec3 along = glm::normalize(bottom - top);
+
+    return glm::degrees(std::acos(std::clamp(-along.y, -1.0f, 1.0f)));
+}
+
+} // namespace
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Cloth: a cloth pinned by one edge rises near horizontal in a 10 m/s wind and hangs without it"
+)
+{
+    Cloth& flag = cloth({0.0f, 3.0f, 0.0f}, 2.0f, true);
+    for (int u = 0; u < kRow; ++u) {
+        flag.pin(u, {});
+    }
+    run(3.0f);
+    CHECK(liftDegrees(flag) < 5.0f);
+
+    steadyWind(scene, 10.0f);
+    // Порывы по времени: угол проверяется за окно, а не в одно мгновение.
+    run(3.0f);
+    float lowest = 90.0f;
+    for (int frame = 0; frame < 120; ++frame) {
+        run(1.0f / kFramesPerSecond);
+        lowest = std::min(lowest, liftDegrees(flag));
+    }
+    CHECK(lowest > 65.0f);
+    // Ветер дует вдоль -Z: туда ткань и поднялась.
+    CHECK(flag.vertexPosition((kRow - 1) * kRow + kRow / 2).z < -1.0f);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Cloth: air drag without wind slows a falling cloth")
+{
+    Cloth& sheet = cloth({0.0f, 50.0f, 0.0f}, 2.0f, false);
+    Cloth& bare = cloth({10.0f, 50.0f, 0.0f}, 2.0f, false);
+    bare.setDragCoefficient(0.0f);
+    bare.setLiftCoefficient(0.0f);
+    run(1.5f);
+    const float slowed = 50.0f - sheet.vertexPosition(kRow * kRow / 2).y;
+    const float free = 50.0f - bare.vertexPosition(kRow * kRow / 2).y;
+    // Без воздуха - почти g t^2 / 2, с ним - около скорости, при которой
+    // сопротивление держит вес ткани (около 2 м/с).
+    CHECK(free > 10.0f);
+    CHECK(slowed < 0.5f * free);
+    CHECK(slowed > 1.0f);
+}
+
+TEST_CASE("Cloth levels: a cloth on a distance border does not switch levels each frame")
+{
+    constexpr float kSimulate = 30.0f;
+    constexpr float kReduced = 80.0f;
+    CHECK(clothLevelAt(ClothLevel::Full, 10.0f, kSimulate, kReduced) == ClothLevel::Full);
+    CHECK(clothLevelAt(ClothLevel::Full, 50.0f, kSimulate, kReduced) == ClothLevel::Reduced);
+    CHECK(clothLevelAt(ClothLevel::Full, 100.0f, kSimulate, kReduced) == ClothLevel::Frozen);
+
+    // Дрожь около границы в пределах запаса уровня не меняет.
+    for (const float wobble : {-1.0f, 1.0f, -2.0f, 2.0f}) {
+        CHECK(clothLevelAt(ClothLevel::Full, kSimulate + wobble, kSimulate, kReduced) == ClothLevel::Full);
+        CHECK(clothLevelAt(ClothLevel::Reduced, kSimulate + wobble, kSimulate, kReduced) == ClothLevel::Reduced);
+        CHECK(clothLevelAt(ClothLevel::Reduced, kReduced + wobble, kSimulate, kReduced) == ClothLevel::Reduced);
+        CHECK(clothLevelAt(ClothLevel::Frozen, kReduced + wobble, kSimulate, kReduced) == ClothLevel::Frozen);
+    }
+    CHECK(clothLevelAt(ClothLevel::Full, kSimulate * 1.2f, kSimulate, kReduced) == ClothLevel::Reduced);
+    CHECK(clothLevelAt(ClothLevel::Reduced, kSimulate * 0.8f, kSimulate, kReduced) == ClothLevel::Full);
+}
+
+TEST_CASE("Cloth levels: the budget freezes the farthest cloths first")
+{
+    const std::vector<ClothDemand> demands{{100, 40.0f}, {100, 5.0f}, {100, 20.0f}, {10, 60.0f}};
+    CHECK(clothBudgetFreezes(demands, 250) == std::vector<bool>{true, false, false, true});
+    CHECK(clothBudgetFreezes(demands, 1000) == std::vector<bool>{false, false, false, false});
+}
+
+TEST_CASE("Cloth levels: the view cone holds what a 21:9 screen shows and nothing behind the camera")
+{
+    const Vec3 eye(0.0f);
+    const Vec3 forward(0.0f, 0.0f, -1.0f);
+    CHECK(insideViewCone(eye, forward, 60.0f, {0.0f, 0.0f, -10.0f}, 0.5f));
+    // Угол кадра 21:9: по горизонтали дальше половины вертикального угла.
+    const float corner = std::tan(glm::radians(30.0f)) * 10.0f;
+    CHECK(insideViewCone(eye, forward, 60.0f, {corner * 2.3f, corner * 0.9f, -10.0f}, 0.1f));
+    CHECK_FALSE(insideViewCone(eye, forward, 60.0f, {0.0f, 0.0f, 10.0f}, 0.5f));
+    CHECK(insideViewCone(eye, forward, 60.0f, {0.0f, 0.0f, 0.3f}, 0.5f));
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Cloth: a cloth beyond reducedDistance stands still in its last pose and rides with its node"
+)
+{
+    auto& camera = scene.root()->addChild<Camera3D>("Camera");
+    camera.transform().setPosition({0.0f, 3.0f, 0.0f});
+    Cloth& near = cloth({0.0f, 3.0f, -10.0f}, 2.0f, true);
+    near.pin(0, {});
+    Cloth& far = cloth({0.0f, 3.0f, -200.0f}, 2.0f, true);
+    far.pin(0, {});
+    run(0.5f);
+    CHECK_FALSE(near.frozen());
+    CHECK(near.activeIterations() == near.iterations());
+    REQUIRE(far.frozen());
+    const std::vector<Vec3> pose = positions(far);
+    run(0.5f);
+    CHECK(positions(far) == pose);
+
+    const Vec3 shift(0.0f, 0.0f, 5.0f);
+    nodeOf(far).transform().setPosition(nodeOf(far).transform().position() + shift);
+    run(1.0f / kFramesPerSecond);
+    for (int i = 0; i < far.vertexCount(); ++i) {
+        CHECK(glm::length(far.vertexPosition(i) - (pose[static_cast<std::size_t>(i)] + shift)) < 1e-3f);
+    }
+
+    SUBCASE("coming near, it thaws where its node is now")
+    {
+        nodeOf(far).transform().setPosition({0.0f, 3.0f, -15.0f});
+        run(1.0f / kFramesPerSecond);
+        CHECK_FALSE(far.frozen());
+        CHECK(glm::length(far.vertexPosition(0) - Vec3(-1.0f, 4.0f, -15.0f)) < 1e-3f);
+    }
+    SUBCASE("between the distances and behind the camera it runs with reduced iterations")
+    {
+        nodeOf(far).transform().setPosition({0.0f, 3.0f, -50.0f});
+        run(1.0f / kFramesPerSecond);
+        CHECK(far.activeIterations() == far.reducedIterations());
+        nodeOf(near).transform().setPosition({0.0f, 3.0f, 10.0f});
+        near.teleport();
+        run(1.0f / kFramesPerSecond);
+        CHECK(near.activeIterations() == near.reducedIterations());
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "Cloth: a cloth with more particles than maxVertices does not simulate")
+{
+    Cloth& big = cloth({0.0f, 3.0f, 0.0f}, 2.0f, true);
+    big.setMaxVertices(kRow * kRow - 1);
+    run(0.5f);
+    CHECK(big.frozen());
+    big.setMaxVertices(kRow * kRow);
+    run(0.1f);
+    CHECK_FALSE(big.frozen());
+}
+
+TEST_CASE("Cloth: over the project budget the farthest cloth freezes")
+{
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    const std::filesystem::path directory = test::freshDirectory("cloth_budget");
+    REQUIRE(Project::create(directory, "Game", registry));
+    std::optional<Project> project(*Project::open(directory, registry));
+    project->settings().get<PhysicsSettings>().setClothBudget(kRow * kRow + 10);
+    services.setProject(&*project);
+    {
+        Scene scene{services};
+        scene.setPlaying(true);
+        scene.createRoot<Node3D>("Root");
+        scene.root()->addChild<Camera3D>("Camera").transform().setPosition({0.0f, 3.0f, 0.0f});
+        const auto add = [&](float z) -> Cloth& {
+            auto& node = scene.root()->addChild<Node3D>("Cloth");
+            node.transform().setPosition({0.0f, 3.0f, z});
+            node.addComponent<MeshRenderer>().setMesh(addRuntimeMesh(services, makePlaneGrid(kCells)));
+
+            return node.addComponent<Cloth>();
+        };
+        Cloth& farther = add(-20.0f);
+        Cloth& nearer = add(-5.0f);
+        for (int i = 0; i < 10; ++i) {
+            scene.advance(1.0f / kFramesPerSecond);
+        }
+        CHECK_FALSE(nearer.frozen());
+        CHECK(farther.frozen());
+    }
+    services.setProject(nullptr);
 }

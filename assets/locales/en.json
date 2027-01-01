@@ -2249,7 +2249,16 @@
         "gustStrength": "Gust Strength",
         "gustFrequency": "Gust Frequency",
         "gustScale": "Gust Width",
-        "influence": "Influence"
+        "influence": "Influence",
+        "dragCoefficient": "Air drag",
+        "liftCoefficient": "Lift",
+        "windInfluence": "Wind influence",
+        "reducedIterations": "Far iterations",
+        "simulateDistance": "Full simulation within, m",
+        "reducedDistance": "Simulation within, m",
+        "maxVertices": "Max particles",
+        "airDensity": "Air density, kg/m³",
+        "clothBudget": "Cloth particles in the scene"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2769,6 +2778,13 @@
             "thickness": "Collision radius of the vertices in metres: the cloth lies this high above a surface and does not flicker in it.",
             "pinDistance": "How far a vertex with a pin weight between 0 and 1 can move from its place at the anchor: the weight times this distance, in metres.",
             "iterations": "Solver iterations per physics step: more makes the cloth stretch less and collide more precisely, but costs more.",
+            "dragCoefficient": "How much the air brakes the cloth across it: about 1 for a flat sheet. 0 means neither wind nor air pushes it across.",
+            "liftCoefficient": "How much the oncoming flow lifts a tilted cloth sideways, like a wing: from 0 to 1. More makes a flag flap livelier.",
+            "windInfluence": "The share of the wind the cloth feels: 0 feels none (air drag stays), 1 as it is, more is stronger.",
+            "reducedIterations": "Solver iterations per step for a cloth beyond full simulation or off screen: fewer is cheaper, but the cloth stretches more.",
+            "simulateDistance": "Nearer than this distance to the main camera the cloth runs with all its iterations, in metres.",
+            "reducedDistance": "Up to this distance to the main camera the cloth runs with reduced iterations; farther it freezes and rides with its node in its last pose, in metres.",
+            "maxVertices": "A cloth with more particles does not simulate at all: a guard against an accidentally detailed mesh.",
             "collisionLayers": "Layers the cloth collides with, on top of the project layer matrix.",
             "collideWithCharacters": "Whether the cloth collides with characters: turn it off for a cape that is worn by the character anyway."
         },
@@ -2777,6 +2793,8 @@
             "velocitySteps": "Solver iterations for speeds in each step: more makes stacks and long chains steadier, but costs more. 10 is usual.",
             "positionSteps": "Solver iterations that push overlapping bodies apart: more is less sinking into each other. 2 is usual.",
             "defaultMaterial": "The physics material of colliders without their own. Empty - the built-in one: no bounce, friction like wood.",
+            "airDensity": "Air density in kg/m³: cloth feels wind and drag by it. 1.225 at the ground, less in the mountains, 0 is vacuum.",
+            "clothBudget": "How many cloth particles simulate in the scene at once. Over it, the cloths farthest from the main camera freeze.",
             "ignoredCollisions": "Pairs of layers whose nodes pass through each other: for example the player and their own bullets."
         },
         "DebugSettings": {
