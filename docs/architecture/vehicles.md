@@ -211,7 +211,10 @@ under water.
   pushes less; the boat rises and falls with a wave, at 20 to 240 frames a
   second alike.
 
-### VH.6 The corner of the showcase
+### VH.6a The corner of the showcase: land [done]
+
+Made right after VH.3, before the water: the land needs nothing of it, and
+dents join the cars by themselves with VH.4.
 
 - A car at the player's spawn to get in and drive at once; next to it a
   test ground: ramps, bumps, potholes and a washboard, where the travel
@@ -220,6 +223,13 @@ under water.
   motorcycle and a tank to pick at the ground; cars at the village and
   at the far quarters to drive along the roads to any stand, dents and
   all.
+- Getting in and out is a script of the showcase (`DriverSeat`): the
+  vehicle's `Interactable` seats the player, a vehicle input context lets
+  driving through, a camera rig follows the car; the lap time is the
+  script `LapTimer` on the start line.
+
+### VH.6b The corner of the showcase: the sea
+
 - The sea past the shore of the showcase world: big waves, a sailing
   ship at a pier to steer (the helm, the sails, rocking on the waves), a
   motor boat; signs with hints, as in every corner.

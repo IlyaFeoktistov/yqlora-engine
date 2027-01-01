@@ -5,7 +5,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "77b4acd9f7451e89",
+                        "id": "a1ee04ae2a1da25b",
                         "properties": {
                             "position": [
                                 0.0,
@@ -26,16 +26,16 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "76ba5ed4221bb1dc",
+                        "id": "03df8f6731fb3563",
                         "properties": {
                             "enabled": true,
-                            "hearFrom": "20285502bbc1b7a3",
+                            "hearFrom": "921f9d8718486c6b",
                             "ignore": "0000000000000000"
                         },
                         "type": "AudioListener"
                     },
                     {
-                        "id": "717287eaa00303f4",
+                        "id": "76a3548f715b0f70",
                         "properties": {
                             "defaultBlend": {
                                 "curve": "EaseInOut",
@@ -47,7 +47,7 @@
                         "type": "CameraDirector"
                     }
                 ],
-                "id": "dab4096f7a6135bc",
+                "id": "4ccbb466dd0c1ea0",
                 "properties": {
                     "active": true,
                     "background": [
@@ -271,7 +271,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "86add9a6355c266a",
+                        "id": "c8dedd34b9fe2bc6",
                         "properties": {
                             "position": [
                                 0.0,
@@ -292,7 +292,7 @@
                         "type": "Transform3D"
                     }
                 ],
-                "id": "d5eb4161d6c3dd8b",
+                "id": "c63f0ea1ec3b9c00",
                 "properties": {
                     "active": true,
                     "angularDiameter": 0.5299999713897705,
@@ -318,7 +318,7 @@
             {
                 "children": [],
                 "components": [],
-                "id": "2525819bffef01fe",
+                "id": "f4a703367e2bdc2d",
                 "properties": {
                     "active": true,
                     "ambientColor": [
@@ -368,7 +368,7 @@
                     "groups": [],
                     "layer": 0,
                     "name": "Environment",
-                    "sky": "d0b0aeffcf0de5b7",
+                    "sky": "f41d4e6d136485fa",
                     "skyColor": [
                         0.3499999940395355,
                         0.550000011920929,
@@ -381,7 +381,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "2e475199cc68a441",
+                        "id": "19afa6e4f857186b",
                         "properties": {
                             "position": [
                                 0.0,
@@ -402,7 +402,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "abde9488cdb91243",
+                        "id": "04d30e1d98a8e2fb",
                         "properties": {
                             "castShadows": true,
                             "enabled": true,
@@ -416,7 +416,7 @@
                         "type": "MeshRenderer"
                     },
                     {
-                        "id": "ff832dd899b9257e",
+                        "id": "b28e3a66b711fc3a",
                         "properties": {
                             "closed": false,
                             "closedSides": true,
@@ -455,7 +455,7 @@
                         "type": "BlockoutShape"
                     },
                     {
-                        "id": "46dbd519c67175af",
+                        "id": "cfb039016a862618",
                         "properties": {
                             "center": [
                                 0.0,
@@ -479,7 +479,7 @@
                         "type": "MeshCollider"
                     }
                 ],
-                "id": "a98e192a465ef987",
+                "id": "bac3f6f547821c75",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -489,16 +489,16 @@
                 "type": "Node3D"
             },
             {
-                "id": "86648e5fb2d5488e",
+                "id": "a1fc5bcd9f8afed5",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 1"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             11.0,
@@ -507,8 +507,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -517,8 +517,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -527,25 +527,25 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.0
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "46e7ab42e4d85abe",
+                "id": "97c493f47de2fc98",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 2"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             7.77817440032959,
@@ -554,8 +554,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -564,8 +564,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -574,31 +574,31 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "height",
                         "value": 4.0
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.399999976158142
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "0e8401a32525183e",
+                "id": "015212b405d74a37",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 3"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             -4.808252924703993e-07,
@@ -607,8 +607,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -617,8 +617,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -627,31 +627,31 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "height",
                         "value": 5.0
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.7999999523162842
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "73115b25cab7b103",
+                "id": "e437910c2b63af02",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 4"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             -7.77817440032959,
@@ -660,8 +660,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -670,8 +670,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -680,31 +680,31 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "height",
                         "value": 6.0
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.0
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "0933df8fa73c1791",
+                "id": "e64b577c5f4090a9",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 5"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             -11.0,
@@ -713,8 +713,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -723,8 +723,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -733,25 +733,25 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.399999976158142
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "80e4eb7cce1ceb72",
+                "id": "4d1ac5bdd8eda008",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 6"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             -7.778172969818115,
@@ -760,8 +760,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -770,8 +770,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -780,31 +780,31 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "height",
                         "value": 4.0
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.7999999523162842
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "b7cdd375025bcafb",
+                "id": "66b96857c0ac39d8",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 7"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             1.3117369235260412e-07,
@@ -813,8 +813,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -823,8 +823,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -833,31 +833,31 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "height",
                         "value": 5.0
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.0
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
-                "id": "049e2956adde5ed5",
+                "id": "e1750cead5c76b14",
                 "overrides": [
                     {
-                        "node": "486a5054ca48b43f",
+                        "node": "321603c396658cc9",
                         "property": "name",
                         "value": "Rock 8"
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "position",
                         "value": [
                             7.778177261352539,
@@ -866,8 +866,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -876,8 +876,8 @@
                         ]
                     },
                     {
-                        "component": "0220b64918fbc05b",
-                        "node": "486a5054ca48b43f",
+                        "component": "a17f05e74f55f7d4",
+                        "node": "321603c396658cc9",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -886,25 +886,25 @@
                         ]
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "height",
                         "value": 6.0
                     },
                     {
-                        "component": "2e6c704bb478fa32",
-                        "node": "486a5054ca48b43f",
+                        "component": "51af43e559e0342a",
+                        "node": "321603c396658cc9",
                         "property": "radius",
                         "value": 1.399999976158142
                     }
                 ],
-                "prefab": "d11f3bd224c8a5b2"
+                "prefab": "72e46308c6bfd50d"
             },
             {
                 "children": [],
                 "components": [
                     {
-                        "id": "c3fea5ddcad1ec00",
+                        "id": "7db32ead4ad8c3d4",
                         "properties": {
                             "position": [
                                 0.0,
@@ -925,9 +925,9 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "17725da060d2e761",
+                        "id": "510a71d810681fb9",
                         "properties": {
-                            "effect": "62b55bda275398db",
+                            "effect": "40958f38044f866b",
                             "enabled": true,
                             "playOnStart": true,
                             "prewarm": false,
@@ -937,7 +937,7 @@
                         "type": "ParticleEmitter"
                     }
                 ],
-                "id": "0eb87d3529da170e",
+                "id": "9bbe1707d6f3c4af",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -950,7 +950,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "7cdf208d1f3b91e7",
+                        "id": "8464a64b41437e7e",
                         "properties": {
                             "position": [
                                 0.0,
@@ -971,7 +971,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "369b78b76cfa33a1",
+                        "id": "5d856c372490b493",
                         "properties": {
                             "albedo": [
                                 0.8999999761581421,
@@ -1001,7 +1001,7 @@
                         "type": "FogVolume"
                     }
                 ],
-                "id": "6b6b058c30b7ed80",
+                "id": "85ce8aaf1c83bdbc",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -1016,7 +1016,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "508679632131ea62",
+                                "id": "c7a8ec0c05cab613",
                                 "properties": {
                                     "position": [
                                         0.0,
@@ -1037,9 +1037,9 @@
                                 "type": "Transform3D"
                             },
                             {
-                                "id": "07cfa357eb003f44",
+                                "id": "b0d4ad545aba3008",
                                 "properties": {
-                                    "effect": "b60940db6d4c4cc8",
+                                    "effect": "471c7ec9ad148cd5",
                                     "enabled": true,
                                     "playOnStart": true,
                                     "prewarm": false,
@@ -1049,7 +1049,7 @@
                                 "type": "ParticleEmitter"
                             }
                         ],
-                        "id": "569963939a81608e",
+                        "id": "ec8bc5fbd54e00d8",
                         "properties": {
                             "active": true,
                             "groups": [],
@@ -1062,7 +1062,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "4e306dcd7931dda7",
+                                "id": "4492f328bf542cf8",
                                 "properties": {
                                     "position": [
                                         0.0,
@@ -1083,7 +1083,7 @@
                                 "type": "Transform3D"
                             },
                             {
-                                "id": "739a62d74d4718de",
+                                "id": "569d4d72cdc63adf",
                                 "properties": {
                                     "enabled": true,
                                     "intensityShare": 0.25,
@@ -1093,7 +1093,7 @@
                                 "type": "Flicker"
                             }
                         ],
-                        "id": "de7f7e1a52ff00a5",
+                        "id": "f9fa8fc910b8601b",
                         "properties": {
                             "active": true,
                             "color": [
@@ -1120,7 +1120,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "474c78cb6867180e",
+                                "id": "b3e2091eeb39f77c",
                                 "properties": {
                                     "position": [
                                         0.0,
@@ -1141,7 +1141,7 @@
                                 "type": "Transform3D"
                             },
                             {
-                                "id": "0d9deb1fc7d511e3",
+                                "id": "875f0b31915b1c36",
                                 "properties": {
                                     "castShadows": true,
                                     "enabled": true,
@@ -1155,7 +1155,7 @@
                                 "type": "MeshRenderer"
                             }
                         ],
-                        "id": "18d1125a38aaba5b",
+                        "id": "e1e0bd9c3471daf6",
                         "properties": {
                             "active": true,
                             "groups": [],
@@ -1167,7 +1167,7 @@
                 ],
                 "components": [
                     {
-                        "id": "9a0233c2778ff076",
+                        "id": "6cd8a9348f09f7af",
                         "properties": {
                             "position": [
                                 3.0,
@@ -1188,7 +1188,7 @@
                         "type": "Transform3D"
                     }
                 ],
-                "id": "9bb57cb56b59835b",
+                "id": "575da3e4a4d5926b",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -1201,7 +1201,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "93e636469d4dddd2",
+                        "id": "b87d10a40109cc95",
                         "properties": {
                             "position": [
                                 0.0,
@@ -1222,10 +1222,10 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "2cbdd4aec9c1ce23",
+                        "id": "2d663d7c678cc7a8",
                         "properties": {
                             "bus": "Effects",
-                            "clip": "039e85445a6c51d0",
+                            "clip": "acdade1a1102227c",
                             "enabled": true,
                             "priority": 0,
                             "shape": {
@@ -1244,7 +1244,7 @@
                         "type": "AmbientZone"
                     }
                 ],
-                "id": "96a9c527938d4ae0",
+                "id": "7cea99711558a36e",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -1257,7 +1257,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "075a71e4048cb7dc",
+                        "id": "6a6ae9f34fc50637",
                         "properties": {
                             "position": [
                                 0.0,
@@ -1278,18 +1278,18 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "257ec7b4f7bea3d5",
+                        "id": "49afba7707469577",
                         "properties": {
                             "distance": 400.0,
                             "enabled": true,
                             "interval": 15.0,
-                            "light": "d5eb4161d6c3dd8b",
-                            "sound": "9dca5f6526dff022"
+                            "light": "c63f0ea1ec3b9c00",
+                            "sound": "9cb0aa6a31cba83f"
                         },
                         "type": "Thunder"
                     }
                 ],
-                "id": "5b0304bda83f99b9",
+                "id": "4e1a8135fbc2251d",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -1302,7 +1302,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "748769d0fa8ef077",
+                        "id": "ff0b6bacad23af68",
                         "properties": {
                             "position": [
                                 8.0,
@@ -1323,7 +1323,7 @@
                         "type": "Transform3D"
                     }
                 ],
-                "id": "9e57c0e3e6084692",
+                "id": "b0a50c8de9a93230",
                 "properties": {
                     "active": true,
                     "color": [
@@ -1352,7 +1352,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "686028e0842a016a",
+                        "id": "4ce8e3f6540c2bcd",
                         "properties": {
                             "position": [
                                 0.0,
@@ -1373,7 +1373,7 @@
                         "type": "Transform3D"
                     }
                 ],
-                "id": "39807c094e5ff5e7",
+                "id": "d6c51353c2f465a1",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -1385,7 +1385,7 @@
             {
                 "children": [
                     {
-                        "id": "dc4a772a0f222428",
+                        "id": "542df8f2f6e3290a",
                         "overrides": [
                             {
                                 "node": "a354fd1ff0c467c5",
@@ -1523,13 +1523,13 @@
                                 "value": 1
                             }
                         ],
-                        "prefab": "18c81e38c8c0a04f"
+                        "prefab": "ee3edfe0af6ac508"
                     },
                     {
                         "children": [],
                         "components": [
                             {
-                                "id": "ad8dd5bd23dd5461",
+                                "id": "58d4320da24a6f75",
                                 "properties": {
                                     "position": [
                                         0.0,
@@ -1550,7 +1550,7 @@
                                 "type": "Transform3D"
                             }
                         ],
-                        "id": "20285502bbc1b7a3",
+                        "id": "921f9d8718486c6b",
                         "properties": {
                             "active": true,
                             "groups": [],
@@ -1563,7 +1563,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "603e4790fb48b338",
+                                "id": "cd0d83d59e949046",
                                 "properties": {
                                     "position": [
                                         0.0,
@@ -1584,7 +1584,7 @@
                                 "type": "Transform3D"
                             },
                             {
-                                "id": "b53316f7eb66a220",
+                                "id": "206bbb0e4481883f",
                                 "properties": {
                                     "blend": "Default",
                                     "blendIn": {
@@ -1606,12 +1606,12 @@
                                     "sensitivity": 1.0,
                                     "target": "0000000000000000",
                                     "unscaledTime": false,
-                                    "yawNode": "b7103b7f2f0a1a9a"
+                                    "yawNode": "d85c42c4706f1365"
                                 },
                                 "type": "FirstPersonCamera"
                             }
                         ],
-                        "id": "4b8301960f6729aa",
+                        "id": "3e43a1b1baf07fce",
                         "properties": {
                             "active": true,
                             "groups": [],
@@ -1623,7 +1623,7 @@
                 ],
                 "components": [
                     {
-                        "id": "cbb77aa06f4a9084",
+                        "id": "2cd48f6dae2ad21b",
                         "properties": {
                             "position": [
                                 0.0,
@@ -1644,7 +1644,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "7c1537041b2738d1",
+                        "id": "cd48df80bc53095f",
                         "properties": {
                             "center": [
                                 0.0,
@@ -1668,11 +1668,11 @@
                         "type": "CharacterController"
                     },
                     {
-                        "id": "df4fc08da91cf6b5",
+                        "id": "4a0bff34749c2ebd",
                         "properties": {
                             "acceleration": 40.0,
                             "airControl": 0.30000001192092896,
-                            "camera": "dab4096f7a6135bc",
+                            "camera": "4ccbb466dd0c1ea0",
                             "clickAction": "Fire",
                             "clickMarker": "0000000000000000",
                             "clickToMove": false,
@@ -1707,9 +1707,9 @@
                         "type": "PlayerController"
                     },
                     {
-                        "id": "7737246edc0a7583",
+                        "id": "6b5bcc6c940f90de",
                         "properties": {
-                            "camera": "dab4096f7a6135bc",
+                            "camera": "4ccbb466dd0c1ea0",
                             "coneAngle": 60.0,
                             "distance": 2.5,
                             "enabled": true,
@@ -1722,7 +1722,7 @@
                         "type": "Interactor"
                     },
                     {
-                        "id": "7ae961a697f949f7",
+                        "id": "26f6474a4fa94f7d",
                         "properties": {
                             "destroyOnDeath": false,
                             "enabled": true,
@@ -1739,17 +1739,17 @@
                         "type": "Health"
                     },
                     {
-                        "id": "f81564e9c6c55e5f",
+                        "id": "1c14e3157cff168a",
                         "properties": {
                             "delay": 1.0,
                             "enabled": true,
                             "onRespawned": [],
-                            "spawnPoint": "39807c094e5ff5e7"
+                            "spawnPoint": "d6c51353c2f465a1"
                         },
                         "type": "Respawner"
                     },
                     {
-                        "id": "e9317fd4d5c1ac67",
+                        "id": "b89ea268e6968833",
                         "properties": {
                             "aimOffset": [
                                 0.0,
@@ -1762,7 +1762,7 @@
                         "type": "Perceivable"
                     },
                     {
-                        "id": "1249b64eb502acf6",
+                        "id": "54528f1831a38d48",
                         "properties": {
                             "blockLower": false,
                             "cursor": "Locked",
@@ -1777,9 +1777,9 @@
                         "type": "InputContext"
                     },
                     {
-                        "id": "dbfb9782f97b37b9",
+                        "id": "57e2c3371f7d754b",
                         "properties": {
-                            "camera": "dab4096f7a6135bc",
+                            "camera": "4ccbb466dd0c1ea0",
                             "enabled": true,
                             "holdDistance": 1.7999999523162842,
                             "holdHeight": 1.2999999523162842,
@@ -1788,13 +1788,13 @@
                         "type": "Carrier"
                     },
                     {
-                        "id": "05777c579b3026ac",
+                        "id": "b096c073acc19d12",
                         "properties": {
                             "airAbsorption": true,
                             "bus": "Effects",
                             "clips": [
-                                "adee06a219f8f0af",
-                                "f917d51851d41b2a"
+                                "10cca13e3eddf387",
+                                "00053f758799ddd8"
                             ],
                             "coneInnerAngle": 360.0,
                             "coneOuterAngle": 360.0,
@@ -1802,8 +1802,8 @@
                             "dopplerFactor": 1.0,
                             "enabled": true,
                             "feet": [
-                                "87f6de0869cff0d6",
-                                "7fb52c7625a9b485"
+                                "0c6f9343725b66c0",
+                                "63c9f96b67700e34"
                             ],
                             "groundDistance": 0.30000001192092896,
                             "groundLayers": -1,
@@ -1824,17 +1824,17 @@
                             "surfaces": [
                                 {
                                     "clips": [
-                                        "a927ff859b83086f",
-                                        "b366ad333948b6ad"
+                                        "287625460c30c3c4",
+                                        "93fa6831db136f9a"
                                     ],
-                                    "material": "aa0ab2d71c601d6a"
+                                    "material": "9d042276e0d3489b"
                                 },
                                 {
                                     "clips": [
-                                        "ce8490d607914237",
-                                        "55bd19ab5186957b"
+                                        "559801621b418726",
+                                        "66a4e33ff9a95459"
                                     ],
-                                    "material": "1508f7d26ce51aa8"
+                                    "material": "51bd6a959b806d4d"
                                 }
                             ],
                             "volume": 0.699999988079071
@@ -1842,45 +1842,45 @@
                         "type": "FootstepSounds"
                     },
                     {
-                        "id": "57b1fc6c653c7c1e",
+                        "id": "b492ac3cac0335f3",
                         "properties": {
-                            "crouch": "643031f3b1cccbfd",
+                            "crouch": "2baf472c314505fb",
                             "crouchSpeed": 0.8999999761581421,
-                            "crouchWalk": "601d993de84403c5",
+                            "crouchWalk": "f85a41cc737e57f0",
                             "enabled": true,
                             "fade": 0.20000000298023224,
-                            "idle": "dd2beab38f7a6d2d",
-                            "jump": "7e605e58ebb23dee",
+                            "idle": "b4109db78fe9ed94",
+                            "jump": "b9126d86c59fc88e",
                             "player": {
                                 "component": "0000000000000000",
                                 "node": "0000000000000000"
                             },
-                            "run": "e2782706b5b9ed1b",
+                            "run": "e7cbe50e18e5def7",
                             "runSpeed": 4.0,
-                            "walk": "c725d04a906cef5a",
+                            "walk": "ef5a603f1777b2da",
                             "walkSpeed": 1.600000023841858
                         },
                         "type": "CharacterAnimator"
                     },
                     {
-                        "id": "de50b25676a8f714",
+                        "id": "f698bd766cdb9aca",
                         "properties": {
                             "alignToSlope": true,
                             "enabled": true,
-                            "hips": "565588c856c0344e",
+                            "hips": "baefb2e43c21f7e7",
                             "layers": -1,
-                            "leftFoot": "87f6de0869cff0d6",
+                            "leftFoot": "0c6f9343725b66c0",
                             "lookAhead": 0.5,
                             "maxDrop": 0.5,
                             "rayHeight": 0.5,
-                            "rightFoot": "7fb52c7625a9b485",
+                            "rightFoot": "63c9f96b67700e34",
                             "smoothing": 12.0,
                             "weight": 1.0
                         },
                         "type": "FootIK"
                     }
                 ],
-                "id": "b7103b7f2f0a1a9a",
+                "id": "d85c42c4706f1365",
                 "properties": {
                     "active": true,
                     "groups": [
@@ -1895,7 +1895,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "9925a587cd08ae10",
+                        "id": "8c9a936ca14e50c1",
                         "properties": {
                             "position": [
                                 0.0,
@@ -1916,7 +1916,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "6f8487c5572a11e1",
+                        "id": "301bba060223fcb1",
                         "properties": {
                             "blend": "Default",
                             "blendIn": {
@@ -1950,7 +1950,7 @@
                             "rotationSmoothing": 0.0,
                             "sensitivity": 1.0,
                             "shoulderOffset": 0.0,
-                            "target": "b7103b7f2f0a1a9a",
+                            "target": "d85c42c4706f1365",
                             "unscaledTime": false,
                             "zoomAction": "Zoom",
                             "zoomSpeed": 4.0,
@@ -1959,7 +1959,7 @@
                         "type": "ThirdPersonCamera"
                     }
                 ],
-                "id": "384a4371451b2909",
+                "id": "2c3f8775d701e086",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -1972,7 +1972,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "4594afa452d84652",
+                        "id": "2023e9bdda0872ec",
                         "properties": {
                             "position": [
                                 0.0,
@@ -1993,7 +1993,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "5ab0ac27eb1417ba",
+                        "id": "b885c11aa596446d",
                         "properties": {
                             "blend": "Default",
                             "blendIn": {
@@ -2012,7 +2012,7 @@
                             "positionSmoothing": 0.0,
                             "priority": 0,
                             "rotationSmoothing": 0.0,
-                            "target": "b7103b7f2f0a1a9a",
+                            "target": "d85c42c4706f1365",
                             "track": {
                                 "component": "0000000000000000",
                                 "node": "0000000000000000"
@@ -2022,7 +2022,7 @@
                         "type": "FollowCamera"
                     }
                 ],
-                "id": "f87db1b5e1999399",
+                "id": "2001ef64177c2265",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -2037,7 +2037,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "29e1831896cf29a9",
+                                "id": "8e107230bab5b147",
                                 "properties": {
                                     "anchorMax": [
                                         1.0,
@@ -2077,7 +2077,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "c93cd7fcd4ffa27c",
+                        "id": "fbefea87c59b8d77",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -2110,7 +2110,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "069ff9c62bc6f5fd",
+                                "id": "a32edd81739e33d8",
                                 "properties": {
                                     "anchorMax": [
                                         1.0,
@@ -2150,7 +2150,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "59c32c748d936464",
+                        "id": "efc177d7155bc406",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -2183,7 +2183,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "52b96b5cf0a4c7d8",
+                                "id": "355d199ebb1601a3",
                                 "properties": {
                                     "anchorMax": [
                                         0.0,
@@ -2223,7 +2223,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "6dd1c293c220ff8c",
+                        "id": "82a877411ef0fc61",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -2252,7 +2252,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "1e424b4c6423c648",
+                                "id": "aa1a32f7e4c7857f",
                                 "properties": {
                                     "anchorMax": [
                                         1.0,
@@ -2292,7 +2292,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "9829c0bd820277f7",
+                        "id": "88d4eb30ad05c358",
                         "properties": {
                             "active": true,
                             "align": "Right",
@@ -2332,7 +2332,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "507a3f8c65c645c2",
+                                "id": "ad60f2e22cdb85c6",
                                 "properties": {
                                     "anchorMax": [
                                         0.5,
@@ -2372,7 +2372,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "980efca8ebaeb943",
+                        "id": "1876429ca612db77",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -2384,8 +2384,8 @@
                             "focusable": false,
                             "groups": [],
                             "interactor": {
-                                "component": "7737246edc0a7583",
-                                "node": "b7103b7f2f0a1a9a"
+                                "component": "6b5bcc6c940f90de",
+                                "node": "d85c42c4706f1365"
                             },
                             "layer": 0,
                             "name": "Prompt",
@@ -2402,7 +2402,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "8d88295f3eba4213",
+                                "id": "2a36284ec174cddb",
                                 "properties": {
                                     "anchorMax": [
                                         0.5,
@@ -2442,7 +2442,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "f8231818f1aa2ddd",
+                        "id": "e0fd7e9de41c09c9",
                         "properties": {
                             "active": true,
                             "align": "Center",
@@ -2482,7 +2482,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "c41e719ce4dcc0a8",
+                                "id": "1303331ed8985ad6",
                                 "properties": {
                                     "anchorMax": [
                                         0.5,
@@ -2522,7 +2522,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "a9bb94aff66e9e2a",
+                        "id": "ca1f3415b9de429e",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -2555,7 +2555,7 @@
                         "children": [],
                         "components": [
                             {
-                                "id": "c7b0a28ea41f5cdf",
+                                "id": "9628a55a6b6f7ff9",
                                 "properties": {
                                     "anchorMax": [
                                         1.0,
@@ -2595,7 +2595,7 @@
                                 "type": "RectTransform"
                             }
                         ],
-                        "id": "578ee787fdf4f3cd",
+                        "id": "b6a9a33f358a4fdf",
                         "properties": {
                             "active": true,
                             "clipChildren": false,
@@ -2627,15 +2627,15 @@
                 ],
                 "components": [
                     {
-                        "id": "029be951ed9dc42d",
+                        "id": "21521a9f99398c13",
                         "properties": {
-                            "coinSound": "d80f2ff10e265a56",
+                            "coinSound": "5adb7d3da1e3fe9c",
                             "enabled": true
                         },
                         "type": "ShowcaseHud"
                     }
                 ],
-                "id": "1d07de68145b2a8e",
+                "id": "fd5e9c927abb5836",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -2654,7 +2654,7 @@
                 "type": "UiCanvas"
             },
             {
-                "id": "475d978003d7c713",
+                "id": "ebb9770d6bba6f77",
                 "overrides": [
                     {
                         "node": "0ae70d62b66f1493",
@@ -2662,19 +2662,19 @@
                         "value": "Pause Menu"
                     }
                 ],
-                "prefab": "08d116364fe54adc"
+                "prefab": "dff43642545523c1"
             },
             {
-                "id": "ef048e452d0f305a",
+                "id": "c082051994e70372",
                 "overrides": [
                     {
-                        "node": "6e66a558b3b2619d",
+                        "node": "fde6cb5f050382bd",
                         "property": "name",
                         "value": "Portal"
                     },
                     {
-                        "component": "067b6e975502f1ec",
-                        "node": "6e66a558b3b2619d",
+                        "component": "c3c2eb08a35e69ef",
+                        "node": "fde6cb5f050382bd",
                         "property": "position",
                         "value": [
                             0.0,
@@ -2683,8 +2683,8 @@
                         ]
                     },
                     {
-                        "component": "067b6e975502f1ec",
-                        "node": "6e66a558b3b2619d",
+                        "component": "c3c2eb08a35e69ef",
+                        "node": "fde6cb5f050382bd",
                         "property": "rotation",
                         "value": [
                             0.0,
@@ -2693,8 +2693,8 @@
                         ]
                     },
                     {
-                        "component": "067b6e975502f1ec",
-                        "node": "6e66a558b3b2619d",
+                        "component": "c3c2eb08a35e69ef",
+                        "node": "fde6cb5f050382bd",
                         "property": "scale",
                         "value": [
                             1.0,
@@ -2703,36 +2703,36 @@
                         ]
                     },
                     {
-                        "component": "1b462178b795f3cf",
-                        "node": "019dce2a194d12f1",
+                        "component": "bf1cf0ef9dc66c30",
+                        "node": "1cbe42243b170a47",
                         "property": "arrival",
                         "value": "From Sunset"
                     },
                     {
-                        "component": "1b462178b795f3cf",
-                        "node": "019dce2a194d12f1",
+                        "component": "bf1cf0ef9dc66c30",
+                        "node": "1cbe42243b170a47",
                         "property": "target",
-                        "value": "5097dc87f9670005"
+                        "value": "f5b1c2745b998756"
                     },
                     {
-                        "node": "c30bb5861faeac3c",
+                        "node": "db8d0d6b37b0dd7a",
                         "property": "shadows",
                         "value": "Soft"
                     },
                     {
-                        "component": "b7f677d54d0059a8",
-                        "node": "ee99d1b71a8d397b",
+                        "component": "5ca8665fac80d067",
+                        "node": "4f98a311a9777a2a",
                         "property": "text",
                         "value": "showcase.hint.back"
                     }
                 ],
-                "prefab": "4f54c84118785267"
+                "prefab": "f24726b7f037ffc0"
             },
             {
                 "children": [],
                 "components": [
                     {
-                        "id": "d004168f07106850",
+                        "id": "be588066c87e99fd",
                         "properties": {
                             "position": [
                                 0.0,
@@ -2753,7 +2753,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "8a0f4d36b4569016",
+                        "id": "05712b55179cc6b1",
                         "properties": {
                             "center": [
                                 0.0,
@@ -2780,7 +2780,7 @@
                         "type": "BoxCollider"
                     },
                     {
-                        "id": "ac3df742223f35eb",
+                        "id": "14d133401c03038e",
                         "properties": {
                             "enabled": true,
                             "seconds": 6.0,
@@ -2789,7 +2789,7 @@
                         "type": "HintZone"
                     }
                 ],
-                "id": "b0cb40bd3001a83b",
+                "id": "3cac049ad0c842f3",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -2802,7 +2802,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "70d35ee4f11c73c0",
+                        "id": "8e980e3b1c162abb",
                         "properties": {
                             "position": [
                                 0.0,
@@ -2823,7 +2823,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "d3dc3f0bb0746c96",
+                        "id": "ea15f90b2982e067",
                         "properties": {
                             "center": [
                                 0.0,
@@ -2850,7 +2850,7 @@
                         "type": "BoxCollider"
                     },
                     {
-                        "id": "a9bd7d28ce4a07e2",
+                        "id": "251296bbd12bdc88",
                         "properties": {
                             "enabled": true,
                             "seconds": 6.0,
@@ -2859,7 +2859,7 @@
                         "type": "HintZone"
                     }
                 ],
-                "id": "d82010dc4829003d",
+                "id": "4242607862ea2b74",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -2872,7 +2872,7 @@
                 "children": [],
                 "components": [
                     {
-                        "id": "6df3f459868979d8",
+                        "id": "5adf0988838a785a",
                         "properties": {
                             "position": [
                                 0.0,
@@ -2893,7 +2893,7 @@
                         "type": "Transform3D"
                     },
                     {
-                        "id": "919c0391c4dad81a",
+                        "id": "9284fcdbdfc30fe3",
                         "properties": {
                             "enabled": true,
                             "intensity": 1.0,
@@ -2912,7 +2912,7 @@
                         "type": "GiVolume"
                     }
                 ],
-                "id": "e916c8f7ab80e151",
+                "id": "5c1eab10d2ae6065",
                 "properties": {
                     "active": true,
                     "groups": [],
@@ -2924,7 +2924,7 @@
         ],
         "components": [
             {
-                "id": "c17ba201062dc4c8",
+                "id": "642b90ae63dce777",
                 "properties": {
                     "position": [
                         0.0,
@@ -2945,7 +2945,7 @@
                 "type": "Transform3D"
             }
         ],
-        "id": "4b2517bcf5de56ed",
+        "id": "2687dfe963b00cc1",
         "properties": {
             "active": true,
             "groups": [],

@@ -12,9 +12,11 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/CameraZone.cpp
     showcase/scripts/ClickZone.cpp
     showcase/scripts/Commander.cpp
+    showcase/scripts/DriverSeat.cpp
     showcase/scripts/Carrier.cpp
     showcase/scripts/Flicker.cpp
     showcase/scripts/HintZone.cpp
+    showcase/scripts/LapTimer.cpp
     showcase/scripts/Thunder.cpp
     showcase/scripts/Underwater.cpp
     showcase/scripts/Lever.cpp

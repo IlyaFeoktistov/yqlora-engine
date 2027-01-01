@@ -58,6 +58,7 @@
 #include <yqlora/editor/RopeBuilder.hpp>
 #include <yqlora/editor/TerrainBrushes.hpp>
 #include <yqlora/editor/TerrainErosion.hpp>
+#include <yqlora/editor/VehicleBuilder.hpp>
 #include <yqlora/foliage/Foliage.hpp>
 #include <yqlora/foliage/FoliageFile.hpp>
 #include <yqlora/gameplay/Checkpoint.hpp>
@@ -72,6 +73,7 @@
 #include <yqlora/gameplay/PlayerController.hpp>
 #include <yqlora/gameplay/Respawner.hpp>
 #include <yqlora/gameplay/Rotator.hpp>
+#include <yqlora/gameplay/VehicleController.hpp>
 #include <yqlora/i18n/Translation.hpp>
 #include <yqlora/i18n/TranslationFile.hpp>
 #include <yqlora/import/ImportLoaders.hpp>
@@ -81,6 +83,7 @@
 #include <yqlora/import/TextureImport.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/input/InputContext.hpp>
+#include <yqlora/input/InputSettings.hpp>
 #include <yqlora/material/MaterialData.hpp>
 #include <yqlora/material/MaterialFile.hpp>
 #include <yqlora/model/ModelData.hpp>
@@ -112,6 +115,8 @@
 #include <yqlora/physics/RigidBody.hpp>
 #include <yqlora/physics/Rope.hpp>
 #include <yqlora/physics/SphereCollider.hpp>
+#include <yqlora/physics/Vehicle.hpp>
+#include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/platform/Platform.hpp>
 #include <yqlora/platform/Window.hpp>
 #include <yqlora/project/BuildSettings.hpp>
@@ -219,11 +224,19 @@ constexpr Vec3 kHillsAt{0.0f, 0.0f, 70.0f};
 constexpr Vec3 kForestAt{-125.0f, 0.0f, 55.0f};
 // За кольцом поезда на востоке: луг с ветром и столбы с шумом.
 constexpr Vec3 kWindAt{125.0f, 0.0f, 55.0f};
+// За кольцом поезда на северо-востоке, в долине среди гор: полигон и
+// гоночная трасса. Дорога из деревни проходит между галереей видов и тиром.
+constexpr Vec3 kMotorAt{100.0f, 0.0f, -160.0f};
 // Площадки кварталов (полы под ними), метры по X и Z.
 constexpr Vec3 kVillageArea{64.0f, 0.0f, 64.0f};
 constexpr Vec3 kSmallArea{40.0f, 0.0f, 40.0f};
 constexpr Vec3 kLooksArea{60.0f, 0.0f, 30.0f};
 constexpr Vec3 kHillsArea{60.0f, 0.0f, 56.0f};
+constexpr Vec3 kMotorArea{140.0f, 0.0f, 70.0f};
+// Контекст машины выше контекста игрока; водитель выходит слева от машины
+// на столько метров.
+constexpr int kDrivingContextPriority = 10;
+constexpr float kExitSide = 2.2f;
 // Квартал мира: узел name с серединой at, площадка size, табличка sign у
 // входа со стороны деревни (пусто - без неё); wild - пол квартала - сама
 // земля, на ней растёт трава, иначе - своя площадка без травы. Из этой
@@ -249,6 +262,7 @@ constexpr WorldArea kWorldAreas[] = {
     {"Hills", kHillsAt, kHillsArea, "showcase.sign.hills", true},
     {"Forest", kForestAt, kSmallArea, "showcase.sign.forest", true},
     {"Wind", kWindAt, kSmallArea, "showcase.sign.wind", true},
+    {"Motor", kMotorAt, kMotorArea, "showcase.sign.motor"},
 };
 // Земля между кварталами чуть ниже их полов: полы не мерцают в ней.
 constexpr float kGroundBelowFloors = 0.02f;
@@ -643,6 +657,34 @@ constexpr Text kTexts[] = {
     {"showcase.prompt.pickUp", "Pick up", "Поднять"},
     {"showcase.prompt.clap", "Clap", "Хлопнуть"},
     {"showcase.prompt.lever", "Pull the lever", "Потянуть рычаг"},
+    {"showcase.prompt.drive", "Get in", "Сесть за руль"},
+    {"showcase.sign.motor", "Vehicles: test ground and race track", "Транспорт: полигон и гоночная трасса"},
+    {"showcase.hint.villageCar",
+     "A car to drive at once: come up and press E. W - throttle, S - brake and, almost at a stop, reverse, A and D - "
+     "steering, Space - handbrake, E again - get out. The road to the north-east leads to the test ground and the race "
+     "track",
+     "Машина, чтобы сразу поехать: подойдите и нажмите E. W - газ, S - тормоз, а почти стоя - задний ход, A и D - "
+     "руль, пробел - ручник, E ещё раз - выйти. Дорога на северо-восток ведёт к полигону и гоночной трассе"},
+    {"showcase.hint.motorPick",
+     "Pick a vehicle: a car, a truck with two driven rear axles, a motorcycle that balances and leans into turns, a "
+     "tank that turns in place on its tracks. All are Vehicle on Jolt with the ready VehicleController. In the "
+     "editor: Gizmos > Physics: vehicles shows the wheels (green grips, red slides), the suspension and the contacts",
+     "Выберите транспорт: легковая, грузовик с двумя ведущими задними осями, мотоцикл, который держит равновесие и "
+     "наклоняется в поворот, танк, который разворачивается на месте на гусеницах. Все - Vehicle на Jolt с готовым "
+     "VehicleController. В редакторе: Гизмо > Физика: транспорт показывает колёса (зелёные держат, красные скользят), "
+     "подвеску и касания"},
+    {"showcase.hint.motorGround",
+     "The test ground: a jump with a landing, a kicker, bumps, a washboard and a deck with potholes, cones for a "
+     "slalom. Watch the springs compress and rebound, the body roll in turns and pitch under braking",
+     "Полигон: трамплин с приземлением, малый трамплин, бугры, стиральная доска и помост с ямами, конусы для слалома. "
+     "Смотрите, как пружины сжимаются и отскакивают, кузов кренится в поворотах и клюёт носом при торможении"},
+    {"showcase.hint.motorTrack",
+     "The race track: cross the start line going east to start a lap; each next crossing shows the lap time and the "
+     "best one",
+     "Гоночная трасса: пересеките линию старта на восток - круг пошёл; каждое следующее пересечение показывает время "
+     "круга и лучшее"},
+    {"showcase.lap", "Lap {0:.1f} s, best {1:.1f} s", "Круг {0:.1f} с, лучший {1:.1f} с"},
+    {"showcase.lapStart", "Lap started: go round the track", "Круг пошёл: объезжайте трассу"},
     {"menu.paused", "Paused", "Пауза"},
     {"menu.resume", "Resume", "Продолжить"},
     {"menu.settings", "Settings", "Настройки"},
@@ -4459,8 +4501,10 @@ constexpr const char* kTerrainFile = "scenes/World Terrain.yterrain";
 // Ровно на столько метров шире площадок; дорога - полоса такой полуширины.
 constexpr float kFlatMargin = 3.0f;
 constexpr float kRoadHalfWidth = 3.0f;
-// За столько метров от ровного земля поднимается до холмов.
+// За столько метров от ровного земля поднимается до холмов, а горы - до
+// своей высоты: склоны долины "Транспорта" пологие, а не стена.
 constexpr float kHillRise = 12.0f;
+constexpr float kMountainRise = 50.0f;
 // Горы: от этого расстояния до края по большей оси, метры.
 constexpr float kMountainsFrom = 140.0f;
 constexpr float kMountainsFull = 205.0f;
@@ -4588,7 +4632,7 @@ float distanceToRail(const Vec2& point, const RailLine& rail, float beyond)
 // деревни к их серединам и полосы под кольцом поезда; 0 - на ровном.
 float distanceToFlat(const Vec2& point, const RailLine& rail)
 {
-    float nearest = std::max(distanceToRail(point, rail, kHillRise + kRailHalfWidth) - kRailHalfWidth, 0.0f);
+    float nearest = std::max(distanceToRail(point, rail, kMountainRise + kRailHalfWidth) - kRailHalfWidth, 0.0f);
     for (const WorldArea& area : kWorldAreas) {
         const Vec2 centre(area.at.x, area.at.z);
         const Vec2 outside = glm::max(
@@ -4635,9 +4679,11 @@ float worldGroundHeight(const Vec2& point, const RailLine& rail)
     const float hills = 1.0f + 8.0f * fbm(point.x, point.y, 70.0f, 4, 101);
     const float mountains = smoothstep01(kMountainsFrom, kMountainsFull, rim)
                             * (30.0f + 30.0f * fbm(point.x, point.y, 45.0f, 5, 202));
-    const float rise = smoothstep01(0.0f, kHillRise, distanceToFlat(point, rail));
+    const float flat = distanceToFlat(point, rail);
+    const float hillRise = smoothstep01(0.0f, kHillRise, flat);
+    const float mountainRise = smoothstep01(0.0f, kMountainRise, flat);
 
-    return -kGroundBelowFloors + rise * (hills + mountains);
+    return -kGroundBelowFloors + hillRise * hills + mountainRise * mountains;
 }
 
 // Холмы квартала "Холмы" поверх ровного: холм под террасы, вершина под
@@ -5274,6 +5320,211 @@ void addWorldTerrain(const Generator& generator, Scene& scene)
     addWorldFoliage(generator, scene, rail, groundAt);
 }
 
+// Машина, в которую садится игрок: заготовка preset (цвет кузова body)
+// стоит колёсами на земле в position, носом по yawDegrees; E сажает за руль
+// (DriverSeat), камера - риг позади машины.
+Node3D& addDrivable(
+    const Generator& generator,
+    Scene& scene,
+    Node3D& parent,
+    editor::VehiclePreset preset,
+    const std::string& name,
+    const Vec3& position,
+    float yawDegrees,
+    ResourceId body
+)
+{
+    std::unique_ptr<Node> built = editor::buildVehicle({.name = name, .preset = preset});
+    auto& car = static_cast<Node3D&>(parent.addChild(std::move(built)));
+    car.transform().setPosition(position + math::kWorldUp * editor::vehicleRideHeight(preset));
+    car.transform().setRotationDegrees({0.0f, yawDegrees, 0.0f});
+    if (auto* shell = car.find("Body")) {
+        shell->getComponent<MeshRenderer>()->setMaterials({{body}});
+    }
+    forEachInBranch(car, [](Node& node) {
+        if (node.name() == "Model") {
+            node.getComponent<MeshRenderer>()->setMaterials({{builtin::kBlockoutDarkMaterial}});
+        }
+    });
+    // За рулём работают вождение, обзор и клавиша взаимодействия (выйти).
+    auto& context = car.addComponent<InputContext>();
+    context.setGroups({
+        std::string(kVehicleInputGroup),
+        std::string(kCameraInputGroup),
+        std::string(kGameplayInputGroup),
+    });
+    context.setPriority(kDrivingContextPriority);
+    auto& press = car.addComponent<Interactable>();
+    press.setPrompt("showcase.prompt.drive");
+    Node3D& rig = at(*scene.root(), name + " Rig", worldOf(car, Vec3(0.0f, 3.0f, 8.0f)));
+    auto& follow = rig.addComponent<ThirdPersonCamera>();
+    follow.setTarget({car.id()});
+    follow.setDistance(preset == editor::VehiclePreset::Truck ? 12.0f : 7.0f);
+    follow.setPivotOffset({0.0f, 1.2f, 0.0f});
+    follow.setPriority(-1);
+    Component& seat = generator.script(
+        car,
+        "DriverSeat",
+        {{"rig", NodeRef{rig.id()}}, {"exitOffset", Vec3(-kExitSide, 0.0f, 0.0f)}}
+    );
+    connect(press, "onInteract", seat, "enter", generator.registry);
+
+    return car;
+}
+
+// Полигон квартала "Транспорт" (запад квартала): трамплины, бугры,
+// стиральная доска, помост с ямами и конусы.
+void buildTestGround(Node3D& area)
+{
+    Node3D& ground = at(area, "Test Ground", {-50.0f, 0.0f, 0.0f});
+    const ResourceId ramp = builtin::kBlockoutOrangeMaterial;
+    const ResourceId dark = builtin::kBlockoutDarkMaterial;
+    const ResourceId grey = builtin::kBlockoutGreyMaterial;
+    // Скат блокаута поднимается вдоль +Z: на север (-Z) въезжают развёрнутые.
+    const auto northRamp = [&](const std::string& name, const Vec3& size, const Vec3& position) {
+        block(ground, name, BlockoutKind::Ramp, size, position, ramp)
+            .transform()
+            .setRotationDegrees({0.0f, 180.0f, 0.0f});
+    };
+    // Трамплин (верх на z = 16) и приземление через просвет 6 м (верх на z = 10).
+    northRamp("Jump", {5.0f, 1.6f, 8.0f}, {-10.0f, 0.0f, 20.0f});
+    block(ground, "Landing", BlockoutKind::Ramp, {5.0f, 1.6f, 10.0f}, {-10.0f, 0.0f, 5.0f}, ramp);
+    northRamp("Kicker", {4.0f, 0.5f, 3.0f}, {-2.0f, 0.0f, 22.0f});
+
+    // Бугры: лежачие цилиндры поперёк пути, наполовину в полу, всё выше.
+    // Повёрнутый на четверть круга цилиндр лежит от узла к -X.
+    for (int i = 0; i < 6; ++i) {
+        const float radius = 0.1f + 0.04f * static_cast<float>(i);
+        Node3D& bump = block(
+            ground,
+            "Bump " + std::to_string(i + 1),
+            BlockoutKind::Cylinder,
+            {2.0f * radius, 5.0f, 2.0f * radius},
+            {6.0f, 0.0f, 24.0f - 3.0f * static_cast<float>(i)},
+            dark
+        );
+        bump.transform().setRotationDegrees({0.0f, 0.0f, 90.0f});
+    }
+
+    // Стиральная доска: частые низкие планки.
+    for (int i = 0; i < 24; ++i) {
+        block(
+            ground,
+            "Washboard " + std::to_string(i + 1),
+            BlockoutKind::Box,
+            {5.0f, 0.06f, 0.3f},
+            {12.0f, 0.0f, 20.0f - 0.8f * static_cast<float>(i)},
+            grey
+        );
+    }
+
+    // Помост 0.3 м с ямами: полосы с выпавшими кусками, въезд и съезд скатами.
+    constexpr float kDeck = 0.3f;
+    northRamp("Deck Ramp Up", {5.0f, kDeck, 2.0f}, {-10.0f, 0.0f, -12.0f});
+    block(ground, "Deck Ramp Down", BlockoutKind::Ramp, {5.0f, kDeck, 2.0f}, {-10.0f, 0.0f, -30.0f}, ramp);
+    for (int lane = 0; lane < 5; ++lane) {
+        // Яма в каждой полосе на своём месте: машину качает то одним, то другим колесом.
+        const float hole = -16.0f - 2.7f * static_cast<float>((lane * 2) % 5);
+        const float x = -12.0f + static_cast<float>(lane);
+        // Помост от z = -13 до -29, яма - метр вокруг hole.
+        const float nearEnd = hole + 0.5f;
+        const float farEnd = hole - 0.5f;
+        block(
+            ground,
+            "Deck " + std::to_string(lane + 1) + "a",
+            BlockoutKind::Box,
+            {1.0f, kDeck, -13.0f - nearEnd},
+            {x, 0.0f, (-13.0f + nearEnd) * 0.5f},
+            grey
+        );
+        block(
+            ground,
+            "Deck " + std::to_string(lane + 1) + "b",
+            BlockoutKind::Box,
+            {1.0f, kDeck, farEnd + 29.0f},
+            {x, 0.0f, (farEnd - 29.0f) * 0.5f},
+            grey
+        );
+    }
+
+    // Конусы для слалома: лёгкие тела, их сбивают.
+    for (int i = 0; i < 8; ++i) {
+        // Встроенный цилиндр (радиус 0.5, высота 2) сжат до 0.35 x 0.7 м.
+        Node3D& cone = meshNode(
+            ground,
+            "Cone " + std::to_string(i + 1),
+            builtin::kCylinderMesh,
+            builtin::kBlockoutRedMaterial,
+            {4.0f + (i % 2 == 0 ? -1.2f : 1.2f), 0.35f, -6.0f - 3.5f * static_cast<float>(i)}
+        );
+        cone.transform().setScale({0.35f, 0.35f, 0.35f});
+        cone.addComponent<CylinderCollider>();
+        cone.addComponent<RigidBody>().setMass(4.0f);
+    }
+}
+
+// Гоночная трасса (восток квартала): кольцо-стадион дорогой по полу,
+// линия старта на южной прямой с временем круга.
+void buildRaceTrack(const Generator& generator, Node3D& area)
+{
+    Node3D& track = at(area, "Race Track", {20.0f, 0.0f, 0.0f});
+    Node3D& road = at(track, "Road", {0.0f, 0.02f, 0.0f});
+    road.addComponent<MeshRenderer>().setMaterials({{builtin::kBlockoutDarkMaterial}});
+    auto& line = road.addComponent<Spline>();
+    line.setClosed(true);
+    line.setPoints({
+        {.position = {-20.0f, 0.0f, 24.0f}},
+        {.position = {5.0f, 0.0f, 24.0f}},
+        {.position = {30.0f, 0.0f, 24.0f}},
+        {.position = {43.0f, 0.0f, 17.0f}},
+        {.position = {48.0f, 0.0f, 0.0f}},
+        {.position = {43.0f, 0.0f, -17.0f}},
+        {.position = {30.0f, 0.0f, -24.0f}},
+        {.position = {5.0f, 0.0f, -24.0f}},
+        {.position = {-20.0f, 0.0f, -24.0f}},
+        {.position = {-33.0f, 0.0f, -17.0f}},
+        {.position = {-38.0f, 0.0f, 0.0f}},
+        {.position = {-33.0f, 0.0f, 17.0f}},
+    });
+    auto& surface = road.addComponent<SplineMesh>();
+    surface.setScale({9.0f, 0.02f, 2.0f});
+    surface.setSourceMesh({builtin::kCubeMesh});
+
+    // Линия старта поперёк южной прямой: по ходу - на восток (+X).
+    Node3D& start = at(track, "Start Line", {5.0f, 0.0f, 24.0f});
+    start.transform().setRotationDegrees({0.0f, -90.0f, 0.0f});
+    trigger(start, {10.0f, 3.0f, 1.0f});
+    meshNode(start, "Stripe", builtin::kCubeMesh, builtin::kBlockoutFloorMaterial, {0.0f, 0.04f, 0.0f})
+        .transform()
+        .setScale({9.0f, 0.02f, 1.0f});
+    generator.script(start, "LapTimer");
+    hint(generator, track, "Track Hint", {5.0f, 0.0f, 24.0f}, {10.0f, 3.0f, 6.0f}, "showcase.hint.motorTrack");
+}
+
+// Квартал "Транспорт": полигон, трасса и машины на выбор у въезда.
+void buildMotor(const Generator& generator, Scene& scene, Node3D& area)
+{
+    areaFloor(area, kMotorArea);
+    buildTestGround(area);
+    buildRaceTrack(generator, area);
+    const struct {
+        editor::VehiclePreset preset;
+        const char* name;
+        float x;
+        ResourceId body;
+    } lineup[] = {
+        {editor::VehiclePreset::Car, "Car", -62.0f, builtin::kBlockoutRedMaterial},
+        {editor::VehiclePreset::Truck, "Truck", -55.0f, builtin::kBlockoutOrangeMaterial},
+        {editor::VehiclePreset::Motorcycle, "Motorcycle", -49.0f, builtin::kBlockoutGreyMaterial},
+        {editor::VehiclePreset::Tank, "Tank", -42.0f, builtin::kBlockoutGreenMaterial},
+    };
+    for (const auto& each : lineup) {
+        addDrivable(generator, scene, area, each.preset, each.name, {each.x, 0.0f, 28.0f}, 0.0f, each.body);
+    }
+    hint(generator, area, "Pick Hint", {-52.0f, 0.0f, 28.0f}, {24.0f, 3.0f, 10.0f}, "showcase.hint.motorPick");
+    hint(generator, area, "Ground Hint", {-50.0f, 0.0f, 10.0f}, {30.0f, 3.0f, 8.0f}, "showcase.hint.motorGround");
+}
+
 // Общий мир: деревня в середине, вокруг неё кварталы (мастерская, тир,
 // рельсы, галерея видов, двор анимации, пути, двор стражников), всё под
 // одним небом и с одним игроком; отражённый свет - у каждого квартала свой.
@@ -5308,6 +5559,26 @@ void buildWorld(const Generator& generator, Scene& scene)
     buildHills(generator, *areas.at("Hills"));
     buildForest(generator, *areas.at("Forest"));
     buildWind(generator, *areas.at("Wind"));
+    buildMotor(generator, scene, *areas.at("Motor"));
+    // Машина у респавна: сесть и поехать сразу.
+    addDrivable(
+        generator,
+        scene,
+        *areas.at("Village"),
+        editor::VehiclePreset::Car,
+        "Village Car",
+        {-6.0f, 0.0f, 12.0f},
+        0.0f,
+        builtin::kBlockoutRedMaterial
+    );
+    hint(
+        generator,
+        *areas.at("Village"),
+        "Car Hint",
+        {-6.0f, 0.0f, 12.0f},
+        {6.0f, 3.0f, 8.0f},
+        "showcase.hint.villageCar"
+    );
     addWorldWind(generator, root);
     buildRailway(scene);
     addWorldTerrain(generator, scene);
@@ -6988,7 +7259,8 @@ TEST_CASE(
     REQUIRE(foliage->current());
     CHECK(foliage->current()->kinds.size() == 3);
     const std::span<const FoliageInstance> instances = foliage->instances();
-    CHECK(instances.size() > 1000);
+    // Лес на сотни деревьев: часть места под рощи заняли кварталы и долина "Транспорта".
+    CHECK(instances.size() > 900);
     for (const FoliageInstance& instance : instances) {
         // Чуть утоплены в землю: на склоне низ ствола не висит.
         CHECK(std::abs(instance.position.y - *terrain->heightAt(instance.position.x, instance.position.z)) < 0.1f);
@@ -7504,6 +7776,12 @@ TEST_CASE("Showcase: world snapshots" * doctest::skip())
              {kForestAt + Vec3(4.0f, 1.2f, -6.0f), kForestAt + Vec3(-2.0f, 0.3f, 2.0f)},
              // Лес на холмах с высоты: вдали импостеры.
              {{-40.0f, 25.0f, 20.0f}, {-150.0f, 5.0f, 90.0f}},
+             // Квартал "Транспорт" сверху: полигон слева, трасса справа.
+             {kMotorAt + Vec3(0.0f, 60.0f, 70.0f), kMotorAt},
+             // Полигон от машин у въезда.
+             {kMotorAt + Vec3(-52.0f, 3.0f, 34.0f), kMotorAt + Vec3(-55.0f, 0.5f, 5.0f)},
+             // Машина у респавна в деревне.
+             {kVillageAt + Vec3(0.0f, 2.5f, 20.0f), kVillageAt + Vec3(-6.0f, 0.5f, 12.0f)},
          }) {
         eye.transform().setPosition(from);
         look.transform().setPosition(to);
@@ -7652,4 +7930,110 @@ TEST_CASE("Showcase: the dummy walks up the yard stairs step by step, not hoppin
     CHECK(highestRight > kYardStairTop);
     CHECK(hanging < 0.35f);
     CHECK(lowestToe > -0.02f);
+}
+
+namespace {
+
+// Кадр витрины с зажатыми клавишами keys (действия - из настроек проекта).
+void frameWithKeys(Showcase& showcase, InputFeeder& feeder, std::initializer_list<Key> keys)
+{
+    feeder.beginFrame();
+    for (const Key key : keys) {
+        feeder.keyDown(key);
+    }
+    feeder.updateActions(inputSettingsOf(showcase.services));
+    showcase.services.resources().publishLoaded();
+    showcase.game.advance(kFrame);
+    feeder.beginFrame();
+    for (const Key key : keys) {
+        feeder.keyUp(key);
+    }
+    feeder.updateActions(inputSettingsOf(showcase.services));
+}
+
+} // namespace
+
+TEST_CASE("Showcase: the car at the spawn takes the player on E, drives on W and lets them out on E")
+{
+    Showcase showcase;
+    startInArea(showcase, "Village");
+    showcase.run(1.0f);
+    auto* player = findInLevel<Node3D>(showcase, "Player");
+    auto* car = findInLevel<Node3D>(showcase, "Village/Village Car");
+    auto* interactor = findInLevel<Interactor>(showcase, "Player");
+    auto* view = findInLevel<ThirdPersonCamera>(showcase, "Third Person Rig");
+    REQUIRE(player);
+    REQUIRE(car);
+    REQUIRE(interactor);
+    REQUIRE(view);
+    auto* controller = car->getComponent<VehicleController>();
+    REQUIRE(controller);
+    CHECK_FALSE(controller->inputEnabled());
+
+    // Игрок слева от машины смотрит на неё: E сажает за руль.
+    player->setWorldPosition(worldOf(*car, Vec3(-3.0f, 0.0f, 0.0f)) * Vec3(1.0f, 0.0f, 1.0f) + Vec3(0.0f, 0.1f, 0.0f));
+    view->setYawPitch(90.0f, -15.0f);
+    showcase.run(0.5f);
+    REQUIRE(interactor->current().id == car->id());
+    interactor->interact();
+    showcase.run(0.2f);
+    CHECK_FALSE(player->active());
+    CHECK(controller->inputEnabled());
+
+    InputFeeder feeder{showcase.input};
+    const Vec3 start = car->worldPosition();
+    for (int i = 0; i < kFramesPerSecond * 3; ++i) {
+        frameWithKeys(showcase, feeder, {Key::W});
+    }
+    CHECK(glm::length(car->worldPosition() - start) > 8.0f);
+
+    // Стоп и E: игрок выходит у левой двери.
+    for (int i = 0; i < kFramesPerSecond * 4; ++i) {
+        frameWithKeys(showcase, feeder, {Key::Space});
+    }
+    frameWithKeys(showcase, feeder, {Key::E});
+    showcase.run(0.2f);
+    CHECK(player->active());
+    CHECK_FALSE(controller->inputEnabled());
+    CHECK(glm::length(player->worldPosition() - car->worldPosition()) < 4.0f);
+}
+
+TEST_CASE("Showcase: on the vehicle quarter every vehicle stands on its wheels and a lap round the track is timed")
+{
+    Showcase showcase;
+    startInArea(showcase, "Motor");
+    showcase.run(2.0f);
+    for (const char* name : {"Motor/Car", "Motor/Truck", "Motor/Motorcycle", "Motor/Tank"}) {
+        INFO(name);
+        auto* vehicle = findInLevel<Vehicle>(showcase, name);
+        REQUIRE(vehicle);
+        for (const VehicleWheel* wheel : vehicle->wheels()) {
+            CHECK(wheel->isGrounded());
+        }
+        CHECK(static_cast<Node3D*>(vehicle->owner())->worldUp().y > 0.95f);
+    }
+
+    // Машина пересекает линию старта на восток дважды с перерывом больше
+    // наименьшего круга: таймер показывает время круга.
+    auto* car = findInLevel<Node3D>(showcase, "Motor/Car");
+    auto* line = findInLevel<Node3D>(showcase, "Motor/Race Track/Start Line");
+    REQUIRE(car);
+    REQUIRE(line);
+    Component& timer = scriptOf(*line, "LapTimer");
+    auto* body = car->getComponent<RigidBody>();
+    REQUIRE(body);
+    const auto cross = [&] {
+        const Vec3 before = line->worldPosition()
+                            + Vec3(-8.0f, editor::vehicleRideHeight(editor::VehiclePreset::Car), 0.0f);
+        car->setWorldPosition(before);
+        car->transform().setRotationDegrees({0.0f, -90.0f, 0.0f});
+        body->setVelocity({15.0f, 0.0f, 0.0f});
+        showcase.run(1.5f);
+    };
+    cross();
+    showcase.run(5.0f);
+    cross();
+    const MethodCallResult lap = callMethod(timer, "lastLap", {}, showcase.registry);
+    REQUIRE(lap.value);
+    CHECK(std::get<float>(*lap.value) > 5.0f);
 }

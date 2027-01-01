@@ -1,5 +1,5 @@
 {
-    "id": "290989ee9d395740",
+    "id": "4d5aa7733a4af346",
     "import": {
         "impostor": {
             "frameSize": 64,
@@ -9,9 +9,9 @@
         }
     },
     "subresources": {
-        "material:Bark": "7bf63699d80d300d",
-        "material:Needles": "fe3abfd7f1935d1a",
-        "mesh:Pine": "75d31175a3b97a04"
+        "material:Bark": "3c286a51480ad985",
+        "material:Needles": "265f7b865068d832",
+        "mesh:Pine": "24d6b7a9d2bb7a60"
     },
     "version": 1
 }
