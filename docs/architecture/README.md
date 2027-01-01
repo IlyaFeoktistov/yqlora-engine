@@ -46,7 +46,9 @@ documents keep only how the engine works.
 | [Splines](splines.md) | curves in a scene, movers and cameras along them, meshes and prefabs built along them |
 | [World streaming](streaming.md) | additive scenes, cells loaded and unloaded around the player, state of cells, moving the origin (after the MVP) |
 | [Characters' AI](ai.md) | behaviour trees, the blackboard, perception, factions |
-| [Vehicles](vehicles.md) | wheeled and tracked vehicles over Jolt, the ready controller |
+| [Vehicles](vehicles.md) | wheeled and tracked vehicles over Jolt, the ready controller, boats and sailing ships, damage |
+| [Explosions and destruction](destruction.md) | explosions with falloff and cover, buildings cut in the editor that break and collapse by a support graph |
+| [Portals](portals.md) | pairs of openings seen and gone through, rays, sounds and paths through them, placing from code |
 | [Cutscenes and the timeline](cinematics.md) | tracks of animation, cameras, sound, subtitles and events over time (after the MVP) |
 | [Accessibility and subtitles](accessibility.md) | subtitles, captions of sounds, text size, colour blind modes, hold or toggle (after the MVP) |
 | [Multiplayer](networking.md) | server authority, replication from the registry, remote calls, prediction (after the MVP) |
@@ -120,20 +122,26 @@ The rest of the MVP, in this order; each stage has its plan with phases
 18. **Noise and wind** **[done]**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
    particles, the guide [noise in scripts, materials and shaders](../guide/noise.md)), [wind](wind.md) (WD.1 to WD.3, the guide [wind](../guide/wind.md)): vegetation and cloth sway in it.
 19. **Cloth and ropes** **[done]**: [cloth](cloth.md), guide [cloth and ropes](../guide/cloth.md).
-20. **Reflections and material templates**: [materials](materials.md#reflections-planned)
-   (RF.1 to RF.4): reflection probes, mirrors, glass and metal.
-21. **Graphics settings**: [graphics settings](graphics-settings.md) (GS.1 to GS.3):
+20. **Vehicles and water**: [vehicles](vehicles.md), with damage: dents, loose and lost parts,
+   broken glass; [water](water.md) (WT.1 to WT.4): floating, waves, the sea to the horizon;
+   boats and a sailing ship; in the showcase world a car at the spawn, a test ground
+   with ramps and bumps, the sea with a ship to steer.
+21. **Explosions and destruction**: [explosions and destruction](destruction.md) (DS.1 to DS.7):
+   push, cover, damage and camera shake of an explosion, buildings that break and collapse.
+22. **Portals**: [portals](portals.md) (PT.1 to PT.6): seeing and going through a pair, rays,
+   sounds and paths through portals; the view through a plane that mirrors use.
+23. **Graphics settings**: [graphics settings](graphics-settings.md) (GS.1 to GS.3):
    anisotropic filtering, anti-aliasing, quality presets, every effect for the player.
-22. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
+24. **Time of day**: [weather](weather.md) (WE.1): the clock, the sun
    and the moon, nights; the weather itself comes after the MVP.
-23. **Vehicles**: [vehicles](vehicles.md), with damage: dents, loose and lost parts,
-   broken glass; cars to drive in the showcase world.
-24. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
-25. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
-26. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
-27. **Checking the whole MVP**: every step tried in the live editor and
+25. **Reflections and material templates**: [materials](materials.md#reflections-planned)
+   (RF.1 to RF.4): reflection probes, mirrors, glass and metal.
+26. **Performance and debugging**, with crash reports: [performance and debugging](performance.md).
+27. **Gamepad vibration**: [input](input.md#gamepad-vibration-planned).
+28. **Baked lighting**: [materials](materials.md#baked-lighting-planned).
+29. **Checking the whole MVP**: every step tried in the live editor and
    in a built game, the bugs found fixed, before the release.
-28. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
+30. **Documents and version 0.1.0** (step 10): [documentation and the release](documentation.md).
 
 After the MVP, by importance; each later item waits for what it builds on:
 
@@ -144,8 +152,8 @@ After the MVP, by importance; each later item waits for what it builds on:
    animation and audio.
 4. **Accessibility and subtitles**: [accessibility](accessibility.md).
 5. **World streaming**: [world streaming](streaming.md).
-6. **Weather and water**: [weather](weather.md), [water](water.md); weather
-   needs wind and particles.
+6. **Weather**: [weather](weather.md); it needs wind and particles; ocean waves by
+   spectrum (FFT) of [water](water.md) after compute shaders.
 7. **Hair and fur**: [hair](hair.md) (HR.1 to HR.4): hair cards, spring bones (they feel the wind), fur shells.
 8. **Luau**.
 9. **Video**: [video](video.md).

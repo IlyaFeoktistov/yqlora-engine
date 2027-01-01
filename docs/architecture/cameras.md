@@ -216,6 +216,8 @@ its rules. Ready player walking built on the rigs is in
 
 ### CAM.5 Shake (after N.1)
 
+Done in DS.1 of [explosions and destruction](destruction.md).
+
 - `CameraShake` with kicks and noise shake.
 - Tests: a kick fades over its seconds; the same seed gives the same
   shake; shake does not accumulate in the rig's pose.

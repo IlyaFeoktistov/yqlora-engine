@@ -9,9 +9,11 @@ waves known to code.
 
 Status marks: see [README](README.md).
 
-## Decisions [planned, after the MVP]
+## Decisions [planned]
 
-After post-processing (the depth and the colour of the scene in a shader,
+In step 20 of the MVP together with [vehicles](vehicles.md): the sea with
+a sailing ship in the showcase needs floating and waves. It stands on
+post-processing (the depth and the colour of the scene in a shader,
 volumes) and audio.
 
 - **The surface is content.** A water surface is a mesh with a material.
@@ -128,6 +130,8 @@ how a character swims, is the game.
   a deep one.
 
 ### WT.5 Documents
+
+Together with VH.7 of [vehicles](vehicles.md).
 
 This file (marks [done]), physics (buoyancy), materials (the template),
 the guide "A lake with a boat" (a pond in a pit, a pond by spline, the

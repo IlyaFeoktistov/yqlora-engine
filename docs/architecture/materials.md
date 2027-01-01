@@ -721,6 +721,10 @@ layers) are the game's, built from the same components.
 
 ### RF.2 Planar reflections
 
+The view through a plane (the moved camera, the oblique near plane, the
+texture read by screen position, the budget) is made by PT.1 of
+[portals](portals.md); a mirror uses it with the camera mirrored in the plane.
+
 - `PlanarReflection`, the mirrored camera with the oblique near plane, its
   pass in the render graph, the texture for the mesh's materials,
   `<yqlora/reflections.glsl>`, the limits and culling, rough blur by mips.
