@@ -473,6 +473,31 @@ crater under an explosion and digging are the game, built on
 
 Details and instances sway from WD.2 (wind comes after vegetation).
 
+### TR.5 Generating a whole terrain from noise [planned]
+
+After vehicles and water (MVP step 20).
+
+- "Generate" in the Terrain panel and `generateTerrain(terrain,
+  TerrainGeneration)` from code fill the whole height map in one undo
+  step from a `.ynoise` (fBm, ridged, warped - whatever the noise
+  resource says) taken in world axes, so neighbouring terrains generated
+  with the same noise join without seams. Settings: the height range
+  (the noise 0..1 maps to `minHeight..maxHeight`), `seed`, an edge falloff
+  (the ground rises to mountains or sinks to the sea towards the border,
+  by a curve over the distance to it), keep-flat areas (boxes and
+  splines: places for quarters and roads, with a blend width) and an
+  optional erosion pass over the whole terrain (thermal, then hydraulic,
+  with the brush settings of erosion and a number of droplets per
+  square metre), done on worker threads with a progress bar.
+- After generating, the layer rules paint the ground and the detail
+  rules plant grass, as after a stroke.
+- Tests: the same noise and seed give the same heights; two terrains side
+  by side share their edge heights; heights stay inside the range; the
+  falloff brings the border to its height; a keep-flat box stays at its
+  height within a centimetre and blends over its width; erosion keeps the
+  total of the ground and cuts gullies on a slope; one undo gives back the
+  old heights.
+
 ### FO.1a Instanced meshes [done]
 
 - A draw item may carry a list of instances (a transform in the axes of

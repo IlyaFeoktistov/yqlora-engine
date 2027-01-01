@@ -125,7 +125,8 @@ The rest of the MVP, in this order; each stage has its plan with phases
 20. **Vehicles and water**: [vehicles](vehicles.md), with damage: dents, loose and lost parts,
    broken glass; [water](water.md) (WT.1 to WT.4): floating, waves, the sea to the horizon;
    boats and a sailing ship; in the showcase world a car at the spawn, a test ground
-   with ramps and bumps, the sea with a ship to steer.
+   with ramps and bumps, the sea with a ship to steer; then a whole terrain generated from
+   noise ([terrain](terrain.md), TR.5).
 21. **Explosions and destruction**: [explosions and destruction](destruction.md) (DS.1 to DS.7):
    push, cover, damage and camera shake of an explosion, buildings that break and collapse.
 22. **Portals**: [portals](portals.md) (PT.1 to PT.6): seeing and going through a pair, rays,
