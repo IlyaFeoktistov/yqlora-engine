@@ -2206,6 +2206,7 @@
         "minHeight": "Lowest height, m",
         "maxHeight": "Highest height, m",
         "lodDistance": "Detail distance",
+        "lodError": "Distant shape tolerance, px",
         "fractal": "Fractal",
         "octaves": "Octaves",
         "lacunarity": "Lacunarity",
@@ -4023,6 +4024,7 @@
             "data": "Terrain resource: heights, layer weights and holes.",
             "material": "Material with a terrain shader: how the layers look together. Empty - the built-in terrain material.",
             "lodDistance": "Up to this distance from the camera the grid is the finest, metres; each next level is twice as coarse and reaches twice as far.",
+            "lodError": "How far the distant ground may stray in shape from the full height grid, in screen pixels: coarse levels of the grid do not come closer to the camera than that would show. Less is more exact and more triangles.",
             "castShadows": "The terrain casts shadows of lights that have shadows: hills shade valleys."
         },
         "Foliage": {

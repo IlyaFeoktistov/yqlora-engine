@@ -293,7 +293,11 @@ TEST_CASE("Terrain editing: the height tree updated over a region is the tree bu
         ));
         updateTerrainHeightTree(tree, data, region);
     }
-    CHECK(tree.ranges == buildTerrainHeightTree(data).ranges);
+    const TerrainHeightTree rebuilt = buildTerrainHeightTree(data);
+    CHECK(tree.ranges == rebuilt.ranges);
+    CHECK(tree.errors == rebuilt.errors);
+    CHECK(tree.levelErrors == rebuilt.levelErrors);
+    CHECK(rebuilt.levelErrors.back() > 0.0f);
 }
 
 TEST_CASE_FIXTURE(

@@ -23,6 +23,10 @@ enum class TerrainMapKind : std::uint8_t;
 // уровень вдвое грубее и вдвое дальше.
 inline constexpr float kDefaultTerrainLodDistance = 32.0f;
 inline constexpr float kMinTerrainLodDistance = 1.0f;
+// Насколько форма земли вдали может отойти от полной сетки высот, пиксели
+// экрана: грубый уровень не подходит к камере ближе, чем его ошибку видно.
+inline constexpr float kDefaultTerrainLodError = 1.0f;
+inline constexpr float kMinTerrainLodError = 0.1f;
 
 // Ландшафт: рисует ресурс .yterrain (высоты, слои, дыры) в осях узла -
 // угол ландшафта в узле, сторона вдоль +X и +Z. Вблизи камеры сетка мелкая,
@@ -44,6 +48,7 @@ public:
     // Пусто - встроенный материал ландшафта.
     Ref<MaterialAsset> material{};
     float lodDistance = kDefaultTerrainLodDistance;
+    float lodError = kDefaultTerrainLodError;
     bool castShadows = true;
 
     // Высота земли под точкой мира, метры; вне ландшафта или без данных -

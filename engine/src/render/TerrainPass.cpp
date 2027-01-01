@@ -208,7 +208,10 @@ void TerrainPass::draw(
         }
         const Mat4 toLocal = glm::inverse(terrain.world);
         const Vec3 lodCamera(toLocal * Vec4(view.lodCamera, 1.0f));
-        const std::vector<float> ranges = terrainLodRanges(maps.tree, terrain.lodDistance * view.lodRangeScale);
+        TerrainLodView lodView = view.lodView;
+        lodView.camera = lodCamera;
+        const std::vector<float>
+            ranges = terrainLodRanges(maps.tree, terrain.lodDistance * view.lodRangeScale, terrain.lodError, lodView);
         m_instances.clear();
         selectTerrainInstances(maps.tree, ranges, lodCamera, view.frustum, terrain.world, m_instances);
         if (m_instances.empty()) {

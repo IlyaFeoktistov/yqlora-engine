@@ -7,6 +7,7 @@
 #include <yqlora/import/HeightImage.hpp>
 #include <yqlora/import/TerrainFileWriter.hpp>
 #include <yqlora/math/Math.hpp>
+#include <yqlora/math/Triangle.hpp>
 #include <yqlora/render/Renderer.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/resource/ByteStream.hpp>
@@ -19,6 +20,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -352,7 +354,7 @@ TEST_CASE("TerrainLod: the picked quadrants tile the terrain and neighbours are 
 {
     const TerrainData data = hills(1024, 2048.0f);
     const TerrainHeightTree tree = buildTerrainHeightTree(data);
-    const std::vector<float> ranges = terrainLodRanges(tree, 50.0f);
+    const std::vector<float> ranges = terrainLodRanges(tree, 50.0f, kDefaultTerrainLodError, {});
     for (const Vec3 camera :
          {Vec3(0.0f, 10.0f, 0.0f),
           Vec3(1000.0f, 200.0f, 700.0f),
@@ -382,7 +384,7 @@ TEST_CASE("TerrainLod: a terrain out of the frustum draws nothing, and moving it
 {
     const TerrainData data = hills(kMinTerrainResolution, 256.0f);
     const TerrainHeightTree tree = buildTerrainHeightTree(data);
-    const std::vector<float> ranges = terrainLodRanges(tree, 20.0f);
+    const std::vector<float> ranges = terrainLodRanges(tree, 20.0f, kDefaultTerrainLodError, {});
     Frustum onlyFar = everything();
     // Видно только x >= 1000.
     onlyFar.planes[0] = Vec4(1, 0, 0, -1000.0f);
@@ -408,7 +410,7 @@ TEST_CASE("TerrainLod: a 4 km terrain draws a bounded number of quadrants wherev
     const TerrainData data = hills(kMaxTerrainResolution, 4096.0f);
     const TerrainHeightTree tree = buildTerrainHeightTree(data);
     CHECK(tree.levels == 8);
-    const std::vector<float> ranges = terrainLodRanges(tree, 32.0f);
+    const std::vector<float> ranges = terrainLodRanges(tree, 32.0f, kDefaultTerrainLodError, {});
     // Каждый уровень даёт кольцо четвертей вокруг камеры: их число от
     // размера ландшафта не зависит.
     constexpr std::size_t kBound = 512;
@@ -434,16 +436,253 @@ TEST_CASE("TerrainLod: a 4 km terrain draws a bounded number of quadrants wherev
 TEST_CASE("TerrainLod: ranges double from the nearest one, and vertices start to meet the coarser grid before the end")
 {
     const TerrainHeightTree tree = buildTerrainHeightTree(hills(1024, 1024.0f));
-    const std::vector<float> ranges = terrainLodRanges(tree, 64.0f);
+    const std::vector<float> ranges = terrainLodRanges(tree, 64.0f, kDefaultTerrainLodError, {});
     REQUIRE(ranges.size() == static_cast<std::size_t>(tree.levels));
     CHECK(ranges[0] == doctest::Approx(64.0f));
     CHECK(ranges[1] == doctest::Approx(128.0f));
     // Ближняя дальность не меньше двух листов (лист - 32 м).
-    CHECK(terrainLodRanges(tree, 1.0f)[0] == doctest::Approx(64.0f));
+    CHECK(terrainLodRanges(tree, 1.0f, kDefaultTerrainLodError, {})[0] == doctest::Approx(64.0f));
     const std::vector<Vec2> morphs = terrainMorphRanges(ranges);
     CHECK(morphs[0].y == doctest::Approx(64.0f));
     CHECK(morphs[1].x > ranges[0]);
     CHECK(morphs[1].x < ranges[1]);
+}
+
+namespace {
+
+// Горы: острые гребни двух размеров (склоны до 60 градусов) и каменистая
+// мелочь по отсчётам, от 20 до 165 м.
+TerrainData mountains(int resolution, float size)
+{
+    TerrainSettings settings;
+    settings.size = size;
+    settings.resolution = resolution;
+    settings.weightResolution = kMinTerrainWeightResolution;
+    settings.maxHeight = 200.0f;
+    TerrainData data = makeTerrain(settings);
+    const int samples = terrainSamples(settings);
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 0; x < samples; ++x) {
+            const float fx = static_cast<float>(x) * size / static_cast<float>(resolution);
+            const float fz = static_cast<float>(z) * size / static_cast<float>(resolution);
+            const float ridges = std::abs(std::sin(fx * 0.012f + std::cos(fz * 0.009f) * 2.0f))
+                                 + 0.3f * std::abs(std::sin(fz * 0.05f - fx * 0.035f));
+            const auto hash = static_cast<std::uint32_t>(x * 73856093) ^ static_cast<std::uint32_t>(z * 19349663);
+            const float stones = static_cast<float>(hash % 1000u) / 1000.0f;
+            const float height = 20.0f + 110.0f * ridges + 0.2f * stones;
+            data.heights[static_cast<std::size_t>(z * samples + x)] = terrainHeightValue(settings, height);
+        }
+    }
+
+    return data;
+}
+
+// Высота сетки шага step отсчётов в отсчёте (sx, sz) по плоскости её
+// треугольника (диагональ клетки из (x, z) в (x + 1, z + 1)).
+float gridHeight(const TerrainData& data, int step, int sx, int sz)
+{
+    const int samples = terrainSamples(data.settings);
+    const auto height = [&](int x, int z) {
+        return terrainHeight(data.settings, data.heights[static_cast<std::size_t>(z * samples + x)]);
+    };
+    const int x0 = std::min(sx / step, (samples - 1) / step - 1) * step;
+    const int z0 = std::min(sz / step, (samples - 1) / step - 1) * step;
+    const Vec3 a(0.0f, height(x0, z0), 0.0f);
+    const Vec3 c(1.0f, height(x0 + step, z0 + step), 1.0f);
+    const float u = static_cast<float>(sx - x0) / static_cast<float>(step);
+    const float v = static_cast<float>(sz - z0) / static_cast<float>(step);
+    const Vec3 b = u >= v ? Vec3(1.0f, height(x0 + step, z0), 0.0f) : Vec3(0.0f, height(x0, z0 + step), 1.0f);
+    const Vec3 normal = glm::cross(b - a, c - a);
+
+    return a.y - (normal.x * u + normal.z * v) / normal.y;
+}
+
+// Четвертей у узла по стороне.
+constexpr int kQuadrantsPerNode = 2;
+
+// На сколько пикселей в виде высотой screenHeight с проекцией projection
+// видна ошибка формы error на расстоянии distance.
+float errorPixels(float error, float distance, const Mat4& projection, float screenHeight)
+{
+    return error * projection[1][1] * screenHeight * 0.5f / distance;
+}
+
+} // namespace
+
+TEST_CASE(
+    "TerrainLod: the shape error of a level is not less than the real distance, and not more than the vertical one"
+)
+{
+    const TerrainData data = mountains(kMinTerrainResolution, 256.0f);
+    const TerrainHeightTree tree = buildTerrainHeightTree(data);
+    const int samples = terrainSamples(data.settings);
+    const int cells = data.settings.resolution;
+    const auto point = [&](int x, int z) {
+        return Vec3(
+            static_cast<float>(x) * tree.cellSize,
+            terrainHeight(data.settings, data.heights[static_cast<std::size_t>(z * samples + x)]),
+            static_cast<float>(z) * tree.cellSize
+        );
+    };
+    CHECK(tree.levelErrors[0] == 0.0f);
+    for (int level = 1; level < tree.levels; ++level) {
+        CAPTURE(level);
+        const int step = 1 << level;
+        float vertical = 0.0f;
+        float real = 0.0f;
+        for (int z = 0; z < samples; ++z) {
+            for (int x = 0; x < samples; ++x) {
+                vertical = std::max(vertical, std::abs(gridHeight(data, step, x, z) - gridHeight(data, 1, x, z)));
+                // До сетки уровня - ближайший из треугольников клеток вокруг.
+                const Vec3 sample = point(x, z);
+                float nearest = std::numeric_limits<float>::max();
+                for (int cz = std::max(z / step - 1, 0); cz <= std::min(z / step + 1, cells / step - 1); ++cz) {
+                    for (int cx = std::max(x / step - 1, 0); cx <= std::min(x / step + 1, cells / step - 1); ++cx) {
+                        const Vec3 corner = point(cx * step, cz * step);
+                        const Vec3 diagonal = point(cx * step + step, cz * step + step);
+                        for (const Vec3& side :
+                             {point(cx * step + step, cz * step), point(cx * step, cz * step + step)}) {
+                            nearest = std::min(
+                                nearest,
+                                glm::distance(sample, closestPointOnTriangle(sample, corner, side, diagonal))
+                            );
+                        }
+                    }
+                }
+                real = std::max(real, nearest);
+            }
+        }
+        const float estimate = tree.levelErrors[static_cast<std::size_t>(level)];
+        CHECK(estimate >= real - 0.001f);
+        if (level == 1) {
+            CHECK(estimate <= vertical + 0.001f);
+        }
+    }
+}
+
+TEST_CASE("TerrainLod: a cliff costs its sideways shift, not its height")
+{
+    TerrainSettings settings;
+    settings.size = 256.0f;
+    settings.resolution = kMinTerrainResolution;
+    settings.weightResolution = kMinTerrainWeightResolution;
+    TerrainData data = makeTerrain(settings);
+    const int samples = terrainSamples(settings);
+    // Отвесная стенка в 50 м между отсчётами 100 и 101 по x.
+    for (int z = 0; z < samples; ++z) {
+        for (int x = 101; x < samples; ++x) {
+            data.heights[static_cast<std::size_t>(z * samples + x)] = terrainHeightValue(settings, 50.0f);
+        }
+    }
+    const TerrainHeightTree tree = buildTerrainHeightTree(data);
+    // Грубая сетка уровня 1 ставит стенку наклонно на две клетки: полная
+    // сетка отходит от неё не больше чем на клетку, а не на 25 м.
+    CHECK(tree.levelErrors[1] <= 2.0f * tree.cellSize);
+    CHECK(tree.levelErrors[1] > 0.0f);
+}
+
+TEST_CASE("TerrainLod: far away the mountains keep their shape within the tolerance, with fewer triangles")
+{
+    // Как в витрине: 448 м, 1024 клетки - на клетку меньше полуметра.
+    const TerrainData data = mountains(1024, 448.0f);
+    const TerrainHeightTree tree = buildTerrainHeightTree(data);
+    constexpr float kScreenHeight = 1080.0f;
+    const TerrainLodView lens{
+        .projection = math::perspective(glm::radians(60.0f), 16.0f / 9.0f, 0.1f, 5000.0f),
+        .screenHeight = kScreenHeight,
+    };
+    for (const float tolerance : {kDefaultTerrainLodError, 4.0f}) {
+        CAPTURE(tolerance);
+        for (const Vec3 camera :
+             {Vec3(5.0f, 140.0f, 5.0f),
+              Vec3(224.0f, 160.0f, 224.0f),
+              Vec3(440.0f, 250.0f, 100.0f),
+              Vec3(-300.0f, 150.0f, 200.0f),
+              Vec3(224.0f, 1500.0f, -2000.0f)}) {
+            CAPTURE(camera);
+            TerrainLodView view = lens;
+            view.camera = camera;
+            const std::vector<float> ranges = terrainLodRanges(tree, kDefaultTerrainLodDistance, tolerance, view);
+            const std::vector<Vec2> morphs = terrainMorphRanges(ranges);
+            std::vector<TerrainInstance> instances;
+            selectTerrainInstances(tree, ranges, camera, everything(), Mat4(1.0f), instances);
+            REQUIRE_FALSE(instances.empty());
+            std::size_t quads = 0;
+            for (const TerrainInstance& each : instances) {
+                quads += static_cast<std::size_t>(kTerrainQuadrantGrid * kTerrainQuadrantGrid);
+                const auto level = static_cast<int>(each.level);
+                if (level == 0) {
+                    continue;
+                }
+                // Коробка четверти - коробка ребёнка узла по дереву высот.
+                const float child = tree.nodeSize(level - 1);
+                const auto cx = static_cast<int>(std::round(each.origin.x / child));
+                const auto cz = static_cast<int>(std::round(each.origin.y / child));
+                const Vec2 heights = tree.ranges[static_cast<std::size_t>(level - 1)]
+                                                [static_cast<std::size_t>(cz * tree.nodesPerSide(level - 1) + cx)];
+                const Vec3 nearest = glm::clamp(
+                    camera,
+                    Vec3(each.origin.x, heights.x, each.origin.y),
+                    Vec3(each.origin.x + each.size, heights.y, each.origin.y + each.size)
+                );
+                const float distance = glm::distance(camera, nearest);
+                // Ошибка уровня в этой четверти - её узла в дереве.
+                const float error = tree.errors[static_cast<std::size_t>(level)][static_cast<std::size_t>(
+                    (cz / kQuadrantsPerNode) * tree.nodesPerSide(level) + cx / kQuadrantsPerNode
+                )];
+                CHECK(errorPixels(error, distance, lens.projection, kScreenHeight) <= tolerance * 1.001f);
+                // Вершины, что уже сходятся к сетке уровня выше, - с ошибкой
+                // её узла.
+                const Vec3 low(each.origin.x, heights.x, each.origin.y);
+                const Vec3 high(each.origin.x + each.size, heights.y, each.origin.y + each.size);
+                const float farthest = glm::length(glm::max(glm::abs(camera - low), glm::abs(camera - high)));
+                if (level + 1 < tree.levels && farthest >= morphs[static_cast<std::size_t>(level)].x) {
+                    const int parentSide = tree.nodesPerSide(level + 1);
+                    const float parentError = tree.errors[static_cast<std::size_t>(level + 1)][static_cast<std::size_t>(
+                        (cz / (kQuadrantsPerNode * 2)) * parentSide + cx / (kQuadrantsPerNode * 2)
+                    )];
+                    CHECK(
+                        errorPixels(
+                            parentError,
+                            std::max(distance, morphs[static_cast<std::size_t>(level)].x),
+                            lens.projection,
+                            kScreenHeight
+                        )
+                        <= tolerance * 1.001f
+                    );
+                }
+            }
+            // За 2 км сетка грубее полной: треугольников меньше.
+            if (camera.z < 0.0f) {
+                CHECK(quads <= static_cast<std::size_t>(1024 * 1024 / 4));
+            }
+        }
+    }
+}
+
+TEST_CASE("TerrainLod: an orthographic view keeps the finest level while the coarse error shows")
+{
+    const TerrainHeightTree tree = buildTerrainHeightTree(mountains(kMinTerrainResolution, 256.0f));
+    // 10 м на всю высоту экрана: ошибка уровня 1 видна на десятки пикселей,
+    // и весь ландшафт остаётся самым мелким уровнем.
+    const TerrainLodView close{
+        .camera = Vec3(128.0f, 300.0f, 128.0f),
+        .projection = glm::orthoRH_ZO(-5.0f, 5.0f, -5.0f, 5.0f, 0.1f, 500.0f),
+        .screenHeight = 1080.0f,
+    };
+    const std::vector<float>
+        ranges = terrainLodRanges(tree, kDefaultTerrainLodDistance, kDefaultTerrainLodError, close);
+    std::vector<TerrainInstance> instances;
+    selectTerrainInstances(tree, ranges, close.camera, everything(), Mat4(1.0f), instances);
+    REQUIRE_FALSE(instances.empty());
+    for (const TerrainInstance& each : instances) {
+        CHECK(each.level == 0.0f);
+    }
+    // Весь ландшафт на десяти пикселях: ошибка не видна, дальности обычные.
+    TerrainLodView far = close;
+    far.projection = glm::orthoRH_ZO(-1e5f, 1e5f, -1e5f, 1e5f, 0.1f, 500.0f);
+    far.screenHeight = 10.0f;
+    CHECK(terrainLodRanges(tree, 64.0f, kDefaultTerrainLodError, far)[0] == doctest::Approx(64.0f));
 }
 
 namespace {
@@ -481,6 +720,7 @@ struct TerrainFrame {
             .material = materials.addWithShader(frame, builtin::kTerrainShader),
             .layers = {FrameTerrainLayer{}, FrameTerrainLayer{}},
             .lodDistance = kDefaultTerrainLodDistance,
+            .lodError = kDefaultTerrainLodError,
             .layer = layer,
         });
     }

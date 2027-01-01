@@ -52,12 +52,14 @@ namespace {
 // Кадр без единого вида (в сцене нет активной камеры).
 const Vec4 kNoViewColor(0.0f, 0.0f, 0.0f, 1.0f);
 
-// Ландшафты вида: уровни по его камере, отсечение - его пирамидой и маской.
-TerrainPass::View terrainView(const ViewData& view)
+// Ландшафты вида: уровни по его камере и высоте цели в пикселях, отсечение
+// - его пирамидой и маской.
+TerrainPass::View terrainView(const ViewData& view, int screenHeight)
 {
     return {
         .frustum = frustumFromMatrix(view.camera.projection * view.camera.view),
         .lodCamera = view.camera.position,
+        .lodView = {.projection = view.camera.projection, .screenHeight = static_cast<float>(screenHeight)},
         .mask = view.mask,
     };
 }
@@ -175,6 +177,9 @@ void SceneRenderer::draw(
     const bool scaled = frame.renderScale < 1.0f && !ownerPasses;
     const int width = scaled ? scaledSide(color.desc().width, frame.renderScale) : color.desc().width;
     const int height = scaled ? scaledSide(color.desc().height, frame.renderScale) : color.desc().height;
+    // Ошибку формы ландшафта видно в пикселях итоговой цели, даже если сцена
+    // рисуется меньше и растягивается до неё.
+    const int screenHeight = color.desc().height;
     const RenderGraph::TextureId hdrId = graph.create({
         .width = width,
         .height = height,
@@ -215,7 +220,7 @@ void SceneRenderer::draw(
     };
     const AtmospherePass::FrameLuts frameLuts = m_atmosphere->addFrame(graph, atmosphere, frameResources);
 
-    const RenderGraph::TextureId shadowAtlas = m_shadowPass->addAtlas(graph, frame);
+    const RenderGraph::TextureId shadowAtlas = m_shadowPass->addAtlas(graph, frame, screenHeight);
 
     // Ресурсы каждого вида: его блок View, таблицы атмосферы и тени.
     std::vector<PreparedView> prepared(frame.views.size());
@@ -262,7 +267,8 @@ void SceneRenderer::draw(
         viewResources[i].view = viewUniforms[i];
         const AtmospherePass::ViewLuts luts = m_atmosphere->addView(graph, atmosphere, viewResources[i], frameLuts);
         std::vector<ShadowCascade> cascades;
-        const RenderGraph::TextureId shadowCascades = m_shadowPass->addCascades(graph, frame, view, cascades);
+        const RenderGraph::TextureId shadowCascades = m_shadowPass
+                                                          ->addCascades(graph, frame, view, screenHeight, cascades);
         viewResources[i].shadows = m_context.uniforms.push(shadowUniforms(frame, view, cascades));
         exposures[i] = m_exposure->addTo(graph, view, &color);
         viewTextures[i] = {
@@ -383,16 +389,20 @@ void SceneRenderer::draw(
             .depth = RenderGraph::Target{sceneDepthId, depthLoad(view.clear)},
             .clearColor = Vec4(DepthPrepass::kNoVelocity, DepthPrepass::kNoVelocity, 0.0f, 0.0f),
             .reads = textures.reads(),
-            .record = [this, &frame, &view, &opaque = opaqueDraws[i], motion, base = viewResources[i], textures](
-                          rhi::CommandList& commands,
-                          const RenderGraph& passes
-                      ) {
+            .record = [this,
+                       &frame,
+                       &view,
+                       &opaque = opaqueDraws[i],
+                       motion,
+                       base = viewResources[i],
+                       textures,
+                       screenHeight](rhi::CommandList& commands, const RenderGraph& passes) {
                 const EngineResources resources = withTextures(base, passes, textures);
                 m_prepass->draw(commands, frame, opaque, motion, resources);
                 m_terrain->draw(
                     commands,
                     frame,
-                    terrainView(view),
+                    terrainView(view, screenHeight),
                     motion ? MaterialPass::Velocity : MaterialPass::DepthPrepass,
                     motion ? DepthPrepass::kVelocityFormat : rhi::Format::None,
                     kDepthFormat,
@@ -433,7 +443,8 @@ void SceneRenderer::draw(
                        &particles = preparedParticles[i],
                        base = viewResources[i],
                        textures,
-                       debugLines](rhi::CommandList& commands, const RenderGraph& passes) {
+                       debugLines,
+                       screenHeight](rhi::CommandList& commands, const RenderGraph& passes) {
                 const EngineResources resources = withTextures(base, passes, textures);
                 const std::span<const DrawItem* const> all(items.items);
                 const std::span<const ParticleDrawItem* const> emitters(particles.items);
@@ -442,7 +453,7 @@ void SceneRenderer::draw(
                 m_terrain->draw(
                     commands,
                     frame,
-                    terrainView(view),
+                    terrainView(view, screenHeight),
                     MaterialPass::Surface,
                     kHdrColorFormat,
                     kDepthFormat,

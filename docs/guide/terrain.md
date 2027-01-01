@@ -24,7 +24,10 @@ gaps or jumps. How it works inside is in the
    relief and the layers stay.
 3. The `Terrain` on the node has `lodDistance` - up to what distance the
    grid is the finest (every next level is twice coarser and reaches twice
-   farther), and `castShadows` - hills shade the valleys.
+   farther), `lodError` - by how many screen pixels the shape of the
+   distant ground may stray from the full grid (coarse levels do not come
+   closer than that shows: less is more exact but more triangles), and
+   `castShadows` - hills shade the valleys.
 
 A terrain can also be made right in Files: "Create > Terrain", then drop
 the file into `data` of a `Terrain` component.

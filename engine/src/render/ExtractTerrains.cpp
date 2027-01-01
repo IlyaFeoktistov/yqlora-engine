@@ -100,6 +100,7 @@ void extractTerrains(const Scene& scene, FrameMaterials& materials, const Vec3& 
             .world = node->worldMatrix(),
             .material = materials.terrain(terrain->material.id),
             .lodDistance = std::max(terrain->lodDistance, kMinTerrainLodDistance),
+            .lodError = std::max(terrain->lodError, kMinTerrainLodError),
             .castShadows = terrain->castShadows,
             .layer = node->layer(),
             .node = node->id(),

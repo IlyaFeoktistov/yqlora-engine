@@ -2772,6 +2772,7 @@ TEST_CASE("OpenGL: a terrain is drawn with its holes and takes the shadow of a b
         .material = scene.materials.addWithShader(scene.frame, builtin::kTerrainShader),
         .layers = {FrameTerrainLayer{}},
         .lodDistance = kDefaultTerrainLodDistance,
+        .lodError = kDefaultTerrainLodError,
     });
     const auto pixels = scene.render(*gl->renderer);
 
@@ -2811,6 +2812,7 @@ TEST_CASE("OpenGL: a triplanar terrain layer on flat ground is lit as the layer 
             .material = scene.materials.addWithShader(scene.frame, builtin::kTerrainShader),
             .layers = {FrameTerrainLayer{.id = builtin::kFirstProjectId + 2, .revision = 1, .triplanar = triplanar}},
             .lodDistance = kDefaultTerrainLodDistance,
+            .lodError = kDefaultTerrainLodError,
         });
         const auto pixels = scene.render(*gl->renderer);
         std::vector<float> values;

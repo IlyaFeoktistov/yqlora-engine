@@ -209,6 +209,8 @@ struct TerrainDrawItem {
     // По каналам весов, как TerrainSettings::layers.
     std::vector<FrameTerrainLayer> layers{};
     float lodDistance = 0.0f;
+    // Допуск формы вдали, пиксели (Terrain::lodError).
+    float lodError = 0.0f;
     bool castShadows = true;
     int layer = 0;
     NodeId node = 0;

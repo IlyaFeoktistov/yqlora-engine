@@ -134,7 +134,8 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
 ## Terrain (`Terrain`)
 
 - `data` (the `.yterrain`), `material`, `lodDistance` (the range of the
-  nearest level; each next level covers twice the range), `castShadows`.
+  nearest level; each next level covers twice the range), `lodError` (the
+  tolerance of the distant shape in screen pixels), `castShadows`.
   Collisions - a `TerrainCollider` on the same node.
 - The resource: `size` in metres and `resolution` (a power of two: 256 to
   4096; `resolution` + 1 samples per side), `minHeight`, `maxHeight`;
@@ -155,9 +156,25 @@ trees and rocks painted onto it and onto any surface, swaying in the wind.
   `kTerrainQuadrantGrid` (16) quads, one instance per quadrant; the nearest
   range is `lodDistance`, each next twice as far. The heights tree keeps
   the lowest and highest height of every node for its box, built once per
-  revision of the resource. Near the end of its range a level's vertices
-  slide onto the grid of the level above (from `kTerrainMorphStart` of the
-  range), so neighbours meet without cracks.
+  revision of the resource and updated by edits over their region. Near
+  the end of its range a level's vertices slide onto the grid of the level
+  above (from `kTerrainMorphStart` of the range), so neighbours meet
+  without cracks.
+- **The distant shape stays.** The tree also keeps the error of every
+  node: how far the full height grid strays from the grid of its level
+  (the distance to the surface, not the vertical one: a sheer wall on a
+  coarse grid shifts sideways by a cell, not by its height). It is an
+  upper bound along the chain of levels: the error of a node is the error
+  of its children plus the largest distance from the vertices of their
+  grid to its grid (the distance to a triangle is convex, so between the
+  vertices it is never larger). The ranges of the levels stretch from the
+  LOD camera so that in no node of level L + 1 its error takes more than
+  `lodError` pixels (by the projection of the camera and the height of the
+  target) where the vertices of L already slide onto its grid. The ranges
+  are shared per level (the shader slides by them), so the detail holds a
+  ring around the camera up to the most visible place; an orthographic
+  view keeps the finest level wherever the error shows. Shadows count by
+  the main camera, GI probes by the face of the probe.
 - **One draw per terrain and pass**: the main pass, the depth prepass, the
   shadow cascades and the capture of GI probes draw the grid with the
   quadrants picked by the frustum of the pass and the levels of the main

@@ -292,6 +292,7 @@ add_library(yqlora SHARED
     src/wind/WindZone.cpp
     src/math/Pose.cpp
     src/math/Random.cpp
+    src/math/Triangle.cpp
     src/animation/Animation.cpp
     src/animation/AnimationBinding.cpp
     src/animation/AnimationCooked.cpp

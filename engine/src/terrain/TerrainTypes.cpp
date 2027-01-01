@@ -25,6 +25,8 @@ void registerTerrainTypes(TypeRegistry& registry)
         .resource(kinds::kMaterial, uses::kTerrainMaterial)
         .property("lodDistance", &Terrain::lodDistance)
         .min(kMinTerrainLodDistance)
+        .property("lodError", &Terrain::lodError)
+        .min(kMinTerrainLodError)
         .property("castShadows", &Terrain::castShadows);
     registry.registerComponent<TerrainCollider>().requiresComponent<Terrain>();
     // Растительность - часть ландшафта в меню, но стоит на любой поверхности.

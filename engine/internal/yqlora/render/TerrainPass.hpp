@@ -52,6 +52,10 @@ public:
     struct View {
         Frustum frustum;
         Vec3 lodCamera{0.0f};
+        // Проекция камеры уровней и высота её цели: по ним ошибка формы
+        // уровней в пикселях (Terrain::lodError). Где камера, draw ставит
+        // сам, из lodCamera.
+        TerrainLodView lodView{};
         // Множитель дальностей уровней (TerrainSettings::lodDistance):
         // меньше 1 - грубые уровни ближе к камере уровней.
         float lodRangeScale = 1.0f;

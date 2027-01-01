@@ -105,7 +105,7 @@ ShadowPass::ShadowPass(const RenderContext& context, TerrainPass& terrains)
 
 ShadowPass::~ShadowPass() = default;
 
-RenderGraph::TextureId ShadowPass::addAtlas(RenderGraph& graph, const FrameData& frame)
+RenderGraph::TextureId ShadowPass::addAtlas(RenderGraph& graph, const FrameData& frame, int screenHeight)
 {
     const int tileSize = frame.shadows.atlasSize / kShadowAtlasColumns;
     std::vector<Region> regions;
@@ -115,13 +115,14 @@ RenderGraph::TextureId ShadowPass::addAtlas(RenderGraph& graph, const FrameData&
         );
     }
 
-    return addMap(graph, frame, "shadow atlas", frame.shadows.atlasSize, std::move(regions));
+    return addMap(graph, frame, "shadow atlas", frame.shadows.atlasSize, screenHeight, std::move(regions));
 }
 
 RenderGraph::TextureId ShadowPass::addCascades(
     RenderGraph& graph,
     const FrameData& frame,
     const ViewData& view,
+    int screenHeight,
     std::vector<ShadowCascade>& cascades
 )
 {
@@ -147,7 +148,14 @@ RenderGraph::TextureId ShadowPass::addCascades(
         );
     }
 
-    return addMap(graph, frame, "shadow cascades", frame.shadows.cascadeSize * columns, std::move(regions));
+    return addMap(
+        graph,
+        frame,
+        "shadow cascades",
+        frame.shadows.cascadeSize * columns,
+        screenHeight,
+        std::move(regions)
+    );
 }
 
 RenderGraph::TextureId ShadowPass::addMap(
@@ -155,6 +163,7 @@ RenderGraph::TextureId ShadowPass::addMap(
     const FrameData& frame,
     const char* name,
     int size,
+    int screenHeight,
     std::vector<Region> regions
 )
 {
@@ -193,13 +202,13 @@ RenderGraph::TextureId ShadowPass::addMap(
     graph.addPass({
         .name = name,
         .depth = RenderGraph::Target{map, rhi::LoadOp::Clear},
-        .record = [this,
-                   &frame,
-                   regions = std::move(regions),
-                   casters = std::move(casters)](rhi::CommandList& commands, const RenderGraph&) {
+        .record = [this, &frame, screenHeight, regions = std::move(regions), casters = std::move(casters)](
+                      rhi::CommandList& commands,
+                      const RenderGraph&
+                  ) {
             // Уровни ландшафта - по главной камере: тень совпадает с землёй,
             // которую видно.
-            const Vec3 lodCamera = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
+            const CameraData lodCamera = frame.views.empty() ? CameraData{} : frame.views.front().camera;
             for (std::size_t i = 0; i < regions.size(); ++i) {
                 if (casters[i].solid.batches.empty() && casters[i].tested.batches.empty() && frame.terrains.empty()) {
                     continue;
@@ -221,7 +230,9 @@ RenderGraph::TextureId ShadowPass::addMap(
                     frame,
                     {
                         .frustum = frustumFromMatrix(regions[i].viewProjection),
-                        .lodCamera = lodCamera,
+                        .lodCamera = lodCamera.position,
+                        .lodView =
+                            {.projection = lodCamera.projection, .screenHeight = static_cast<float>(screenHeight)},
                         .shadowCasters = true,
                     },
                     MaterialPass::ShadowDepth,

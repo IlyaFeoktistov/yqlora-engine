@@ -35,7 +35,8 @@ public:
     static constexpr rhi::Format kFormat = rhi::Format::Depth32Float;
 
     // Ландшафты кадра отбрасывают тень проходом terrains: уровни по камере
-    // главного вида, отсечение - пирамидой карты.
+    // главного вида, отсечение - пирамидой карты. screenHeight у add* -
+    // высота цели главного вида в пикселях: по ней ошибка формы уровней.
     ShadowPass(const RenderContext& context, TerrainPass& terrains);
     ~ShadowPass();
 
@@ -43,7 +44,7 @@ public:
     ShadowPass& operator=(const ShadowPass&) = delete;
 
     // Атлас плиток FrameData::shadowTiles.
-    RenderGraph::TextureId addAtlas(RenderGraph& graph, const FrameData& frame);
+    RenderGraph::TextureId addAtlas(RenderGraph& graph, const FrameData& frame, int screenHeight);
 
     // Каскады солнца для камеры вида; cascades получает их (пусто - солнце
     // без теней).
@@ -51,6 +52,7 @@ public:
         RenderGraph& graph,
         const FrameData& frame,
         const ViewData& view,
+        int screenHeight,
         std::vector<ShadowCascade>& cascades
     );
 
@@ -94,6 +96,7 @@ private:
         const FrameData& frame,
         const char* name,
         int size,
+        int screenHeight,
         std::vector<Region> regions
     );
 
