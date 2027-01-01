@@ -4,7 +4,7 @@
 
 #include "yqlora/math/Math.hpp"
 #include "yqlora/physics/ClothLevels.hpp"
-#include "yqlora/physics/ClothMesh.hpp"
+#include "yqlora/physics/SoftBodyPlan.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/render/MeshData.hpp"
 #include "yqlora/scene/Layers.hpp"
@@ -14,9 +14,12 @@
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/SoftBody/SoftBodyContactListener.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -29,57 +32,59 @@ class TempAllocator;
 
 namespace yqlora {
 
-class Cloth;
+class ClothBindingCache;
 class PhysicsBodies;
 class PhysicsMaterialCache;
 class Scene;
+class SoftBody;
 class WindSystem;
 
-// Ткани мира сцены (Cloth): у каждой своё мягкое тело Jolt из частиц её
-// меша отрисовки (ClothMesh). Закреплённые вершины ведёт скиннинг мягкого
-// тела Jolt: суставы - узел ткани и узлы её якорей, вес 0 - вершина
-// кинематическая, между 0 и 1 - она не дальше своего расстояния от места у
-// якоря. После шага частицы ставят вершины меша из кода, который рисует
-// MeshRenderer ткани. Мягкие тела есть только в идущей сцене. Заодно
-// фильтр касаний мягких тел: слои ткани и персонажи. Перед шагом на грани
-// действует воздух (ветер и сопротивление), а бюджет скорости решает, с
-// какими итерациями идёт ткань и не замерла ли она.
-class PhysicsCloths final : public JPH::SoftBodyContactListener {
+// Мягкие тела мира сцены (SoftBody: ткани и верёвки): у каждого своё мягкое
+// тело Jolt по плану его типа (SoftBodyPlan). Закреплённые частицы ведёт
+// скиннинг мягкого тела Jolt: суставы - узел тела и узлы якорей, частица с
+// наибольшим расстоянием 0 кинематическая, иначе она не дальше него от
+// своего места у якоря. После шага частицы ставят рисуемый меш (меш из
+// кода на MeshRenderer узла). Перед шагом на грани и отрезки действует
+// воздух (ветер и сопротивление), а бюджет скорости решает, с какими
+// итерациями идёт тело и не замерло ли оно. Мягкие тела есть только в
+// идущей сцене. Заодно фильтр касаний мягких тел: слои тела и персонажи.
+class PhysicsSoftBodies final : public JPH::SoftBodyContactListener {
 public:
-    PhysicsCloths(
+    PhysicsSoftBodies(
         Scene& scene,
         JPH::PhysicsSystem& system,
         PhysicsBodies& bodies,
         PhysicsMaterialCache& materials,
+        ClothBindingCache& bindings,
         JPH::TempAllocator& allocator
     );
-    ~PhysicsCloths() override;
+    ~PhysicsSoftBodies() override;
 
-    PhysicsCloths(const PhysicsCloths&) = delete;
-    PhysicsCloths& operator=(const PhysicsCloths&) = delete;
+    PhysicsSoftBodies(const PhysicsSoftBodies&) = delete;
+    PhysicsSoftBodies& operator=(const PhysicsSoftBodies&) = delete;
 
-    // Ткань вошла в сцену или её тело нужно построить заново.
-    void changed(Cloth& cloth);
+    // Тело вошло в сцену или его нужно построить заново.
+    void changed(SoftBody& body);
     // Значения, которые применяются к готовому телу.
-    void tuned(Cloth& cloth);
-    void left(const Cloth& cloth);
+    void tuned(SoftBody& body);
+    void left(const SoftBody& body);
 
-    // Строит, перестраивает и убирает тела (участие в игре, меш, слой),
+    // Строит, перестраивает и убирает тела (участие в игре, ресурсы, слой),
     // затем раздаёт уровни бюджета скорости.
     void sync();
-    // Перед шагом: закреплённые вершины - к якорям, воздух, фильтры касаний.
+    // Перед шагом: закреплённые частицы - к якорям, воздух, фильтры касаний.
     void beforeStep(float stepSeconds);
     // После шага: положения частиц.
     void afterStep();
-    // Меши тканей - положение между двумя последними шагами (fraction - доля шага).
+    // Рисуемые меши - положение между двумя последними шагами (fraction - доля шага).
     void interpolate(float fraction);
 
-    void teleport(const Cloth& cloth);
-    void addImpulse(const Cloth& cloth, const Vec3& position, const Vec3& impulse, float radius);
-    bool frozen(const Cloth& cloth) const;
-    int activeIterations(const Cloth& cloth) const;
-    int vertexCount(const Cloth& cloth) const;
-    Vec3 vertexPosition(const Cloth& cloth, int vertex) const;
+    void teleport(const SoftBody& body);
+    void addImpulse(const SoftBody& body, const Vec3& position, const Vec3& impulse, float radius);
+    bool frozen(const SoftBody& body) const;
+    int activeIterations(const SoftBody& body) const;
+    int vertexCount(const SoftBody& body) const;
+    Vec3 vertexPosition(const SoftBody& body, int vertex) const;
 
     std::size_t softBodyCount() const;
 
@@ -90,21 +95,23 @@ public:
     ) override;
 
 private:
-    // С чем ткань сталкивается: копия свойств для потоков шага.
+    // С чем тело сталкивается: копия свойств для потоков шага.
     struct Filter {
         LayerMask mask = kAllLayers;
         bool characters = true;
     };
 
     struct Entry {
-        Cloth* cloth = nullptr;
+        SoftBody* body = nullptr;
         JPH::BodyID id;
-        ClothMesh mesh;
-        // Меш отрисовки, из которого построено тело, и его ревизия.
-        ResourceId source = 0;
-        std::uint64_t sourceRevision = 0;
+        // Ресурсы, из которых построено тело, и слой его узла.
+        std::vector<SoftSource> sources;
         int layer = 0;
-        // Узлы суставов скиннинга: 0 - узел ткани, дальше - якоря.
+        std::size_t particleCount = 0;
+        // Отрезки, на которые дует воздух, и их ширина.
+        std::vector<std::array<std::uint32_t, 2>> lines;
+        float lineWidth = 0.0f;
+        // Узлы суставов скиннинга: 0 - узел тела, дальше - якоря.
         std::vector<NodeId> joints;
         // Мировые матрицы суставов на последнем шаге: сдвиг будит тело.
         std::vector<Mat4> jointWorlds;
@@ -113,16 +120,22 @@ private:
         std::vector<Vec3> current;
         // Мировая матрица узла на последнем шаге: от неё считает teleport.
         Mat4 stepNode{1.0f};
-        // Меш из кода, который рисует рендерер ткани, и его вершины.
+        // Рисуемый меш: его вершины и как их ставят частицы.
         MeshData drawn;
+        std::function<void(std::span<const Vec3>, MeshData&)> pose;
+        // Меш из кода, в который пишется рисуемый меш; свой (ownsMesh) мир
+        // убирает и отдаёт рендереру его меш, чужой (верёвки) получает обратно
+        // позу покоя restDrawn.
         ResourceRef runtimeMesh;
+        bool ownsMesh = true;
+        MeshData restDrawn;
         // Матрица узла, с которой меш записан последним; нужно ли писать снова.
         Mat4 drawnNode{1.0f};
         bool stale = true;
         bool dirty = true;
         bool tune = false;
-        // Уровень по дальности и применённое состояние: замерла ли, с
-        // какими итерациями; матрица узла, когда замерла.
+        // Уровень по дальности и применённое состояние: замерло ли, с
+        // какими итерациями; матрица узла, когда замерло.
         ClothLevel level = ClothLevel::Full;
         bool frozen = false;
         int iterations = 0;
@@ -141,27 +154,28 @@ private:
     void plan();
     void freeze(Entry& entry);
     void thaw(Entry& entry);
-    // Переносит все частицы преобразованием мира shift (узел ткани сдвинут).
+    // Переносит все частицы преобразованием мира shift (узел тела сдвинут).
     void carry(Entry& entry, const Mat4& shift);
-    // Сопротивление и подъём граней от ветра за шаг stepSeconds.
+    // Сопротивление и подъём граней и отрезков от ветра за шаг stepSeconds.
     void blow(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind);
     void bound(Entry& entry);
     // Мировые матрицы суставов сейчас; ушедший якорь - на последнем месте.
     std::vector<Mat4> jointWorlds(const Entry& entry) const;
     // Скиннинг суставов в их текущем положении; twice - и прошлое положение
-    // тоже (без протяжки закреплённых вершин через шаг).
+    // тоже (без протяжки закреплённых частиц через шаг).
     void skin(Entry& entry, bool twice);
     // Частицы в мире сейчас.
     std::vector<Vec3> particles(const Entry& entry) const;
-    const Entry* entryOf(const Cloth& cloth) const;
+    const Entry* entryOf(const SoftBody& body) const;
 
     Scene& m_scene;
     JPH::PhysicsSystem& m_system;
     PhysicsBodies& m_bodies;
     PhysicsMaterialCache& m_materials;
+    ClothBindingCache& m_bindings;
     JPH::TempAllocator& m_allocator;
     // По ID компонентов: тела строятся в устойчивом порядке.
-    std::map<ComponentId, Entry> m_cloths;
+    std::map<ComponentId, Entry> m_entries;
     // По ID тел Jolt; перед шагом пишет главный поток, во время шага потоки
     // Jolt только читают.
     std::unordered_map<std::uint32_t, Filter> m_filters;

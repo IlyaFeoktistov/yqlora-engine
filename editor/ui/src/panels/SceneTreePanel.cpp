@@ -105,6 +105,9 @@ void SceneTreePanel::draw(EditorContext& context)
                 if (ImGui::MenuItem(tr("editor.tree.createBodyChain").c_str())) {
                     m_bodyChain.open();
                 }
+                if (ImGui::MenuItem(tr("editor.tree.createRope").c_str())) {
+                    m_rope.open();
+                }
                 if (ImGui::BeginMenu(tr("editor.tree.createBlockout").c_str())) {
                     for (const std::string_view kind : EnumNames<BlockoutKind>::names) {
                         if (ImGui::MenuItem(trOr(enumValueLabelKey(kind), kind).c_str())) {
@@ -152,6 +155,7 @@ void SceneTreePanel::draw(EditorContext& context)
         m_addNode.draw(context);
         m_chain.draw(session);
         m_bodyChain.draw(session);
+        m_rope.draw(session);
         drawKeepWorldDialog(context);
         drawSaveAsPrefabDialog(context);
         drawSaveAsModelDialog(context);

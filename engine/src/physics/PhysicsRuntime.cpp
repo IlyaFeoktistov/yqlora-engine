@@ -3,6 +3,7 @@
 
 #include "yqlora/physics/PhysicsRuntime.hpp"
 
+#include "yqlora/physics/ClothBindingCache.hpp"
 #include "yqlora/physics/JoltSetup.hpp"
 #include "yqlora/physics/MeshShapeCache.hpp"
 #include "yqlora/physics/PhysicsMaterialCache.hpp"
@@ -41,6 +42,7 @@ struct PhysicsRuntime::State {
     // Формы держат материалы: материалы уходят после форм.
     PhysicsMaterialCache materials;
     MeshShapeCache meshShapes;
+    ClothBindingCache clothBindings;
 };
 
 PhysicsRuntime::PhysicsRuntime() = default;
@@ -69,6 +71,11 @@ JPH::JobSystem& PhysicsRuntime::jobs()
 JPH::TempAllocator& PhysicsRuntime::tempAllocator()
 {
     return state().tempAllocator;
+}
+
+ClothBindingCache& PhysicsRuntime::clothBindings()
+{
+    return state().clothBindings;
 }
 
 MeshShapeCache& PhysicsRuntime::meshShapes()

@@ -8,12 +8,12 @@
 #include "yqlora/physics/PhysicsBodies.hpp"
 #include "yqlora/physics/PhysicsChains.hpp"
 #include "yqlora/physics/PhysicsCharacters.hpp"
-#include "yqlora/physics/PhysicsCloths.hpp"
 #include "yqlora/physics/PhysicsContacts.hpp"
 #include "yqlora/physics/PhysicsFoliage.hpp"
 #include "yqlora/physics/PhysicsJoints.hpp"
 #include "yqlora/physics/PhysicsQueries.hpp"
 #include "yqlora/physics/PhysicsRagdolls.hpp"
+#include "yqlora/physics/PhysicsSoftBodies.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 
 #include <Jolt/Physics/EPhysicsUpdateError.h>
@@ -53,7 +53,7 @@ struct PhysicsWorld::Impl {
     // После тел и скреплений мира: тела рэгдоллов уходят раньше них.
     PhysicsRagdolls ragdolls;
     // После тел: мягкие тела уходят раньше мира тел, который знает их.
-    PhysicsCloths cloths;
+    PhysicsSoftBodies softBodies;
     PhysicsContacts contacts;
     PhysicsQueries queries;
     // Поколение материалов, которое мир уже видел (PhysicsMaterialCache::generation).
@@ -86,8 +86,8 @@ struct PhysicsWorldJolt {
     // Рэгдоллы мира сцены, готовые к чтению; nullptr - мира нет.
     static PhysicsRagdolls* ragdollsOf(const Component& component);
     static PhysicsRagdolls* ragdollsOf(Scene& scene);
-    // Ткани мира сцены, построенные по изменениям; nullptr - мира нет.
-    static PhysicsCloths* clothsOf(const Component& component);
+    // Мягкие тела мира сцены, построенные по изменениям; nullptr - мира нет.
+    static PhysicsSoftBodies* softBodiesOf(const Component& component);
 
     // Мир Jolt сцены компонента; created создаёт его, если его нет, existing
     // - нет. nullptr - компонент не в сцене (или мира нет).

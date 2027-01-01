@@ -13,12 +13,13 @@ class TempAllocator;
 
 namespace yqlora {
 
+class ClothBindingCache;
 class MeshShapeCache;
 class PhysicsMaterialCache;
 
 // Среда Jolt, общая для всех физических миров одних служб движка (и копии
 // Play, которая делит их): система заданий, временный распределитель,
-// формы из мешей и физические материалы.
+// формы из мешей, физические материалы и привязки мешей тканей.
 // Создаётся при первом обращении, поэтому службы без физики ничего не
 // платят; заодно держит глобальную настройку Jolt (JoltSetup).
 class YQLORA_API PhysicsRuntime {
@@ -37,6 +38,8 @@ public:
     JPH::TempAllocator& tempAllocator();
     // Формы из мешей, общие для миров этих служб (сцены редактора и Play).
     MeshShapeCache& meshShapes();
+    // Привязки мешей отрисовки тканей к мешам симуляции, общие для тех же миров.
+    ClothBindingCache& clothBindings();
     // Материалы Jolt из ресурсов, общие для тех же миров.
     PhysicsMaterialCache& materials();
 

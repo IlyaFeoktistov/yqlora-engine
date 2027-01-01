@@ -9,6 +9,7 @@
 #include <yqlora/editor/ChainBuilder.hpp>
 #include <yqlora/editor/EditorSession.hpp>
 #include <yqlora/editor/EditorSettings.hpp>
+#include <yqlora/editor/RopeBuilder.hpp>
 #include <yqlora/editor/SceneEditing.hpp>
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
@@ -17,6 +18,7 @@
 #include <yqlora/physics/MeshCollider.hpp>
 #include <yqlora/physics/PhysicsChain.hpp>
 #include <yqlora/physics/RigidBody.hpp>
+#include <yqlora/physics/Rope.hpp>
 #include <yqlora/render/MeshRenderer.hpp>
 #include <yqlora/resource/BuiltinResources.hpp>
 #include <yqlora/scene/Node3D.hpp>
@@ -150,6 +152,46 @@ TEST_CASE_FIXTURE(Fixture, "Create body chain: a PhysicsChain with a capsule mes
     const NodeId snakeId = snake->id();
     REQUIRE(session.undo());
     CHECK(session.scene().find(snakeId) == nullptr);
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Create rope: from the start to the end with slack, the pinned ends follow the bodies under them, one undo step"
+)
+{
+    auto& beam = root->addChild<Node3D>("Beam");
+    beam.transform().setPosition({0.0f, 3.4f, 0.0f});
+    beam.addComponent<BoxCollider>();
+
+    const RopeSettings settings{
+        .start = {0.0f, 3.0f, 0.0f},
+        .end = {3.0f, 3.0f, 4.0f},
+        .slack = 0.2f,
+        .segmentLength = 0.5f,
+        .attachStart = true,
+        .attachEnd = true,
+    };
+    Node* line = createRope(session, settings);
+    REQUIRE(line);
+    const auto* rope = line->getComponent<Rope>();
+    REQUIRE(rope);
+    CHECK(line->getComponent<MeshRenderer>());
+    CHECK(rope->length() == doctest::Approx(6.0f));
+    CHECK(rope->segments() == 12);
+    // Начало лежит на балке и следует за ней, конец ни на чём - за узлом верёвки.
+    CHECK(rope->startNode().id == beam.id());
+    CHECK(rope->endNode().id == 0);
+    CHECK(rope->pinEnd());
+
+    // В покое верёвка - от начала до конца.
+    session.scene().updateTransforms();
+    CHECK(glm::length(rope->point(0.0f) - settings.start) < 1e-4f);
+    CHECK(glm::length(rope->point(1.0f) - settings.end) < 1e-4f);
+
+    const NodeId ropeId = line->id();
+    REQUIRE(session.undo());
+    CHECK(session.scene().find(ropeId) == nullptr);
+    CHECK(buildRope({.start = Vec3(1.0f), .end = Vec3(1.0f)}, {}) == nullptr);
 }
 
 TEST_CASE_FIXTURE(Fixture, "Create blockout: a shape where the scene view looks, with its collider, one undo step")

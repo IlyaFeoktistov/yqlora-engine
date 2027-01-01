@@ -9,13 +9,13 @@
 namespace yqlora {
 
 class CharacterController;
-class Cloth;
 class Collider;
 class Joint;
 class PhysicsChain;
 class PhysicsWorld;
 class Ragdoll;
 class RigidBody;
+class SoftBody;
 
 // Закрытая часть мира для компонентов физики движка (тела, коллайдеры) и
 // тестов движка: кода игры она не касается.
@@ -43,11 +43,11 @@ struct YQLORA_API PhysicsWorldAccess {
     static void changed(Ragdoll& ragdoll);
     static void left(Ragdoll& ragdoll);
     static void tuned(Ragdoll& ragdoll);
-    // Ткань вошла в сцену или её мягкое тело нужно построить заново, ушла,
-    // сменила значения, которые применяются к готовому телу.
-    static void changed(Cloth& cloth);
-    static void left(Cloth& cloth);
-    static void tuned(Cloth& cloth);
+    // Мягкое тело (ткань, верёвка) вошло в сцену или его нужно построить
+    // заново, ушло, сменило значения, которые применяются к готовому телу.
+    static void changed(SoftBody& body);
+    static void left(SoftBody& body);
+    static void tuned(SoftBody& body);
 
     // Для проверок: число тел и масса тела узла-хозяина (0 - тела нет).
     // Тела перестраиваются перед шагом, поэтому числа - на последний шаг.

@@ -1,16 +1,16 @@
 // Jolt.h - первым: остальные заголовки Jolt на него опираются.
 #include <Jolt/Jolt.h>
 
-#include "yqlora/physics/PhysicsCloths.hpp"
+#include "yqlora/physics/PhysicsSoftBodies.hpp"
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
-#include "yqlora/physics/Cloth.hpp"
 #include "yqlora/physics/JoltMath.hpp"
 #include "yqlora/physics/PhysicsBodies.hpp"
 #include "yqlora/physics/PhysicsLayers.hpp"
 #include "yqlora/physics/PhysicsMaterialCache.hpp"
 #include "yqlora/physics/PhysicsSettings.hpp"
+#include "yqlora/physics/SoftBody.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/MeshRenderer.hpp"
 #include "yqlora/render/RenderSystem.hpp"
@@ -34,57 +34,69 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <functional>
+#include <limits>
+#include <optional>
+#include <queue>
+#include <utility>
 
 namespace yqlora {
 
 namespace {
 
-// Так называется хозяин меша из кода в инспекторе MeshRenderer.
-constexpr char kMeshOwner[] = "Cloth";
-
-// Податливость Jolt (м/Н, обратная жёсткости) по жёсткости от 0 до 1 -
-// по степени между мягчайшей и жёстчайшей: на глаз ткань меняется с
-// порядком податливости, а не с ней самой.
-constexpr float kSoftestCompliance = 1.0e-2f;
-constexpr float kStiffestCompliance = 1.0e-7f;
-
-// Дальние связи с ближайшей закреплённой вершиной (LRA Jolt) не дают
-// висящей ткани вытянуться за малое число итераций: вершина не дальше
-// своего расстояния по ткани, умноженного на 1 + kLraSlack, а у совсем
-// мягкой на растяжение ткани - ещё на kSoftestLraStretch больше.
-constexpr float kLraSlack = 0.01f;
-constexpr float kSoftestLraStretch = 1.0f;
-
-// Изменение скорости частицы воздухом за шаг, м/с, которое будит уснувшую
-// ткань: меньше него ткань в штиль спит.
+// Изменение скорости частицы воздухом за шаг, м/с, которое будит уснувшее
+// тело: меньше него тело в штиль спит.
 constexpr float kWakingSpeedChange = 1.0e-3f;
 
-float complianceOf(float stiffness)
+Node3D* nodeOf(const SoftBody& softBody)
 {
-    if (stiffness >= 1.0f) {
-        return 0.0f;
-    }
-
-    return kSoftestCompliance * std::pow(kStiffestCompliance / kSoftestCompliance, stiffness);
+    return dynamic_cast<Node3D*>(softBody.owner());
 }
 
-// Сдвиг и изгиб с жёсткостью 0 - без ограничений (так их выключает Jolt).
-float optionalComplianceOf(float stiffness)
+MeshRenderer* rendererOf(const SoftBody& softBody)
 {
-    return stiffness > 0.0f ? complianceOf(stiffness) : FLT_MAX;
-}
-
-Node3D* nodeOf(const Cloth& cloth)
-{
-    return dynamic_cast<Node3D*>(cloth.owner());
-}
-
-MeshRenderer* rendererOf(const Cloth& cloth)
-{
-    Node* node = cloth.owner();
+    Node* node = softBody.owner();
     auto* renderer = node ? node->getComponent<MeshRenderer>() : nullptr;
 
     return renderer && renderer->activeAndEnabled() ? renderer : nullptr;
+}
+
+// Кратчайшие расстояния по рёбрам от закреплённых частиц (Дейкстра):
+// длины дальних связей тела из явных рёбер; у недостижимой - бесконечность.
+// Ближайшая закреплённая - в from.
+void pathsFromPins(const SoftBodyPlan& plan, std::vector<float>& distance, std::vector<std::uint32_t>& from)
+{
+    const std::size_t count = plan.rest.size();
+    distance.assign(count, std::numeric_limits<float>::max());
+    from.assign(count, 0);
+    std::vector<std::vector<std::pair<std::uint32_t, float>>> links(count);
+    for (const SoftEdge& edge : plan.edges) {
+        links[edge.a].emplace_back(edge.b, edge.restLength);
+        links[edge.b].emplace_back(edge.a, edge.restLength);
+    }
+    using Step = std::pair<float, std::uint32_t>;
+    std::priority_queue<Step, std::vector<Step>, std::greater<>> open;
+    for (const SoftPin& pin : plan.pins) {
+        if (pin.maxDistance <= 0.0f) {
+            distance[pin.vertex] = 0.0f;
+            from[pin.vertex] = pin.vertex;
+            open.emplace(0.0f, pin.vertex);
+        }
+    }
+    while (!open.empty()) {
+        const auto [reached, vertex] = open.top();
+        open.pop();
+        if (reached > distance[vertex]) {
+            continue;
+        }
+        for (const auto& [next, length] : links[vertex]) {
+            if (reached + length < distance[next]) {
+                distance[next] = reached + length;
+                from[next] = from[vertex];
+                open.emplace(distance[next], next);
+            }
+        }
+    }
 }
 
 Vec3 transformPoint(const Mat4& matrix, const Vec3& point)
@@ -104,60 +116,62 @@ const JPH::SoftBodyMotionProperties& softOf(const JPH::Body& body)
 
 } // namespace
 
-PhysicsCloths::PhysicsCloths(
+PhysicsSoftBodies::PhysicsSoftBodies(
     Scene& scene,
     JPH::PhysicsSystem& system,
     PhysicsBodies& bodies,
     PhysicsMaterialCache& materials,
+    ClothBindingCache& bindings,
     JPH::TempAllocator& allocator
 )
     : m_scene(scene)
     , m_system(system)
     , m_bodies(bodies)
     , m_materials(materials)
+    , m_bindings(bindings)
     , m_allocator(allocator)
 {
 }
 
-PhysicsCloths::~PhysicsCloths()
+PhysicsSoftBodies::~PhysicsSoftBodies()
 {
     // Мир уходит вместе со сценой: компоненты тканей могли уйти раньше,
     // поэтому рендереров не касаемся, только своих мешей из кода.
-    for (auto& [id, entry] : m_cloths) {
+    for (auto& [id, entry] : m_entries) {
         destroy(entry);
-        if (entry.runtimeMesh.id != 0) {
+        if (entry.ownsMesh && entry.runtimeMesh.id != 0) {
             removeRuntimeMesh(m_scene.services(), entry.runtimeMesh);
         }
     }
 }
 
-void PhysicsCloths::changed(Cloth& cloth)
+void PhysicsSoftBodies::changed(SoftBody& softBody)
 {
-    Entry& entry = m_cloths[cloth.id()];
-    entry.cloth = &cloth;
+    Entry& entry = m_entries[softBody.id()];
+    entry.body = &softBody;
     entry.dirty = true;
 }
 
-void PhysicsCloths::tuned(Cloth& cloth)
+void PhysicsSoftBodies::tuned(SoftBody& softBody)
 {
-    const auto found = m_cloths.find(cloth.id());
-    if (found != m_cloths.end()) {
+    const auto found = m_entries.find(softBody.id());
+    if (found != m_entries.end()) {
         found->second.tune = true;
     }
 }
 
-void PhysicsCloths::left(const Cloth& cloth)
+void PhysicsSoftBodies::left(const SoftBody& softBody)
 {
-    const auto found = m_cloths.find(cloth.id());
-    if (found == m_cloths.end()) {
+    const auto found = m_entries.find(softBody.id());
+    if (found == m_entries.end()) {
         return;
     }
     destroy(found->second);
     releaseMesh(found->second);
-    m_cloths.erase(found);
+    m_entries.erase(found);
 }
 
-std::vector<Mat4> PhysicsCloths::jointWorlds(const Entry& entry) const
+std::vector<Mat4> PhysicsSoftBodies::jointWorlds(const Entry& entry) const
 {
     std::vector<Mat4> worlds = entry.jointWorlds;
     worlds.resize(entry.joints.size(), Mat4(1.0f));
@@ -170,81 +184,80 @@ std::vector<Mat4> PhysicsCloths::jointWorlds(const Entry& entry) const
     return worlds;
 }
 
-void PhysicsCloths::build(Entry& entry)
+void PhysicsSoftBodies::build(Entry& entry)
 {
     entry.dirty = false;
     entry.tune = false;
-    const Cloth& cloth = *entry.cloth;
-    const Node3D& node = *nodeOf(cloth);
-    const MeshRenderer* renderer = rendererOf(cloth);
-    const LoadedData<MeshData> source = renderer ? m_scene.services().resources().get<MeshData>(renderer->mesh().id)
-                                                 : LoadedData<MeshData>{};
-    if (!source || source.data->vertices.empty()) {
+    const SoftBody& softBody = *entry.body;
+    const Node3D& node = *nodeOf(softBody);
+    std::optional<SoftBodyPlan> planned = planSoftBody(softBody, m_bindings);
+    if (!planned || planned->rest.empty()) {
         releaseMesh(entry);
 
         return;
     }
-    // Прежние частицы остаются, если меш тот же: перестройка по новым
-    // значениям не сбрасывает ткань в позу меша.
-    const bool sameMesh = entry.source == renderer->mesh().id && entry.sourceRevision == source.revision
-                          && !entry.current.empty();
-    const std::vector<Vec3> kept = sameMesh ? entry.current : std::vector<Vec3>{};
-    entry.source = renderer->mesh().id;
-    entry.sourceRevision = source.revision;
-    entry.mesh = weldClothMesh(*source.data);
+    SoftBodyPlan& plan = *planned;
+    const std::size_t count = plan.rest.size();
+    // Прежние частицы остаются, если тело из тех же ресурсов и того же
+    // размера: перестройка по новым значениям не сбрасывает его в позу покоя.
+    const bool keep = entry.sources == plan.sources && entry.current.size() == count;
+    const std::vector<Vec3> kept = keep ? entry.current : std::vector<Vec3>{};
+    entry.sources = plan.sources;
     entry.layer = node.layer();
-    entry.drawn = *source.data;
+    entry.particleCount = count;
+    entry.lines = plan.lines;
+    entry.lineWidth = plan.lineWidth;
+    entry.pose = plan.pose;
+    entry.drawn = std::move(plan.drawn);
+    entry.restDrawn = std::move(plan.restDrawn);
     entry.stale = true;
 
+    // Частицы - в осях тела при создании (от origin), без поворота.
     const Mat4 nodeWorld = node.worldMatrix();
-    const std::size_t count = entry.mesh.positions.size();
-    std::vector<Vec3> world(count);
-    for (std::size_t i = 0; i < count; ++i) {
-        world[i] = i < kept.size() ? kept[i] : transformPoint(nodeWorld, entry.mesh.positions[i]);
-    }
-    const std::vector<float> masses = clothParticleMasses(entry.mesh, world, cloth.massPerArea());
     const Vec3 origin = Vec3(nodeWorld[3]);
-
+    std::vector<bool> kinematic(count, false);
+    for (const SoftPin& pin : plan.pins) {
+        kinematic[pin.vertex] = kinematic[pin.vertex] || pin.maxDistance <= 0.0f;
+    }
     JPH::Ref<JPH::SoftBodySharedSettings> settings = new JPH::SoftBodySharedSettings;
     settings->mVertices.reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
-        const bool pinned = cloth.pinWeight(static_cast<int>(i)) <= kPinnedWeight;
-        const Vec3 local = world[i] - origin;
+        const Vec3 local = plan.rest[i] - origin;
         settings->mVertices.emplace_back(JPH::Float3(local.x, local.y, local.z), JPH::Float3(0.0f, 0.0f, 0.0f));
-        settings->mVertices.back().mInvMass = pinned ? 0.0f : 1.0f / masses[i];
+        settings->mVertices.back().mInvMass = kinematic[i] ? 0.0f : 1.0f / plan.masses[i];
     }
-    for (const auto& triangle : entry.mesh.triangles) {
-        settings->AddFace(JPH::SoftBodySharedSettings::Face(triangle[0], triangle[1], triangle[2]));
-    }
-    const JPH::SoftBodySharedSettings::VertexAttributes attributes(
-        complianceOf(cloth.stretchStiffness()),
-        optionalComplianceOf(cloth.shearStiffness()),
-        optionalComplianceOf(cloth.bendStiffness()),
-        JPH::SoftBodySharedSettings::ELRAType::GeodesicDistance,
-        1.0f + kLraSlack + (1.0f - cloth.stretchStiffness()) * kSoftestLraStretch
-    );
-    // Изгиб - расстоянием через вершину, а не углом между треугольниками:
-    // угловой изгиб Jolt раскачивает ткань, перегнутую через острое ребро
-    // (скатерть на ящике), и она не успокаивается.
-    settings->CreateConstraints(&attributes, 1, JPH::SoftBodySharedSettings::EBendType::Distance);
-
-    // Суставы: узел ткани и узлы якорей. Вершина в позе привязки - в осях
-    // тела при создании (от origin), поэтому обратная матрица привязки
-    // сначала возвращает её в мир.
-    entry.joints = {node.id()};
-    std::vector<int> jointOf(count, 0);
-    for (const ClothAnchor& anchor : cloth.anchors()) {
-        if (!dynamic_cast<const Node3D*>(m_scene.find(anchor.node.id)) || anchor.node.id == node.id()) {
-            continue;
+    if (!plan.faces.empty()) {
+        for (const auto& face : plan.faces) {
+            settings->AddFace(JPH::SoftBodySharedSettings::Face(face[0], face[1], face[2]));
         }
-        const auto joint = static_cast<int>(entry.joints.size());
-        entry.joints.push_back(anchor.node.id);
-        for (const int vertex : anchor.vertices) {
-            if (vertex >= 0 && static_cast<std::size_t>(vertex) < count) {
-                jointOf[static_cast<std::size_t>(vertex)] = joint;
+        const JPH::SoftBodySharedSettings::VertexAttributes attributes(
+            plan.stretchCompliance,
+            plan.shearCompliance,
+            plan.bendCompliance,
+            JPH::SoftBodySharedSettings::ELRAType::GeodesicDistance,
+            plan.lraMultiplier
+        );
+        // Изгиб - расстоянием через вершину, а не углом между треугольниками:
+        // угловой изгиб Jolt раскачивает ткань, перегнутую через острое
+        // ребро (скатерть на ящике), и она не успокаивается.
+        settings->CreateConstraints(&attributes, 1, JPH::SoftBodySharedSettings::EBendType::Distance);
+    } else {
+        for (const SoftEdge& edge : plan.edges) {
+            settings->mEdgeConstraints.emplace_back(edge.a, edge.b, edge.compliance);
+            settings->mEdgeConstraints.back().mRestLength = edge.restLength;
+        }
+        std::vector<float> distance;
+        std::vector<std::uint32_t> from;
+        pathsFromPins(plan, distance, from);
+        for (std::uint32_t i = 0; i < count; ++i) {
+            if (!kinematic[i] && distance[i] < std::numeric_limits<float>::max()) {
+                settings->mLRAConstraints.emplace_back(from[i], i, distance[i] * plan.lraMultiplier);
             }
         }
     }
+
+    // Обратная матрица привязки сначала возвращает частицу из осей тела в мир.
+    entry.joints = plan.joints;
     entry.jointWorlds.clear();
     entry.jointWorlds = jointWorlds(entry);
     const Mat4 fromBody = glm::translate(Mat4(1.0f), origin);
@@ -254,21 +267,16 @@ void PhysicsCloths::build(Entry& entry)
             toJolt(glm::inverse(entry.jointWorlds[joint]) * fromBody)
         );
     }
-    for (std::size_t i = 0; i < count; ++i) {
-        const float weight = cloth.pinWeight(static_cast<int>(i));
-        if (weight >= kFreeWeight) {
-            continue;
-        }
+    for (const SoftPin& pin : plan.pins) {
         // Задний упор (back stop) Jolt не нужен: расстояние упора не меньше
         // наибольшего - упор выключен.
-        JPH::SoftBodySharedSettings::Skinned
-            skinned(static_cast<JPH::uint32>(i), weight * cloth.pinDistance(), FLT_MAX, 0.0f);
-        skinned.mWeights[0] = JPH::SoftBodySharedSettings::SkinWeight(static_cast<JPH::uint32>(jointOf[i]), 1.0f);
+        JPH::SoftBodySharedSettings::Skinned skinned(pin.vertex, pin.maxDistance, FLT_MAX, 0.0f);
+        skinned.mWeights[0] = JPH::SoftBodySharedSettings::SkinWeight(pin.joint, 1.0f);
         settings->mSkinnedConstraints.push_back(skinned);
     }
     const PhysicsSettings& physics = physicsSettingsOf(m_scene.services());
     settings->mMaterials = {
-        m_materials.material(m_scene.services().resources(), physics.materialFor(cloth.material()))
+        m_materials.material(m_scene.services().resources(), physics.materialFor(softBody.material()))
     };
     settings->CalculateSkinnedConstraintNormals();
     settings->Optimize();
@@ -276,37 +284,49 @@ void PhysicsCloths::build(Entry& entry)
     JPH::SoftBodyCreationSettings
         creation(settings, JPH::RVec3(toJolt(origin)), JPH::Quat::sIdentity(), physicsObjectLayer(node.layer(), true));
     creation.mUserData = node.id();
-    creation.mNumIterations = static_cast<JPH::uint32>(cloth.iterations());
-    creation.mLinearDamping = cloth.damping();
-    creation.mVertexRadius = cloth.thickness();
-    // Ткань видна с обеих сторон: луч попадает в неё с любой.
-    creation.mFacesDoubleSided = true;
+    creation.mNumIterations = static_cast<JPH::uint32>(softBody.iterations());
+    creation.mLinearDamping = softBody.damping();
+    creation.mVertexRadius = plan.vertexRadius;
+    creation.mFacesDoubleSided = plan.doubleSided;
     JPH::BodyInterface& bodies = m_system.GetBodyInterface();
     entry.id = bodies.CreateAndAddSoftBody(creation, JPH::EActivation::Activate);
     if (entry.id.IsInvalid()) {
-        log::error("Physics: no room for the soft body of cloth '{}', the world is full", node.name());
+        log::error("Physics: no room for the soft body of '{}', the world is full", node.name());
 
         return;
     }
     m_bodies.addSoftBody(entry.id, node.id());
+    if (!kept.empty()) {
+        const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
+        if (lock.Succeeded()) {
+            const JPH::RMat44 toBody = lock.GetBody().GetCenterOfMassTransform().InversedRotationTranslation();
+            auto& vertices = softOf(lock.GetBody()).GetVertices();
+            for (std::size_t i = 0; i < count; ++i) {
+                vertices[i].mPosition = toBody * toJolt(kept[i]);
+            }
+        }
+    }
     entry.stepNode = nodeWorld;
     skin(entry, true);
     entry.current = particles(entry);
     entry.previous = entry.current;
     entry.frozen = false;
-    entry.iterations = cloth.iterations();
+    entry.iterations = softBody.iterations();
     bound(entry);
 
     const EngineServices& services = m_scene.services();
-    if (entry.runtimeMesh.id == 0 || !updateRuntimeMesh(services, entry.runtimeMesh, entry.drawn)) {
+    entry.ownsMesh = plan.ownMesh.id == 0;
+    if (!entry.ownsMesh) {
+        entry.runtimeMesh = plan.ownMesh;
+    } else if (entry.runtimeMesh.id == 0 || !updateRuntimeMesh(services, entry.runtimeMesh, entry.drawn)) {
         entry.runtimeMesh = addRuntimeMesh(services, entry.drawn);
     }
-    if (auto* drawing = rendererOf(cloth)) {
-        drawing->setRuntimeMesh(entry.runtimeMesh, kMeshOwner);
+    if (auto* drawing = rendererOf(softBody); drawing && entry.ownsMesh) {
+        drawing->setRuntimeMesh(entry.runtimeMesh, std::string(softBody.typeName()));
     }
 }
 
-void PhysicsCloths::destroy(Entry& entry)
+void PhysicsSoftBodies::destroy(Entry& entry)
 {
     if (entry.id.IsInvalid()) {
         return;
@@ -319,13 +339,22 @@ void PhysicsCloths::destroy(Entry& entry)
     entry.id = JPH::BodyID();
 }
 
-void PhysicsCloths::releaseMesh(Entry& entry)
+void PhysicsSoftBodies::releaseMesh(Entry& entry)
 {
+    entry.current.clear();
+    entry.previous.clear();
     if (entry.runtimeMesh.id == 0) {
         return;
     }
-    if (entry.cloth) {
-        if (Node* node = entry.cloth->owner()) {
+    // Чужой меш (верёвки) получает обратно позу покоя.
+    if (!entry.ownsMesh) {
+        updateRuntimeMesh(m_scene.services(), entry.runtimeMesh, entry.restDrawn);
+        entry.runtimeMesh = {};
+
+        return;
+    }
+    if (entry.body) {
+        if (Node* node = entry.body->owner()) {
             auto* renderer = node->getComponent<MeshRenderer>();
             if (renderer && renderer->runtimeMesh() == entry.runtimeMesh) {
                 renderer->setRuntimeMesh({}, {});
@@ -334,25 +363,22 @@ void PhysicsCloths::releaseMesh(Entry& entry)
     }
     removeRuntimeMesh(m_scene.services(), entry.runtimeMesh);
     entry.runtimeMesh = {};
-    entry.current.clear();
-    entry.previous.clear();
 }
 
-void PhysicsCloths::configure(Entry& entry)
+void PhysicsSoftBodies::configure(Entry& entry)
 {
     entry.tune = false;
-    const Cloth& cloth = *entry.cloth;
+    const SoftBody& softBody = *entry.body;
     const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
     if (!lock.Succeeded()) {
         return;
     }
     JPH::Body& body = lock.GetBody();
     JPH::SoftBodyMotionProperties& soft = softOf(body);
-    soft.SetLinearDamping(cloth.damping());
-    soft.SetVertexRadius(cloth.thickness());
+    soft.SetLinearDamping(softBody.damping());
 }
 
-void PhysicsCloths::skin(Entry& entry, bool twice)
+void PhysicsSoftBodies::skin(Entry& entry, bool twice)
 {
     const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
     if (!lock.Succeeded()) {
@@ -377,7 +403,7 @@ void PhysicsCloths::skin(Entry& entry, bool twice)
     }
 }
 
-std::vector<Vec3> PhysicsCloths::particles(const Entry& entry) const
+std::vector<Vec3> PhysicsSoftBodies::particles(const Entry& entry) const
 {
     std::vector<Vec3> world;
     const JPH::BodyLockRead lock(m_system.GetBodyLockInterface(), entry.id);
@@ -395,22 +421,20 @@ std::vector<Vec3> PhysicsCloths::particles(const Entry& entry) const
     return world;
 }
 
-void PhysicsCloths::sync()
+void PhysicsSoftBodies::sync()
 {
-    for (auto& [id, entry] : m_cloths) {
-        const Cloth& cloth = *entry.cloth;
-        const Node3D* node = nodeOf(cloth);
-        const MeshRenderer* renderer = rendererOf(cloth);
-        // Мягкое тело только в идущей сцене: в редактируемой ткань - меш как есть.
-        if (!m_scene.playing() || !node || !renderer || !cloth.activeAndEnabled()) {
+    for (auto& [id, entry] : m_entries) {
+        const SoftBody& softBody = *entry.body;
+        const Node3D* node = nodeOf(softBody);
+        const MeshRenderer* renderer = rendererOf(softBody);
+        // Мягкое тело только в идущей сцене: в редактируемой - меш как есть.
+        if (!m_scene.playing() || !node || !renderer || !softBody.activeAndEnabled()) {
             destroy(entry);
             releaseMesh(entry);
             continue;
         }
-        const LoadedData<MeshData> source = m_scene.services().resources().get<MeshData>(renderer->mesh().id);
-        const bool meshChanged = renderer->mesh().id != entry.source
-                                 || (source && source.revision != entry.sourceRevision);
-        if (entry.id.IsInvalid() || entry.dirty || meshChanged || entry.layer != node->layer()) {
+        const bool moved = softSourcesOf(softBody) != entry.sources;
+        if (entry.id.IsInvalid() || entry.dirty || moved || entry.layer != node->layer()) {
             destroy(entry);
             build(entry);
             continue;
@@ -422,12 +446,12 @@ void PhysicsCloths::sync()
     plan();
 }
 
-void PhysicsCloths::beforeStep(float stepSeconds)
+void PhysicsSoftBodies::beforeStep(float stepSeconds)
 {
     JPH::BodyInterface& bodies = m_system.GetBodyInterface();
     const float airDensity = physicsSettingsOf(m_scene.services()).airDensity();
     const WindSystem* wind = m_scene.system<WindSystem>();
-    for (auto& [id, entry] : m_cloths) {
+    for (auto& [id, entry] : m_entries) {
         if (entry.id.IsInvalid()) {
             continue;
         }
@@ -436,9 +460,12 @@ void PhysicsCloths::beforeStep(float stepSeconds)
             bodies.DeactivateBody(entry.id);
             continue;
         }
-        const Cloth& cloth = *entry.cloth;
-        m_filters[entry.id.GetIndexAndSequenceNumber()] = {cloth.collisionLayers(), cloth.collideWithCharacters()};
-        entry.stepNode = nodeOf(cloth)->worldMatrix();
+        const SoftBody& softBody = *entry.body;
+        m_filters[entry.id.GetIndexAndSequenceNumber()] = {
+            softBody.collisionLayers(),
+            softBody.collideWithCharacters()
+        };
+        entry.stepNode = nodeOf(softBody)->worldMatrix();
         std::vector<Mat4> worlds = jointWorlds(entry);
         // Сдвинутый якорь будит уснувшую ткань: иначе её закреплённые
         // вершины остались бы на прежнем месте.
@@ -451,10 +478,10 @@ void PhysicsCloths::beforeStep(float stepSeconds)
     }
 }
 
-void PhysicsCloths::afterStep()
+void PhysicsSoftBodies::afterStep()
 {
     JPH::BodyInterface& bodies = m_system.GetBodyInterface();
-    for (auto& [id, entry] : m_cloths) {
+    for (auto& [id, entry] : m_entries) {
         if (entry.id.IsInvalid()) {
             continue;
         }
@@ -466,13 +493,13 @@ void PhysicsCloths::afterStep()
     }
 }
 
-void PhysicsCloths::interpolate(float fraction)
+void PhysicsSoftBodies::interpolate(float fraction)
 {
     std::vector<Vec3> local;
-    for (auto& [id, entry] : m_cloths) {
-        const Node3D* node = entry.cloth ? nodeOf(*entry.cloth) : nullptr;
+    for (auto& [id, entry] : m_entries) {
+        const Node3D* node = entry.body ? nodeOf(*entry.body) : nullptr;
         // Меш замершей ткани - в осях узла: он и так едет с ним.
-        if (entry.id.IsInvalid() || entry.frozen || !node || entry.current.size() != entry.mesh.positions.size()) {
+        if (entry.id.IsInvalid() || entry.frozen || !node || entry.current.size() != entry.particleCount) {
             continue;
         }
         const Mat4& nodeWorld = node->worldMatrix();
@@ -488,14 +515,14 @@ void PhysicsCloths::interpolate(float fraction)
                                                          : entry.current[i];
             local[i] = transformPoint(toLocal, world);
         }
-        poseClothVertices(entry.mesh, local, entry.drawn);
+        entry.pose(local, entry.drawn);
         updateRuntimeMesh(m_scene.services(), entry.runtimeMesh, entry.drawn);
         entry.drawnNode = nodeWorld;
         entry.stale = false;
     }
 }
 
-void PhysicsCloths::carry(Entry& entry, const Mat4& shift)
+void PhysicsSoftBodies::carry(Entry& entry, const Mat4& shift)
 {
     const Mat3 turn(shift);
     {
@@ -512,7 +539,7 @@ void PhysicsCloths::carry(Entry& entry, const Mat4& shift)
             vertex.mVelocity = toJolt(turn * fromJolt(vertex.mVelocity));
         }
     }
-    entry.stepNode = nodeOf(*entry.cloth)->worldMatrix();
+    entry.stepNode = nodeOf(*entry.body)->worldMatrix();
     entry.jointWorlds = jointWorlds(entry);
     skin(entry, true);
     entry.current = particles(entry);
@@ -520,11 +547,11 @@ void PhysicsCloths::carry(Entry& entry, const Mat4& shift)
     bound(entry);
 }
 
-void PhysicsCloths::teleport(const Cloth& cloth)
+void PhysicsSoftBodies::teleport(const SoftBody& softBody)
 {
-    const auto found = m_cloths.find(cloth.id());
-    const Node3D* node = nodeOf(cloth);
-    if (found == m_cloths.end() || found->second.id.IsInvalid() || !node) {
+    const auto found = m_entries.find(softBody.id());
+    const Node3D* node = nodeOf(softBody);
+    if (found == m_entries.end() || found->second.id.IsInvalid() || !node) {
         return;
     }
     Entry& entry = found->second;
@@ -536,9 +563,9 @@ void PhysicsCloths::teleport(const Cloth& cloth)
     m_system.GetBodyInterface().ActivateBody(entry.id);
 }
 
-void PhysicsCloths::addImpulse(const Cloth& cloth, const Vec3& position, const Vec3& impulse, float radius)
+void PhysicsSoftBodies::addImpulse(const SoftBody& softBody, const Vec3& position, const Vec3& impulse, float radius)
 {
-    const Entry* entry = entryOf(cloth);
+    const Entry* entry = entryOf(softBody);
     if (!entry || radius <= 0.0f) {
         return;
     }
@@ -571,23 +598,23 @@ void PhysicsCloths::addImpulse(const Cloth& cloth, const Vec3& position, const V
     m_system.GetBodyInterface().ActivateBody(entry->id);
 }
 
-const PhysicsCloths::Entry* PhysicsCloths::entryOf(const Cloth& cloth) const
+const PhysicsSoftBodies::Entry* PhysicsSoftBodies::entryOf(const SoftBody& softBody) const
 {
-    const auto found = m_cloths.find(cloth.id());
+    const auto found = m_entries.find(softBody.id());
 
-    return found != m_cloths.end() && !found->second.id.IsInvalid() ? &found->second : nullptr;
+    return found != m_entries.end() && !found->second.id.IsInvalid() ? &found->second : nullptr;
 }
 
-int PhysicsCloths::vertexCount(const Cloth& cloth) const
+int PhysicsSoftBodies::vertexCount(const SoftBody& softBody) const
 {
-    const Entry* entry = entryOf(cloth);
+    const Entry* entry = entryOf(softBody);
 
     return entry ? static_cast<int>(entry->current.size()) : 0;
 }
 
-Vec3 PhysicsCloths::vertexPosition(const Cloth& cloth, int vertex) const
+Vec3 PhysicsSoftBodies::vertexPosition(const SoftBody& softBody, int vertex) const
 {
-    const Entry* entry = entryOf(cloth);
+    const Entry* entry = entryOf(softBody);
     if (!entry || vertex < 0 || static_cast<std::size_t>(vertex) >= entry->current.size()) {
         return Vec3(0.0f);
     }
@@ -597,26 +624,26 @@ Vec3 PhysicsCloths::vertexPosition(const Cloth& cloth, int vertex) const
         return position;
     }
     // Замершая ткань едет с узлом в последней позе.
-    const Mat4 shift = nodeOf(*entry->cloth)->worldMatrix() * glm::inverse(entry->frozenNode);
+    const Mat4 shift = nodeOf(*entry->body)->worldMatrix() * glm::inverse(entry->frozenNode);
 
     return transformPoint(shift, position);
 }
 
-bool PhysicsCloths::frozen(const Cloth& cloth) const
+bool PhysicsSoftBodies::frozen(const SoftBody& softBody) const
 {
-    const Entry* entry = entryOf(cloth);
+    const Entry* entry = entryOf(softBody);
 
     return !entry || entry->frozen;
 }
 
-int PhysicsCloths::activeIterations(const Cloth& cloth) const
+int PhysicsSoftBodies::activeIterations(const SoftBody& softBody) const
 {
-    const Entry* entry = entryOf(cloth);
+    const Entry* entry = entryOf(softBody);
 
     return entry && !entry->frozen ? entry->iterations : 0;
 }
 
-void PhysicsCloths::bound(Entry& entry)
+void PhysicsSoftBodies::bound(Entry& entry)
 {
     if (entry.current.empty()) {
         return;
@@ -631,23 +658,23 @@ void PhysicsCloths::bound(Entry& entry)
     entry.radius = glm::length(high - low) * 0.5f;
 }
 
-void PhysicsCloths::freeze(Entry& entry)
+void PhysicsSoftBodies::freeze(Entry& entry)
 {
     entry.frozen = true;
-    entry.frozenNode = nodeOf(*entry.cloth)->worldMatrix();
+    entry.frozenNode = nodeOf(*entry.body)->worldMatrix();
     entry.previous = entry.current;
     m_system.GetBodyInterface().DeactivateBody(entry.id);
 }
 
-void PhysicsCloths::thaw(Entry& entry)
+void PhysicsSoftBodies::thaw(Entry& entry)
 {
     entry.frozen = false;
     // Пока ткань стояла, узел мог уехать: частицы - туда же, что и меш.
-    carry(entry, nodeOf(*entry.cloth)->worldMatrix() * glm::inverse(entry.frozenNode));
+    carry(entry, nodeOf(*entry.body)->worldMatrix() * glm::inverse(entry.frozenNode));
     m_system.GetBodyInterface().ActivateBody(entry.id);
 }
 
-void PhysicsCloths::plan()
+void PhysicsSoftBodies::plan()
 {
     const auto* render = m_scene.system<RenderSystem>();
     const Camera3D* camera = render ? render->mainCamera() : nullptr;
@@ -655,20 +682,20 @@ void PhysicsCloths::plan()
     const Vec3 forward = camera ? camera->worldForward() : Vec3(0.0f);
     std::vector<Entry*> simulated;
     std::vector<ClothDemand> demands;
-    for (auto& [id, entry] : m_cloths) {
+    for (auto& [id, entry] : m_entries) {
         if (entry.id.IsInvalid()) {
             continue;
         }
-        const Cloth& cloth = *entry.cloth;
-        const auto particles = static_cast<int>(entry.mesh.positions.size());
-        if (particles > cloth.maxVertices()) {
+        const SoftBody& softBody = *entry.body;
+        const auto particles = static_cast<int>(entry.particleCount);
+        if (particles > softBody.maxVertices()) {
             if (!entry.warnedSize) {
                 entry.warnedSize = true;
                 log::warn(
-                    "Physics: cloth '{}' has {} particles, more than its maxVertices {}; it does not simulate",
-                    cloth.owner()->name(),
+                    "Physics: softBody '{}' has {} particles, more than its maxVertices {}; it does not simulate",
+                    softBody.owner()->name(),
                     particles,
-                    cloth.maxVertices()
+                    softBody.maxVertices()
                 );
             }
             entry.level = ClothLevel::Frozen;
@@ -677,12 +704,12 @@ void PhysicsCloths::plan()
         // Без камеры дальности нет: все ткани рядом.
         // Замершая ткань едет с узлом: её шар - туда же.
         const Vec3 center = entry.frozen ? transformPoint(
-                                               nodeOf(cloth)->worldMatrix() * glm::inverse(entry.frozenNode),
+                                               nodeOf(softBody)->worldMatrix() * glm::inverse(entry.frozenNode),
                                                entry.center
                                            )
                                          : entry.center;
         const float distance = camera ? std::max(glm::length(center - eye) - entry.radius, 0.0f) : 0.0f;
-        entry.level = clothLevelAt(entry.level, distance, cloth.simulateDistance(), cloth.reducedDistance());
+        entry.level = clothLevelAt(entry.level, distance, softBody.simulateDistance(), softBody.reducedDistance());
         if (entry.level != ClothLevel::Frozen) {
             simulated.push_back(&entry);
             demands.push_back({particles, distance});
@@ -691,7 +718,7 @@ void PhysicsCloths::plan()
     const std::vector<bool> over = clothBudgetFreezes(demands, physicsSettingsOf(m_scene.services()).clothBudget());
 
     std::size_t next = 0;
-    for (auto& [id, entry] : m_cloths) {
+    for (auto& [id, entry] : m_entries) {
         if (entry.id.IsInvalid()) {
             continue;
         }
@@ -703,9 +730,10 @@ void PhysicsCloths::plan()
         if (freezing) {
             continue;
         }
-        const Cloth& cloth = *entry.cloth;
+        const SoftBody& softBody = *entry.body;
         const bool seen = !camera || insideViewCone(eye, forward, camera->fovDegrees(), entry.center, entry.radius);
-        const int iterations = entry.level == ClothLevel::Full && seen ? cloth.iterations() : cloth.reducedIterations();
+        const int iterations = entry.level == ClothLevel::Full && seen ? softBody.iterations()
+                                                                       : softBody.reducedIterations();
         if (iterations != entry.iterations) {
             entry.iterations = iterations;
             const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
@@ -716,15 +744,15 @@ void PhysicsCloths::plan()
     }
 }
 
-void PhysicsCloths::blow(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind)
+void PhysicsSoftBodies::blow(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind)
 {
-    const Cloth& cloth = *entry.cloth;
-    const float drag = 0.5f * airDensity * cloth.dragCoefficient();
-    const float lift = 0.5f * airDensity * cloth.liftCoefficient();
+    const SoftBody& softBody = *entry.body;
+    const float drag = 0.5f * airDensity * softBody.dragCoefficient();
+    const float lift = 0.5f * airDensity * softBody.liftCoefficient();
     if (drag <= 0.0f && lift <= 0.0f) {
         return;
     }
-    const float influence = cloth.windInfluence();
+    const float influence = softBody.windInfluence();
     bool blown = false;
     {
         const JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), entry.id);
@@ -777,6 +805,21 @@ void PhysicsCloths::blow(Entry& entry, float stepSeconds, float airDensity, cons
                 changes[corner] += force / static_cast<float>(MeshData::kTriangleCorners);
             }
         }
+        // Отрезок - цилиндр: сопротивление от части потока поперёк него.
+        for (const auto& [first, second] : entry.lines) {
+            const Vec3 along = fromJolt(vertices[second].mPosition - vertices[first].mPosition);
+            const float length = glm::length(along);
+            if (length <= math::kEpsilon || drag <= 0.0f) {
+                continue;
+            }
+            const Vec3 axis = along / length;
+            const Vec3 relative = (winds[first] + winds[second]) * 0.5f
+                                  - fromJolt(vertices[first].mVelocity + vertices[second].mVelocity) * 0.5f;
+            const Vec3 across = relative - axis * glm::dot(relative, axis);
+            const Vec3 force = across * (drag * entry.lineWidth * length * glm::length(across));
+            changes[first] += force * 0.5f;
+            changes[second] += force * 0.5f;
+        }
         for (std::size_t i = 0; i < vertices.size(); ++i) {
             auto& vertex = vertices[i];
             if (vertex.mInvMass <= 0.0f) {
@@ -801,14 +844,14 @@ void PhysicsCloths::blow(Entry& entry, float stepSeconds, float airDensity, cons
     }
 }
 
-std::size_t PhysicsCloths::softBodyCount() const
+std::size_t PhysicsSoftBodies::softBodyCount() const
 {
-    return static_cast<std::size_t>(std::ranges::count_if(m_cloths, [](const auto& item) {
+    return static_cast<std::size_t>(std::ranges::count_if(m_entries, [](const auto& item) {
         return !item.second.id.IsInvalid();
     }));
 }
 
-JPH::SoftBodyValidateResult PhysicsCloths::OnSoftBodyContactValidate(
+JPH::SoftBodyValidateResult PhysicsSoftBodies::OnSoftBodyContactValidate(
     const JPH::Body& softBody,
     const JPH::Body& otherBody,
     JPH::SoftBodyContactSettings& /*settings*/

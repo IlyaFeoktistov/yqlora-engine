@@ -162,9 +162,17 @@
             "description": "A long body that bends along its length: a snake, a worm, a tail, a tentacle. Links are capsules with muscles toward a target bend and a grip on the ground.",
             "name": "Body chain"
         },
+        "SoftBody": {
+            "description": "What cloth and rope share: particles that collide with bodies, feel the wind and follow the speed budget.",
+            "name": "Soft body"
+        },
         "Cloth": {
             "description": "A flag, curtain, cape or awning: the node mesh hangs from pinned vertices, collides with bodies and characters and sways.",
             "name": "Cloth"
+        },
+        "Rope": {
+            "description": "A soft rope: a line of particles drawn as a tube. It hangs, sags and wraps; its ends are pinned to nodes.",
+            "name": "Rope"
         },
         "RigidBody": {
             "description": "A rigid body: the node moves by forces and collisions, or is moved by code (kinematic), or stays put (static).",
@@ -875,6 +883,7 @@
             "create": "Create",
             "createChain": "Chain...",
             "createBodyChain": "Body chain...",
+            "createRope": "Rope...",
             "addChild": "Add child node",
             "delete": "Delete",
             "keepWorld": {
@@ -921,6 +930,19 @@
             "radius": "Link radius, m",
             "mass": "Mass of the whole chain, kg",
             "hint": "Links lie from the node back along its +Z; each segment node follows its link.",
+            "create": "Create"
+        },
+        "rope": {
+            "title": "Rope",
+            "name": "Name",
+            "start": "Start",
+            "end": "End",
+            "slack": "Slack (share)",
+            "radius": "Radius, m",
+            "segmentLength": "Segment length, m",
+            "attachStart": "Pin the start",
+            "attachEnd": "Pin the end",
+            "hint": "A pinned end on a body follows it, otherwise it stays in place. Slack 0.1 makes the rope a tenth longer than the distance, so it sags.",
             "create": "Create"
         },
         "common": {
@@ -2258,7 +2280,15 @@
         "reducedDistance": "Simulation within, m",
         "maxVertices": "Max particles",
         "airDensity": "Air density, kg/m³",
-        "clothBudget": "Cloth particles in the scene"
+        "clothBudget": "Cloth particles in the scene",
+        "simMesh": "Simulation mesh",
+        "sides": "Sides around",
+        "massPerLength": "Mass per metre, kg",
+        "pinStart": "Pin the start",
+        "startNode": "Start node",
+        "pinEnd": "Pin the end",
+        "endNode": "End node",
+        "endPosition": "End position"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2768,15 +2798,11 @@
             "onCollisionStay": "Methods called after every physics step while a link keeps touching another body.",
             "onCollisionExit": "Methods called when a link stops touching another body."
         },
-        "Cloth": {
+        "SoftBody": {
             "stretchStiffness": "How much the cloth resists stretching, from 0 to 1: 1 barely stretches (cotton, sail), lower is knitwear and rubber.",
-            "shearStiffness": "How much the cells of the cloth resist skewing, from 0 to 1. 0 means no constraint at all.",
             "bendStiffness": "How much the cloth resists folding, from 0 to 1: 0 folds like silk, near 1 like leather or canvas.",
-            "massPerArea": "Mass of a square metre of cloth in kg: silk about 0.05, cotton 0.2-0.3, canvas 0.5.",
             "damping": "The share of speed the vertices lose per second: more makes the cloth settle sooner and move thickly.",
             "material": "Friction and restitution of the cloth. Empty means the default physics material from the project settings.",
-            "thickness": "Collision radius of the vertices in metres: the cloth lies this high above a surface and does not flicker in it.",
-            "pinDistance": "How far a vertex with a pin weight between 0 and 1 can move from its place at the anchor: the weight times this distance, in metres.",
             "iterations": "Solver iterations per physics step: more makes the cloth stretch less and collide more precisely, but costs more.",
             "dragCoefficient": "How much the air brakes the cloth across it: about 1 for a flat sheet. 0 means neither wind nor air pushes it across.",
             "liftCoefficient": "How much the oncoming flow lifts a tilted cloth sideways, like a wing: from 0 to 1. More makes a flag flap livelier.",
@@ -2787,6 +2813,25 @@
             "maxVertices": "A cloth with more particles does not simulate at all: a guard against an accidentally detailed mesh.",
             "collisionLayers": "Layers the cloth collides with, on top of the project layer matrix.",
             "collideWithCharacters": "Whether the cloth collides with characters: turn it off for a cape that is worn by the character anyway."
+        },
+        "Cloth": {
+            "shearStiffness": "How much the cells of the cloth resist skewing, from 0 to 1. 0 means no constraint at all.",
+            "massPerArea": "Mass of a square metre of cloth in kg: silk about 0.05, cotton 0.2-0.3, canvas 0.5.",
+            "thickness": "Collision radius of the vertices in metres: the cloth lies this high above a surface and does not flicker in it.",
+            "pinDistance": "How far a vertex with a pin weight between 0 and 1 can move from its place at the anchor: the weight times this distance, in metres.",
+            "simMesh": "A coarse mesh simulated instead of the render mesh, in the same node axes: a few hundred vertices. The detailed render mesh is drawn from it. Empty means the render mesh itself is simulated."
+        },
+        "Rope": {
+            "length": "Rest length of the rope in metres. A rope longer than the distance between its pinned ends sags.",
+            "segments": "Number of segments: more bends smoother but costs more. There is one more particle.",
+            "radius": "Radius of the tube and of the particle collision, in metres.",
+            "sides": "Sides of the tube around: 6-8 for a thin rope, more for a thick hawser.",
+            "massPerLength": "Mass of a metre of rope in kg: a clothesline about 0.02, a ship hawser kilograms.",
+            "pinStart": "The start is pinned: it follows the start node or, without one, the rope node.",
+            "startNode": "The node the pinned start follows, keeping its place relative to it. Empty means the rope node itself.",
+            "pinEnd": "The end is pinned: it lies at the end position and follows the end node. Turn it off to cut the rope.",
+            "endNode": "The node the pinned end follows (a body, a post), keeping its place relative to it. Empty means the rope node itself.",
+            "endPosition": "Where the pinned end lies at rest, in metres, in the rope node axes."
         },
         "PhysicsSettings": {
             "gravity": "The acceleration of falling in m/s² for the whole world: -9.81 along Y on the Earth, -1.62 on the Moon.",

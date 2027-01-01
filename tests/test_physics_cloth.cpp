@@ -7,11 +7,14 @@
 #include <yqlora/input/Input.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
 #include <yqlora/physics/Cloth.hpp>
+#include <yqlora/physics/ClothBindingCache.hpp>
 #include <yqlora/physics/ClothLevels.hpp>
 #include <yqlora/physics/ClothMesh.hpp>
+#include <yqlora/physics/PhysicsRuntime.hpp>
 #include <yqlora/physics/PhysicsSettings.hpp>
 #include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/PhysicsWorldAccess.hpp>
+#include <yqlora/physics/Rope.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/render/Camera3D.hpp>
 #include <yqlora/render/MeshData.hpp>
@@ -551,4 +554,152 @@ TEST_CASE("Cloth: over the project budget the farthest cloth freezes")
         CHECK(farther.frozen());
     }
     services.setProject(nullptr);
+}
+
+TEST_CASE("Cloth binding: a render vertex lying on a sim triangle follows it exactly")
+{
+    const MeshData render = makePlaneGrid(6);
+    const ClothMesh sim = weldClothMesh(makePlaneGrid(2));
+    const ClothBinding binding = bindClothMesh(sim, render);
+    REQUIRE(binding.vertices.size() == render.vertices.size());
+
+    // Частицы симуляции смяты как попало: вершина отрисовки на
+    // треугольнике стоит в той же точке смятого треугольника.
+    std::vector<Vec3> bent = sim.positions;
+    for (std::size_t i = 0; i < bent.size(); ++i) {
+        const auto wave = static_cast<float>(i);
+        bent[i] += Vec3(0.1f * std::sin(wave), 0.3f * std::cos(wave * 1.7f), 0.05f * wave);
+    }
+    MeshData drawn = render;
+    poseBoundVertices(sim, binding, bent, drawn);
+    for (std::size_t i = 0; i < render.vertices.size(); ++i) {
+        CAPTURE(i);
+        const ClothBinding::Attach& attach = binding.vertices[i];
+        const auto& triangle = sim.triangles[attach.triangle];
+        const Vec3 expected = bent[triangle[0]] * attach.barycentric.x + bent[triangle[1]] * attach.barycentric.y
+                              + bent[triangle[2]] * attach.barycentric.z;
+        CHECK(glm::length(drawn.vertices[i].position - expected) < 1e-4f);
+        CHECK(glm::length(drawn.vertices[i].normal) == doctest::Approx(1.0f));
+    }
+
+    SUBCASE("a vertex off the sim mesh keeps its offset from it")
+    {
+        MeshData raised = render;
+        for (Vertex& vertex : raised.vertices) {
+            vertex.position.y += 0.02f;
+        }
+        const ClothBinding above = bindClothMesh(sim, raised);
+        MeshData posed = raised;
+        poseBoundVertices(sim, above, sim.positions, posed);
+        for (std::size_t i = 0; i < raised.vertices.size(); ++i) {
+            CHECK(glm::length(posed.vertices[i].position - raised.vertices[i].position) < 1e-4f);
+        }
+    }
+}
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Cloth: a detailed mesh over a coarse sim mesh simulates the coarse one and binds once per pair of revisions"
+)
+{
+    const ResourceRef coarse = addRuntimeMesh(services, makePlaneGrid(4));
+    ClothBindingCache& bindings = services.physics().clothBindings();
+    const std::uint64_t before = bindings.computed();
+    Cloth& first = cloth({0.0f, 3.0f, 0.0f}, 2.0f, true);
+    first.setSimMesh(coarse);
+    first.pin(0, {});
+    first.pin(4, {});
+    // Вторая ткань из тех же мешей: привязка у них общая.
+    Cloth& second = cloth({5.0f, 3.0f, 0.0f}, 2.0f, true);
+    nodeOf(second).getComponent<MeshRenderer>()->setMesh(nodeOf(first).getComponent<MeshRenderer>()->mesh());
+    second.setSimMesh(coarse);
+    run(0.5f);
+    CHECK(first.vertexCount() == 25);
+    CHECK(bindings.computed() == before + 1);
+
+    // Перестройка по новым значениям привязку не считает заново.
+    first.setPinDistance(0.2f);
+    run(0.1f);
+    CHECK(bindings.computed() == before + 1);
+
+    // Новая ревизия меша симуляции - новая привязка.
+    REQUIRE(updateRuntimeMesh(services, coarse, makePlaneGrid(4)));
+    run(0.1f);
+    CHECK(bindings.computed() == before + 2);
+
+    const auto& renderer = *nodeOf(first).getComponent<MeshRenderer>();
+    const LoadedData<MeshData> drawn = services.resources().get<MeshData>(renderer.runtimeMesh().id);
+    REQUIRE(drawn);
+    CHECK(drawn.data->vertices.size() == static_cast<std::size_t>(kRow * kRow));
+}
+
+namespace {
+
+struct RopeFixture : Fixture {
+    Rope& rope(Vec3 start, float length)
+    {
+        auto& node = scene.root()->addChild<Node3D>("Rope");
+        node.transform().setPosition(start);
+        node.addComponent<MeshRenderer>();
+
+        Rope& result = node.addComponent<Rope>();
+        result.setLength(length);
+
+        return result;
+    }
+
+    float ropeLength(const Rope& line)
+    {
+        float total = 0.0f;
+        for (int i = 1; i < line.vertexCount(); ++i) {
+            total += glm::length(line.vertexPosition(i) - line.vertexPosition(i - 1));
+        }
+
+        return total;
+    }
+};
+
+} // namespace
+
+TEST_CASE_FIXTURE(RopeFixture, "Rope: a 2 m rope with its ends pinned 1.5 m apart sags and keeps its length")
+{
+    auto& post = scene.root()->addChild<Node3D>("Post");
+    post.transform().setPosition({1.5f, 3.0f, 0.0f});
+    Rope& line = rope({0.0f, 3.0f, 0.0f}, 2.0f);
+    line.setDamping(1.0f);
+    line.setPinEnd(true);
+    line.setEndPosition({1.5f, 0.0f, 0.0f});
+    line.setEndNode(NodeRef{post.id()});
+    run(5.0f);
+    REQUIRE(line.vertexCount() == line.segments() + 1);
+    CHECK(glm::length(line.point(0.0f) - Vec3(0.0f, 3.0f, 0.0f)) < 1e-3f);
+    CHECK(glm::length(line.point(1.0f) - Vec3(1.5f, 3.0f, 0.0f)) < 1e-3f);
+    CHECK(ropeLength(line) == doctest::Approx(2.0f).epsilon(0.03));
+    // Провисание верёвки 2 м между точками в 1.5 м - около 0.6 м.
+    CHECK(line.point(0.5f).y < 3.0f - 0.4f);
+
+    SUBCASE("a cut end falls")
+    {
+        line.setPinEnd(false);
+        run(2.0f);
+        CHECK(line.point(1.0f).y < 3.0f - 1.5f);
+        CHECK(glm::length(line.point(0.0f) - Vec3(0.0f, 3.0f, 0.0f)) < 1e-3f);
+    }
+}
+
+TEST_CASE_FIXTURE(RopeFixture, "Rope: a rope in a scene that does not play is drawn as a tube in its rest pose")
+{
+    scene.setPlaying(false);
+    Rope& line = rope({0.0f, 3.0f, 0.0f}, 2.0f);
+    line.setSides(6);
+    line.setSegments(4);
+    const auto& renderer = *nodeOf(line).getComponent<MeshRenderer>();
+    REQUIRE(renderer.runtimeMesh().id != 0);
+    const LoadedData<MeshData> tube = services.resources().get<MeshData>(renderer.runtimeMesh().id);
+    REQUIRE(tube);
+    // Кольца по 7 вершин (шов повторён) на 5 точках и две крышки.
+    CHECK(tube.data->vertices.size() == 5 * 7 + 2 * (1 + 7));
+    CHECK(tube.data->bounds.min.z == doctest::Approx(-2.0f - 0.0f).epsilon(0.01));
+    CHECK(line.point(1.0f) == Vec3(0.0f, 3.0f, -2.0f));
+    CHECK(softBodies() == 0);
 }

@@ -35,14 +35,32 @@ many of them in a game scene.
   hanging cloth from stretching with few iterations: a vertex is no
   farther than its distance over the cloth times 1.01, and a cloth soft
   to stretching (stiffness 0) up to twice that.
-- **Two meshes** [planned, CL.3]. The simulation runs on a coarse mesh (`simMesh`, a few
-  hundred vertices); the render mesh (any detail) is bound to it once:
-  each render vertex keeps the triangle of the sim mesh nearest to it, its
-  barycentric coordinates and its offset along the normal. Each frame the
-  render vertices are placed from the sim triangles. So a detailed cape
-  costs the simulation of a simple one. Without a `simMesh` the render
-  mesh is simulated itself (a flag, a towel). The binding is computed when
-  the meshes change and kept in the cache, not in the scene.
+- **Soft bodies share a base and a plan** [done]. `Cloth` and `Rope`
+  derive from `SoftBody` (its properties: stiffness, damping, material,
+  air, budget, layers; its API: `teleport`, `addImpulse`, the particles,
+  the level). A type gives the world a plan (`SoftBodyPlan`): particles at
+  rest and their masses, faces (Jolt builds stretch, shear and bend from
+  them) or explicit edges, the pins and joints, the lines the air blows
+  on, the drawn mesh and how particles pose it, and the resources it is
+  made of. `PhysicsSoftBodies` builds a Jolt soft body from any plan and
+  does the rest (skinning, air, budget, drawing) the same for all. A
+  rebuild with the same resources and particle count keeps the particles,
+  while constraints and pins still come from the rest pose.
+- **Two meshes** [done]. The simulation runs on a coarse mesh (`simMesh`,
+  a few hundred vertices, in the same node axes); the render mesh (any
+  detail) is bound to it once: each render vertex keeps the triangle of
+  the sim mesh nearest to it, the barycentric coordinates of the nearest
+  point on it, and its offset, normal and tangent in the frame of that
+  point. The frame's normal is interpolated from the particle normals and
+  its first axis runs along the triangle's first edge, so the frame turns
+  smoothly over the cloth and the detailed mesh does not crease along the
+  coarse edges. Each frame the render vertices are placed from the
+  frames. So a detailed cape costs the simulation of a simple one. Without
+  a `simMesh` the render mesh is simulated itself (a flag, a towel). The
+  search is brute force with a bounding sphere per triangle to skip far
+  ones. The binding is kept per pair of mesh revisions in
+  `ClothBindingCache` of `PhysicsRuntime`, shared by the edited scene and
+  Play, not in the scene.
 - **The drawn mesh is made by code** [done]. The moved render mesh is a
   run-time mesh (see [blockout](blockout.md#decisions-planned-after-cameras))
   that `Cloth` sets on its `MeshRenderer` in a running scene and takes
@@ -111,12 +129,21 @@ many of them in a game scene.
     moved anchor wake it.
   - GPU simulation is Jolt's (its compute backends, off in the build now)
     and comes later behind the same component.
-- **Ropes are cloth with one line** [planned, CL.3]. `Rope` is a soft body of a line of
-  vertices with edge and bend constraints, drawn as a tube (a run-time
-  mesh with `radius` and `sides`). Two
-  ends can be pinned to nodes or bodies. A rope that must pull bodies hard
-  (a crane, a tow) is a [body chain](physics.md#body-chains-done)
-  or `DistanceJoint`; a soft rope hangs and wraps, it does not lift a truck.
+- **Ropes are soft bodies of one line** [done]. `Rope` is a line of
+  `segments + 1` particles with explicit edges: stretch between
+  neighbours, bend across one particle (a distance, as with cloth), rest
+  lengths from `length`, not from where the particles lie, so a rope
+  longer than the distance between its ends sags. Long range attachments
+  go by the shortest path over the edges (Dijkstra) to the nearest pinned
+  end. The air blows on each segment as on a cylinder of the rope's
+  diameter, with the part of the flow across it. It is drawn as a tube (a
+  run-time mesh of the rope with `radius` and `sides`, transported frames
+  without twist, caps on the ends, `u` around, `v` along in
+  circumferences). The rope owns its tube and draws it at rest in the
+  edited scene; while it runs, the world writes the same mesh and gives it
+  the rest pose back when it stops. A rope that must pull bodies hard (a
+  crane, a tow) is a [body chain](physics.md#body-chains-done) or
+  `DistanceJoint`; a soft rope hangs and wraps, it does not lift a truck.
 
 ## Cloth (`Cloth`)
 
@@ -126,7 +153,7 @@ the renderer's `mesh`.
 - `pinWeights` (painted; past the end of the list vertices are free) and
   `anchors` (groups of vertices and the node each follows) [done], both
   hidden in the inspector; `pinDistance` (the slack of weights between 0
-  and 1) [done]. `simMesh` (empty means the render mesh) [planned, CL.3].
+  and 1) [done]. `simMesh` (empty means the render mesh) [done].
 - Material of the cloth [done]: `stretchStiffness`, `shearStiffness`,
   `bendStiffness` (0 to 1, see above), `massPerArea` (kg per square
   metre), `damping` (the share of speed lost per second), `material` (friction
@@ -146,12 +173,23 @@ the renderer's `mesh`.
 - **Presets** [planned, CL.4]: "Flag", "Curtain", "Cape", "Sail", "Net" set the fields
   above at creation; afterwards they are ordinary values.
 
-## Rope (`Rope`) [planned, CL.3]
+## Rope (`Rope`) [done]
 
-- `length`, `segments`, `radius`, `sides`, a material, the start and end
-  anchors (a node, a body, or free), `stretchStiffness`, `bendStiffness`,
-  `mass` per metre, the air fields of `Cloth`, the budget fields.
-- "Create > Rope" between two picked points, like "Create > Chain".
+On a `Node3D` with a `MeshRenderer` (its material colours the tube).
+
+- `length`, `segments`, `radius`, `sides`, `massPerLength`, and the
+  `SoftBody` fields.
+- At rest the rope lies from its node to `endPosition` (in the node's
+  axes) when the end is pinned, or along the node's forward (`-Z`) for
+  `length` when it is free. `pinStart` and `pinEnd` pin the ends;
+  `startNode` and `endNode` are what the pinned ends follow (a body, a
+  post), keeping their place relative to it; empty means the rope node.
+  Turning `pinEnd` off cuts the rope.
+- "Create > Rope" in the scene tree: start and end as numbers or picked
+  in the scene view, a slack (the share the rope is longer than the
+  distance), the radius, the segment length and which ends to pin. A
+  pinned end over a body follows that body (`bodyNodeAt`, as with
+  "Create > Chain"), one undo step.
 
 ## From code
 
@@ -163,7 +201,8 @@ the renderer's `mesh`.
   `teleport()` (the cloth jumps with its node and does not drag across
   the world); `vertexPosition(i)` and `vertexCount()` (after the last
   step; 0 outside a running scene).
-- [planned, CL.3] `Rope::point(t)` (a point at a share of the length) and `ends()`.
+- [done] `Rope::point(t)`: the point at a share of the length, over the
+  particles after the last step, at rest outside a running scene.
 - Contacts of soft bodies are not reported as events: a game asks
   `overlap` with the cloth's layer when it needs to know; queries see a
   cloth as a body of its node without a collider [done].
@@ -210,7 +249,7 @@ boat by its force: the game, from the API above and the wind field.
   body is inactive; the budget freezes the farthest cloths first; a cloth
   on the border of a distance does not switch levels each frame.
 
-### CL.3 Two meshes and ropes
+### CL.3 Two meshes and ropes [done]
 
 - The binding of the render mesh to the sim mesh (computed once and
   cached), `Rope` with a tube mesh, "Create > Rope".

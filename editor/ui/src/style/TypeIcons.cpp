@@ -53,6 +53,7 @@
 #include "yqlora/physics/MeshCollider.hpp"
 #include "yqlora/physics/PhysicsChain.hpp"
 #include "yqlora/physics/RigidBody.hpp"
+#include "yqlora/physics/Rope.hpp"
 #include "yqlora/physics/SphereCollider.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
@@ -138,6 +139,7 @@ const IconRow kIcons[] = {
     {ConeJoint::staticTypeName(), icons::kConeJoint},
     {PhysicsChain::staticTypeName(), icons::kPhysicsChain},
     {Cloth::staticTypeName(), icons::kCloth},
+    {Rope::staticTypeName(), icons::kRope},
     {Script::staticTypeName(), icons::kScript},
     {CameraRig::staticTypeName(), icons::kCameraRig},
     {StaticCamera::staticTypeName(), icons::kStaticCamera},

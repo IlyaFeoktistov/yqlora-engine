@@ -28,103 +28,34 @@ void dropFromAnchors(std::vector<ClothAnchor>& anchors, int vertex)
 
 } // namespace
 
-void Cloth::setStretchStiffness(float stiffness)
-{
-    m_stretchStiffness = unit(stiffness);
-    changed();
-}
-
 void Cloth::setShearStiffness(float stiffness)
 {
     m_shearStiffness = unit(stiffness);
     changed();
 }
 
-void Cloth::setBendStiffness(float stiffness)
-{
-    m_bendStiffness = unit(stiffness);
-    changed();
-}
-
 void Cloth::setMassPerArea(float mass)
 {
-    m_mass = std::max(mass, kMinClothMass);
-    changed();
-}
-
-void Cloth::setDamping(float damping)
-{
-    m_damping = std::max(damping, 0.0f);
-    tuned();
-}
-
-void Cloth::setMaterial(Ref<PhysicsMaterialData> material)
-{
-    m_material = std::move(material);
+    m_massPerArea = std::max(mass, kMinSoftBodyMass);
     changed();
 }
 
 void Cloth::setThickness(float thickness)
 {
     m_thickness = std::max(thickness, 0.0f);
-    tuned();
+    changed();
+}
+
+void Cloth::setSimMesh(ResourceRef mesh)
+{
+    m_simMesh = mesh;
+    changed();
 }
 
 void Cloth::setPinDistance(float distance)
 {
     m_pinDistance = std::max(distance, 0.0f);
     changed();
-}
-
-void Cloth::setIterations(int iterations)
-{
-    m_iterations = std::clamp(iterations, kMinClothIterations, kMaxClothIterations);
-    tuned();
-}
-
-void Cloth::setDragCoefficient(float coefficient)
-{
-    m_dragCoefficient = std::max(coefficient, 0.0f);
-}
-
-void Cloth::setLiftCoefficient(float coefficient)
-{
-    m_liftCoefficient = std::max(coefficient, 0.0f);
-}
-
-void Cloth::setWindInfluence(float influence)
-{
-    m_windInfluence = std::max(influence, 0.0f);
-}
-
-void Cloth::setReducedIterations(int iterations)
-{
-    m_reducedIterations = std::clamp(iterations, kMinClothIterations, kMaxClothIterations);
-}
-
-void Cloth::setSimulateDistance(float distance)
-{
-    m_simulateDistance = std::max(distance, 0.0f);
-}
-
-void Cloth::setReducedDistance(float distance)
-{
-    m_reducedDistance = std::max(distance, 0.0f);
-}
-
-void Cloth::setMaxVertices(int vertices)
-{
-    m_maxVertices = std::max(vertices, 0);
-}
-
-void Cloth::setCollisionLayers(LayerMask mask)
-{
-    m_collisionLayers = mask;
-}
-
-void Cloth::setCollideWithCharacters(bool collide)
-{
-    m_collideWithCharacters = collide;
 }
 
 void Cloth::setPinWeights(std::vector<float> weights)
@@ -186,26 +117,6 @@ void Cloth::unpin(int vertex)
 {
     dropFromAnchors(m_anchors, vertex);
     setPinWeight(vertex, kFreeWeight);
-}
-
-void Cloth::changed()
-{
-    PhysicsWorldAccess::changed(*this);
-}
-
-void Cloth::tuned()
-{
-    PhysicsWorldAccess::tuned(*this);
-}
-
-void Cloth::onEnterScene()
-{
-    PhysicsWorldAccess::changed(*this);
-}
-
-void Cloth::onExitScene()
-{
-    PhysicsWorldAccess::left(*this);
 }
 
 } // namespace yqlora
