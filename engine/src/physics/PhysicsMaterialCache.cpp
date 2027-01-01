@@ -11,7 +11,7 @@ const JoltPhysicsMaterial* PhysicsMaterialCache::material(ResourceCache& resourc
 {
     Entry& entry = m_entries[id];
     if (!entry.material) {
-        entry.material = new JoltPhysicsMaterial(PhysicsMaterialData{});
+        entry.material = new JoltPhysicsMaterial(PhysicsMaterialData{}, id);
         update(resources, id, entry);
     }
 

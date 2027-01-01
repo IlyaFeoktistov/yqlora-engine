@@ -3,6 +3,7 @@
 #include "yqlora/core/Export.hpp"
 #include "yqlora/math/Curve.hpp"
 #include "yqlora/math/Math.hpp"
+#include "yqlora/physics/PhysicsMaterialData.hpp"
 #include "yqlora/reflection/Property.hpp"
 #include "yqlora/scene/Component.hpp"
 #include "yqlora/scene/Event.hpp"
@@ -14,6 +15,15 @@ namespace yqlora {
 
 class PhysicsVehicles;
 class VehicleWheel;
+
+// Вид машины: на колёсах, мотоцикл (два колеса, держит равновесие и
+// наклоняется в поворот) или на гусеницах (колёса слева и справа - две
+// гусеницы, руль - разница их скоростей).
+enum class VehicleKind : std::uint8_t {
+    Wheeled,
+    Motorcycle,
+    Tracked,
+};
 
 // Как переключаются передачи: сами по оборотам или только из кода (shiftTo).
 enum class VehicleGearbox : std::uint8_t {
@@ -27,6 +37,8 @@ enum class VehicleGearbox : std::uint8_t {
 inline constexpr float kVehicleAxleTolerance = 0.1f;
 // Руль не поворачивает колесо дальше поперёк машины, градусы.
 inline constexpr float kMaxVehicleSteerAngle = 89.0f;
+// Мотоцикл не наклоняется дальше, градусы.
+inline constexpr float kMaxVehicleLeanAngle = 80.0f;
 
 // Колёсная машина на теле своего узла (RigidBody, подвижное): двигатель с
 // кривой момента, коробка передач, дифференциалы ведущих осей,
@@ -39,6 +51,21 @@ public:
     YQLORA_TYPE(Vehicle, Component)
 
     Vehicle();
+
+    VehicleKind kind() const
+    {
+        return m_kind;
+    }
+
+    void setKind(VehicleKind kind);
+
+    // Наибольший наклон мотоцикла в повороте, градусы.
+    float maxLeanAngle() const
+    {
+        return m_maxLeanAngle;
+    }
+
+    void setMaxLeanAngle(float degrees);
 
     // Наибольший момент двигателя, Н*м.
     float engineTorque() const
@@ -228,6 +255,8 @@ private:
     // Машину нужно построить заново.
     void changed();
 
+    VehicleKind m_kind = VehicleKind::Wheeled;
+    float m_maxLeanAngle = 45.0f;
     float m_engineTorque = 500.0f;
     Curve m_torqueCurve;
     float m_minRpm = 1000.0f;
@@ -355,7 +384,7 @@ public:
 
     // После последнего шага: стоит ли колесо на чём-то, проскальзывание
     // вдоль (доля скорости) и поперёк (градусы), длина подвески от точки
-    // крепления, м, и угол поворота руля, градусы.
+    // крепления, м, и угол поворота руля, градусы (вправо - плюс).
     bool isGrounded() const
     {
         return m_grounded;
@@ -393,6 +422,13 @@ public:
         return m_contactNode;
     }
 
+    // Физический материал под колесом; пусто - в воздухе или материал по
+    // умолчанию.
+    Ref<PhysicsMaterialData> surface() const
+    {
+        return m_surface;
+    }
+
 protected:
     void onEnterScene() override;
     void onExitScene() override;
@@ -422,8 +458,10 @@ private:
     float m_steerAngle = 0.0f;
     Vec3 m_contactPoint{0.0f};
     NodeRef m_contactNode;
+    Ref<PhysicsMaterialData> m_surface;
 };
 
 } // namespace yqlora
 
+YQLORA_ENUM_NAMES(yqlora::VehicleKind, "Wheeled", "Motorcycle", "Tracked")
 YQLORA_ENUM_NAMES(yqlora::VehicleGearbox, "Auto", "Manual")

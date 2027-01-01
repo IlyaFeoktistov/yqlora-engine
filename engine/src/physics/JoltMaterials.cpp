@@ -12,9 +12,9 @@ namespace yqlora {
 
 namespace {
 
-const PhysicsMaterialData& dataOf(const JPH::PhysicsMaterial* material)
+const JoltPhysicsMaterial& ourMaterial(const JPH::PhysicsMaterial* material)
 {
-    return static_cast<const JoltPhysicsMaterial*>(material)->data();
+    return *static_cast<const JoltPhysicsMaterial*>(material);
 }
 
 // Материал фигуры без части: первая выпуклая фигура в глубину. У сетки и
@@ -36,21 +36,21 @@ const JPH::PhysicsMaterial* wholeMaterialOf(const JPH::Shape& shape)
 
 } // namespace
 
-const PhysicsMaterialData& joltMaterialOf(const JPH::Body& body, const JPH::SubShapeID& part)
+const JoltPhysicsMaterial& joltMaterialOf(const JPH::Body& body, const JPH::SubShapeID& part)
 {
     // Касание мягкого тела Jolt сводит без частей (пустые SubShapeID), а
     // пустая часть у составной фигуры или у мягкого тела - номер за концом.
     if (!part.IsEmpty()) {
-        return dataOf(body.GetShape()->GetMaterial(part));
+        return ourMaterial(body.GetShape()->GetMaterial(part));
     }
     if (body.IsSoftBody()) {
         const auto& soft = *static_cast<const JPH::SoftBodyMotionProperties*>(body.GetMotionProperties());
         const JPH::PhysicsMaterialList& materials = soft.GetMaterials();
 
-        return dataOf(materials.empty() ? JPH::PhysicsMaterial::sDefault.GetPtr() : materials.front().GetPtr());
+        return ourMaterial(materials.empty() ? JPH::PhysicsMaterial::sDefault.GetPtr() : materials.front().GetPtr());
     }
 
-    return dataOf(wholeMaterialOf(*body.GetShape()));
+    return ourMaterial(wholeMaterialOf(*body.GetShape()));
 }
 
 float combineJoltFriction(
@@ -60,7 +60,7 @@ float combineJoltFriction(
     const JPH::SubShapeID& secondPart
 )
 {
-    return combinedFriction(joltMaterialOf(first, firstPart), joltMaterialOf(second, secondPart));
+    return combinedFriction(joltMaterialOf(first, firstPart).data(), joltMaterialOf(second, secondPart).data());
 }
 
 float combineJoltRestitution(
@@ -70,7 +70,7 @@ float combineJoltRestitution(
     const JPH::SubShapeID& secondPart
 )
 {
-    return combinedRestitution(joltMaterialOf(first, firstPart), joltMaterialOf(second, secondPart));
+    return combinedRestitution(joltMaterialOf(first, firstPart).data(), joltMaterialOf(second, secondPart).data());
 }
 
 } // namespace yqlora

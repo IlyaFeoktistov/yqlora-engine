@@ -144,10 +144,17 @@ controller. How a car sounds, which cars a game has and how they feel
   turns it; at rest on a slope the handbrake holds it; a wheel off the
   ground reports no contact.
 
-### VH.2 Motorcycles, tracked vehicles and surfaces
+### VH.2 Motorcycles, tracked vehicles and surfaces [done]
 
 - The motorcycle kind with leaning, the tracked kind, the surface of each
-  wheel in its values.
+  wheel in its values. A motorcycle rolls on rounded wheels and its lean
+  spring is set from the body's inertia about the axis of travel, so a
+  light and a heavy bike balance alike. The wheels on the left and on the
+  right of a tracked vehicle are its two tracks; the driven wheel of a
+  track is its first `driven` wheel or else the rearmost; a track grips
+  along by the peak of the wheel's grip curve and across by half of it;
+  steering without throttle turns it in place, at speed the inner track
+  goes slower.
 - Tests: a motorcycle stays up while moving and leans into a turn; a
   tracked vehicle turns in place; the same car stops longer on ice than on
   asphalt.

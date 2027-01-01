@@ -45,6 +45,18 @@ Vehicle::Vehicle()
 {
 }
 
+void Vehicle::setKind(VehicleKind kind)
+{
+    m_kind = kind;
+    changed();
+}
+
+void Vehicle::setMaxLeanAngle(float degrees)
+{
+    m_maxLeanAngle = std::clamp(degrees, 0.0f, kMaxVehicleLeanAngle);
+    changed();
+}
+
 void Vehicle::setEngineTorque(float torque)
 {
     m_engineTorque = nonNegative(torque);

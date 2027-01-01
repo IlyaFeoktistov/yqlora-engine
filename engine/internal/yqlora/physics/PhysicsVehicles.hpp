@@ -3,6 +3,7 @@
 // Только для кода движка, который включает Jolt (Jolt.h - раньше этого файла).
 
 #include "yqlora/math/Math.hpp"
+#include "yqlora/physics/Vehicle.hpp"
 #include "yqlora/scene/ObjectId.hpp"
 
 #include <Jolt/Physics/Body/BodyID.h>
@@ -21,8 +22,6 @@ namespace yqlora {
 
 class PhysicsBodies;
 class Scene;
-class Vehicle;
-class VehicleWheel;
 
 // Машины мира сцены (Vehicle) ограничениями транспорта Jolt. Создаются
 // только в идущей сцене, после перестройки тел (sync перед шагом), и
@@ -64,6 +63,7 @@ private:
         JPH::Ref<JPH::VehicleCollisionTester> tester;
         JPH::BodyID body;
         std::vector<Wheel> wheels;
+        VehicleKind kind = VehicleKind::Wheeled;
         bool dirty = true;
     };
 

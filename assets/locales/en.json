@@ -2339,7 +2339,8 @@
         "maxHandbrakeTorque": "Handbrake torque, N*m",
         "driven": "Driven",
         "longitudinalGrip": "Grip along",
-        "lateralGrip": "Grip across"
+        "lateralGrip": "Grip across",
+        "maxLeanAngle": "Max lean angle"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2537,7 +2538,10 @@
         "Cape": "Cape",
         "Sail": "Sail",
         "Net": "Net",
-        "Manual": "Manual"
+        "Manual": "Manual",
+        "Wheeled": "Wheeled",
+        "Motorcycle": "Motorcycle",
+        "Tracked": "Tracked"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -4245,7 +4249,9 @@
             "frontTorqueShare": "The share of torque of the front driven axle when several axles are driven; the rear ones share the rest equally.",
             "antiRollStiffness": "Stiffness of the anti-roll bar of every axle with two wheels, in N/m: more - the car leans less in turns. 0 - none.",
             "onGearChanged": "Methods called when the gearbox changes gear; the gear is passed (-1 reverse, 0 neutral).",
-            "onWheelContact": "Methods called when a wheel touches the ground or leaves it; the wheel number and whether it touches are passed."
+            "onWheelContact": "Methods called when a wheel touches the ground or leaves it; the wheel number and whether it touches are passed.",
+            "kind": "Wheeled - a car or a truck; Motorcycle - two wheels, keeps its balance and leans into turns; Tracked - the wheels on the left and on the right are two tracks, steering is the difference of their speeds, and it turns in place without throttle.",
+            "maxLeanAngle": "How far the motorcycle leans into a turn, in degrees."
         },
         "VehicleWheel": {
             "radius": "Radius of the wheel, in metres.",

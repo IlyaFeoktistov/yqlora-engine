@@ -14,7 +14,10 @@
 
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
+#include <Jolt/Physics/Body/MotionProperties.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Vehicle/MotorcycleController.h>
+#include <Jolt/Physics/Vehicle/TrackedVehicleController.h>
 #include <Jolt/Physics/Vehicle/VehicleCollisionTester.h>
 #include <Jolt/Physics/Vehicle/WheeledVehicleController.h>
 
@@ -41,6 +44,20 @@ const JPH::Vec3 kWheelModelUp = JPH::Vec3::sAxisY();
 // Точек ломаной Jolt на кривую сцепления или момента: кривая Эрмита
 // сцены переходит в ломаную без заметной разницы.
 constexpr int kCurveSamples = 16;
+// Гусеница скользит вбок легче, чем катится: трение поперёк - эта доля
+// трения вдоль.
+constexpr float kTrackLateralShare = 0.5f;
+// Доля половины ширины колеса, скруглённая по краю: у мотоцикла - вся
+// (колесо - скруглённый цилиндр), у остальных - как у Jolt по умолчанию.
+constexpr float kRoundWheel = 1.0f;
+constexpr float kFlatWheel = 0.1f;
+// Гусеница внутри поворота на полном руле на ходу идёт с этой долей
+// скорости наружной.
+constexpr float kTrackInnerRatio = 0.4f;
+// Пружина наклона мотоцикла: собственная частота, рад/с (около 2 Гц), и
+// доля критического затухания - как у примера мотоцикла Jolt.
+constexpr float kLeanFrequency = 12.5f;
+constexpr float kLeanDampingRatio = 1.25f;
 
 // Ломаная Jolt по кривой сцены между её первым и последним ключом.
 JPH::LinearCurve linearCurveOf(const Curve& curve)
@@ -140,10 +157,266 @@ std::vector<std::pair<int, int>> pairsOf(const Axle& axle)
     return pairs;
 }
 
+// Наибольшее значение кривой: трение гусеницы по кривой шины колеса.
+float peakOf(const Curve& curve)
+{
+    float peak = 0.0f;
+    for (const CurveKey& key : curve.keys) {
+        peak = std::max(peak, key.value);
+    }
+
+    return peak;
+}
+
 // Колесо, которое двигатель крутит; -1 - нет.
 int drivenOrNone(int index, const std::vector<VehicleWheel*>& wheels)
 {
     return index >= 0 && wheels[static_cast<std::size_t>(index)]->driven() ? index : -1;
+}
+
+// Колесо Jolt по колесу сцены в осях тела: у гусениц - с трением гусеницы,
+// у остальных - с кривыми шины.
+JPH::Ref<JPH::WheelSettings> wheelSettingsOf(
+    VehicleKind kind,
+    const VehicleWheel& wheel,
+    const Vec3& position,
+    float gravity
+)
+{
+    JPH::Ref<JPH::WheelSettings> result;
+    if (kind == VehicleKind::Tracked) {
+        auto tracked = new JPH::WheelSettingsTV;
+        tracked->mLongitudinalFriction = peakOf(wheel.longitudinalGrip());
+        tracked->mLateralFriction = tracked->mLongitudinalFriction * kTrackLateralShare;
+        result = tracked;
+    } else {
+        auto wheeled = new JPH::WheelSettingsWV;
+        wheeled->mMaxSteerAngle = glm::radians(wheel.maxSteerAngle());
+        wheeled->mMaxBrakeTorque = wheel.maxBrakeTorque();
+        wheeled->mMaxHandBrakeTorque = wheel.maxHandbrakeTorque();
+        wheeled->mLongitudinalFriction = linearCurveOf(wheel.longitudinalGrip());
+        wheeled->mLateralFriction = lateralCurveOf(wheel.lateralGrip());
+        result = wheeled;
+    }
+    // Просадка подвески под весом: g / w^2 при пружине с частотой w - от
+    // массы она не зависит.
+    const float omega = glm::two_pi<float>() * wheel.suspensionFrequency();
+    const float sag = gravity / (omega * omega);
+    const float travel = wheel.suspensionTravel();
+    // Пружина короче хода не держит машину на месте стоянки: тогда её
+    // удлиняет предварительный натяг.
+    const float preload = std::max(sag - travel, 0.0f);
+    const float restLength = std::clamp(travel - sag + preload, 0.0f, travel);
+    // Крепление выше узла на длину подвески в покое: под весом колесо
+    // встаёт туда, где стоит узел.
+    result->mPosition = toJolt(position + kVehicleUp * restLength);
+    result->mSuspensionDirection = toJolt(-kVehicleUp);
+    result->mSteeringAxis = toJolt(kVehicleUp);
+    result->mWheelUp = toJolt(kVehicleUp);
+    result->mWheelForward = toJolt(kVehicleForward);
+    result->mSuspensionMinLength = 0.0f;
+    result->mSuspensionMaxLength = travel;
+    result->mSuspensionPreloadLength = preload;
+    result->mSuspensionSpring = JPH::SpringSettings(
+        JPH::ESpringMode::FrequencyAndDamping,
+        wheel.suspensionFrequency(),
+        wheel.suspensionDamping()
+    );
+    result->mRadius = wheel.radius();
+    result->mWidth = wheel.width();
+
+    return result;
+}
+
+void fillPowertrain(
+    const Vehicle& vehicle,
+    JPH::VehicleEngineSettings& engine,
+    JPH::VehicleTransmissionSettings& transmission
+)
+{
+    engine.mMaxTorque = vehicle.engineTorque();
+    engine.mMinRPM = vehicle.minRpm();
+    engine.mMaxRPM = vehicle.maxRpm();
+    engine.mInertia = vehicle.engineInertia();
+    engine.mNormalizedTorque = linearCurveOf(vehicle.torqueCurve());
+    transmission.mMode = vehicle.gearbox() == VehicleGearbox::Auto ? JPH::ETransmissionMode::Auto
+                                                                   : JPH::ETransmissionMode::Manual;
+    transmission.mGearRatios.assign(vehicle.gearRatios().begin(), vehicle.gearRatios().end());
+    transmission.mReverseGearRatios = {vehicle.reverseRatio()};
+    transmission.mSwitchTime = vehicle.shiftSeconds();
+    transmission.mShiftUpRPM = vehicle.shiftUpRpm();
+    transmission.mShiftDownRPM = vehicle.shiftDownRpm();
+}
+
+// Колёсная машина или мотоцикл: дифференциал на каждую пару ведущей оси;
+// момент передней ведущей оси - frontTorqueShare, остальным поровну, а
+// внутри оси - поровну парам; стабилизатор на каждую полную пару.
+JPH::Ref<JPH::VehicleControllerSettings> wheeledControllerOf(
+    const Vehicle& vehicle,
+    const std::vector<PlacedWheel>& placed,
+    const std::vector<VehicleWheel*>& wheels,
+    JPH::VehicleAntiRollBars& antiRollBars
+)
+{
+    JPH::WheeledVehicleControllerSettings* controller = nullptr;
+    if (vehicle.kind() == VehicleKind::Motorcycle) {
+        auto motorcycle = new JPH::MotorcycleControllerSettings;
+        motorcycle->mMaxLeanAngle = glm::radians(vehicle.maxLeanAngle());
+        controller = motorcycle;
+    } else {
+        controller = new JPH::WheeledVehicleControllerSettings;
+    }
+    fillPowertrain(vehicle, controller->mEngine, controller->mTransmission);
+    controller->mDifferentialLimitedSlipRatio = vehicle.limitedSlipRatio();
+
+    std::vector<std::vector<std::pair<int, int>>> drivenPairs;
+    for (const Axle& axle : axlesOf(placed)) {
+        std::vector<std::pair<int, int>> pairs;
+        for (const auto& [left, right] : pairsOf(axle)) {
+            const int drivenLeft = drivenOrNone(left, wheels);
+            const int drivenRight = drivenOrNone(right, wheels);
+            if (drivenLeft >= 0 || drivenRight >= 0) {
+                pairs.emplace_back(drivenLeft, drivenRight);
+            }
+            if (left >= 0 && right >= 0 && vehicle.antiRollStiffness() > 0.0f) {
+                JPH::VehicleAntiRollBar bar;
+                bar.mLeftWheel = left;
+                bar.mRightWheel = right;
+                bar.mStiffness = vehicle.antiRollStiffness();
+                antiRollBars.push_back(bar);
+            }
+        }
+        if (!pairs.empty()) {
+            drivenPairs.push_back(std::move(pairs));
+        }
+    }
+    for (std::size_t axle = 0; axle < drivenPairs.size(); ++axle) {
+        float share = 1.0f;
+        if (drivenPairs.size() > 1) {
+            share = axle == 0 ? vehicle.frontTorqueShare()
+                              : (1.0f - vehicle.frontTorqueShare()) / static_cast<float>(drivenPairs.size() - 1);
+        }
+        for (const auto& [left, right] : drivenPairs[axle]) {
+            JPH::VehicleDifferentialSettings differential;
+            differential.mLeftWheel = left;
+            differential.mRightWheel = right;
+            // Одно ведущее колесо пары (мотоцикл) получает весь её момент.
+            if (left < 0) {
+                differential.mLeftRightSplit = 1.0f;
+            } else if (right < 0) {
+                differential.mLeftRightSplit = 0.0f;
+            }
+            differential.mDifferentialRatio = vehicle.differentialRatio();
+            differential.mLimitedSlipRatio = vehicle.limitedSlipRatio();
+            differential.mEngineTorqueRatio = share / static_cast<float>(drivenPairs[axle].size());
+            controller->mDifferentials.push_back(differential);
+        }
+    }
+
+    return controller;
+}
+
+// Машина на гусеницах: колёса слева (X < 0) - левая гусеница, справа -
+// правая; ведущее колесо гусеницы - первое ведущее (driven), без него -
+// заднее; тормоз гусеницы - самый сильный из тормозов её колёс.
+JPH::Ref<JPH::VehicleControllerSettings> trackedControllerOf(
+    const Vehicle& vehicle,
+    const std::vector<PlacedWheel>& placed,
+    const std::vector<VehicleWheel*>& wheels
+)
+{
+    auto controller = new JPH::TrackedVehicleControllerSettings;
+    fillPowertrain(vehicle, controller->mEngine, controller->mTransmission);
+    for (const JPH::ETrackSide side : {JPH::ETrackSide::Left, JPH::ETrackSide::Right}) {
+        JPH::VehicleTrackSettings& track = controller->mTracks[static_cast<int>(side)];
+        track.mWheels.clear();
+        track.mDifferentialRatio = vehicle.differentialRatio();
+        track.mMaxBrakeTorque = 0.0f;
+        int driven = -1;
+        int rearmost = -1;
+        float rearmostForward = 0.0f;
+        for (const PlacedWheel& wheel : placed) {
+            if ((wheel.position.x < 0.0f) != (side == JPH::ETrackSide::Left)) {
+                continue;
+            }
+            const VehicleWheel& component = *wheels[static_cast<std::size_t>(wheel.index)];
+            track.mWheels.push_back(static_cast<JPH::uint>(wheel.index));
+            track.mMaxBrakeTorque = std::max(track.mMaxBrakeTorque, component.maxBrakeTorque());
+            if (driven < 0 && component.driven()) {
+                driven = wheel.index;
+            }
+            const float forward = glm::dot(wheel.position, kVehicleForward);
+            if (rearmost < 0 || forward < rearmostForward) {
+                rearmost = wheel.index;
+                rearmostForward = forward;
+            }
+        }
+        track.mDrivenWheel = static_cast<JPH::uint>(std::max(driven >= 0 ? driven : rearmost, 0));
+    }
+
+    return controller;
+}
+
+// Пружина, которая держит мотоцикл в нужном наклоне, - по инерции тела
+// вокруг оси хода: одна и та же частота и затухание у любого тела, иначе
+// лёгкое раскачивается вразнос, а тяжёлое не поднимается.
+void tuneLean(JPH::MotorcycleControllerSettings& controller, const JPH::Body& body)
+{
+    const JPH::Vec3 forward = toJolt(kVehicleForward);
+    const JPH::Mat44 inverseInertia = body.GetMotionProperties()->GetLocalSpaceInverseInertia();
+    const float inverseRoll = forward.Dot(inverseInertia.Multiply3x3(forward));
+    if (inverseRoll <= 0.0f) {
+        return;
+    }
+    const float roll = 1.0f / inverseRoll;
+    controller.mLeanSpringConstant = roll * kLeanFrequency * kLeanFrequency;
+    controller.mLeanSpringDamping = 2.0f * kLeanDampingRatio * roll * kLeanFrequency;
+}
+
+// Ввод гусениц: руль - разница скоростей гусениц. Без газа руль
+// разворачивает на месте (гусеницы в разные стороны), на ходу внутренняя
+// гусеница идёт медленнее; ручник - тот же тормоз.
+void applyTrackedInput(const Vehicle& vehicle, JPH::TrackedVehicleController& controller)
+{
+    const float steering = vehicle.steering();
+    float forward = vehicle.throttle();
+    float left = 1.0f;
+    float right = 1.0f;
+    if (forward == 0.0f && steering != 0.0f) {
+        forward = std::abs(steering);
+        left = steering > 0.0f ? 1.0f : -1.0f;
+        right = -left;
+    } else {
+        const float inner = 1.0f - std::abs(steering) * (1.0f - kTrackInnerRatio);
+        (steering > 0.0f ? right : left) = inner;
+    }
+    controller.SetDriverInput(forward, left, right, std::max(vehicle.brake(), vehicle.handbrake()));
+}
+
+const JPH::VehicleEngine& engineOf(VehicleKind kind, const JPH::VehicleController& controller)
+{
+    if (kind == VehicleKind::Tracked) {
+        return static_cast<const JPH::TrackedVehicleController&>(controller).GetEngine();
+    }
+
+    return static_cast<const JPH::WheeledVehicleController&>(controller).GetEngine();
+}
+
+JPH::VehicleTransmission& transmissionOf(VehicleKind kind, JPH::VehicleController& controller)
+{
+    if (kind == VehicleKind::Tracked) {
+        return static_cast<JPH::TrackedVehicleController&>(controller).GetTransmission();
+    }
+
+    return static_cast<JPH::WheeledVehicleController&>(controller).GetTransmission();
+}
+
+// Ресурс физического материала под колесом с касанием; 0 - по умолчанию.
+ResourceId surfaceOf(JPH::PhysicsSystem& system, const JPH::Wheel& wheel)
+{
+    JPH::BodyLockRead lock(system.GetBodyLockInterface(), wheel.GetContactBodyID());
+
+    return lock.Succeeded() ? joltMaterialOf(lock.GetBody(), wheel.GetContactSubShapeID()).id() : 0;
 }
 
 } // namespace
@@ -263,8 +536,6 @@ void PhysicsVehicles::build(Entry& entry, JPH::BodyID body)
     const Pose bodyPose{fromJolt(JPH::Vec3(joltPosition)), glm::normalize(fromJolt(joltRotation))};
     const Quat toBody = glm::inverse(bodyPose.rotation);
 
-    // Просадка подвески под весом: g / w^2 при пружине с частотой w - от
-    // массы она не зависит.
     const float gravity = m_system.GetGravity().Length();
     JPH::VehicleConstraintSettings settings;
     settings.mUp = toJolt(kVehicleUp);
@@ -281,101 +552,14 @@ void PhysicsVehicles::build(Entry& entry, JPH::BodyID body)
             .rest = glm::normalize(toBody * pose.rotation),
             .scale = axisScaleOf(world),
         });
-
-        auto joltWheel = new JPH::WheelSettingsWV;
-        const float omega = glm::two_pi<float>() * wheel.suspensionFrequency();
-        const float sag = gravity / (omega * omega);
-        const float travel = wheel.suspensionTravel();
-        // Пружина короче хода не держит машину на месте стоянки: тогда её
-        // удлиняет предварительный натяг.
-        const float preload = std::max(sag - travel, 0.0f);
-        const float restLength = std::clamp(travel - sag + preload, 0.0f, travel);
-        // Крепление выше узла на длину подвески в покое: под весом колесо
-        // встаёт туда, где стоит узел.
-        joltWheel->mPosition = toJolt(position + kVehicleUp * restLength);
-        joltWheel->mSuspensionDirection = toJolt(-kVehicleUp);
-        joltWheel->mSteeringAxis = toJolt(kVehicleUp);
-        joltWheel->mWheelUp = toJolt(kVehicleUp);
-        joltWheel->mWheelForward = toJolt(kVehicleForward);
-        joltWheel->mSuspensionMinLength = 0.0f;
-        joltWheel->mSuspensionMaxLength = travel;
-        joltWheel->mSuspensionPreloadLength = preload;
-        joltWheel->mSuspensionSpring = JPH::SpringSettings(
-            JPH::ESpringMode::FrequencyAndDamping,
-            wheel.suspensionFrequency(),
-            wheel.suspensionDamping()
-        );
-        joltWheel->mRadius = wheel.radius();
-        joltWheel->mWidth = wheel.width();
-        joltWheel->mMaxSteerAngle = glm::radians(wheel.maxSteerAngle());
-        joltWheel->mMaxBrakeTorque = wheel.maxBrakeTorque();
-        joltWheel->mMaxHandBrakeTorque = wheel.maxHandbrakeTorque();
-        joltWheel->mLongitudinalFriction = linearCurveOf(wheel.longitudinalGrip());
-        joltWheel->mLateralFriction = lateralCurveOf(wheel.lateralGrip());
-        settings.mWheels.push_back(joltWheel);
+        settings.mWheels.push_back(wheelSettingsOf(vehicle.kind(), wheel, position, gravity));
     }
-
-    auto controller = new JPH::WheeledVehicleControllerSettings;
-    controller->mEngine.mMaxTorque = vehicle.engineTorque();
-    controller->mEngine.mMinRPM = vehicle.minRpm();
-    controller->mEngine.mMaxRPM = vehicle.maxRpm();
-    controller->mEngine.mInertia = vehicle.engineInertia();
-    controller->mEngine.mNormalizedTorque = linearCurveOf(vehicle.torqueCurve());
-    JPH::VehicleTransmissionSettings& transmission = controller->mTransmission;
-    transmission.mMode = vehicle.gearbox() == VehicleGearbox::Auto ? JPH::ETransmissionMode::Auto
-                                                                   : JPH::ETransmissionMode::Manual;
-    transmission.mGearRatios.assign(vehicle.gearRatios().begin(), vehicle.gearRatios().end());
-    transmission.mReverseGearRatios = {vehicle.reverseRatio()};
-    transmission.mSwitchTime = vehicle.shiftSeconds();
-    transmission.mShiftUpRPM = vehicle.shiftUpRpm();
-    transmission.mShiftDownRPM = vehicle.shiftDownRpm();
-    controller->mDifferentialLimitedSlipRatio = vehicle.limitedSlipRatio();
-
-    // Дифференциал на каждую пару ведущей оси; момент: передней ведущей оси
-    // - frontTorqueShare, остальным поровну, а внутри оси - поровну парам.
-    const std::vector<Axle> axles = axlesOf(placed);
-    std::vector<std::vector<std::pair<int, int>>> drivenPairs;
-    for (const Axle& axle : axles) {
-        std::vector<std::pair<int, int>> pairs;
-        for (const auto& [left, right] : pairsOf(axle)) {
-            const int drivenLeft = drivenOrNone(left, wheels);
-            const int drivenRight = drivenOrNone(right, wheels);
-            if (drivenLeft >= 0 || drivenRight >= 0) {
-                pairs.emplace_back(drivenLeft, drivenRight);
-            }
-        }
-        if (!pairs.empty()) {
-            drivenPairs.push_back(std::move(pairs));
-        }
-        if (vehicle.antiRollStiffness() > 0.0f) {
-            for (const auto& [left, right] : pairsOf(axle)) {
-                if (left >= 0 && right >= 0) {
-                    JPH::VehicleAntiRollBar bar;
-                    bar.mLeftWheel = left;
-                    bar.mRightWheel = right;
-                    bar.mStiffness = vehicle.antiRollStiffness();
-                    settings.mAntiRollBars.push_back(bar);
-                }
-            }
-        }
+    if (vehicle.kind() == VehicleKind::Tracked) {
+        settings.mController = trackedControllerOf(vehicle, placed, wheels);
+    } else {
+        settings.mController = wheeledControllerOf(vehicle, placed, wheels, settings.mAntiRollBars);
     }
-    for (std::size_t axle = 0; axle < drivenPairs.size(); ++axle) {
-        float share = 1.0f;
-        if (drivenPairs.size() > 1) {
-            share = axle == 0 ? vehicle.frontTorqueShare()
-                              : (1.0f - vehicle.frontTorqueShare()) / static_cast<float>(drivenPairs.size() - 1);
-        }
-        for (const auto& [left, right] : drivenPairs[axle]) {
-            JPH::VehicleDifferentialSettings differential;
-            differential.mLeftWheel = left;
-            differential.mRightWheel = right;
-            differential.mDifferentialRatio = vehicle.differentialRatio();
-            differential.mLimitedSlipRatio = vehicle.limitedSlipRatio();
-            differential.mEngineTorqueRatio = share / static_cast<float>(drivenPairs[axle].size());
-            controller->mDifferentials.push_back(differential);
-        }
-    }
-    settings.mController = controller;
+    entry.kind = vehicle.kind();
 
     {
         JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), body);
@@ -384,8 +568,14 @@ void PhysicsVehicles::build(Entry& entry, JPH::BodyID body)
 
             return;
         }
+        if (vehicle.kind() == VehicleKind::Motorcycle) {
+            tuneLean(static_cast<JPH::MotorcycleControllerSettings&>(*settings.mController), lock.GetBody());
+        }
         entry.constraint = new JPH::VehicleConstraint(lock.GetBody(), settings);
-        entry.tester = new JPH::VehicleCollisionTesterCastCylinder(lock.GetBody().GetObjectLayer());
+        // Мотоцикл катится на скруглённых колёсах: на наклоне он не встаёт на
+        // ребро цилиндра.
+        const float rounding = vehicle.kind() == VehicleKind::Motorcycle ? kRoundWheel : kFlatWheel;
+        entry.tester = new JPH::VehicleCollisionTesterCastCylinder(lock.GetBody().GetObjectLayer(), rounding);
     }
     entry.constraint->SetVehicleCollisionTester(entry.tester);
     // Кривые шины - для материала с трением по умолчанию; другой материал
@@ -395,7 +585,7 @@ void PhysicsVehicles::build(Entry& entry, JPH::BodyID body)
                                             float& lateral,
                                             const JPH::Body& surface,
                                             const JPH::SubShapeID& part) {
-        const float scale = joltMaterialOf(surface, part).friction / kDefaultFriction;
+        const float scale = joltMaterialOf(surface, part).data().friction / kDefaultFriction;
         longitudinal *= scale;
         lateral *= scale;
     });
@@ -420,11 +610,16 @@ void PhysicsVehicles::beforeStep()
             continue;
         }
         Vehicle& vehicle = *entry.vehicle;
-        auto& controller = static_cast<JPH::WheeledVehicleController&>(*entry.constraint->GetController());
-        controller.SetDriverInput(vehicle.throttle(), vehicle.steering(), vehicle.brake(), vehicle.handbrake());
+        JPH::VehicleController& controller = *entry.constraint->GetController();
+        if (entry.kind == VehicleKind::Tracked) {
+            applyTrackedInput(vehicle, static_cast<JPH::TrackedVehicleController&>(controller));
+        } else {
+            static_cast<JPH::WheeledVehicleController&>(controller)
+                .SetDriverInput(vehicle.throttle(), vehicle.steering(), vehicle.brake(), vehicle.handbrake());
+        }
         if (vehicle.m_shiftRequested) {
             vehicle.m_shiftRequested = false;
-            controller.GetTransmission().Set(vehicle.m_requestedGear, 1.0f);
+            transmissionOf(entry.kind, *entry.constraint->GetController()).Set(vehicle.m_requestedGear, 1.0f);
         }
         // Спящее тело ввода не слышит.
         const bool input = vehicle.throttle() != 0.0f || vehicle.steering() != 0.0f || vehicle.brake() != 0.0f
@@ -445,9 +640,8 @@ void PhysicsVehicles::afterStep()
             continue;
         }
         Vehicle& vehicle = *entry.vehicle;
-        const auto& controller = static_cast<const JPH::WheeledVehicleController&>(*entry.constraint->GetController());
-        vehicle.m_rpm = controller.GetEngine().GetCurrentRPM();
-        const int gear = controller.GetTransmission().GetCurrentGear();
+        vehicle.m_rpm = engineOf(entry.kind, *entry.constraint->GetController()).GetCurrentRPM();
+        const int gear = transmissionOf(entry.kind, *entry.constraint->GetController()).GetCurrentGear();
         if (gear != vehicle.m_gear) {
             vehicle.m_gear = gear;
             events.emplace_back([&vehicle, gear] {
@@ -460,19 +654,23 @@ void PhysicsVehicles::afterStep()
         for (std::size_t i = 0; i < entry.wheels.size(); ++i) {
             Wheel& wheel = entry.wheels[i];
             VehicleWheel& component = *wheel.component;
-            const auto& joltWheel = static_cast<const JPH::WheelWV&>(
-                *entry.constraint->GetWheel(static_cast<JPH::uint>(i))
-            );
+            const JPH::Wheel& joltWheel = *entry.constraint->GetWheel(static_cast<JPH::uint>(i));
             const bool grounded = joltWheel.HasContact();
             component.m_grounded = grounded;
-            component.m_longitudinalSlip = joltWheel.mLongitudinalSlip;
-            component.m_lateralSlip = glm::degrees(joltWheel.mLateralSlip);
+            // Проскальзывание шины - только у колёс; гусеница его не считает.
+            if (entry.kind != VehicleKind::Tracked) {
+                const auto& tyre = static_cast<const JPH::WheelWV&>(joltWheel);
+                component.m_longitudinalSlip = tyre.mLongitudinalSlip;
+                component.m_lateralSlip = glm::degrees(tyre.mLateralSlip);
+            }
             component.m_suspensionLength = joltWheel.GetSuspensionLength();
-            component.m_steerAngle = glm::degrees(joltWheel.GetSteerAngle());
+            // У Jolt плюс - влево, у руля сцены плюс - вправо.
+            component.m_steerAngle = -glm::degrees(joltWheel.GetSteerAngle());
             if (grounded) {
                 component.m_contactPoint = fromJolt(JPH::Vec3(joltWheel.GetContactPosition()));
                 const NodeId owner = m_bodies.ownerOf(joltWheel.GetContactBodyID().GetIndexAndSequenceNumber());
                 component.m_contactNode = NodeRef{owner};
+                component.m_surface = {surfaceOf(m_system, joltWheel)};
             } else {
                 const JPH::RMat44 world = entry.constraint->GetWheelWorldTransform(
                     static_cast<JPH::uint>(i),
@@ -482,6 +680,7 @@ void PhysicsVehicles::afterStep()
                 component.m_contactPoint = fromJolt(JPH::Vec3(world.GetTranslation()))
                                            - rotation * kVehicleUp * component.radius();
                 component.m_contactNode = {};
+                component.m_surface = {};
             }
             if (grounded != wheel.grounded) {
                 wheel.grounded = grounded;
