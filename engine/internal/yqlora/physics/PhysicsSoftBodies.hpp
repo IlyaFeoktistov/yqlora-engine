@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <set>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -33,6 +34,7 @@ class TempAllocator;
 namespace yqlora {
 
 class ClothBindingCache;
+class DebugLines;
 class PhysicsBodies;
 class PhysicsMaterialCache;
 class Scene;
@@ -79,6 +81,14 @@ public:
     // Рисуемые меши - положение между двумя последними шагами (fraction - доля шага).
     void interpolate(float fraction);
 
+    // Просмотр в редактируемой сцене: тело строится и идёт своим шагом
+    // Jolt (stepPreviews), хотя сцена не играет; выключенный просмотр
+    // убирает тело, и рисуемый меш возвращается в позу покоя.
+    void preview(const SoftBody& body, bool on);
+    bool previewed(const SoftBody& body) const;
+    // Шаги просмотра за кадр редактора deltaSeconds, шагом stepSeconds.
+    void stepPreviews(float deltaSeconds, float stepSeconds);
+
     void teleport(const SoftBody& body);
     void addImpulse(const SoftBody& body, const Vec3& position, const Vec3& impulse, float radius);
     bool frozen(const SoftBody& body) const;
@@ -87,6 +97,10 @@ public:
     Vec3 vertexPosition(const SoftBody& body, int vertex) const;
 
     std::size_t softBodyCount() const;
+
+    // Канал physics.cloth: частицы (закреплённые своим цветом) и ускорение,
+    // которое им дал воздух на последнем шаге.
+    void drawDebug(DebugLines& lines) const;
 
     JPH::SoftBodyValidateResult OnSoftBodyContactValidate(
         const JPH::Body& softBody,
@@ -108,6 +122,9 @@ private:
         std::vector<SoftSource> sources;
         int layer = 0;
         std::size_t particleCount = 0;
+        // Закреплена ли частица и ускорение от воздуха на последнем шаге, м/с^2.
+        std::vector<bool> pinned;
+        std::vector<Vec3> air;
         // Отрезки, на которые дует воздух, и их ширина.
         std::vector<std::array<std::uint32_t, 2>> lines;
         float lineWidth = 0.0f;
@@ -159,6 +176,9 @@ private:
     // Сопротивление и подъём граней и отрезков от ветра за шаг stepSeconds.
     void blow(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind);
     void bound(Entry& entry);
+    // Шаг одного тела: перед ним (якоря, воздух) и после (частицы).
+    void prepare(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind);
+    void collect(Entry& entry);
     // Мировые матрицы суставов сейчас; ушедший якорь - на последнем месте.
     std::vector<Mat4> jointWorlds(const Entry& entry) const;
     // Скиннинг суставов в их текущем положении; twice - и прошлое положение
@@ -179,6 +199,9 @@ private:
     // По ID тел Jolt; перед шагом пишет главный поток, во время шага потоки
     // Jolt только читают.
     std::unordered_map<std::uint32_t, Filter> m_filters;
+    // Тела в просмотре редактора и накопленное время его шагов.
+    std::set<ComponentId> m_previews;
+    float m_previewTime = 0.0f;
 };
 
 } // namespace yqlora

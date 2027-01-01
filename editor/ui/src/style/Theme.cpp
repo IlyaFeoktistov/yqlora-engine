@@ -186,6 +186,10 @@ void applyEditorColors(const Json& json, EditorColors& colors)
     read("windGizmo", colors.windGizmo);
     read("terrainBrush", colors.terrainBrush);
     read("foliageBrush", colors.foliageBrush);
+    read("clothBrush", colors.clothBrush);
+    read("clothPinned", colors.clothPinned);
+    read("clothFree", colors.clothFree);
+    read("clothSimMesh", colors.clothSimMesh);
     read("animationKey", colors.animationKey);
     read("animationTime", colors.animationTime);
     read("animationRecord", colors.animationRecord);

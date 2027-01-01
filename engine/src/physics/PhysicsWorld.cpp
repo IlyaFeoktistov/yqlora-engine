@@ -452,6 +452,28 @@ std::uint64_t PhysicsWorldAccess::meshShapesCooked(const PhysicsWorld& world)
     return world.m_impl ? world.m_impl->runtime.meshShapes().cooked() : 0;
 }
 
+void PhysicsWorldAccess::previewSoftBody(SoftBody& body, bool on)
+{
+    if (PhysicsWorld::Impl* impl = on ? PhysicsWorldJolt::createdImplOf(body)
+                                      : PhysicsWorldJolt::existingImplOf(body)) {
+        impl->softBodies.preview(body, on);
+    }
+}
+
+bool PhysicsWorldAccess::softBodyPreviewed(const SoftBody& body)
+{
+    const PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(body);
+
+    return impl && impl->softBodies.previewed(body);
+}
+
+void PhysicsWorldAccess::stepSoftBodyPreviews(PhysicsWorld& world, float deltaSeconds)
+{
+    if (world.m_impl) {
+        world.m_impl->softBodies.stepPreviews(deltaSeconds, world.scene().time().fixedStep());
+    }
+}
+
 std::size_t PhysicsWorldAccess::softBodyCount(const PhysicsWorld& world)
 {
     return world.m_impl ? world.m_impl->softBodies.softBodyCount() : 0;

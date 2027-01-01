@@ -3,6 +3,7 @@
 #include "yqlora/editor/AnimationEditing.hpp"
 #include "yqlora/editor/AudioClipInspection.hpp"
 #include "yqlora/editor/BehaviorEditing.hpp"
+#include "yqlora/editor/ClothEditing.hpp"
 #include "yqlora/editor/Command.hpp"
 #include "yqlora/editor/EditHistory.hpp"
 #include "yqlora/editor/FoliageEditing.hpp"
@@ -181,6 +182,12 @@ public:
     FoliageEditing& foliageEditing()
     {
         return m_foliageEditing;
+    }
+
+    // Ткань: кисть закрепления, заготовки и просмотр мягких тел.
+    ClothEditing& clothEditing()
+    {
+        return m_clothEditing;
     }
 
     // Панель "Анимация": правка анимаций с отменой, запись и предпросмотр.
@@ -432,6 +439,7 @@ private:
     NoiseTextureEditing m_noiseTextureEditing{*this};
     TerrainEditing m_terrainEditing{*this};
     FoliageEditing m_foliageEditing{*this};
+    ClothEditing m_clothEditing{*this};
     AnimationEditing m_animationEditing{*this};
     BehaviorEditing m_behaviorEditing{*this};
     ProbeBaking m_probeBaking{*this};

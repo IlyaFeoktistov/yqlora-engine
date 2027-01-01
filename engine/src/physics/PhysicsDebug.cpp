@@ -191,7 +191,8 @@ void PhysicsWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
         .sleep = channels.contains(kSleepDebugChannel),
     };
     const bool contacts = channels.contains(kContactsDebugChannel);
-    if (!bodies.any() && !contacts) {
+    const bool cloth = channels.contains(kClothDebugChannel);
+    if (!bodies.any() && !contacts && !cloth) {
         return;
     }
     // Тела - на месте узлов, как для запроса.
@@ -212,6 +213,9 @@ void PhysicsWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
     }
     if (contacts) {
         drawContacts(world->contacts, lines);
+    }
+    if (cloth) {
+        world->softBodies.drawDebug(lines);
     }
 }
 

@@ -259,7 +259,7 @@ void registerPhysicsTypes(TypeRegistry& registry)
 
     registry.registerComponent<SoftBody>()
         .category(std::string(categories::kPhysics))
-        .guide(std::string(guides::kPhysics))
+        .guide(std::string(guides::kCloth))
         .requiresNode<Node3D>()
         .requiresComponent<MeshRenderer>()
         .property("stretchStiffness", &SoftBody::stretchStiffness, &SoftBody::setStretchStiffness)

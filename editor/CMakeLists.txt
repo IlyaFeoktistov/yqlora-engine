@@ -40,6 +40,7 @@ add_library(yqlora_editor STATIC
     src/BlockoutEditing.cpp
     src/ModelExport.cpp
     src/ChainBuilder.cpp
+    src/ClothEditing.cpp
     src/RopeBuilder.cpp
     src/ColliderEditing.cpp
     src/ComponentSetup.cpp
@@ -151,6 +152,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/core/EditorHost.cpp
     ui/src/dialogs/TypePickerDialog.cpp
     ui/src/dialogs/BodyChainDialog.cpp
+    ui/src/gizmos/ClothGizmo.cpp
     ui/src/dialogs/RopeDialog.cpp
     ui/src/dialogs/ChainDialog.cpp
     ui/src/dialogs/GameBuildDialog.cpp

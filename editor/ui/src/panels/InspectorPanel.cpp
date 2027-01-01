@@ -11,6 +11,7 @@
 #include "yqlora/animation/Ragdoll.hpp"
 #include "yqlora/audio/AcousticProbes.hpp"
 #include "yqlora/editor/AnimationEditing.hpp"
+#include "yqlora/editor/ClothEditing.hpp"
 #include "yqlora/editor/ColliderEditing.hpp"
 #include "yqlora/editor/EditorSession.hpp"
 #include "yqlora/editor/Inspection.hpp"
@@ -22,7 +23,9 @@
 #include "yqlora/editor/SceneEditing.hpp"
 #include "yqlora/i18n/Translate.hpp"
 #include "yqlora/navigation/NavigationRegion3D.hpp"
+#include "yqlora/physics/Cloth.hpp"
 #include "yqlora/physics/Collider.hpp"
+#include "yqlora/reflection/EnumNames.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -169,6 +172,9 @@ void componentPrefabMarks(const PrefabView& prefab, const Node& node, std::size_
     ImGui::EndPopup();
 }
 
+// Скорость поля размера кисти закрепления, м на пиксель.
+constexpr float kBrushDragSpeed = 0.01f;
+
 // Подгонка коллайдера под меши узла; без мешей кнопка выключена с подсказкой.
 void drawColliderFit(EditorSession& session, Component& component)
 {
@@ -230,6 +236,65 @@ void drawProbeBake(EditorSession& session, Component& component)
     );
 }
 
+// Мягкое тело: просмотр в редактируемой сцене; у ткани ещё кисть
+// закрепления и заготовки.
+void drawSoftBodyTools(EditorSession& session, Component& component)
+{
+    auto* body = dynamic_cast<SoftBody*>(&component);
+    if (!body || session.playing()) {
+        return;
+    }
+    ClothEditing& editing = session.clothEditing();
+    const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * math::kHalf;
+    if (ImGui::Button(
+            tr(editing.previewing() ? "editor.inspector.softBody.stop" : "editor.inspector.softBody.simulate").c_str(),
+            ImVec2(half, 0.0f)
+        )) {
+        editing.setPreviewing(!editing.previewing());
+    }
+    ImGui::SetItemTooltip("%s", tr("editor.inspector.softBody.simulateTooltip").c_str());
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!editing.previewing());
+    if (ImGui::Button(tr("editor.inspector.softBody.reset").c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+        editing.resetPreview();
+    }
+    ImGui::EndDisabled();
+    if (!dynamic_cast<Cloth*>(body)) {
+        return;
+    }
+    const auto& presets = EnumNames<ClothPreset>::names;
+    if (ImGui::BeginCombo(
+            tr("editor.inspector.cloth.preset").c_str(),
+            tr("editor.inspector.cloth.choosePreset").c_str()
+        )) {
+        for (std::size_t i = 0; i < std::size(presets); ++i) {
+            if (ImGui::Selectable(tr(enumValueLabelKey(presets[i])).c_str())) {
+                editing.applyPreset(static_cast<ClothPreset>(i));
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("editor.inspector.cloth.presetTooltip").c_str());
+    ImGui::Checkbox(tr("editor.inspector.cloth.paint").c_str(), &editing.painting);
+    ImGui::SetItemTooltip("%s", tr("editor.inspector.cloth.paintTooltip").c_str());
+    if (editing.painting) {
+        ImGui::DragFloat(
+            tr("editor.inspector.cloth.brushSize").c_str(),
+            &editing.brush.size,
+            kBrushDragSpeed,
+            kMinClothBrushSize,
+            kMaxClothBrushSize
+        );
+        ImGui::SliderFloat(
+            tr("editor.inspector.cloth.brushValue").c_str(),
+            &editing.brush.value,
+            kPinnedWeight,
+            kFreeWeight
+        );
+        ImGui::SetItemTooltip("%s", tr("editor.inspector.cloth.brushValueTooltip").c_str());
+    }
+}
+
 bool drawComponent(
     EditorSession& session,
     const PropertyEditorContext& widgets,
@@ -286,6 +351,7 @@ bool drawComponent(
         drawColliderFit(session, inspected.component);
         drawProbeBake(session, inspected.component);
         drawRagdollFit(session, inspected.component);
+        drawSoftBodyTools(session, inspected.component);
     } else if (open) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("editor.inspector.missingType").c_str());

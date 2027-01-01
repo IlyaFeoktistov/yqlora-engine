@@ -40,6 +40,7 @@ inline constexpr std::string_view kAnimation = "animation";
 inline constexpr std::string_view kBlockout = "blockout";
 inline constexpr std::string_view kCameras = "cameras";
 inline constexpr std::string_view kCharacterIk = "character-ik";
+inline constexpr std::string_view kCloth = "cloth";
 inline constexpr std::string_view kDecals = "decals";
 inline constexpr std::string_view kEnemyAi = "enemy-ai";
 inline constexpr std::string_view kFireAndSmoke = "fire-and-smoke";

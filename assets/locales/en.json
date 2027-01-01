@@ -837,6 +837,22 @@
             "ragdoll": {
                 "fit": "Parts from the skeleton",
                 "fitTooltip": "Build the parts again from the skinned mesh: a shape per bone by its vertices, the same total mass."
+            },
+            "softBody": {
+                "simulate": "Simulate",
+                "stop": "Stop",
+                "reset": "Reset",
+                "simulateTooltip": "Cloth and ropes of the selected node run right in the edited scene, without Play; the scene does not change. Changing the selection or Play stops them."
+            },
+            "cloth": {
+                "preset": "Preset",
+                "choosePreset": "Choose...",
+                "presetTooltip": "Sets stiffness, mass, air and iterations for a kind of cloth in one undo step; afterwards they are ordinary values. Pinning and meshes stay.",
+                "paint": "Paint pinning",
+                "paintTooltip": "A brush in the scene view paints pin weights on the cloth particles: red are pinned, light are free. A stroke is one undo step; [ and ] change the size, Esc turns it off.",
+                "brushSize": "Brush size, m",
+                "brushValue": "Brush weight",
+                "brushValueTooltip": "The weight the brush pulls particles toward: 0 pins, 1 frees, in between holds with the slack of pinDistance."
             }
         },
         "viewport": {
@@ -859,7 +875,8 @@
                     "contacts": "Physics: contacts",
                     "queries": "Physics: queries",
                     "velocities": "Physics: velocities",
-                    "sleep": "Physics: sleeping bodies"
+                    "sleep": "Physics: sleeping bodies",
+                    "cloth": "Physics: cloth and rope particles, pinned ones and the air"
                 },
                 "navigation": {
                     "map": "Navigation: baked maps",
@@ -2480,7 +2497,12 @@
         "Progressive": "Progressive",
         "Independent": "Independent",
         "NormalMap": "Normal map",
-        "2D": "2D"
+        "2D": "2D",
+        "Flag": "Flag",
+        "Curtain": "Curtain",
+        "Cape": "Cape",
+        "Sail": "Sail",
+        "Net": "Net"
     },
     "group": {
         "ambientLight": "Ambient light",

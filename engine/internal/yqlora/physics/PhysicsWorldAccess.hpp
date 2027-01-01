@@ -48,6 +48,12 @@ struct YQLORA_API PhysicsWorldAccess {
     static void changed(SoftBody& body);
     static void left(SoftBody& body);
     static void tuned(SoftBody& body);
+    // Просмотр мягкого тела в редактируемой сцене (кнопка "Симулировать"):
+    // тело строится и идёт, хотя сцена не играет; выключение возвращает
+    // меш в позу покоя. Шаги - stepSoftBodyPreviews каждый кадр редактора.
+    static void previewSoftBody(SoftBody& body, bool on);
+    static bool softBodyPreviewed(const SoftBody& body);
+    static void stepSoftBodyPreviews(PhysicsWorld& world, float deltaSeconds);
 
     // Для проверок: число тел и масса тела узла-хозяина (0 - тела нет).
     // Тела перестраиваются перед шагом, поэтому числа - на последний шаг.

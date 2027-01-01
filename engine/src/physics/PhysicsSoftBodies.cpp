@@ -5,6 +5,7 @@
 
 #include "yqlora/core/EngineServices.hpp"
 #include "yqlora/core/Log.hpp"
+#include "yqlora/debug/DebugLines.hpp"
 #include "yqlora/physics/JoltMath.hpp"
 #include "yqlora/physics/PhysicsBodies.hpp"
 #include "yqlora/physics/PhysicsLayers.hpp"
@@ -47,6 +48,19 @@ namespace {
 // Изменение скорости частицы воздухом за шаг, м/с, которое будит уснувшее
 // тело: меньше него тело в штиль спит.
 constexpr float kWakingSpeedChange = 1.0e-3f;
+
+// Канал physics.cloth: крест частицы, м, и стрелка ускорения от воздуха -
+// путь за kAirArrowSeconds с, короче kMinAirArrow м/с^2 - без стрелки.
+const Vec4 kFreeParticleColor(0.9f, 0.9f, 0.9f, 1.0f);
+const Vec4 kPinnedParticleColor(1.0f, 0.3f, 0.3f, 1.0f);
+const Vec4 kAirColor(0.3f, 0.8f, 1.0f, 1.0f);
+constexpr float kParticleMarkSize = 0.02f;
+constexpr float kPinnedMarkSize = 0.05f;
+constexpr float kAirArrowSeconds = 0.05f;
+constexpr float kMinAirArrow = 0.1f;
+
+// Больше шагов за кадр просмотр не делает: долгий кадр не догоняется.
+constexpr int kMaxPreviewSteps = 4;
 
 Node3D* nodeOf(const SoftBody& softBody)
 {
@@ -216,8 +230,11 @@ void PhysicsSoftBodies::build(Entry& entry)
     const Mat4 nodeWorld = node.worldMatrix();
     const Vec3 origin = Vec3(nodeWorld[3]);
     std::vector<bool> kinematic(count, false);
+    entry.pinned.assign(count, false);
+    entry.air.assign(count, Vec3(0.0f));
     for (const SoftPin& pin : plan.pins) {
         kinematic[pin.vertex] = kinematic[pin.vertex] || pin.maxDistance <= 0.0f;
+        entry.pinned[pin.vertex] = true;
     }
     JPH::Ref<JPH::SoftBodySharedSettings> settings = new JPH::SoftBodySharedSettings;
     settings->mVertices.reserve(count);
@@ -427,8 +444,9 @@ void PhysicsSoftBodies::sync()
         const SoftBody& softBody = *entry.body;
         const Node3D* node = nodeOf(softBody);
         const MeshRenderer* renderer = rendererOf(softBody);
-        // Мягкое тело только в идущей сцене: в редактируемой - меш как есть.
-        if (!m_scene.playing() || !node || !renderer || !softBody.activeAndEnabled()) {
+        // Мягкое тело только в идущей сцене и в просмотре: в редактируемой -
+        // меш как есть.
+        if (!(m_scene.playing() || m_previews.contains(id)) || !node || !renderer || !softBody.activeAndEnabled()) {
             destroy(entry);
             releaseMesh(entry);
             continue;
@@ -448,49 +466,110 @@ void PhysicsSoftBodies::sync()
 
 void PhysicsSoftBodies::beforeStep(float stepSeconds)
 {
-    JPH::BodyInterface& bodies = m_system.GetBodyInterface();
     const float airDensity = physicsSettingsOf(m_scene.services()).airDensity();
     const WindSystem* wind = m_scene.system<WindSystem>();
     for (auto& [id, entry] : m_entries) {
-        if (entry.id.IsInvalid()) {
-            continue;
-        }
-        // Замершая ткань стоит, даже если её задело тело или сдвинулся якорь.
-        if (entry.frozen) {
-            bodies.DeactivateBody(entry.id);
-            continue;
-        }
-        const SoftBody& softBody = *entry.body;
-        m_filters[entry.id.GetIndexAndSequenceNumber()] = {
-            softBody.collisionLayers(),
-            softBody.collideWithCharacters()
-        };
-        entry.stepNode = nodeOf(softBody)->worldMatrix();
-        std::vector<Mat4> worlds = jointWorlds(entry);
-        // Сдвинутый якорь будит уснувшую ткань: иначе её закреплённые
-        // вершины остались бы на прежнем месте.
-        if (worlds != entry.jointWorlds) {
-            bodies.ActivateBody(entry.id);
-        }
-        entry.jointWorlds = std::move(worlds);
-        skin(entry, false);
-        blow(entry, stepSeconds, airDensity, wind);
+        prepare(entry, stepSeconds, airDensity, wind);
     }
+}
+
+void PhysicsSoftBodies::prepare(Entry& entry, float stepSeconds, float airDensity, const WindSystem* wind)
+{
+    if (entry.id.IsInvalid()) {
+        return;
+    }
+    JPH::BodyInterface& bodies = m_system.GetBodyInterface();
+    // Замершее тело стоит, даже если его задело тело или сдвинулся якорь.
+    if (entry.frozen) {
+        bodies.DeactivateBody(entry.id);
+
+        return;
+    }
+    const SoftBody& softBody = *entry.body;
+    m_filters[entry.id.GetIndexAndSequenceNumber()] = {softBody.collisionLayers(), softBody.collideWithCharacters()};
+    entry.stepNode = nodeOf(softBody)->worldMatrix();
+    std::vector<Mat4> worlds = jointWorlds(entry);
+    // Сдвинутый якорь будит уснувшее тело: иначе его закреплённые частицы
+    // остались бы на прежнем месте.
+    if (worlds != entry.jointWorlds) {
+        bodies.ActivateBody(entry.id);
+    }
+    entry.jointWorlds = std::move(worlds);
+    skin(entry, false);
+    blow(entry, stepSeconds, airDensity, wind);
 }
 
 void PhysicsSoftBodies::afterStep()
 {
-    JPH::BodyInterface& bodies = m_system.GetBodyInterface();
     for (auto& [id, entry] : m_entries) {
-        if (entry.id.IsInvalid()) {
-            continue;
-        }
-        entry.previous = entry.current;
-        if (bodies.IsActive(entry.id)) {
-            entry.current = particles(entry);
-            bound(entry);
+        collect(entry);
+    }
+}
+
+void PhysicsSoftBodies::collect(Entry& entry)
+{
+    if (entry.id.IsInvalid()) {
+        return;
+    }
+    entry.previous = entry.current;
+    if (m_system.GetBodyInterface().IsActive(entry.id)) {
+        entry.current = particles(entry);
+        bound(entry);
+    }
+}
+
+void PhysicsSoftBodies::preview(const SoftBody& body, bool on)
+{
+    if (on) {
+        m_previews.insert(body.id());
+
+        return;
+    }
+    if (m_previews.erase(body.id()) == 0) {
+        return;
+    }
+    const auto found = m_entries.find(body.id());
+    if (found != m_entries.end() && !m_scene.playing()) {
+        destroy(found->second);
+        releaseMesh(found->second);
+    }
+}
+
+bool PhysicsSoftBodies::previewed(const SoftBody& body) const
+{
+    return m_previews.contains(body.id());
+}
+
+void PhysicsSoftBodies::stepPreviews(float deltaSeconds, float stepSeconds)
+{
+    if (m_previews.empty() || m_scene.playing() || stepSeconds <= 0.0f) {
+        return;
+    }
+    // Долгий кадр редактора (окно было свёрнуто) не догоняется шагами.
+    m_previewTime = std::min(m_previewTime + deltaSeconds, stepSeconds * static_cast<float>(kMaxPreviewSteps));
+    const float airDensity = physicsSettingsOf(m_scene.services()).airDensity();
+    const WindSystem* wind = m_scene.system<WindSystem>();
+    while (m_previewTime >= stepSeconds) {
+        m_previewTime -= stepSeconds;
+        sync();
+        for (auto& [id, entry] : m_entries) {
+            if (entry.id.IsInvalid() || !m_previews.contains(id)) {
+                continue;
+            }
+            prepare(entry, stepSeconds, airDensity, wind);
+            if (!entry.frozen && m_system.GetBodyInterface().IsActive(entry.id)) {
+                // Мир в редакторе не шагает: тело идёт своим шагом Jolt и
+                // сталкивается с неподвижными телами сцены, не двигая их.
+                const JPH::BodyLockWrite lock(m_system.GetBodyLockInterfaceNoLock(), entry.id);
+                if (lock.Succeeded()) {
+                    JPH::Body& body = lock.GetBody();
+                    softOf(body).CustomUpdate(stepSeconds, body, m_system);
+                }
+            }
+            collect(entry);
         }
     }
+    interpolate(m_previewTime / stepSeconds);
 }
 
 void PhysicsSoftBodies::interpolate(float fraction)
@@ -835,12 +914,35 @@ void PhysicsSoftBodies::blow(Entry& entry, float stepSeconds, float airDensity, 
                 change *= limit / length;
             }
             vertex.mVelocity += toJolt(change);
+            if (i < entry.air.size()) {
+                entry.air[i] = change / stepSeconds;
+            }
             blown = blown || length > kWakingSpeedChange;
         }
     }
     // Ветер будит уснувшую ткань.
     if (blown && !m_system.GetBodyInterface().IsActive(entry.id)) {
         m_system.GetBodyInterface().ActivateBody(entry.id);
+    }
+}
+
+void PhysicsSoftBodies::drawDebug(DebugLines& lines) const
+{
+    const DebugPen free{kFreeParticleColor};
+    const DebugPen pinned{kPinnedParticleColor};
+    const DebugPen air{kAirColor};
+    for (const auto& [id, entry] : m_entries) {
+        if (entry.id.IsInvalid()) {
+            continue;
+        }
+        for (std::size_t i = 0; i < entry.current.size(); ++i) {
+            const Vec3& point = entry.current[i];
+            const bool held = i < entry.pinned.size() && entry.pinned[i];
+            lines.point(point, held ? kPinnedMarkSize : kParticleMarkSize, held ? pinned : free);
+            if (i < entry.air.size() && glm::length(entry.air[i]) > kMinAirArrow) {
+                lines.arrow(point, point + entry.air[i] * kAirArrowSeconds, air);
+            }
+        }
     }
 }
 

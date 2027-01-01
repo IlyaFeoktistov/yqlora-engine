@@ -170,7 +170,7 @@ the renderer's `mesh`.
 - `collisionLayers` (the layers it collides with, on top of the project's
   layer matrix) and `collideWithCharacters` [done]: Jolt asks the soft
   body contact listener of the world about each body a cloth meets.
-- **Presets** [planned, CL.4]: "Flag", "Curtain", "Cape", "Sail", "Net" set the fields
+- **Presets** [done]: "Flag", "Curtain", "Cape", "Sail", "Net" set the fields
   above at creation; afterwards they are ordinary values.
 
 ## Rope (`Rope`) [done]
@@ -207,15 +207,33 @@ On a `Node3D` with a `MeshRenderer` (its material colours the tube).
   `overlap` with the cloth's layer when it needs to know; queries see a
   cloth as a body of its node without a collider [done].
 
-## Editor [planned, CL.4]
+## Editor [done]
 
-- **Pin paint mode** for a selected cloth: a brush of `size` and value
-  paints weights on the vertices of the sim mesh, shown as colours on the
-  mesh; one stroke is one undo step.
-- **Preview**: the "Simulate" button runs the cloth in the edited scene
-  without changing the scene (like a particle preview), with reset.
-- A gizmo of the sim mesh as wires; the "physics.cloth" debug channel
-  shows sim vertices, pinned ones in another colour, and the wind force.
+The logic is `ClothEditing` of the session (no interface in it), the
+inspector and the `ClothGizmo` of the scene view draw it.
+
+- **Pin paint mode** for a selected cloth ("Paint pinning" in its
+  inspector): a ball brush of `size` metres at the point of the cloth
+  under the cursor pulls the pin weights of the particles in the ball
+  toward its value by a smooth falloff (the full value in the middle,
+  nothing at the edge). Particles are shown as dots from the pinned colour
+  to the free one; one stroke is one undo step (a component snapshot
+  committed with `commitComponentEdit`); `[` and `]` change the size, Esc
+  ends the mode. Free weights at the end of the list are dropped.
+- **Preview**: "Simulate" in the inspector of a soft body runs the soft
+  bodies of the selected node in the edited scene without Play and without
+  changing the scene; "Reset" starts from the rest pose again; a change of
+  the selection or Play stops it, and the drawn mesh returns to rest. The
+  world of the edited scene does not step: a previewed body is built
+  although the scene does not play and steps by itself with Jolt's
+  `SoftBodyMotionProperties::CustomUpdate` at the scene's fixed step (at
+  most 4 steps a frame), colliding with the bodies of the scene without
+  moving them.
+- **Presets**: "Preset" in the inspector, one undo step.
+- A gizmo of the sim mesh as wires (when the cloth has its own); the
+  "physics.cloth" debug channel shows the particles, the pinned ones in
+  another colour, and arrows of the acceleration the air gave them on the
+  last step.
 
 ## Where the engine ends and the game begins
 
@@ -258,7 +276,7 @@ boat by its force: the game, from the API above and the wind field.
   both ends pinned 1.5 m apart sags and keeps its length within
   tolerance; a cut end (`unpin`) falls.
 
-### CL.4 Editor and documents
+### CL.4 Editor and documents [done]
 
 - Pin paint mode, preview, presets, the debug channel; a "Cloth and
   ropes" guide, this file - [done].

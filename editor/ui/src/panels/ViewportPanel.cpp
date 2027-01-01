@@ -6,6 +6,7 @@
 #include "yqlora/editor/ui/gizmos/BlockoutGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/BlockoutToolGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/CameraGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/ClothGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/ColliderGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/FoliageBrushGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/GridGizmo.hpp"
@@ -161,6 +162,7 @@ ViewportPanel::ViewportPanel()
     // Включённые кисти ландшафта и растительности забирают щелчки по сцене.
     m_gizmos.add(std::make_unique<TerrainBrushGizmo>());
     m_gizmos.add(std::make_unique<FoliageBrushGizmo>());
+    m_gizmos.add(std::make_unique<ClothGizmo>());
     m_gizmos.add(std::make_unique<BlockoutGizmo>());
     m_gizmos.add(std::make_unique<SplineGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());
@@ -227,6 +229,7 @@ void ViewportPanel::draw(EditorContext& context)
     }
 
     m_particles.update(session.scene(), session.selectedNode(), session.playing(), context.deltaSeconds);
+    session.clothEditing().update(context.deltaSeconds);
     // Превью и его кнопка лежат поверх сцены: клики по ним до сцены не доходят.
     const bool overToggle = drawToggles(context, origin, size) || drawParticlePanel(context, origin, size);
     const std::optional<CameraPreview> shown = previewed(context);
