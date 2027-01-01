@@ -2,6 +2,7 @@
 #include "yqlora/particles/ParticleBuffer.hpp"
 #include "yqlora/particles/ParticleSteps.hpp"
 
+#include <glm/matrix.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
@@ -46,6 +47,27 @@ void updateParticles(const DragModule& module, ParticleUpdate& step)
     const float keep = std::exp(-std::max(module.drag, 0.0f) * step.deltaSeconds);
     for (Vec3& velocity : step.particles.velocities) {
         velocity *= keep;
+    }
+}
+
+void updateParticles(const WindModule& module, ParticleUpdate& step)
+{
+    if (!step.wind || module.influence <= 0.0f) {
+        return;
+    }
+    const Mat3 axes(step.toWorld);
+    if (glm::determinant(axes) == 0.0f) {
+        return;
+    }
+    // Ветер - в мире, скорости частиц - в осях эффекта.
+    const Mat3 toEffect = glm::inverse(axes);
+    // Доля отставания от ветра, что остаётся за шаг: от длины кадра не зависит.
+    const float keep = std::exp(-module.influence * step.deltaSeconds);
+    ParticleBuffer& particles = step.particles;
+    for (std::size_t i = 0; i < particles.size(); ++i) {
+        const Vec3 world = Vec3(step.toWorld * Vec4(particles.positions[i], 1.0f));
+        const Vec3 wind = toEffect * (*step.wind)(world);
+        particles.velocities[i] = wind + (particles.velocities[i] - wind) * keep;
     }
 }
 

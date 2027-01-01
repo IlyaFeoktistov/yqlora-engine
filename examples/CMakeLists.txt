@@ -29,6 +29,8 @@ yqlora_add_game_module(yqlora_showcase_scripts
     showcase/scripts/Sneak.cpp
     showcase/scripts/Snake.cpp
     showcase/scripts/Travel.cpp
+    showcase/scripts/WindPulse.cpp
+    showcase/scripts/WindSound.cpp
 )
 set_target_properties(yqlora_showcase_scripts PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples/showcase

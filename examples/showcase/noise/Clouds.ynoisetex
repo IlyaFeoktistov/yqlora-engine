@@ -1,0 +1,14 @@
+{
+    "bumpStrength": 8.0,
+    "colorSpace": "sRGB",
+    "dimensions": "2D",
+    "height": 512,
+    "invert": false,
+    "mapType": "Color",
+    "noise": "d14657ed9ee133a2",
+    "normalize": true,
+    "seamless": true,
+    "seamlessBlend": 0.10000000149011612,
+    "version": 1,
+    "width": 512
+}

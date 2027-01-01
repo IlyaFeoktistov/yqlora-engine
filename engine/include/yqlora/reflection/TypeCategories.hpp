@@ -52,5 +52,6 @@ inline constexpr std::string_view kPrefabs = "prefabs";
 inline constexpr std::string_view kShaderMaterialSky = "shader-material-sky";
 inline constexpr std::string_view kSplines = "splines";
 inline constexpr std::string_view kUi = "ui";
+inline constexpr std::string_view kWind = "wind";
 
 } // namespace yqlora::guides

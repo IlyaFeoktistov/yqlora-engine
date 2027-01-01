@@ -25,10 +25,10 @@ std::optional<ModelInspection> inspectModel(EditorSession& session, ResourceId i
     ModelInspection inspection;
     inspection.nodes = model->nodes.size();
     const nlohmann::json import = importSettingsOf(session, id);
-    inspection.import.scale = import.value(GltfLoader::kScaleSetting, GltfLoader::kDefaultScale);
+    inspection.import.scale = import.value(gltf_import::kScaleSetting, gltf_import::kDefaultScale);
     inspection.import.lods = readLodSettings(import);
     inspection.import.impostor = readImpostorSetting(import);
-    const nlohmann::json loops = import.value(GltfLoader::kAnimationLoopsSetting, nlohmann::json::object());
+    const nlohmann::json loops = import.value(gltf_import::kAnimationLoopsSetting, nlohmann::json::object());
     const auto& subresources = project->resources().subresources(id);
     for (const std::string& key : model->animations) {
         const auto found = subresources.find(key);
@@ -68,10 +68,10 @@ std::optional<ModelInspection> inspectModel(EditorSession& session, ResourceId i
 bool applyModelImport(EditorSession& session, ResourceId id, const ModelImport& settings)
 {
     nlohmann::json json = importSettingsOf(session, id);
-    if (settings.scale == GltfLoader::kDefaultScale) {
-        json.erase(GltfLoader::kScaleSetting);
+    if (settings.scale == gltf_import::kDefaultScale) {
+        json.erase(gltf_import::kScaleSetting);
     } else {
-        json[GltfLoader::kScaleSetting] = settings.scale;
+        json[gltf_import::kScaleSetting] = settings.scale;
     }
     // Пишутся только отличные от Loop: Loop - по умолчанию.
     nlohmann::json loops = nlohmann::json::object();
@@ -81,9 +81,9 @@ bool applyModelImport(EditorSession& session, ResourceId id, const ModelImport& 
         }
     }
     if (loops.empty()) {
-        json.erase(GltfLoader::kAnimationLoopsSetting);
+        json.erase(gltf_import::kAnimationLoopsSetting);
     } else {
-        json[GltfLoader::kAnimationLoopsSetting] = std::move(loops);
+        json[gltf_import::kAnimationLoopsSetting] = std::move(loops);
     }
 
     writeLodSettings(json, settings.lods);

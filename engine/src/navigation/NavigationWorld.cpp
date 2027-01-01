@@ -855,8 +855,9 @@ void drawLinks(std::span<const NavigationLinkData> links, const NavigationSettin
 
 } // namespace
 
-void NavigationWorld::drawDebug(DebugLines& lines, const DebugChannels& channels)
+void NavigationWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
 {
+    const DebugChannels& channels = request.channels;
     if (channels.contains(kNavigationMapDebugChannel)) {
         for (const NodeId id : m_regions) {
             const auto* region = scene().find<NavigationRegion3D>(NodeRef{id});

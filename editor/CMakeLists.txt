@@ -163,6 +163,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/LightGizmo.cpp
     ui/src/gizmos/AudioGizmo.cpp
     ui/src/gizmos/VolumeGizmo.cpp
+    ui/src/gizmos/WindGizmo.cpp
     ui/src/gizmos/BlockoutGizmo.cpp
     ui/src/gizmos/SplineGizmo.cpp
     ui/src/gizmos/BlockoutToolGizmo.cpp

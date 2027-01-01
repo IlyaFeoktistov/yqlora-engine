@@ -188,7 +188,8 @@ void GamePanel::draw(EditorContext& context)
         if (const DebugDraw* debug = scene.system<DebugDraw>()) {
             channels.merge(debug->gameChannels());
         }
-        extractDebugLines(scene, channels, frame);
+        const Vec3 viewer = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
+        extractDebugLines(scene, {channels, viewer}, frame);
     }
     // Интерфейс игрока виден и без камеры: меню на чёрном фоне.
     extractUi(scene, frame);

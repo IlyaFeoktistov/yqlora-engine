@@ -91,7 +91,7 @@ public:
     // Убирает примитивы, срок которых вышел.
     void update(float deltaSeconds) override;
 
-    void drawDebug(DebugLines& lines, const DebugChannels& channels) override;
+    void drawDebug(DebugLines& lines, const DebugRequest& request) override;
     // Каналы, в которые рисовали: в меню выбора они есть, даже пока не собираются.
     void addDebugChannels(DebugChannels& channels) const override;
 

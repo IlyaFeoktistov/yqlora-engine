@@ -18,6 +18,7 @@
 #include "yqlora/splines/SplineTypes.hpp"
 #include "yqlora/terrain/TerrainTypes.hpp"
 #include "yqlora/ui/UiTypes.hpp"
+#include "yqlora/wind/WindTypes.hpp"
 
 namespace yqlora {
 
@@ -35,6 +36,7 @@ void registerEngineTypes(TypeRegistry& registry)
     // Коллайдер ландшафта - после базового Collider.
     registerTerrainTypes(registry);
     registerCameraTypes(registry);
+    registerWindTypes(registry);
     registerParticleTypes(registry);
     registerAudioTypes(registry);
     registerAnimationTypes(registry);

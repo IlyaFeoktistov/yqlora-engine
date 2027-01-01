@@ -668,7 +668,7 @@ TEST_CASE("GltfLoader: a skin gives the bone stream of the mesh, a nested skelet
 {
     const fs::path file = freshDirectory("gltf_skin") / "column.gltf";
     skinnedColumn().writeGltf(file);
-    const LoadResult result = load(file, {{GltfLoader::kScaleSetting, 2.0f}});
+    const LoadResult result = load(file, {{gltf_import::kScaleSetting, 2.0f}});
     REQUIRE_MESSAGE(result.error.empty(), result.error);
 
     const MeshData& mesh = data<MeshData>(byKey(result, "mesh:Column"));
@@ -702,7 +702,7 @@ TEST_CASE("GltfLoader: animations of the file are nested animations of bone tran
 {
     const fs::path file = freshDirectory("gltf_animation") / "column.gltf";
     animatedColumn().writeGltf(file);
-    const LoadResult result = load(file, {{GltfLoader::kScaleSetting, 2.0f}});
+    const LoadResult result = load(file, {{gltf_import::kScaleSetting, 2.0f}});
     REQUIRE_MESSAGE(result.error.empty(), result.error);
     const ModelData& model = data<ModelData>(byKey(result, ""));
     CHECK(model.animations == std::vector<std::string>{"animation:Bend"});
@@ -725,7 +725,7 @@ TEST_CASE("GltfLoader: animations of the file are nested animations of bone tran
     // Положения - в масштабе импорта.
     CHECK(std::get<Vec3>(lift.keys[1].value).y == doctest::Approx(2.0f));
 
-    const LoadResult once = load(file, {{GltfLoader::kAnimationLoopsSetting, {{"Bend", "None"}}}});
+    const LoadResult once = load(file, {{gltf_import::kAnimationLoopsSetting, {{"Bend", "None"}}}});
     REQUIRE(once.error.empty());
     CHECK(data<AnimationData>(byKey(once, "animation:Bend")).loop == AnimationLoop::None);
 }

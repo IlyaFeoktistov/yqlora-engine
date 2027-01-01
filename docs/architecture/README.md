@@ -117,9 +117,9 @@ The rest of the MVP, in this order; each stage has its plan with phases
    painted on the terrain and on any surface; they stand still until wind. Before
    the trees (FO.2) - levels of detail and impostors of
    [performance](performance.md) (PE.4, PE.4b): far trees are baked pictures.
-18. **Noise and wind** **[next]**: [noise](noise.md) (N.1 to N.4 **[done]**, with the module `Noise` of
-   particles, the guide [noise in scripts, materials and shaders](../guide/noise.md)), [wind](wind.md) (WD.1 to WD.3): vegetation and cloth sway in it.
-19. **Cloth and ropes**: [cloth](cloth.md) (CL.1 to CL.4).
+18. **Noise and wind** **[done]**: [noise](noise.md) (N.1 to N.4, with the module `Noise` of
+   particles, the guide [noise in scripts, materials and shaders](../guide/noise.md)), [wind](wind.md) (WD.1 to WD.3, the guide [wind](../guide/wind.md)): vegetation and cloth sway in it.
+19. **Cloth and ropes** **[next]**: [cloth](cloth.md) (CL.1 to CL.4).
 20. **Reflections and material templates**: [materials](materials.md#reflections-planned)
    (RF.1 to RF.4): reflection probes, mirrors, glass and metal.
 21. **Graphics settings**: [graphics settings](graphics-settings.md) (GS.1 to GS.3):

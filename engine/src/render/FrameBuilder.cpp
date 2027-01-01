@@ -13,6 +13,7 @@
 #include "yqlora/render/RenderSystem.hpp"
 #include "yqlora/resource/ResourceCache.hpp"
 #include "yqlora/scene/Scene.hpp"
+#include "yqlora/wind/WindSystem.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -33,6 +34,8 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, 
     YQLORA_PROFILE_ZONE("Extract frame");
     FrameData frame;
     frame.time = static_cast<float>(scene.time().elapsed());
+    frame.unscaledTime = static_cast<float>(scene.time().unscaledElapsed());
+    frame.previousTime = static_cast<float>(scene.time().elapsed() - scene.time().delta());
     frame.deltaTime = scene.time().unscaledDelta();
     FrameMaterials materials(scene.services().resources(), frame);
     const GraphicsSettings& graphics = graphicsSettingsOf(scene.services());
@@ -83,6 +86,9 @@ FrameData extractFrame(const Scene& scene, float aspect, const Scene* lighting, 
     }
     if (!viewer && !frame.views.empty()) {
         viewer = frame.views.front().camera;
+    }
+    if (const WindSystem* wind = scene.system<WindSystem>()) {
+        frame.windZones = extractWind(*wind, viewer ? viewer->position : Vec3(0.0f));
     }
     {
         YQLORA_PROFILE_ZONE("Extract meshes");

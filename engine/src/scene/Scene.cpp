@@ -248,10 +248,10 @@ void Scene::updateTransforms()
     m_systems.updateTransforms();
 }
 
-void Scene::drawDebug(DebugLines& lines, const DebugChannels& channels)
+void Scene::drawDebug(DebugLines& lines, const DebugRequest& request)
 {
-    if (!channels.empty()) {
-        m_systems.drawDebug(lines, channels);
+    if (!request.channels.empty()) {
+        m_systems.drawDebug(lines, request);
     }
 }
 

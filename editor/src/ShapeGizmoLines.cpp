@@ -64,4 +64,28 @@ DebugLines decalLines(const Vec3& size)
     return lines;
 }
 
+DebugLines windArrowLines(float speed, bool radial)
+{
+    DebugLines lines;
+    if (speed == 0.0f) {
+        return lines;
+    }
+    if (!radial) {
+        lines.arrow(Vec3(0.0f), math::kWorldForward * speed, DebugPen{});
+
+        return lines;
+    }
+    for (int axis = 0; axis < 3; ++axis) {
+        for (const float side : {-1.0f, 1.0f}) {
+            Vec3 direction(0.0f);
+            direction[axis] = side;
+            // От края центра, а не из точки: у тянущей внутрь стрелки остриё в центре.
+            const Vec3 from = speed > 0.0f ? Vec3(0.0f) : -direction * speed;
+            lines.arrow(from, from + direction * speed, DebugPen{});
+        }
+    }
+
+    return lines;
+}
+
 } // namespace yqlora::editor

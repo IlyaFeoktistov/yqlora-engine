@@ -16,6 +16,7 @@ constexpr const char* kPlayMutedKey = "playMuted";
 constexpr const char* kViewportSkyKey = "viewportSky";
 constexpr const char* kViewportPostProcessKey = "viewportPostProcess";
 constexpr const char* kViewportShadowCascadesKey = "viewportShadowCascades";
+constexpr const char* kViewportAnimateMaterialsKey = "viewportAnimateMaterials";
 constexpr const char* kViewportPreviewLightingKey = "viewportPreviewLighting";
 constexpr const char* kSceneDebugChannelsKey = "sceneDebugChannels";
 constexpr const char* kGameDebugChannelsKey = "gameDebugChannels";
@@ -91,6 +92,9 @@ void EditorSettings::load()
     if (const auto it = json->find(kViewportShadowCascadesKey); it != json->end() && it->is_boolean()) {
         viewportShadowCascades = it->get<bool>();
     }
+    if (const auto it = json->find(kViewportAnimateMaterialsKey); it != json->end() && it->is_boolean()) {
+        viewportAnimateMaterials = it->get<bool>();
+    }
     readChannels(*json, kSceneDebugChannelsKey, sceneDebugChannels);
     readChannels(*json, kGameDebugChannelsKey, gameDebugChannels);
     if (const auto it = json->find(kGameResolutionKey);
@@ -164,6 +168,7 @@ bool EditorSettings::save() const
         {kViewportPostProcessKey, viewportPostProcess},
         {kViewportPreviewLightingKey, viewportPreviewLighting},
         {kViewportShadowCascadesKey, viewportShadowCascades},
+        {kViewportAnimateMaterialsKey, viewportAnimateMaterials},
         {kSceneDebugChannelsKey, sceneDebugChannels},
         {kGameDebugChannelsKey, gameDebugChannels},
         {kGameResolutionKey, {gameResolution.x, gameResolution.y}},

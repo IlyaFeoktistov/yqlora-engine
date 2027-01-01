@@ -64,6 +64,7 @@ std::span<const ParticleModuleType> particleModuleTypes()
         moduleType<NoiseModule>(),
         moduleType<GravityModule>(),
         moduleType<DragModule>(),
+        moduleType<WindModule>(),
         // После всех скоростей: удар видит итоговый путь частицы за шаг.
         moduleType<CollisionModule>(),
         moduleType<ColorOverLifetimeModule>(),

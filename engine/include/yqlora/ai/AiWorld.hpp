@@ -26,7 +26,7 @@ public:
     explicit AiWorld(Scene& scene);
 
     void update(float deltaSeconds) override;
-    void drawDebug(DebugLines& lines, const DebugChannels& channels) override;
+    void drawDebug(DebugLines& lines, const DebugRequest& request) override;
     void addDebugChannels(DebugChannels& channels) const override;
 
     // Шум в точке position, слышный на loudness метров (сквозь стену - меньше);

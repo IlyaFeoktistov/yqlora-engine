@@ -27,4 +27,9 @@ DebugLines boxLines(const Vec3& size);
 // Коробка декали размера size и стрелка по её -Z: куда она проецирует.
 DebugLines decalLines(const Vec3& size);
 
+// Куда дует зона ветра, в осях узла без масштаба: стрелка по -Z длиной в
+// скорость (м/с - метры), у radial - стрелки от центра по шести осям.
+// Отрицательная скорость разворачивает стрелки.
+DebugLines windArrowLines(float speed, bool radial);
+
 } // namespace yqlora::editor

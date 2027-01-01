@@ -276,8 +276,9 @@ void AiWorld::addDebugChannels(DebugChannels& channels) const
     }
 }
 
-void AiWorld::drawDebug(DebugLines& lines, const DebugChannels& channels)
+void AiWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
 {
+    const DebugChannels& channels = request.channels;
     if (!channels.contains(kPerceptionDebugChannel)) {
         return;
     }

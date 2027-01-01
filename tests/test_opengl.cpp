@@ -77,6 +77,8 @@
 #include <yqlora/ui/UiCanvas.hpp>
 #include <yqlora/ui/UiDrawList.hpp>
 #include <yqlora/ui/UiSystem.hpp>
+#include <yqlora/wind/WindSystem.hpp>
+#include <yqlora/wind/WindZone.hpp>
 
 #include <array>
 #include <cmath>
@@ -907,6 +909,205 @@ TEST_CASE("OpenGL: noise.glsl gives the values of Noise at the same points, in 2
             CHECK(std::abs(value - expected) <= kTolerance);
         }
     }
+}
+
+TEST_CASE("OpenGL: windVelocity in wind.glsl gives the wind of WindSystem at the same points")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    rhi::Device& device = gl->renderer->device();
+    constexpr int kPoints = 100;
+    constexpr float kStep = 0.9f;
+    constexpr float kTime = 3.7f;
+    constexpr float kTolerance = 2e-3f;
+    const Vec3 rowStart(-45.0f, 1.5f, 4.0f);
+
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    Scene scene{services};
+    scene.createRoot<Node3D>("Root");
+    auto addZone = [&](const std::string& name, const Vec3& position, const Vec3& degrees) -> WindZone& {
+        auto& node = scene.root()->addChild<Node3D>(name);
+        node.transform().setPosition(position);
+        node.transform().setRotationDegrees(degrees);
+
+        return node.addComponent<WindZone>();
+    };
+    WindZone& global = addZone("Global", Vec3(3.0f, 0.0f, -2.0f), Vec3(0.0f, 30.0f, 0.0f));
+    global.speed = 4.0f;
+    global.turbulence = 0.4f;
+    global.gustStrength = 0.8f;
+    global.gustFrequency = 20.0f;
+    global.setSeed(11);
+    WindZone& blast = addZone("Blast", Vec3(-10.0f, 1.0f, 3.0f), Vec3(0.0f));
+    blast.shape = {.type = ZoneShapeType::Sphere, .radius = 6.0f, .blendDistance = 4.0f};
+    blast.radial = true;
+    blast.speed = 7.0f;
+    WindZone& gate = addZone("Gate", Vec3(20.0f, 0.0f, 4.0f), Vec3(0.0f, -60.0f, 10.0f));
+    gate.shape = {.type = ZoneShapeType::Box, .size = Vec3(8.0f, 4.0f, 6.0f), .blendDistance = 3.0f};
+    gate.speed = -3.0f;
+    gate.turbulenceScale = 2.5f;
+    scene.updateTransforms();
+
+    FrameData frame;
+    frame.windZones = extractWind(*scene.system<WindSystem>(), Vec3(0.0f));
+    REQUIRE(frame.windZones.size() == 3);
+    const FrameUniforms values = frameUniforms(frame);
+    auto block = device.createBuffer(
+        {.size = sizeof(FrameUniforms), .usage = rhi::BufferUsage::Uniform},
+        std::as_bytes(std::span(&values, 1))
+    );
+
+    const std::string head = "#version 450\n"
+                             "#include <yqlora/wind.glsl>\n"
+                             "layout(location = 0) out vec4 fragColor;\n"
+                             "void main() {\n"
+                             "    vec3 point = vec3("
+                             + std::to_string(rowStart.x) + " + (gl_FragCoord.x - 0.5) * " + std::to_string(kStep)
+                             + ", " + std::to_string(rowStart.y) + ", " + std::to_string(rowStart.z)
+                             + ");\n"
+                               "    vec3 wind = windVelocityAt(point, "
+                             + std::to_string(kTime) + ");\n";
+    const std::array<std::string, 3> axes{"x", "y", "z"};
+    ShaderCompiler compiler([&](const std::string& path) -> std::optional<std::string> {
+        for (std::size_t axis = 0; axis < axes.size(); ++axis) {
+            if (path == "test/wind_" + axes[axis] + ".frag") {
+                return head + "    fragColor = vec4(wind." + axes[axis] + ");\n}\n";
+            }
+        }
+
+        return std::nullopt;
+    });
+    std::array<std::vector<float>, 3> read;
+    for (std::size_t axis = 0; axis < axes.size(); ++axis) {
+        auto shader = device.createShader(buildBuiltinShader(
+            compiler,
+            {.name = "wind",
+             .vertexPath = engineShaderPath("fullscreen.vert"),
+             .fragmentPath = "test/wind_" + axes[axis] + ".frag"}
+        ));
+        auto pipeline = device.createPipeline({
+            .shader = shader.get(),
+            .depthTest = false,
+            .depthWrite = false,
+            .colorFormat = rhi::Format::R32Float,
+            .depthFormat = rhi::Format::None,
+        });
+        auto target = device.createTexture(
+            {.width = kPoints, .height = 1, .format = rhi::Format::R32Float, .usage = rhi::kColorTarget | rhi::kSampled}
+        );
+        rhi::CommandList& commands = device.commands();
+        commands.beginRenderPass({.color = target.get()});
+        commands.bindPipeline(*pipeline);
+        commands.setUniformBuffer(kFrameSet, 0, *block, 0, sizeof(FrameUniforms));
+        commands.draw(3);
+        commands.endRenderPass();
+        const std::vector<std::byte> pixels = device.readPixels(*target);
+        REQUIRE(pixels.size() == kPoints * sizeof(float));
+        read[axis].resize(kPoints);
+        std::memcpy(read[axis].data(), pixels.data(), pixels.size());
+    }
+
+    const WindSystem& wind = *scene.system<WindSystem>();
+    int windy = 0;
+    for (int i = 0; i < kPoints; ++i) {
+        const Vec3 point = rowStart + Vec3(static_cast<float>(i) * kStep, 0.0f, 0.0f);
+        const Vec3 expected = wind.velocityAt(point, kTime);
+        const Vec3 drawn(read[0][i], read[1][i], read[2][i]);
+        CAPTURE(i);
+        CHECK(glm::length(drawn - expected) <= kTolerance * std::max(1.0f, glm::length(expected)));
+        windy += glm::length(expected) > 0.0f ? 1 : 0;
+    }
+    CHECK(windy == kPoints);
+}
+
+TEST_CASE("OpenGL: windBend leans a blade of grass downwind, a stiffer one less")
+{
+    const auto gl = openGl();
+    if (!gl) {
+        return;
+    }
+    rhi::Device& device = gl->renderer->device();
+    constexpr float kWindSpeed = 5.0f;
+    constexpr float kSoft = 1.0f;
+    constexpr float kStiff = 0.2f;
+
+    test::EngineRegistry registry;
+    Input input;
+    EngineServices services{input, registry};
+    Scene scene{services};
+    scene.createRoot<Node3D>("Root");
+    auto& zone = scene.root()->addChild<Node3D>("Wind").addComponent<WindZone>();
+    zone.speed = kWindSpeed;
+    zone.turbulence = 0.0f;
+    zone.gustStrength = 0.0f;
+    scene.updateTransforms();
+    FrameData frame;
+    frame.windZones = extractWind(*scene.system<WindSystem>(), Vec3(0.0f));
+    const FrameUniforms values = frameUniforms(frame);
+    auto block = device.createBuffer(
+        {.size = sizeof(FrameUniforms), .usage = rhi::BufferUsage::Uniform},
+        std::as_bytes(std::span(&values, 1))
+    );
+
+    // Пиксель 0 - мягкая травинка, 1 - жёсткая; верхушка в метре над корнем.
+    const std::string head = "#version 450\n"
+                             "#include <yqlora/wind.glsl>\n"
+                             "layout(location = 0) out vec4 fragColor;\n"
+                             "void main() {\n"
+                             "    float flexibility = gl_FragCoord.x < 1.0 ? "
+                             + std::to_string(kSoft) + " : " + std::to_string(kStiff)
+                             + ";\n"
+                               "    vec3 top = windBendAt(vec3(0.0, 1.0, 0.0), vec3(0.0), flexibility, 0.0);\n";
+    ShaderCompiler compiler([&](const std::string& path) -> std::optional<std::string> {
+        if (path == "test/bend_z.frag") {
+            return head + "    fragColor = vec4(top.z);\n}\n";
+        }
+        if (path == "test/bend_y.frag") {
+            return head + "    fragColor = vec4(top.y);\n}\n";
+        }
+
+        return std::nullopt;
+    });
+    auto draw = [&](const std::string& path) {
+        auto shader = device.createShader(buildBuiltinShader(
+            compiler,
+            {.name = "bend", .vertexPath = engineShaderPath("fullscreen.vert"), .fragmentPath = path}
+        ));
+        auto pipeline = device.createPipeline({
+            .shader = shader.get(),
+            .depthTest = false,
+            .depthWrite = false,
+            .colorFormat = rhi::Format::R32Float,
+            .depthFormat = rhi::Format::None,
+        });
+        auto target = device.createTexture(
+            {.width = 2, .height = 1, .format = rhi::Format::R32Float, .usage = rhi::kColorTarget | rhi::kSampled}
+        );
+        rhi::CommandList& commands = device.commands();
+        commands.beginRenderPass({.color = target.get()});
+        commands.bindPipeline(*pipeline);
+        commands.setUniformBuffer(kFrameSet, 0, *block, 0, sizeof(FrameUniforms));
+        commands.draw(3);
+        commands.endRenderPass();
+        const std::vector<std::byte> pixels = device.readPixels(*target);
+        std::array<float, 2> result{};
+        std::memcpy(result.data(), pixels.data(), sizeof(result));
+
+        return result;
+    };
+    const std::array<float, 2> leanZ = draw("test/bend_z.frag");
+    const std::array<float, 2> topY = draw("test/bend_y.frag");
+    // Ветер дует вдоль -Z: верхушка уходит туда же.
+    CHECK(leanZ[0] < -0.1f);
+    CHECK(leanZ[1] < 0.0f);
+    CHECK(leanZ[1] > leanZ[0]);
+    // Стебель не вытягивается: верхушка опускается, оставаясь в метре от корня.
+    CHECK(topY[0] < 1.0f);
+    CHECK(std::sqrt(leanZ[0] * leanZ[0] + topY[0] * topY[0]) == doctest::Approx(1.0f).epsilon(1e-3));
 }
 
 TEST_CASE("OpenGL: depth compare LessEqual draws on the far plane, Less does not")

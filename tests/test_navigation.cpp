@@ -326,7 +326,8 @@ TEST_CASE_FIXTURE(Fixture, "Navigation gizmos: the map channel draws the baked m
     floor();
     const auto drawn = [&](std::string_view channel) {
         DebugLines lines;
-        navigation().drawDebug(lines, DebugChannels{std::string(channel)});
+        const DebugChannels channels{std::string(channel)};
+        navigation().drawDebug(lines, {channels});
 
         return !lines.empty();
     };

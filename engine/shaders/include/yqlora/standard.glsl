@@ -9,6 +9,7 @@
 #include <yqlora/uniforms.glsl>
 #include <yqlora/velocity.glsl>
 #include <yqlora/vertex.glsl>
+#include <yqlora/wind.glsl>
 
 #ifdef YQLORA_VERTEX
 
@@ -51,8 +52,11 @@ mat4 previousSkinMatrix()
 
 // Вершина меша в мир и на экран; у меша со скином - сначала по костям.
 // Свой шейдер поверхности, который зовёт её, гнётся без правок.
-void standardVertex()
+// windFlexibility - насколько меш гнётся ветром (windBend): 0 - стоит,
+// 1 - трава; корень - начало экземпляра или объекта.
+void standardVertex(float windFlexibility)
 {
+    vec4 root = vec4(0.0, 0.0, 0.0, 1.0);
 #ifdef YQLORA_SKINNED
     mat4 bones = skinMatrix();
     vec4 local = bones * vec4(aPosition, 1.0);
@@ -69,12 +73,16 @@ void standardVertex()
     vec3 normal = transpose(inverse(turn)) * aNormal;
     vec3 tangent = turn * aTangent.xyz;
     vInstanceTint = aInstanceTint;
+    root = instance[3];
 #else
     vec4 local = vec4(aPosition, 1.0);
     vec3 normal = aNormal;
     vec3 tangent = aTangent.xyz;
 #endif
     vec4 world = object.model * local;
+    if (windFlexibility > 0.0) {
+        world.xyz = windBend(world.xyz, (object.model * root).xyz, windFlexibility);
+    }
     vWorldPosition = world.xyz;
     vNormal = mat3(object.normalMatrix) * normal;
     vUv0 = aUv0;
@@ -88,9 +96,25 @@ void standardVertex()
 #else
     vec4 previousLocal = vec4(aPosition, 1.0);
 #endif
+    vec4 previousWorld = object.previousModel * previousLocal;
+    if (windFlexibility > 0.0) {
+        // Где ветер держал вершину в прошлом кадре: иначе качание без
+        // векторов движения размазалось бы сглаживанием.
+        previousWorld.xyz = windBendAt(
+            previousWorld.xyz,
+            (object.previousModel * root).xyz,
+            windFlexibility,
+            frame.previousTime
+        );
+    }
     vCurrentClip = view.unjitteredViewProjection * world;
-    vPreviousClip = view.previousViewProjection * object.previousModel * previousLocal;
+    vPreviousClip = view.previousViewProjection * previousWorld;
 #endif
+}
+
+void standardVertex()
+{
+    standardVertex(0.0);
 }
 
 #endif

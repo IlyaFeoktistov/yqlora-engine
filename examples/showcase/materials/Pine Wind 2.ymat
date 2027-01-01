@@ -1,0 +1,18 @@
+{
+    "blend": "opaque",
+    "cull": "back",
+    "parameters": {
+        "baseColor": [
+            0.2933720350265503,
+            0.44920384883880615,
+            0.3133041560649872,
+            1.0
+        ],
+        "metallic": 0.0,
+        "roughness": 0.8500000238418579,
+        "windFlexibility": 0.05999999865889549
+    },
+    "shader": "0000000000000101",
+    "textures": {},
+    "version": 1
+}

@@ -181,8 +181,9 @@ void drawContacts(const PhysicsContacts& contacts, DebugLines& lines)
 
 } // namespace
 
-void PhysicsWorld::drawDebug(DebugLines& lines, const DebugChannels& channels)
+void PhysicsWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
 {
+    const DebugChannels& channels = request.channels;
     const BodyChannels bodies{
         .colliders = channels.contains(kCollidersDebugChannel),
         .triggers = channels.contains(kTriggersDebugChannel),

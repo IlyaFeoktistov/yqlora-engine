@@ -96,6 +96,7 @@
 #include "yqlora/ui/UiCanvas.hpp"
 #include "yqlora/ui/UiScreen.hpp"
 #include "yqlora/ui/UiScreens.hpp"
+#include "yqlora/wind/WindZone.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -169,6 +170,7 @@ const IconRow kIcons[] = {
     {ReverbZone::staticTypeName(), icons::kReverbZone},
     {PostProcessVolume::staticTypeName(), icons::kPostProcessVolume},
     {FogVolume::staticTypeName(), icons::kFogVolume},
+    {WindZone::staticTypeName(), icons::kWindZone},
     {GiVolume::staticTypeName(), icons::kGiVolume},
     {Decal::staticTypeName(), icons::kDecal},
     {Terrain::staticTypeName(), icons::kTerrainFile},

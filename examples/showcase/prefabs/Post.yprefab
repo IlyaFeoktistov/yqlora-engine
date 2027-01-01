@@ -3,7 +3,7 @@
         "children": [],
         "components": [
             {
-                "id": "515ca7f5aa8b6bfb",
+                "id": "96e345e08219d75f",
                 "properties": {
                     "position": [
                         0.0,
@@ -24,7 +24,7 @@
                 "type": "Transform3D"
             },
             {
-                "id": "e745210edf9a9e6c",
+                "id": "96213b28a718f2be",
                 "properties": {
                     "castShadows": true,
                     "enabled": true,
@@ -38,7 +38,7 @@
                 "type": "MeshRenderer"
             },
             {
-                "id": "d2ccd5d7d998fc50",
+                "id": "fbc48b698d505edc",
                 "properties": {
                     "closed": false,
                     "closedSides": true,
@@ -77,7 +77,7 @@
                 "type": "BlockoutShape"
             }
         ],
-        "id": "dffc5b7d733beb71",
+        "id": "7c1098a9fee7f0d8",
         "properties": {
             "active": true,
             "groups": [],

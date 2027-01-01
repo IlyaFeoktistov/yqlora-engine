@@ -298,6 +298,26 @@ struct FogVolumeData {
     Vec3 noiseOffset{0.0f};
 };
 
+// Зон ветра в кадре (блок Frame): глобальные, затем ближние к камере.
+inline constexpr std::size_t kMaxWindZones = 8;
+
+// Зона ветра кадра (WindZone) со всем, что нужно шейдеру повторить
+// WindZone::velocityAt (wind.glsl).
+struct WindZoneData {
+    // Мировая матрица узла и обратная: форма и оси ветра - в осях узла.
+    Mat4 localToWorld{1.0f};
+    Mat4 worldToLocal{1.0f};
+    ZoneShape shape;
+    float speed = 0.0f;
+    bool radial = false;
+    float turbulence = 0.0f;
+    float turbulenceScale = 1.0f;
+    float gustStrength = 0.0f;
+    float gustFrequency = 0.0f;
+    float gustScale = 1.0f;
+    int seed = 0;
+};
+
 // Декалей в кадре: больше - самые важные по приоритету, потом ближние к
 // камере.
 inline constexpr std::size_t kMaxFrameDecals = 8192;
@@ -481,6 +501,11 @@ inline constexpr std::size_t kMaxPunctualLights = 32;
 struct FrameData {
     // Время игры сцены, секунды (GameTime::elapsed): часы шейдеров.
     float time = 0.0f;
+    // То же без шкалы времени игры (GameTime::unscaledElapsed).
+    float unscaledTime = 0.0f;
+    // time прошлого кадра: по нему векторы движения видят, где была
+    // вершина, которую двигает время (ветер).
+    float previousTime = 0.0f;
     // Настоящие секунды с прошлого кадра (без шкалы времени игры и паузы):
     // за них привыкает автоэкспозиция. Окно редактора, где сцена стоит,
     // ставит время своего кадра.
@@ -502,6 +527,8 @@ struct FrameData {
     std::vector<LightData> lights;
     // Не больше kMaxFogVolumes, в порядке входа в сцену.
     std::vector<FogVolumeData> fogVolumes;
+    // Не больше kMaxWindZones.
+    std::vector<WindZoneData> windZones;
     // Не больше kMaxFrameDecals, самые важные.
     std::vector<DecalData> decals;
     // Какие декали в какой ячейке мира (DecalGrid.hpp).

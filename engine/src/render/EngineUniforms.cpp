@@ -2,6 +2,8 @@
 
 #include "yqlora/render/FrameExtract.hpp"
 
+#include <glm/common.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -67,6 +69,29 @@ FrameUniforms frameUniforms(const FrameData& frame)
 {
     FrameUniforms result{.ambientIntensity = frame.environment.ambientSky ? frame.environment.ambientIntensity : 0.0f};
     result.time = frame.time;
+    result.unscaledTime = frame.unscaledTime;
+    result.previousTime = frame.previousTime;
+    for (const WindZoneData& zone : frame.windZones) {
+        if (static_cast<std::size_t>(result.windZoneCount) == kMaxWindZones) {
+            break;
+        }
+        result.windZones[result.windZoneCount++] = {
+            .localToWorld = zone.localToWorld,
+            .worldToLocal = zone.worldToLocal,
+            .halfSize = glm::max(zone.shape.size, Vec3(0.0f)) * 0.5f,
+            .radius = std::max(zone.shape.radius, 0.0f),
+            .type = static_cast<int>(zone.shape.type),
+            .blendDistance = zone.shape.blendDistance,
+            .speed = zone.speed,
+            .radial = zone.radial ? 1 : 0,
+            .turbulence = zone.turbulence,
+            .turbulenceScale = zone.turbulenceScale,
+            .gustStrength = zone.gustStrength,
+            .gustFrequency = zone.gustFrequency,
+            .gustScale = zone.gustScale,
+            .seed = zone.seed,
+        };
+    }
     for (const LightData& light : frame.lights) {
         if (light.sun) {
             result.hasSun = 1;

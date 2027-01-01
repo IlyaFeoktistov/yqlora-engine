@@ -389,6 +389,7 @@ void EditorApp::onUpdate(float deltaSeconds)
     if (DebugDraw* debug = m_session.scene().system<DebugDraw>()) {
         debug->setViewerChannels(viewerDebugChannels(*m_settings));
     }
+    m_session.setAnimateMaterials(m_settings->viewportAnimateMaterials);
     m_session.update(deltaSeconds, input());
     m_session.impostorBaking().update(renderer());
     setTextInput(m_session.gameWantsTextInput());

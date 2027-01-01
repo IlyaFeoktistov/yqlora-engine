@@ -88,7 +88,7 @@ void drawGroundSquare(
 bool TerrainBrushGizmo::draw(GizmoContext& context)
 {
     TerrainEditing& editing = context.session.terrainEditing();
-    const Terrain* terrain = editing.active ? editing.target() : nullptr;
+    const Terrain* terrain = editing.active && brushPanelShown(editing.panelFrame) ? editing.target() : nullptr;
     if (!terrain) {
         if (editing.stroking()) {
             editing.endStroke();

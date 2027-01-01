@@ -44,6 +44,27 @@ struct alignas(16) PunctualLightUniforms {
     float volumetric = 1.0f;
 };
 
+// Зона ветра (wind.glsl): то же, что WindZoneData, плоско.
+struct alignas(16) WindZoneUniforms {
+    Mat4 localToWorld{1.0f};
+    Mat4 worldToLocal{1.0f};
+    // Box: половина размера; Sphere: радиус.
+    Vec3 halfSize{0.0f};
+    float radius = 0.0f;
+    // ZoneShapeType.
+    int type = 0;
+    float blendDistance = 0.0f;
+    float speed = 0.0f;
+    // 1 - дует от центра.
+    int radial = 0;
+    float turbulence = 0.0f;
+    float turbulenceScale = 1.0f;
+    float gustStrength = 0.0f;
+    float gustFrequency = 0.0f;
+    float gustScale = 1.0f;
+    int seed = 0;
+};
+
 struct alignas(16) FrameUniforms {
     // Куда идёт свет солнца; без солнца hasSun = 0. Солнце - directionalLights[0].
     Vec3 sunDirection{0.0f, -1.0f, 0.0f};
@@ -59,8 +80,12 @@ struct alignas(16) FrameUniforms {
     // Угловой радиус солнца в радианах (DirectionalLight3D::angularDiameter):
     // диск на небе.
     float sunAngularRadius = 0.0f;
-    // Время игры, секунды (FrameData::time).
+    // Время игры, секунды (FrameData::time), и оно же без шкалы.
     float time = 0.0f;
+    float unscaledTime = 0.0f;
+    // FrameData::previousTime.
+    float previousTime = 0.0f;
+    int windZoneCount = 0;
     DirectionalLightUniforms directionalLights[kMaxDirectionalLights]{};
     PunctualLightUniforms punctualLights[kMaxPunctualLights]{};
     // Карта тени облаков: xy - середина квадрата земли (x, z), z - сторона,
@@ -71,6 +96,7 @@ struct alignas(16) FrameUniforms {
     Vec4 giOrigin{0.0f};
     Vec4 giSpacing{1.0f};
     alignas(16) IVec4 giCounts{0};
+    WindZoneUniforms windZones[kMaxWindZones]{};
 };
 
 struct alignas(16) ViewUniforms {
@@ -250,6 +276,23 @@ inline const std::vector<UniformMember> kPunctualLightMembers{
     YQLORA_UNIFORM_MEMBER(PunctualLightUniforms, volumetric),
 };
 
+inline const std::vector<UniformMember> kWindZoneMembers{
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, localToWorld),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, worldToLocal),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, halfSize),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, radius),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, type),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, blendDistance),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, speed),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, radial),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, turbulence),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, turbulenceScale),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, gustStrength),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, gustFrequency),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, gustScale),
+    YQLORA_UNIFORM_MEMBER(WindZoneUniforms, seed),
+};
+
 inline const UniformLayout kFrameBlock{
     "Frame",
     {kFrameSet, 0},
@@ -264,12 +307,16 @@ inline const UniformLayout kFrameBlock{
         YQLORA_UNIFORM_MEMBER(FrameUniforms, environmentMaxMip),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, sunAngularRadius),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, time),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, unscaledTime),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, previousTime),
+        YQLORA_UNIFORM_MEMBER(FrameUniforms, windZoneCount),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, directionalLights, kDirectionalLightMembers),
         YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, punctualLights, kPunctualLightMembers),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, cloudShadow),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, giOrigin),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, giSpacing),
         YQLORA_UNIFORM_MEMBER(FrameUniforms, giCounts),
+        YQLORA_UNIFORM_STRUCT_MEMBER(FrameUniforms, windZones, kWindZoneMembers),
     },
 };
 

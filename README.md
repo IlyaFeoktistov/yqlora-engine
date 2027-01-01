@@ -41,6 +41,7 @@ MVP: everything needed to build a small game prototype.
 - [x] Terrain: height maps with levels of detail without seams, layers of ground blended by height, holes for caves, brushes for sculpting, terraces, scree and water erosion, painting by slope and height rules, height and weight maps from other programs, collisions with the material of the layer, changes from code ([a valley with a cave](docs/guide/terrain.md))
 - [x] Vegetation: grass and flowers as terrain details that melt away in the distance, trees, bushes and rocks as instances with levels of detail and impostors, trunk colliders, a brush on any surface with density and slope and height limits, felling and planting from code ([a forest and a meadow](docs/guide/vegetation.md))
 - [x] Noise: the same noise in scripts, noise resources and textures (seamless, normal maps), shaders, a terrain brush and turbulence of particles ([noise in scripts, materials and shaders](docs/guide/noise.md))
+- [x] Wind: wind zones over the whole scene and local ones (a blast, a draught) with gusts that travel downwind and eddies, the same wind in code and in shaders, grass, bushes and trees sway together with their shadows, smoke and sparks drift with the wind, the field as arrows in the scene view ([wind](docs/guide/wind.md))
 - [ ] Documentation: public API, engine internals, editor user guide
 
 After the MVP: a photorealistic picture by default

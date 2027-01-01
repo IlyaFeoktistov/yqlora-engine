@@ -139,11 +139,15 @@ TEST_CASE("Shaders: reflection of the Standard shader")
     const rhi::ShaderBinding* material = reflection.find({kMaterialSet, 0});
     REQUIRE(material);
     CHECK(material->name == "Material");
-    CHECK(material->stages == rhi::stageBit(rhi::ShaderStage::Fragment));
+    // Вершины читают гибкость на ветру материала и зоны ветра кадра.
+    const auto both = static_cast<rhi::ShaderStages>(
+        rhi::stageBit(rhi::ShaderStage::Vertex) | rhi::stageBit(rhi::ShaderStage::Fragment)
+    );
+    CHECK(material->stages == both);
 
     const rhi::ShaderBinding* frame = reflection.find(kFrameBlock.slot);
     REQUIRE(frame);
-    CHECK(frame->stages == rhi::stageBit(rhi::ShaderStage::Fragment));
+    CHECK(frame->stages == both);
 
     REQUIRE(reflection.vertexInputs.size() == 4);
     const auto normal = std::ranges::find(reflection.vertexInputs, kNormalLocation, &rhi::VertexInput::location);
@@ -332,6 +336,32 @@ TEST_CASE("Shaders: the engine library is included with angle brackets")
                             "layout(location = 0) out vec4 c;\nvoid main() { c = vec4(frame.sunColor, 1.0); }\n";
     ShaderCompiler compiler(files.reader());
     CHECK(compiler.compile({.path = "a.frag", .stage = rhi::ShaderStage::Fragment}).ok());
+}
+
+TEST_CASE("Shaders: a material shader bends its own vertices with windBend from the standard library")
+{
+    Files files;
+    files.files["sway.yshader"] = "#version 450\n"
+                                  "#include <yqlora/standard.glsl>\n"
+                                  "#ifdef YQLORA_VERTEX\n"
+                                  "void main() {\n"
+                                  "    standardVertex();\n"
+                                  "    vec3 bent = windBend(vWorldPosition, object.model[3].xyz, 0.7);\n"
+                                  "    gl_Position = view.viewProjection * vec4(bent, 1.0);\n"
+                                  "}\n"
+                                  "#endif\n"
+                                  "#ifdef YQLORA_FRAGMENT\n"
+                                  "void main() { fragColor = vec4(windVelocity(vWorldPosition), 1.0); }\n"
+                                  "#endif\n";
+    ShaderCompiler compiler(files.reader());
+    const ShaderBuildResult built = buildShader(
+        compiler,
+        {.name = "sway", .vertexPath = "sway.yshader", .fragmentPath = "sway.yshader", .layouts = kEngineBlocks}
+    );
+    for (const ShaderMessage& error : built.errors) {
+        MESSAGE(formatShaderMessage(error));
+    }
+    CHECK(built.desc);
 }
 
 TEST_CASE("Shaders: defines reach the source")

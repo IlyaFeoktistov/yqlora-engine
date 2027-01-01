@@ -30,6 +30,7 @@
 #include <yqlora/scene/Scene.hpp>
 #include <yqlora/scene/Transform3D.hpp>
 #include <yqlora/splines/Spline.hpp>
+#include <yqlora/wind/WindZone.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -392,6 +393,31 @@ TEST_CASE("ParticleEmitter: gravity pulls, drag slows, sizes and colours follow 
     ParticleEmitter& slowed = fixture.emitter(fixture.effect("dragged", dragged), kSeed, "Slowed");
     fixture.run(1.0f);
     CHECK(glm::length(slowed.particles().velocities[0]) == doctest::Approx(4.0f * std::exp(-1.0f)).epsilon(0.05));
+}
+
+TEST_CASE("Particle wind: a resting particle catches up with the wind as 1 - e^-t, influence 0 holds it")
+{
+    constexpr float kWindSpeed = 5.0f;
+    Fixture fixture;
+    auto& zone = fixture.scene.root()->addChild<Node3D>("Wind").addComponent<WindZone>();
+    zone.speed = kWindSpeed;
+    zone.turbulence = 0.0f;
+    zone.gustStrength = 0.0f;
+
+    ParticleEffectData blown = burstEffect(1, 10.0f);
+    blown.modules.push_back(makeParticleModule(WindModule{.influence = 1.0f}));
+    ParticleEmitter& smoke = fixture.emitter(fixture.effect("blown", blown), kSeed, "Smoke");
+    ParticleEffectData still = burstEffect(1, 10.0f);
+    still.modules.push_back(makeParticleModule(WindModule{.influence = 0.0f}));
+    ParticleEmitter& stone = fixture.emitter(fixture.effect("still", still), kSeed, "Stone");
+    fixture.run(1.0f);
+    REQUIRE(smoke.particleCount() == 1);
+    REQUIRE(stone.particleCount() == 1);
+    const float age = smoke.particles().ages[0];
+    // Ветер дует вдоль -Z глобальной зоны.
+    const Vec3 expected(0.0f, 0.0f, -kWindSpeed * (1.0f - std::exp(-age)));
+    CHECK(glm::length(smoke.particles().velocities[0] - expected) < 0.05f);
+    CHECK(stone.particles().velocities[0] == Vec3(0.0f));
 }
 
 namespace {

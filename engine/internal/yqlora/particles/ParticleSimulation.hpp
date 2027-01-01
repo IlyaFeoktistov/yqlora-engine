@@ -57,6 +57,8 @@ struct ParticleFrame {
     ParticleRaycast raycast;
     // Точки сплайна узла для фигуры Spline; пусто - сплайна нет.
     ParticleSplineSampler spline;
+    // Ветер сцены для модуля Wind; пусто - ветра нет.
+    ParticleWindSampler wind;
 };
 
 // Частицы одного эмиттера и его часы: рождение по модулям, шаг живых,

@@ -6,10 +6,6 @@
 // Объёмов тумана в блоке, как kMaxFogVolumes.
 #define YQLORA_MAX_FOG_VOLUMES 16
 
-// Формы объёма, как ZoneShapeType.
-const int kFogShapeGlobal = 0;
-const int kFogShapeBox = 1;
-const int kFogShapeSphere = 2;
 
 // Объём тумана (FogVolume), повторяет FogVolumeUniforms в VolumetricFogPass.cpp.
 struct FogVolume {
@@ -22,6 +18,7 @@ struct FogVolume {
     float density;
     vec3 noiseOffset;
     float noiseScale;
+    // ZoneShapeType (zone.glsl).
     int type;
     // Метры мира.
     float blendDistance;

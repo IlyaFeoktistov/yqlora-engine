@@ -85,8 +85,9 @@ void DebugDraw::update(float /*deltaSeconds*/)
     });
 }
 
-void DebugDraw::drawDebug(DebugLines& lines, const DebugChannels& channels)
+void DebugDraw::drawDebug(DebugLines& lines, const DebugRequest& request)
 {
+    const DebugChannels& channels = request.channels;
     for (const Entry& entry : m_entries) {
         if (alive(entry) && channels.contains(entry.channel)) {
             lines.append(entry.lines);

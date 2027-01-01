@@ -1,0 +1,39 @@
+{
+    "bumpStrength": 8.0,
+    "colorSpace": "sRGB",
+    "dimensions": "2D",
+    "height": 512,
+    "invert": false,
+    "mapType": "Color",
+    "normalize": true,
+    "seamless": true,
+    "seamlessBlend": 0.10000000149011612,
+    "settings": {
+        "cellularDistance": "EuclideanSq",
+        "cellularJitter": 1.0,
+        "cellularReturn": "Distance",
+        "fractal": "Ridged",
+        "frequency": 0.014999999664723873,
+        "gain": 0.5,
+        "kind": "Perlin",
+        "lacunarity": 2.0,
+        "octaves": 4,
+        "offset": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "pingPongStrength": 2.0,
+        "seed": 9,
+        "warp": "None",
+        "warpAmplitude": 30.0,
+        "warpFractal": "None",
+        "warpFrequency": 0.05000000074505806,
+        "warpGain": 0.5,
+        "warpLacunarity": 2.0,
+        "warpOctaves": 3,
+        "weightedStrength": 0.0
+    },
+    "version": 1,
+    "width": 512
+}

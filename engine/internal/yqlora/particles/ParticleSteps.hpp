@@ -73,6 +73,9 @@ struct ParticleHit {
 // симуляции его даёт тот, кто знает физику (эмиттер). Пусто - мира нет.
 using ParticleRaycast = std::function<std::optional<ParticleHit>(const Vec3& from, const Vec3& to, LayerMask mask)>;
 
+// Ветер сцены в точке мира, м/с (WindSystem::velocityAt).
+using ParticleWindSampler = std::function<Vec3(const Vec3& worldPoint)>;
+
 // Рождение, смерть или удар частицы - в мире, для вложенных эмиттеров.
 struct ParticleEvent {
     ParticleSubEvent kind = ParticleSubEvent::Death;
@@ -99,6 +102,8 @@ struct ParticleUpdate {
     float time = 0.0f;
     // nullptr - ресурсов нет (общий шум модуля Noise тогда не действует).
     ResourceCache* resources = nullptr;
+    // nullptr - ветра нет (модуль Wind не действует).
+    const ParticleWindSampler* wind = nullptr;
 };
 
 // Шаги модулей движка: по функции на то, что модуль делает. Список типов
@@ -110,6 +115,7 @@ void updateParticles(const GravityModule& module, ParticleUpdate& step);
 void updateParticles(const DragModule& module, ParticleUpdate& step);
 void updateParticles(const VelocityOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const NoiseModule& module, ParticleUpdate& step);
+void updateParticles(const WindModule& module, ParticleUpdate& step);
 void updateParticles(const ColorOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const SizeOverLifetimeModule& module, ParticleUpdate& step);
 void updateParticles(const RotationOverLifetimeModule& module, ParticleUpdate& step);

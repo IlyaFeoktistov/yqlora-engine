@@ -30,6 +30,7 @@ class SaveData;
 class SceneRequests;
 class Scene;
 class Transform3D;
+class WindSystem;
 
 // Имя типа скрипта на C++ и его база Script. Ставится в открытой части класса:
 //
@@ -115,6 +116,8 @@ protected:
     DecalSystem& decals() const;
     // Отладочная отрисовка сцены: линии, стрелки и фигуры поверх мира.
     DebugDraw& debugDraw() const;
+    // Ветер сцены: velocityAt(position) - скорость ветра в точке.
+    WindSystem& wind() const;
 };
 
 // Доступ к закрытому списку полей скрипта (YQLORA_FIELDS) для регистрации (ModuleRegistrar).

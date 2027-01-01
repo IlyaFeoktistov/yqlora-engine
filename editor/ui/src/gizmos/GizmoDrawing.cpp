@@ -41,6 +41,25 @@ Vec3 worldScale(const Node3D& node)
     return {glm::length(Vec3(world[0])), glm::length(Vec3(world[1])), glm::length(Vec3(world[2]))};
 }
 
+bool brushPanelShown(int panelFrame)
+{
+    return ImGui::GetFrameCount() - panelFrame <= 1;
+}
+
+Mat4 unscaledWorld(const Node3D& node)
+{
+    const Mat4& world = node.worldMatrix();
+    Mat4 result(1.0f);
+    for (int axis = 0; axis < 3; ++axis) {
+        const Vec3 column(world[axis]);
+        const float length = glm::length(column);
+        result[axis] = Vec4(length > 0.0f ? column / length : column, 0.0f);
+    }
+    result[3] = world[3];
+
+    return result;
+}
+
 void drawWorldLine(ImDrawList& list, const GizmoContext& context, const Vec3& a, const Vec3& b, ImU32 color)
 {
     const auto screenA = worldToScreen(context, a);

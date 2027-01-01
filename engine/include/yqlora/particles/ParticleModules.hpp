@@ -195,6 +195,18 @@ struct NoiseModule {
     bool operator==(const NoiseModule&) const = default;
 };
 
+// Ветер сцены (WindSystem): скорость частицы тянется к скорости ветра в
+// её точке с темпом influence в секунду, как воздух, который несёт её с
+// собой: 1 - лёгкий дым догоняет ветер примерно за секунду, 0 - ветер не
+// действует. Без зон ветра ничего не делает.
+struct WindModule {
+    static constexpr std::string_view kModuleName = "Wind";
+
+    float influence = 1.0f;
+
+    bool operator==(const WindModule&) const = default;
+};
+
 // Кадры текстуры по сетке columns x rows (слева направо, сверху вниз) за
 // время жизни: frame - доля всех кадров по доле прожитого, cycles - сколько
 // раз кадры проходятся за жизнь.
@@ -407,6 +419,8 @@ YQLORA_RECORD(
     field("strength", &yqlora::NoiseModule::strength),
     field("scroll", &yqlora::NoiseModule::scroll)
 )
+
+YQLORA_RECORD(yqlora::WindModule, field("influence", &yqlora::WindModule::influence).min(0.0f))
 
 YQLORA_RECORD(
     yqlora::SpriteSheetModule,

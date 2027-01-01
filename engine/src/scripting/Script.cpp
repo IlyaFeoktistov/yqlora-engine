@@ -14,6 +14,7 @@
 #include "yqlora/scene/NodeTree.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/scene/SceneRequests.hpp"
+#include "yqlora/wind/WindSystem.hpp"
 
 #include <cassert>
 
@@ -154,6 +155,14 @@ DebugDraw& Script::debugDraw() const
     assert(draw && "debugDraw: DebugDraw is registered with the engine types");
 
     return *draw;
+}
+
+WindSystem& Script::wind() const
+{
+    WindSystem* system = scene().system<WindSystem>();
+    assert(system && "wind: WindSystem is registered with the engine types");
+
+    return *system;
 }
 
 Node* Script::findNode(std::string_view name) const

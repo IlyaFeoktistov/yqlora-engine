@@ -33,7 +33,7 @@ struct AnimationSummary {
     std::size_t tracks = 0;
 };
 
-// Цикл анимации модели по её имени в файле (GltfLoader::kAnimationLoopsSetting).
+// Цикл анимации модели по её имени в файле (gltf_import::kAnimationLoopsSetting).
 struct AnimationLoopSetting {
     std::string name;
     AnimationLoop loop = AnimationLoop::Loop;

@@ -216,7 +216,11 @@ The Terrain panel shows the tools when a terrain whose data is a project
 file is selected **[done]**; a tool button turns the brushes on (the
 button of the current tool turns them off, Esc too), and then the left
 mouse button in the scene view draws with the brush, `[` and `]` change
-its size. A stroke edits the terrain's own copy (`Terrain::setHeights`
+its size. The camera flies as always meanwhile (the right button and the
+wheel). The brush works only while the Terrain tab is visible: on another
+tab the scene view selects by click again, and on return the same brush
+is chosen; the foliage brush behaves the same with its panel. A stroke
+edits the terrain's own copy (`Terrain::setHeights`
 and the like), so the picture and the collision follow it by regions;
 before the first change of every tile the stroke keeps the tile as it
 was. The end of a stroke is one undo step: the data go into the cache and

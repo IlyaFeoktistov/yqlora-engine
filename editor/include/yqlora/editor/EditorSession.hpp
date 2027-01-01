@@ -306,10 +306,21 @@ public:
     // Выделение остаётся на узлах, которые есть и в ней.
     void stop();
 
+    // Идёт ли время редактируемой сцены вне игры: им движутся материалы и
+    // ветер (трава качается). Выключено - сцена стоит.
+    void setAnimateMaterials(bool animate)
+    {
+        m_animateMaterials = animate;
+    }
+
     // Кадр игры: обновляет копию сцены, пока игра идёт и не на паузе.
     // input - ввод приложения, игра видит его, только пока окно игры в фокусе.
     void update(float deltaSeconds, const Input& input)
     {
+        if (m_animateMaterials && !playing()) {
+            // Только часы: системы редактируемой сцены не шагают.
+            m_document.scene().time().beginFrame(deltaSeconds);
+        }
         updateModified(deltaSeconds);
         m_resourceEditing.update(deltaSeconds);
         m_noiseTextureEditing.update(deltaSeconds);
@@ -412,6 +423,7 @@ private:
     Selection m_selectionBeforePlay;
     PointPick m_pointPick;
     EditHistory m_history;
+    bool m_animateMaterials = true;
     float m_sinceModifiedCheck = 0.0f;
     SceneEditing m_editing{*this};
     PrefabEditing m_prefabEditing{*this};

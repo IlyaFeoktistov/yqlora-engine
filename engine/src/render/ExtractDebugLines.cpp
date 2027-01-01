@@ -20,10 +20,10 @@ void appendLinear(std::span<const DebugVertex> vertices, std::vector<DebugVertex
 
 } // namespace
 
-void extractDebugLines(Scene& scene, const DebugChannels& channels, FrameData& frame)
+void extractDebugLines(Scene& scene, const DebugRequest& request, FrameData& frame)
 {
     DebugLines lines;
-    scene.drawDebug(lines, channels);
+    scene.drawDebug(lines, request);
     appendLinear(lines.tested(), frame.debugLines.tested);
     appendLinear(lines.overlay(), frame.debugLines.overlay);
 }

@@ -196,7 +196,7 @@ public:
 
     // Отладочные линии систем по каналам channels (SceneSystem::drawDebug);
     // без каналов - ничего. Перед этим - updateTransforms.
-    void drawDebug(DebugLines& lines, const DebugChannels& channels);
+    void drawDebug(DebugLines& lines, const DebugRequest& request);
 
     // Каналы, которые рисуют системы сцены.
     DebugChannels debugChannels() const;

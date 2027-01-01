@@ -51,7 +51,9 @@ FrameData GameRuntime::extract(float aspect)
 {
     FrameData frame = extractFrame(m_scene, aspect);
     if (const DebugDraw* debug = m_scene.system<DebugDraw>()) {
-        extractDebugLines(m_scene, debug->gameChannels(), frame);
+        const DebugChannels channels = debug->gameChannels();
+        const Vec3 viewer = frame.views.empty() ? Vec3(0.0f) : frame.views.front().camera.position;
+        extractDebugLines(m_scene, {channels, viewer}, frame);
     }
     extractUi(m_scene, frame);
     extractStats(m_scene, frame);

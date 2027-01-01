@@ -45,7 +45,7 @@ public:
     void endFrame();
     void updateTransforms();
     void branchChanged(Node& node);
-    void drawDebug(DebugLines& lines, const DebugChannels& channels);
+    void drawDebug(DebugLines& lines, const DebugRequest& request);
     void addDebugChannels(DebugChannels& channels) const;
     void beforeModuleUnload(std::string_view module);
 

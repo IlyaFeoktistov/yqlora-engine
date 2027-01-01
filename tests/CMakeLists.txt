@@ -123,6 +123,7 @@ add_executable(yqlora_tests
     test_curves.cpp
     test_noise.cpp
     test_noise_resources.cpp
+    test_wind.cpp
     test_animation.cpp
     test_animation_player.cpp
     test_animation_editing.cpp

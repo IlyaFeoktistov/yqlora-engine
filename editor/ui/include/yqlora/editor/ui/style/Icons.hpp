@@ -83,6 +83,7 @@ inline constexpr const char* kAudioListener = "\uE0F1";      // headphones
 inline constexpr const char* kReverbZone = "\uE142";         // radio
 inline constexpr const char* kPostProcessVolume = "\uE040";  // aperture
 inline constexpr const char* kFogVolume = "\uE214";          // cloud-fog
+inline constexpr const char* kWindZone = "\uE1B0";           // wind
 inline constexpr const char* kGiVolume = "\uE299";           // sun-dim
 inline constexpr const char* kDecal = "\uE302";              // sticker
 inline constexpr const char* kSpline = "\uE38B";             // spline

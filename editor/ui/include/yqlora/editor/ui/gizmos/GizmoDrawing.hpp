@@ -35,8 +35,16 @@ void drawHandle(ImDrawList& list, const ImVec2& screen, ImU32 color);
 // из привязки, иначе 0 (без сетки).
 float snapStep(const GizmoContext& context);
 
+// Окно кисти (Ландшафт, Растительность), отметившее panelFrame, видно:
+// отметка этого или прошлого кадра, ведь окно рисуется до окна сцены или
+// после него.
+bool brushPanelShown(int panelFrame);
+
 // Масштаб мировой матрицы узла по его осям.
 Vec3 worldScale(const Node3D& node);
+// Мировая матрица узла без масштаба: для фигур в метрах, а не в масштабе
+// узла (сферы источника звука, стрелка ветра).
+Mat4 unscaledWorld(const Node3D& node);
 
 // Точка мира на экране окна сцены. nullopt, если она за камерой: деление на
 // почти ноль, такую точку не рисуют.

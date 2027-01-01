@@ -47,6 +47,13 @@ public:
         return m_elapsed;
     }
 
+    // С начала игры по часам: идёт и при шкале 0, но не на паузе (сцену не
+    // двигают).
+    double unscaledElapsed() const
+    {
+        return m_unscaledElapsed;
+    }
+
     // Этот кадр, по шкале.
     float delta() const
     {
@@ -92,6 +99,7 @@ private:
     float m_fixedStep;
     float m_scale = 1.0f;
     double m_elapsed = 0.0;
+    double m_unscaledElapsed = 0.0;
     float m_delta = 0.0f;
     float m_unscaledDelta = 0.0f;
     float m_accumulator = 0.0f;

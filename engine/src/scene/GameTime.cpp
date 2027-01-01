@@ -16,6 +16,7 @@ void GameTime::beginFrame(float realDelta)
     m_unscaledDelta = std::max(realDelta, 0.0f);
     m_delta = m_unscaledDelta * m_scale;
     m_elapsed += m_delta;
+    m_unscaledElapsed += m_unscaledDelta;
     m_accumulator = std::min(m_accumulator + m_delta, m_fixedStep * static_cast<float>(kMaxFixedStepsPerFrame));
     ++m_frame;
 }

@@ -41,6 +41,9 @@ public:
     bool viewportPreviewLighting = true;
     // Отладка: освещённое в окне сцены подкрашено цветом каскада тени солнца.
     bool viewportShadowCascades = false;
+    // Время материалов в редактируемой сцене идёт: трава качается, вода
+    // течёт; выключено - стоит (снимки, сравнение).
+    bool viewportAnimateMaterials = true;
     // Каналы отладочной отрисовки (DebugDraw), которые показывают окно
     // сцены и окно игры: меню "Гизмо" каждого окна.
     DebugChannels sceneDebugChannels{std::string(kDefaultDebugChannel)};

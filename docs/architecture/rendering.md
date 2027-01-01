@@ -137,11 +137,13 @@ only in the editor.
   almost nothing.
 - **State of subsystems** (collider shapes, contacts, velocities) is not
   stored as primitives: when the frame is extracted, each scene system
-  draws the channels asked for (`SceneSystem::drawDebug`, its channels -
+  draws the channels asked for (`SceneSystem::drawDebug` by a
+  `DebugRequest`: the channels and the window's camera, around which what
+  exists in the whole world is drawn, like the wind field; its channels -
   `addDebugChannels`). So it works in a scene that does not run as well:
   the editor shows colliders where their nodes stand.
-- **Into the frame**: `extractDebugLines(scene, channels, frame)` puts
-  the lines of the given channels into `FrameData::debugLines`, with
+- **Into the frame**: `extractDebugLines(scene, request, frame)` puts
+  the lines of the request's channels into `FrameData::debugLines`, with
   colors already linear. A frame that does not ask for it has no lines.
   `DebugLinePass` puts the vertices once per frame into the frame's vertex
   ring (`BufferRing`, as uniforms are) and, in the pass of each view after

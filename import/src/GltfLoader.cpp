@@ -83,7 +83,7 @@ GltfLoader::GltfLoader()
 
 LoadResult GltfLoader::load(const LoadRequest& request) const
 {
-    const float scale = request.import.value(kScaleSetting, kDefaultScale);
+    const float scale = request.import.value(gltf_import::kScaleSetting, gltf_import::kDefaultScale);
     GltfDocument::Opened opened = GltfDocument::open(request.file);
     LoadResult loaded;
     loaded.dependencies = std::move(opened.dependencies);
@@ -133,8 +133,8 @@ LoadResult GltfLoader::load(const LoadRequest& request) const
         loaded.resources.push_back(makeLoadedResource(std::move(key), std::move(meshes[m])));
     }
     const std::vector<std::string> nodePaths = gltfNodePaths(data);
-    const nlohmann::json& loops = request.import.contains(kAnimationLoopsSetting)
-                                      ? request.import[kAnimationLoopsSetting]
+    const nlohmann::json& loops = request.import.contains(gltf_import::kAnimationLoopsSetting)
+                                      ? request.import[gltf_import::kAnimationLoopsSetting]
                                       : nlohmann::json::object();
     for (cgltf_size a = 0; a < data.animations_count; ++a) {
         const std::string name = data.animations[a].name ? data.animations[a].name : "";

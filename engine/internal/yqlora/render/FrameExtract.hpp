@@ -1,7 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
-#include "yqlora/debug/DebugChannels.hpp"
+#include "yqlora/debug/DebugRequest.hpp"
 #include "yqlora/render/FrameData.hpp"
 #include "yqlora/render/GraphicsChoice.hpp"
 
@@ -18,6 +18,7 @@ class RenderSystem;
 class ResourceCache;
 class Scene;
 class UiDrawList;
+class WindSystem;
 
 // Части Extract (extractFrame) по тому, что они снимают со сцены. Каждая
 // читает только своё; extractFrame собирает из них FrameData.
@@ -110,9 +111,13 @@ YQLORA_API Mat4 shadowTileMatrix(const LightData& light, int face);
 // Материал неба с шейдером не неба пропускается, о нём один раз пишется в лог.
 YQLORA_API EnvironmentData extractEnvironment(const RenderSystem& render, FrameMaterials& materials);
 
-// Отладочные линии каналов channels (Scene::drawDebug) в frame.debugLines.
+// Зоны ветра сцены для шейдеров: включённые и дующие, глобальные первыми,
+// затем ближние к camera, не больше kMaxWindZones.
+YQLORA_API std::vector<WindZoneData> extractWind(const WindSystem& wind, const Vec3& camera);
+
+// Отладочные линии каналов запроса (Scene::drawDebug) в frame.debugLines.
 // Сцена - уже с updateTransforms; без каналов - ничего.
-YQLORA_API void extractDebugLines(Scene& scene, const DebugChannels& channels, FrameData& frame);
+YQLORA_API void extractDebugLines(Scene& scene, const DebugRequest& request, FrameData& frame);
 
 // Интерфейс игрока сцены (UiSystem) в frame.ui: раскладывает, если
 // раскладка устарела, и собирает пакеты с текстурами из ресурсов сцены.

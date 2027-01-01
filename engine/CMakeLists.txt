@@ -19,6 +19,8 @@ set(YQLORA_ENGINE_SHADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/brdf.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/color.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/noise.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/wind.glsl
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/zone.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/cube.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/exposure.glsl
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders/include/yqlora/harmonics.glsl
@@ -284,6 +286,10 @@ add_library(yqlora SHARED
     src/noise/NoiseFile.cpp
     src/noise/NoiseResource.cpp
     src/noise/NoiseTexture.cpp
+    src/wind/WindSystem.cpp
+    src/render/ExtractWind.cpp
+    src/wind/WindTypes.cpp
+    src/wind/WindZone.cpp
     src/math/Pose.cpp
     src/math/Random.cpp
     src/animation/Animation.cpp

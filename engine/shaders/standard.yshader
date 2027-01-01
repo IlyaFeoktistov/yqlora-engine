@@ -21,6 +21,8 @@ layout(set = 2, binding = 0, std140) uniform Material {
     // Альфа-тест: фрагменты с альфой ниже порога не рисуются (листва,
     // решётки). 0 - выключен.
     float alphaCutoff;       //@ range(0, 1) default(0) label("shaderField.standard.alphaCutoff") tooltip("help.shader.standard.alphaCutoff")
+    // Насколько меш гнётся ветром сцены (windBend): 0 - стоит, 1 - трава.
+    float windFlexibility;   //@ range(0, 1) default(0) label("shaderField.standard.windFlexibility") tooltip("help.shader.standard.windFlexibility")
 } material;
 
 // sRGB, альфа - прозрачность.
@@ -35,7 +37,7 @@ layout(set = 2, binding = 5) uniform sampler2D emissionMap;  //@ default(white) 
 #ifdef YQLORA_VERTEX
 void main()
 {
-    standardVertex();
+    standardVertex(material.windFlexibility);
 }
 #endif
 

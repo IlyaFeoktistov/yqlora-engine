@@ -627,6 +627,10 @@
             "name": "Fog volume",
             "description": "Thickens the volumetric fog of the camera inside its shape with its own density and colour, in billows carried by the wind: smoke over a fire, mist in a hollow, steam over water. Outside the shape it fades over the blend distance."
         },
+        "WindZone": {
+            "name": "Wind Zone",
+            "description": "Wind inside its shape: blows along the node -Z axis or out from its center, its direction wanders with turbulence and its strength rises with gusts that travel downwind. Fades by the edge outside the shape; the wind of the scene is the sum of the zones. Grass, trees, cloth, particles and game code read it."
+        },
         "GiVolume": {
             "name": "GI volume",
             "description": "Live global illumination inside a box: a grid of probes catches the light bounced by the scene, so a sunlit red wall tints the floor beside it and a room lit through a window is bright in its depth. Probes update a few per frame and follow the time of day and moved objects. Outside the box the sky light stays."
@@ -649,6 +653,9 @@
         },
         "DecalSystem": {
             "description": "Short-lived decals without nodes - bullet holes, blood, splashes: placed from code on a surface point, they live a given time and fade; beyond the limit of the Graphics section the oldest fade first."
+        },
+        "WindSystem": {
+            "description": "Wind of the scene: the wind velocity at any point from the wind zones. Grass, cloth, particles and the game read one field."
         },
         "PostProcessSystem": {
             "description": "Post-processing volumes of the scene and the settings of each camera frame: the project defaults, then the camera, then the volumes around it."
@@ -827,7 +834,8 @@
             "shadowCascades": "Sun shadow cascades in colour",
             "statistics": "Frame statistics: frame rate, CPU and GPU times by pass, draw calls (F3 in the game)",
             "previewLighting": "Preview lighting: a prefab without its own sky and sun is lit by the sun and sky of a new scene",
-            "showColliders": "Show all colliders (the same as Gizmos > Physics: colliders)"
+            "showColliders": "Show all colliders (the same as Gizmos > Physics: colliders)",
+            "animateMaterials": "Animate materials: grass sways in the wind, water flows; off - the scene stands still"
         },
         "debug": {
             "gizmos": "Gizmos: debug drawing in this window",
@@ -847,6 +855,9 @@
                 },
                 "ai": {
                     "perception": "AI: sight cones, targets, memory and noises"
+                },
+                "wind": {
+                    "field": "Wind: wind arrows around the camera"
                 }
             }
         },
@@ -2219,7 +2230,14 @@
         "bumpStrength": "Bump strength",
         "mapType": "Map type",
         "strength": "Strength",
-        "scroll": "Scroll"
+        "scroll": "Scroll",
+        "radial": "Radial",
+        "turbulence": "Turbulence",
+        "turbulenceScale": "Eddy Size",
+        "gustStrength": "Gust Strength",
+        "gustFrequency": "Gust Frequency",
+        "gustScale": "Gust Width",
+        "influence": "Influence"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2778,7 +2796,8 @@
                 "ormMap": "A linear texture: R occlusion of creases, G roughness, B metallic, as in glTF.",
                 "normalMap": "A texture of small bumps of the surface that catch the light without extra geometry.",
                 "heightMap": "A texture of the relief: white is high, black is deep. Shifts the textures for depth.",
-                "emissionMap": "A texture of the glow in sRGB, multiplied by the emission colour."
+                "emissionMap": "A texture of the glow in sRGB, multiplied by the emission colour.",
+                "windFlexibility": "How much the mesh bends in the wind of the scene from its origin: 0 stands still, 1 is grass, bushes about 0.3, trees 0.05-0.1. The top bends more than the bottom, so the origin of the mesh (or of a foliage instance) should be at the ground."
             },
             "gradient_sky": {
                 "skyColor": "The colour of the sky straight up.",
@@ -3743,6 +3762,17 @@
             "noiseStrength": "How much the billows show: 0 an even fog, 1 from empty to twice the density.",
             "wind": "Speed in metres per second at which the billows drift, in world axes."
         },
+        "WindZone": {
+            "shape": "Where the wind blows and how far outside it dies down.",
+            "speed": "Wind speed in meters per second along the node -Z axis. A negative one blows backwards.",
+            "radial": "Blows out from the node center in every direction instead of along the axis: a blast, the stream of a rotor. A negative speed pulls toward the center.",
+            "turbulence": "How much the direction wanders, as a share of the speed: 0 is an even stream, 1 pushes sideways as hard as the wind itself.",
+            "turbulenceScale": "Over how many meters the direction changes: small eddies or wide waves.",
+            "gustStrength": "How much speed a gust adds at its peak, as a share of the speed: 0.5 makes a gust half again as strong as the wind.",
+            "gustFrequency": "How many gusts a minute on average.",
+            "gustScale": "Width of a gust across the wind in meters: a narrow gust bends one tree, a wide one the whole grove.",
+            "seed": "Another seed gives another pattern of gusts and eddies with the same settings."
+        },
         "GiVolume": {
             "size": "Size of the box along the world axes, metres, centred on the node; the rotation of the node is not used.",
             "spacing": "Distance between probes in metres: smaller is finer and costs more.",
@@ -4048,6 +4078,9 @@
             "settings": "A noise of this effect only, when there is no shared one. Frequency is swirls per metre: lower makes larger swirls.",
             "strength": "Speed the noise adds to a particle, m/s, at the strongest swirl; over the share of its life lived.",
             "scroll": "How fast, m/s, the pattern of swirls flows along the axes of the effect: smoke is carried by the wind instead of turning in place."
+        },
+        "WindModule": {
+            "influence": "How fast the velocity of a particle catches up with the wind of the scene at its point, per second: 1 - light smoke catches up in about a second, 0.2 - heavy sparks drift slowly, 0 - the wind does not act."
         }
     },
     "builtinMesh": {
@@ -4096,7 +4129,8 @@
             "ormMap": "ORM map",
             "normalMap": "Normal map",
             "heightMap": "Height map",
-            "emissionMap": "Emission map"
+            "emissionMap": "Emission map",
+            "windFlexibility": "Wind Flexibility"
         },
         "gradient_sky": {
             "skyColor": "Zenith",
@@ -4361,6 +4395,7 @@
         "SpriteSheet": "Sprite sheet",
         "Collision": "Collision",
         "SubEmitter": "Sub emitter",
-        "Noise": "Noise"
+        "Noise": "Noise",
+        "Wind": "Wind"
     }
 }

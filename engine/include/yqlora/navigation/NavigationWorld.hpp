@@ -54,7 +54,7 @@ public:
     void stop(NavigationAgent& agent);
 
     void update(float deltaSeconds) override;
-    void drawDebug(DebugLines& lines, const DebugChannels& channels) override;
+    void drawDebug(DebugLines& lines, const DebugRequest& request) override;
     void addDebugChannels(DebugChannels& channels) const override;
 
 private:

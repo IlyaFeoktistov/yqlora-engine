@@ -2,6 +2,7 @@
 
 #include "yqlora/core/Export.hpp"
 #include "yqlora/debug/DebugChannels.hpp"
+#include "yqlora/debug/DebugRequest.hpp"
 #include "yqlora/reflection/TypeName.hpp"
 
 #include <string_view>
@@ -94,9 +95,9 @@ public:
     }
 
     // Отладочная отрисовка системы (формы коллайдеров, контакты): её линии
-    // каналов из channels. Зовётся при сборке кадра, после updateTransforms,
+    // каналов из request.channels. Зовётся при сборке кадра, после updateTransforms,
     // и в редакторе тоже, только если какой-то канал показан.
-    virtual void drawDebug(DebugLines& /*lines*/, const DebugChannels& /*channels*/)
+    virtual void drawDebug(DebugLines& /*lines*/, const DebugRequest& /*request*/)
     {
     }
 

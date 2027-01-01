@@ -20,6 +20,7 @@
 #include "yqlora/editor/ui/gizmos/SplineGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/TerrainBrushGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/VolumeGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/WindGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
 #include "yqlora/editor/ui/style/Theme.hpp"
 #include "yqlora/editor/ui/widgets/DebugChannelsMenu.hpp"
@@ -173,6 +174,7 @@ ViewportPanel::ViewportPanel()
     m_gizmos.add(std::make_unique<LightGizmo>());
     m_gizmos.add(std::make_unique<AudioGizmo>());
     m_gizmos.add(std::make_unique<VolumeGizmo>());
+    m_gizmos.add(std::make_unique<WindGizmo>());
     m_gizmos.add(std::make_unique<GridGizmo>());
     m_gizmos.add(std::make_unique<SelectionGizmo>());
 }
@@ -232,7 +234,9 @@ void ViewportPanel::draw(EditorContext& context)
     const bool overPreview = shown && preview.hovered();
     const bool sceneHovered = hovered && !overToggle && !overPreview;
 
-    m_camera.update(context.host.input(), context.deltaSeconds, sceneHovered && !m_mouseOverGizmo);
+    // Гизмо и кисти берут левую кнопку, камера - правую и колёсико: над
+    // кистью и ручками камера летает так же.
+    m_camera.update(context.host.input(), context.deltaSeconds, sceneHovered);
     context.mouseWrapping = context.mouseWrapping || m_camera.flying();
     context.mouseCaptured = context.mouseCaptured || m_camera.flying();
     context.keyboardCaptured = context.keyboardCaptured || m_camera.flying();
@@ -248,7 +252,7 @@ void ViewportPanel::draw(EditorContext& context)
         .size = size,
         .mouseFree = sceneHovered && !m_camera.flying(),
     };
-    m_mouseOverGizmo = m_gizmos.draw(gizmoContext);
+    m_gizmos.draw(gizmoContext);
     if (session.playing()) {
         drawPlayFrame(origin, size, context.theme.colors());
     }
@@ -268,7 +272,7 @@ void ViewportPanel::renderScene(EditorContext& context, float aspect, const Gizm
     FrameData frame = extractFrame(scene, aspect, previewLighting(context), camera);
     // Сцена редактора стоит, а глаз привыкает к свету по часам окна.
     frame.deltaTime = ImGui::GetIO().DeltaTime;
-    extractDebugLines(scene, context.settings.sceneDebugChannels, frame);
+    extractDebugLines(scene, {context.settings.sceneDebugChannels, camera.position}, frame);
     // Окно сцены показывает кадр с экспозицией и постобработкой главной
     // камеры, а объёмы постобработки - там, где стоит камера редактора.
     const RenderSystem* render = scene.system<RenderSystem>();
@@ -369,6 +373,14 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
         right,
         top
     );
+    const bool overAnimate = drawToggle(
+        context,
+        icons::kWindZone,
+        settings.viewportAnimateMaterials,
+        "editor.viewport.animateMaterials",
+        right,
+        top
+    );
 
     // Статистика кадра общая на программу (FrameStats): кнопка показывает её полностью.
     FrameStats& stats = context.session.services().stats();
@@ -390,8 +402,8 @@ bool ViewportPanel::drawToggles(EditorContext& context, const ImVec2& origin, co
     );
     const bool overDebug = drawDebugMenu(context, settings.sceneDebugChannels, right, top);
 
-    return overPreview || overSky || overPostProcess || overLighting || overCascades || overStatistics || overColliders
-           || overDebug;
+    return overPreview || overSky || overPostProcess || overLighting || overCascades || overAnimate || overStatistics
+           || overColliders || overDebug;
 }
 
 bool ViewportPanel::drawParticlePanel(EditorContext& context, const ImVec2& origin, const ImVec2& size)

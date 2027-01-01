@@ -201,6 +201,7 @@ void TerrainPanel::draw(EditorContext& context)
     }
     EditorSession& session = context.session;
     TerrainEditing& editing = session.terrainEditing();
+    editing.panelFrame = ImGui::GetFrameCount();
     const Terrain* terrain = editing.target();
     if (!terrain) {
         ImGui::TextWrapped("%s", tr("editor.terrain.noTarget").c_str());

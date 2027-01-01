@@ -6,6 +6,7 @@
 
 #define YQLORA_MAX_DIRECTIONAL_LIGHTS 4
 #define YQLORA_MAX_PUNCTUAL_LIGHTS 32
+#define YQLORA_MAX_WIND_ZONES 8
 
 struct DirectionalLight {
     // Куда свет идёт, единичный.
@@ -29,6 +30,27 @@ struct PunctualLight {
     float volumetric;
 };
 
+// Зона ветра (WindZone), её читает wind.glsl.
+struct WindZone {
+    mat4 localToWorld;
+    mat4 worldToLocal;
+    // Box: половина размера; Sphere: радиус.
+    vec3 halfSize;
+    float radius;
+    // ZoneShapeType (zone.glsl).
+    int type;
+    float blendDistance;
+    float speed;
+    // 1 - дует от центра.
+    int radial;
+    float turbulence;
+    float turbulenceScale;
+    float gustStrength;
+    float gustFrequency;
+    float gustScale;
+    int seed;
+};
+
 layout(set = 0, binding = 0, std140) uniform Frame {
     // Куда идёт свет солнца, единичный; без солнца hasSun = 0. Солнце -
     // directionalLights[0].
@@ -47,6 +69,12 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     // Время игры, секунды (с её шкалой; на паузе стоит): волны, мерцание,
     // всё, что движется в шейдере.
     float time;
+    // То же по часам, без шкалы времени игры: идёт и при замедлении, но не
+    // на паузе.
+    float unscaledTime;
+    // time прошлого кадра: векторы движения вершин, которые двигает время.
+    float previousTime;
+    int windZoneCount;
     DirectionalLight directionalLights[YQLORA_MAX_DIRECTIONAL_LIGHTS];
     PunctualLight punctualLights[YQLORA_MAX_PUNCTUAL_LIGHTS];
     // Карта тени облаков (CloudsPass): xy - середина квадрата земли (x, z
@@ -57,6 +85,8 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     vec4 giOrigin;
     vec4 giSpacing;
     ivec4 giCounts;
+    // Ветер сцены: глобальные зоны, затем ближние к камере.
+    WindZone windZones[YQLORA_MAX_WIND_ZONES];
 } frame;
 
 layout(set = 1, binding = 0, std140) uniform View {

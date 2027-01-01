@@ -93,6 +93,7 @@
         "particleGizmo": "#7DD3FC",
         "audioGizmo": "#F599D1",
         "volumeGizmo": "#9EDBC7",
+        "windGizmo": "#8CD9FF",
         "terrainBrush": "#FDD973",
         "foliageBrush": "#8CE673",
         "animationKey": "#D9DEE6",

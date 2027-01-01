@@ -9,6 +9,7 @@
 #include "yqlora/scene/Node3D.hpp"
 #include "yqlora/scene/Scene.hpp"
 #include "yqlora/splines/Spline.hpp"
+#include "yqlora/wind/WindSystem.hpp"
 
 #include <glm/geometric.hpp>
 
@@ -83,6 +84,11 @@ ParticleFrame ParticleEmitter::frame() const
         const PhysicsWorld* physics = scene->system<PhysicsWorld>();
         result.gravity = physics ? physics->gravity() : physicsSettingsOf(scene->services()).gravity();
         result.resources = &scene->services().resources();
+        if (const WindSystem* wind = scene->system<WindSystem>(); wind && !wind->zones().empty()) {
+            result.wind = [wind](const Vec3& point) {
+                return wind->velocityAt(point);
+            };
+        }
         if (PhysicsWorld* world = scene->system<PhysicsWorld>()) {
             result.raycast = [world](const Vec3& from, const Vec3& to, LayerMask mask) -> std::optional<ParticleHit> {
                 const Vec3 path = to - from;

@@ -50,7 +50,7 @@ void drawSurfaceCircle(ImDrawList& list, const GizmoContext& context, const Surf
 bool FoliageBrushGizmo::draw(GizmoContext& context)
 {
     FoliageEditing& editing = context.session.foliageEditing();
-    if (!editing.active || !editing.target()) {
+    if (!editing.active || !brushPanelShown(editing.panelFrame) || !editing.target()) {
         if (editing.stroking()) {
             editing.endStroke();
         }

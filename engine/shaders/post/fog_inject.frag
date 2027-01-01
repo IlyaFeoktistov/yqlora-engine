@@ -12,6 +12,8 @@ layout(set = 2, binding = 0) uniform sampler3D history;
 
 #include <yqlora/lighting.glsl>
 
+#include <yqlora/zone.glsl>
+
 #include "fog.glsl"
 
 layout(location = 0) out vec4 fragColor;
@@ -61,29 +63,18 @@ float fogBillows(vec3 point)
     return mix(valueNoise(point), valueNoise(point * kSecondOctaveScale), kSecondOctaveShare);
 }
 
-// Доля объёма volume в точке position: 1 внутри формы, по краю
-// blendDistance (метры) до 0, как zoneWeight.
+// Доля объёма volume в точке position.
 float fogVolumeWeight(FogVolume volume, vec3 position)
 {
-    if (volume.type == kFogShapeGlobal) {
-        return 1.0;
-    }
-    vec3 local = (volume.worldToLocal * vec4(position, 1.0)).xyz;
-    vec3 closest = local;
-    if (volume.type == kFogShapeBox) {
-        closest = clamp(local, -volume.halfSize, volume.halfSize);
-    } else if (length(local) > volume.radius) {
-        closest = local * (volume.radius / length(local));
-    }
-    if (closest == local) {
-        return 1.0;
-    }
-    if (volume.blendDistance <= 0.0) {
-        return 0.0;
-    }
-    float outside = length(position - (volume.localToWorld * vec4(closest, 1.0)).xyz);
-
-    return clamp(1.0 - outside / volume.blendDistance, 0.0, 1.0);
+    return zoneWeight(
+        volume.type,
+        volume.worldToLocal,
+        volume.localToWorld,
+        volume.halfSize,
+        volume.radius,
+        volume.blendDistance,
+        position
+    );
 }
 
 // Плотность тумана в точке (ослабление на метр) и его линейное альбедо:

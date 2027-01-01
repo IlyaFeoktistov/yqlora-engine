@@ -76,7 +76,7 @@ struct Fixture {
     {
         scene.updateTransforms();
         DebugLines result;
-        scene.drawDebug(result, channels);
+        scene.drawDebug(result, {channels});
 
         return result;
     }
@@ -231,11 +231,11 @@ TEST_CASE_FIXTURE(Fixture, "DebugDraw: frame data has lines only when the frame 
 
     FrameData plain = extractFrame(scene, kAspect);
     CHECK(plain.debugLines.empty());
-    extractDebugLines(scene, {}, plain);
+    extractDebugLines(scene, {DebugChannels{}}, plain);
     CHECK(plain.debugLines.empty());
 
     FrameData debugged = extractFrame(scene, kAspect);
-    extractDebugLines(scene, kGame, debugged);
+    extractDebugLines(scene, {kGame}, debugged);
     REQUIRE(debugged.debugLines.overlay.size() == 2);
     CHECK(debugged.debugLines.tested.empty());
     // Цвет - уже в линейном RGB.

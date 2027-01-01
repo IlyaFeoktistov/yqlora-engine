@@ -66,6 +66,7 @@ void drawKinds(EditorContext& context, const Foliage& foliage)
 {
     EditorSession& session = context.session;
     FoliageEditing& editing = session.foliageEditing();
+    editing.panelFrame = ImGui::GetFrameCount();
     const std::vector<FoliageKind>& kinds = foliage.current()->kinds;
     if (kinds.empty()) {
         ImGui::TextWrapped("%s", tr("editor.foliage.noKinds").c_str());

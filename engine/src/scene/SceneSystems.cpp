@@ -76,10 +76,10 @@ void SceneSystems::updateTransforms()
     }
 }
 
-void SceneSystems::drawDebug(DebugLines& lines, const DebugChannels& channels)
+void SceneSystems::drawDebug(DebugLines& lines, const DebugRequest& request)
 {
     for (const auto& system : m_systems) {
-        system->drawDebug(lines, channels);
+        system->drawDebug(lines, request);
     }
 }
 

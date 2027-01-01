@@ -1,0 +1,27 @@
+{
+    "cellularDistance": "EuclideanSq",
+    "cellularJitter": 1.0,
+    "cellularReturn": "Distance",
+    "fractal": "FBm",
+    "frequency": 0.019999999552965164,
+    "gain": 0.5,
+    "kind": "Perlin",
+    "lacunarity": 2.0,
+    "octaves": 5,
+    "offset": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "pingPongStrength": 2.0,
+    "seed": 5,
+    "version": 1,
+    "warp": "None",
+    "warpAmplitude": 30.0,
+    "warpFractal": "None",
+    "warpFrequency": 0.05000000074505806,
+    "warpGain": 0.5,
+    "warpLacunarity": 2.0,
+    "warpOctaves": 3,
+    "weightedStrength": 0.0
+}

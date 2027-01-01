@@ -209,6 +209,7 @@ void ParticleSimulation::step(float deltaSeconds, const ParticleFrame& frame)
         .events = m_program.recordsEvents ? &m_events : nullptr,
         .time = m_elapsed,
         .resources = frame.resources,
+        .wind = frame.wind ? &frame.wind : nullptr,
     };
     m_elapsed += deltaSeconds;
     for (const ParticleProgram::Step& programStep : m_program.steps) {

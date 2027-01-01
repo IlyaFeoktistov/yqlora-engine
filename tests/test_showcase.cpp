@@ -90,6 +90,8 @@
 #include <yqlora/navigation/NavigationSettings.hpp>
 #include <yqlora/navigation/NavigationSurface.hpp>
 #include <yqlora/navigation/NavigationWorld.hpp>
+#include <yqlora/noise/NoiseFile.hpp>
+#include <yqlora/noise/NoiseTexture.hpp>
 #include <yqlora/particles/ParticleEffectFile.hpp>
 #include <yqlora/particles/ParticleEmitter.hpp>
 #include <yqlora/particles/ParticleModules.hpp>
@@ -161,6 +163,8 @@
 #include <yqlora/ui/UiCanvas.hpp>
 #include <yqlora/ui/UiInputSystem.hpp>
 #include <yqlora/ui/UiSystem.hpp>
+#include <yqlora/wind/WindSystem.hpp>
+#include <yqlora/wind/WindZone.hpp>
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -208,6 +212,8 @@ constexpr Vec3 kAiYardAt{60.0f, 0.0f, 60.0f};
 constexpr Vec3 kHillsAt{0.0f, 0.0f, 70.0f};
 // За кольцом поезда на западе: поляна среди леса.
 constexpr Vec3 kForestAt{-125.0f, 0.0f, 55.0f};
+// За кольцом поезда на востоке: луг с ветром и столбы с шумом.
+constexpr Vec3 kWindAt{125.0f, 0.0f, 55.0f};
 // Площадки кварталов (полы под ними), метры по X и Z.
 constexpr Vec3 kVillageArea{64.0f, 0.0f, 64.0f};
 constexpr Vec3 kSmallArea{40.0f, 0.0f, 40.0f};
@@ -237,6 +243,7 @@ constexpr WorldArea kWorldAreas[] = {
     {"AI Yard", kAiYardAt, kSmallArea, "showcase.sign.aiYard"},
     {"Hills", kHillsAt, kHillsArea, "showcase.sign.hills", true},
     {"Forest", kForestAt, kSmallArea, "showcase.sign.forest", true},
+    {"Wind", kWindAt, kSmallArea, "showcase.sign.wind", true},
 };
 // Земля между кварталами чуть ниже их полов: полы не мерцают в ней.
 constexpr float kGroundBelowFloors = 0.02f;
@@ -490,6 +497,30 @@ constexpr Text kTexts[] = {
      "the instance it hit",
      "Ударьте дерево (левая кнопка мыши) - оно пропадёт вместе со стволом: скрипт удара зовёт Foliage::remove для "
      "экземпляра, в который попал"},
+    {"showcase.sign.wind", "The meadow: wind and noise", "Луг: ветер и шумы"},
+    {"showcase.hint.wind",
+     "One wind zone blows over the whole world: grass, flowers and tree crowns sway in it, gusts roll over the "
+     "meadow as waves, and the wind sound grows with each gust. In the editor: Gizmos > Wind shows the field as arrows",
+     "Одна зона ветра дует над всем миром: в ней качаются трава, цветы и кроны деревьев, порывы катятся по лугу "
+     "волнами, а звук ветра растёт с каждым порывом. В редакторе: Гизмо > Ветер показывает поле стрелками"},
+    {"showcase.hint.blast",
+     "A blast of wind every five seconds: a radial zone blows out from the orange mine, the grass lies down in a ring "
+     "and rises again. The wind sound reads the same field, so it roars at the same moment",
+     "Взрыв ветра раз в пять секунд: радиальная зона дует от оранжевой мины, трава ложится кольцом и встаёт. Звук "
+     "ветра читает то же поле, поэтому шумит в тот же миг"},
+    {"showcase.hint.draught",
+     "A draught between the two beams: a box zone adds its own strong wind to the wind of the world, the grass inside "
+     "lies flat in a strip",
+     "Сквозняк между двумя балками: зона-коробка добавляет к ветру мира свой сильный, трава внутри ложится полосой"},
+    {"showcase.hint.windSmoke",
+     "The same smoke from two chimneys: the left one has the Wind module and drifts with the wind, the right one "
+     "rises straight",
+     "Один и тот же дым из двух труб: у левой модуль Ветер, и её дым сносит ветром, у правой он поднимается прямо"},
+    {"showcase.hint.noise",
+     "Noise textures: clouds from a shared noise file, stones from cellular noise as a normal map, ridges from "
+     "ridged noise. The same noise works in scripts, shaders, the terrain brush and particles",
+     "Текстуры шума: облака из общего файла шума, камни из ячеистого шума картой нормалей, хребты из шума Ridged. "
+     "Тот же шум работает в скриптах, шейдерах, кисти ландшафта и частицах"},
     {"showcase.sign.paths", "The paths: navigation", "Тропы: навигация"},
     {"showcase.hint.paths",
      "Paths: characters walk a baked navigation map. Blue lines are the map, yellow - their paths",
@@ -647,6 +678,13 @@ struct Assets {
     ResourceId lampFlicker = 0;
     ResourceId flames = 0;
     ResourceId smoke = 0;
+    // Тот же дым без модуля ветра: рядом с обычным видно, что ветер делает.
+    ResourceId stillSmoke = 0;
+    // Материалы столбов шума: текстура цвета из общего шума, ячейки картой
+    // нормалей, хребты.
+    ResourceId noiseCloudsMaterial = 0;
+    ResourceId noiseStonesMaterial = 0;
+    ResourceId noiseRidgesMaterial = 0;
     ResourceId embers = 0;
     ResourceId rain = 0;
     ResourceId portalSparks = 0;
@@ -886,7 +924,15 @@ ParticleEffectData flames(ResourceId material)
     return effect;
 }
 
-ParticleEffectData smoke()
+// Гибкость на ветру мелочи и деревьев мира (поле материала windFlexibility).
+constexpr float kGrassFlexibility = 1.0f;
+constexpr float kFlowersFlexibility = 0.8f;
+constexpr float kTreeFlexibility = 0.06f;
+// Дым костров и труб догоняет ветер мира примерно за полторы секунды.
+constexpr float kSmokeWindInfluence = 0.6f;
+
+// windInfluence 0 - без модуля ветра.
+ParticleEffectData smoke(float windInfluence)
 {
     ParticleEffectData effect;
     effect.material = {builtin::kLitParticleMaterial};
@@ -925,6 +971,9 @@ ParticleEffectData smoke()
         makeParticleModule(size),
         makeParticleModule(spin),
     };
+    if (windInfluence > 0.0f) {
+        effect.modules.push_back(makeParticleModule(WindModule{.influence = windInfluence}));
+    }
 
     return effect;
 }
@@ -1334,6 +1383,15 @@ CharacterAnimator& addDummyAnimator(const Generator& generator, Node& node)
     animator.crouchSpeed = kDummyCrouchSpeed;
 
     return animator;
+}
+
+// visit для узла и всех узлов его ветки.
+void forEachInBranch(Node& node, const std::function<void(Node&)>& visit)
+{
+    visit(node);
+    for (const auto& child : node.children()) {
+        forEachInBranch(*child, visit);
+    }
 }
 
 // Слой узла и всей его ветки.
@@ -4676,6 +4734,97 @@ void buildForest(const Generator& generator, Node3D& area)
     hint(generator, area, "Chop Hint", {-9.0f, 0.0f, 0.0f}, {6.0f, 3.0f, 8.0f}, "showcase.hint.chop");
 }
 
+// Ветер мира: одна глобальная зона с порывами и вихрями и звук ветра,
+// громкость которого идёт за ветром у слушателя (скрипт WindSound).
+void addWorldWind(const Generator& generator, Node& root)
+{
+    Node3D& node = at(root, "World Wind", Vec3(0.0f, 0.0f, 0.0f));
+    node.transform().setRotationDegrees({0.0f, 60.0f, 0.0f});
+    auto& wind = node.addComponent<WindZone>();
+    wind.speed = 3.0f;
+    wind.gustStrength = 0.8f;
+    wind.gustFrequency = 8.0f;
+    wind.gustScale = 25.0f;
+    wind.turbulence = 0.25f;
+    wind.turbulenceScale = 12.0f;
+    auto& sound = node.addComponent<AudioSource>();
+    sound.setClip(generator.sound("Wind"));
+    sound.setLoop(true);
+    SpatialSound flat = sound.spatialSound();
+    flat.spatial = 0.0f;
+    sound.setSpatialSound(flat);
+    generator.script(node, "WindSound", {{"fullSpeed", 12.0f}, {"maxVolume", 0.7f}});
+}
+
+// Квартал "Ветер": луг, где видно ветер мира, взрыв ветра раз в пять
+// секунд, сквозняк полосой, две трубы - дым с модулем ветра и без, и
+// столбы с текстурами шума.
+void buildWind(const Generator& generator, Node3D& area)
+{
+    const Assets& assets = generator.assets;
+    hint(generator, area, "Wind Hint", {0.0f, 0.0f, 14.0f}, {8.0f, 3.0f, 6.0f}, "showcase.hint.wind");
+
+    // Взрыв: зона-сфера дует от центра, скрипт раз в 5 секунд поднимает её
+    // скорость и роняет обратно; звук ветра мира слышит тот же порыв.
+    Node3D& blast = at(area, "Blast", {0.0f, 0.0f, 0.0f});
+    auto& burst = blast.addComponent<WindZone>();
+    burst.shape = {.type = ZoneShapeType::Sphere, .radius = 3.0f, .blendDistance = 7.0f};
+    burst.radial = true;
+    burst.speed = 0.0f;
+    burst.turbulence = 0.15f;
+    burst.gustStrength = 0.0f;
+    generator.script(blast, "WindPulse", {{"period", 5.0f}, {"burst", 1.2f}, {"blastSpeed", 14.0f}});
+    block(blast, "Mine", BlockoutKind::Cylinder, {0.6f, 0.15f, 0.6f}, Vec3(0.0f), builtin::kBlockoutOrangeMaterial);
+    hint(generator, area, "Blast Hint", {0.0f, 0.0f, 5.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.blast");
+
+    // Сквозняк: коробка, в которой к ветру мира добавляется свой, сильный.
+    Node3D& draught = at(area, "Draught", {-11.0f, 0.0f, -6.0f});
+    auto& gap = draught.addComponent<WindZone>();
+    gap.shape = {.type = ZoneShapeType::Box, .size = {5.0f, 4.0f, 16.0f}, .blendDistance = 1.5f};
+    gap.speed = 9.0f;
+    gap.turbulence = 0.4f;
+    gap.gustStrength = 0.3f;
+    for (const float z : {-8.5f, 8.5f}) {
+        block(
+            draught,
+            z < 0.0f ? "Gate Far" : "Gate Near",
+            BlockoutKind::Box,
+            {5.0f, 0.3f, 0.3f},
+            {0.0f, 2.2f, z},
+            builtin::kBlockoutDarkMaterial
+        );
+    }
+    hint(generator, area, "Draught Hint", {-11.0f, 0.0f, 4.0f}, {6.0f, 3.0f, 4.0f}, "showcase.hint.draught");
+
+    // Трубы: одинаковый дым, у левой с модулем ветра, у правой без.
+    for (const auto& [name, x, effect] : std::vector<std::tuple<std::string, float, ResourceId>>{
+             {"Chimney Wind", 9.0f, assets.smoke},
+             {"Chimney Still", 13.0f, assets.stillSmoke},
+         }) {
+        Node3D& chimney = block(
+            area,
+            name,
+            BlockoutKind::Box,
+            {1.0f, 3.0f, 1.0f},
+            {x, 1.5f, -10.0f},
+            builtin::kBlockoutDarkMaterial
+        );
+        addEmitter(chimney, "Smoke", effect, {0.0f, 1.7f, 0.0f});
+    }
+    hint(generator, area, "Smoke Hint", {11.0f, 0.0f, -6.0f}, {7.0f, 3.0f, 4.0f}, "showcase.hint.windSmoke");
+
+    // Столбы шума: текстура цвета из общего шума Clouds, камни картой
+    // нормалей из ячеистого шума, хребты из Ridged.
+    for (const auto& [name, x, material] : std::vector<std::tuple<std::string, float, ResourceId>>{
+             {"Noise Clouds", 7.0f, assets.noiseCloudsMaterial},
+             {"Noise Stones", 11.0f, assets.noiseStonesMaterial},
+             {"Noise Ridges", 15.0f, assets.noiseRidgesMaterial},
+         }) {
+        block(area, name, BlockoutKind::Box, {2.0f, 3.0f, 2.0f}, {x, 1.5f, 9.0f}, material);
+    }
+    hint(generator, area, "Noise Hint", {11.0f, 0.0f, 5.0f}, {9.0f, 3.0f, 4.0f}, "showcase.hint.noise");
+}
+
 // Участок сетки высот field (side отсчётов через step) вокруг точки мира
 // centre стороной size для эрозии; force - сила кисти, гаснет к краю.
 editor::ErosionGrid erosionGrid(
@@ -5025,6 +5174,8 @@ void buildWorld(const Generator& generator, Scene& scene)
     buildAiYard(generator, scene, *areas.at("AI Yard"));
     buildHills(generator, *areas.at("Hills"));
     buildForest(generator, *areas.at("Forest"));
+    buildWind(generator, *areas.at("Wind"));
+    addWorldWind(generator, root);
     buildRailway(scene);
     addWorldTerrain(generator, scene);
 
@@ -5241,6 +5392,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
          {"scenes",
           "effects",
           "materials",
+          "noise",
           "physics",
           "prefabs",
           "terrain",
@@ -5256,7 +5408,7 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         }
     }
     for (const char* folder :
-         {"scenes", "effects", "materials", "physics", "prefabs", "terrain", "ui", "translations"}) {
+         {"scenes", "effects", "materials", "noise", "physics", "prefabs", "terrain", "ui", "translations"}) {
         fs::create_directories(kShowcase / folder);
     }
     auto project = Project::create(kShowcase, "Showcase", registry);
@@ -5459,10 +5611,20 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.bush = plant("Bush", true);
     const ResourceId grassModel = plant("Grass", false);
     const ResourceId flowersModel = plant("Flowers", false);
+    // Копия материала модели с гибкостью на ветру: так мелочь и деревья
+    // качаются в ветре мира.
+    const auto swaying = [&](const std::string& name, ResourceId source, float flexibility) {
+        const MaterialData* imported = services.resources().get<MaterialData>(source).data;
+        REQUIRE(imported);
+        MaterialData data = *imported;
+        data.values["windFlexibility"] = {flexibility};
+
+        return material(name.c_str(), data);
+    };
     assets.grassMesh = nested(grassModel, kinds::kMesh);
-    assets.grassMaterial = nested(grassModel, kinds::kMaterial);
+    assets.grassMaterial = swaying("Grass Wind", nested(grassModel, kinds::kMaterial), kGrassFlexibility);
     assets.flowersMesh = nested(flowersModel, kinds::kMesh);
-    assets.flowersMaterial = nested(flowersModel, kinds::kMaterial);
+    assets.flowersMaterial = swaying("Flowers Wind", nested(flowersModel, kinds::kMaterial), kFlowersFlexibility);
 
     // Звуки делает tools/generate_showcase_sounds.py; здесь только ID.
     for (const auto& entry : fs::directory_iterator(kShowcase / "sounds")) {
@@ -5488,7 +5650,8 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
         return generator.add(file);
     };
     assets.flames = effect("Flames", flames(assets.flameMaterial));
-    assets.smoke = effect("Smoke", smoke());
+    assets.smoke = effect("Smoke", smoke(kSmokeWindInfluence));
+    assets.stillSmoke = effect("Still Smoke", smoke(0.0f));
     assets.embers = effect("Embers", embers());
     assets.portalSparks = effect("PortalSparks", portalSparks());
     assets.punchImpact = effect("PunchImpact", punchImpact());
@@ -5496,6 +5659,49 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     assets.rain = effect("Rain", rain(assets.splash));
     assets.paintBalls = effect("PaintBalls", paintBalls(assets.paintSplatMaterial));
     assets.wireSparks = effect("WireSparks", wireSparks());
+
+    // Шумы уголка "Ветер": общий шум облаков и текстуры столбов - из него и
+    // из своих шумов.
+    const fs::path cloudsFile = fs::path("noise") / (std::string("Clouds") + std::string(kNoiseFileExtension));
+    REQUIRE(writeNoiseFile(
+        kShowcase / cloudsFile,
+        {.kind = NoiseKind::Perlin, .seed = 5, .frequency = 0.02f, .fractal = NoiseFractal::FBm, .octaves = 5}
+    ));
+    const ResourceId clouds = generator.add(cloudsFile);
+    const auto noiseTexture = [&](const char* name, const NoiseTextureSettings& settings) {
+        const fs::path file = fs::path("noise") / (std::string(name) + std::string(kNoiseTextureFileExtension));
+        REQUIRE(writeNoiseTextureFile(kShowcase / file, settings));
+
+        return generator.add(file);
+    };
+    MaterialData cloudsLook;
+    cloudsLook.values["baseColor"] = {0.75f, 0.85f, 1.0f, 1.0f};
+    cloudsLook.textures["baseColorMap"] = noiseTexture(
+        "Clouds",
+        {.noise = {clouds}, .seamless = true, .colorSpace = ColorSpace::Srgb}
+    );
+    assets.noiseCloudsMaterial = material("Noise Clouds", cloudsLook);
+    MaterialData stonesLook;
+    stonesLook.values["baseColor"] = {0.55f, 0.52f, 0.48f, 1.0f};
+    stonesLook.values["roughness"] = {0.85f};
+    stonesLook.textures["normalMap"] = noiseTexture(
+        "Stones",
+        {.settings = {.kind = NoiseKind::Cellular, .frequency = 0.03f, .cellularReturn = CellularReturn::Distance2Sub},
+         .seamless = true,
+         .mapType = NoiseTextureMap::NormalMap,
+         .bumpStrength = 6.0f}
+    );
+    assets.noiseStonesMaterial = material("Noise Stones", stonesLook);
+    MaterialData ridgesLook;
+    ridgesLook.values["baseColor"] = {1.0f, 0.75f, 0.45f, 1.0f};
+    ridgesLook.textures["baseColorMap"] = noiseTexture(
+        "Ridges",
+        {.settings =
+             {.kind = NoiseKind::Perlin, .seed = 9, .frequency = 0.015f, .fractal = NoiseFractal::Ridged, .octaves = 4},
+         .seamless = true,
+         .colorSpace = ColorSpace::Srgb}
+    );
+    assets.noiseRidgesMaterial = material("Noise Ridges", ridgesLook);
 
     // Меш пруда - вложенный ресурс модели: модель читается и раздаёт ID.
     const ResourceId pondModel = generator.add(fs::path("models") / "Pond.gltf");
@@ -5623,6 +5829,26 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     const auto tree = [&](const char* name, ResourceId model, float radius, float height) {
         return savePrefab(name, [&](Node3D& root) {
             REQUIRE(root.scene()->instantiate(Ref<Prefab>{model}, root));
+            // Материалы модели - копиями с гибкостью дерева: крона качается.
+            std::map<ResourceId, ResourceRef> copies;
+            forEachInBranch(root, [&](Node& node) {
+                auto* renderer = node.getComponent<MeshRenderer>();
+                if (!renderer) {
+                    return;
+                }
+                std::vector<ResourceRef> materials = renderer->materials();
+                for (ResourceRef& slot : materials) {
+                    if (slot.id == 0) {
+                        continue;
+                    }
+                    if (!copies.contains(slot.id)) {
+                        const std::string copy = std::string(name) + " Wind " + std::to_string(copies.size() + 1);
+                        copies[slot.id] = {swaying(copy, slot.id, kTreeFlexibility)};
+                    }
+                    slot = copies[slot.id];
+                }
+                renderer->setMaterials(std::move(materials));
+            });
             auto& trunk = root.addComponent<CapsuleCollider>();
             trunk.setRadius(radius);
             trunk.setHeight(height);
@@ -6661,6 +6887,48 @@ TEST_CASE(
         {.ignore = {player->id()}}
     );
     CHECK_FALSE((hit && foliage->instanceAt(*hit)));
+}
+
+TEST_CASE("Showcase: on the meadow the blast blows out in pulses, the wind sound follows it, smoke drifts")
+{
+    Showcase showcase;
+    startInArea(showcase, "Wind");
+    auto* blast = findInLevel<Node3D>(showcase, "Wind/Blast");
+    auto* sound = findInLevel<AudioSource>(showcase, "World Wind");
+    auto* drifting = findInLevel<ParticleEmitter>(showcase, "Wind/Chimney Wind/Smoke");
+    auto* still = findInLevel<ParticleEmitter>(showcase, "Wind/Chimney Still/Smoke");
+    REQUIRE(blast);
+    REQUIRE(sound);
+    REQUIRE(drifting);
+    REQUIRE(still);
+    WindSystem& wind = *showcase.game.system<WindSystem>();
+    // Трава у мины, в двух метрах от неё.
+    const Vec3 nearMine = blast->worldPosition() + Vec3(2.0f, 0.5f, 0.0f);
+    float calmest = std::numeric_limits<float>::max();
+    float strongest = 0.0f;
+    float loudest = 0.0f;
+    // Окно чуть больше периода взрыва: один взрыв и затишье после.
+    for (int i = 0; i < 60; ++i) {
+        showcase.run(0.1f);
+        const float speed = glm::length(wind.velocityAt(nearMine));
+        calmest = std::min(calmest, speed);
+        strongest = std::max(strongest, speed);
+        loudest = std::max(loudest, sound->volume());
+    }
+    // Ветер мира - около 3 м/с с порывами; пик взрыва короткий и попадает
+    // между отсчётами, но и так добавляет больше 6.
+    CHECK(strongest > calmest + 6.0f);
+    CHECK(loudest > 0.3f);
+    // Дым с модулем ветра уходит вбок, без него - поднимается прямо.
+    const auto sideways = [](const ParticleEmitter& emitter) {
+        float sum = 0.0f;
+        for (const Vec3& velocity : emitter.particles().velocities) {
+            sum += glm::length(Vec2(velocity.x, velocity.z));
+        }
+
+        return emitter.particleCount() > 0 ? sum / static_cast<float>(emitter.particleCount()) : 0.0f;
+    };
+    CHECK(sideways(*drifting) > sideways(*still) + 1.0f);
 }
 
 TEST_CASE("Showcase: trees and bushes have levels of detail and baked impostors for the distance")

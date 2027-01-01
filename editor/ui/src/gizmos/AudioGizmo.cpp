@@ -12,29 +12,7 @@
 #include "yqlora/editor/ShapeGizmoLines.hpp"
 #include "yqlora/scene/Node3D.hpp"
 
-#include <glm/geometric.hpp>
-
 namespace yqlora::editor {
-
-namespace {
-
-// Мировая матрица узла без масштаба: сферы источника - в метрах, а не в
-// масштабе узла.
-Mat4 unscaled(const Node3D& node)
-{
-    const Mat4& world = node.worldMatrix();
-    Mat4 result(1.0f);
-    for (int axis = 0; axis < 3; ++axis) {
-        const Vec3 column(world[axis]);
-        const float length = glm::length(column);
-        result[axis] = Vec4(length > 0.0f ? column / length : column, 0.0f);
-    }
-    result[3] = world[3];
-
-    return result;
-}
-
-} // namespace
 
 bool AudioGizmo::draw(GizmoContext& context)
 {
@@ -49,7 +27,7 @@ bool AudioGizmo::draw(GizmoContext& context)
             continue;
         }
         if (const auto* source = dynamic_cast<const AudioSource*>(component.get())) {
-            drawDebugLines(list, context, spatialSoundLines(source->spatialSound()), unscaled(*node), color);
+            drawDebugLines(list, context, spatialSoundLines(source->spatialSound()), unscaledWorld(*node), color);
         } else if (const auto* reverb = dynamic_cast<const ReverbZone*>(component.get())) {
             drawDebugLines(list, context, zoneShapeLines(reverb->shape, worldScale(*node)), node->worldMatrix(), color);
         } else if (const auto* ambient = dynamic_cast<const AmbientZone*>(component.get())) {

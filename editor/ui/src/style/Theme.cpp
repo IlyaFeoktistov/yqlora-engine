@@ -183,6 +183,7 @@ void applyEditorColors(const Json& json, EditorColors& colors)
     read("particleGizmo", colors.particleGizmo);
     read("audioGizmo", colors.audioGizmo);
     read("volumeGizmo", colors.volumeGizmo);
+    read("windGizmo", colors.windGizmo);
     read("terrainBrush", colors.terrainBrush);
     read("foliageBrush", colors.foliageBrush);
     read("animationKey", colors.animationKey);
