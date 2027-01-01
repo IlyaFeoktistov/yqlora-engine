@@ -26,7 +26,7 @@ struct VehiclePedals {
 YQLORA_API VehiclePedals vehiclePedals(float speed, float throttle, float brake);
 
 // Готовое управление машиной (Vehicle на том же узле) с действий ввода:
-// газ, тормоз (он же задний ход), руль, ручник. Руль доходит до упора за
+// газ, тормоз (он же задний ход), руль, ручник, переворот на колёса. Руль доходит до упора за
 // 1 / steerRate секунды и слабеет с ростом скорости до highSpeedSteer на
 // highSpeed, так что на скорости машину не разворачивает от касания
 // клавиши. Действия - из группы Vehicle; контекст ввода машины пускает их,
@@ -97,6 +97,17 @@ public:
         m_steerAction = action;
     }
 
+    // Поставить перевёрнутую машину на колёса (Vehicle::recover).
+    const std::string& recoverAction() const
+    {
+        return m_recoverAction;
+    }
+
+    void setRecoverAction(const std::string& action)
+    {
+        m_recoverAction = action;
+    }
+
     const std::string& handbrakeAction() const
     {
         return m_handbrakeAction;
@@ -121,6 +132,7 @@ private:
     std::string m_brakeAction = "Brake";
     std::string m_steerAction = "Steer";
     std::string m_handbrakeAction = "Handbrake";
+    std::string m_recoverAction = "Recover";
     // Руль сейчас, от -1 до 1: догоняет ввод со скоростью steerRate.
     float m_steer = 0.0f;
 };

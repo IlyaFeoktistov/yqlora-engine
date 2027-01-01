@@ -111,7 +111,7 @@
         "showcase.hint.tower": "Glued crates: fixed joints that break under a hit - throw a crate",
         "showcase.hint.turnstile": "A turnstile on a hinge with a motor",
         "showcase.hint.vault": "The treasure: you made it",
-        "showcase.hint.villageCar": "A car to drive at once: come up and press E. W - throttle, S - brake and, almost at a stop, reverse, A and D - steering, Space - handbrake, E again - get out. The road to the north-east leads to the test ground and the race track",
+        "showcase.hint.villageCar": "A car to drive at once: come up and press E. W - throttle, S - brake and, almost at a stop, reverse, A and D - steering, Space - handbrake, F - back on the wheels after a roll, E again - get out. The road to the north-east leads to the test ground and the race track",
         "showcase.hint.walls": "A radio behind each wall: wood muffles, stone lets almost nothing through, glass lets more",
         "showcase.hint.wind": "One wind zone blows over the whole world: grass, flowers and tree crowns sway in it, gusts roll over the meadow as waves, and the wind sound grows with each gust. In the editor: Gizmos > Wind shows the field as arrows",
         "showcase.hint.windSmoke": "The same smoke from two chimneys: the left one has the Wind module and drifts with the wind, the right one rises straight",

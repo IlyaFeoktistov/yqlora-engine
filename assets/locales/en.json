@@ -2359,7 +2359,8 @@
         "throttleAction": "Throttle action",
         "brakeAction": "Brake action",
         "steerAction": "Steering action",
-        "handbrakeAction": "Handbrake action"
+        "handbrakeAction": "Handbrake action",
+        "recoverAction": "Recover action"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -4296,7 +4297,8 @@
             "throttleAction": "The input action of the throttle pedal (an axis from 0 to 1).",
             "brakeAction": "The input action of the brake pedal (an axis from 0 to 1); almost at a stop it drives backwards.",
             "steerAction": "The input action of steering (an axis from -1, left, to 1, right).",
-            "handbrakeAction": "The input action of the handbrake (a button)."
+            "handbrakeAction": "The input action of the handbrake (a button).",
+            "recoverAction": "The input action that puts a vehicle lying on its side or roof back on its wheels (a button)."
         }
     },
     "builtinMesh": {
@@ -4580,7 +4582,8 @@
         "Throttle": "Throttle",
         "Brake": "Brake and reverse",
         "Steer": "Steering",
-        "Handbrake": "Handbrake"
+        "Handbrake": "Handbrake",
+        "Recover": "Put back on wheels"
     },
     "menu": {
         "settings": "Settings",

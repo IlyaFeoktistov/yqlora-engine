@@ -1,9 +1,15 @@
 #include "yqlora/physics/Vehicle.hpp"
 
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/PhysicsWorldAccess.hpp"
+#include "yqlora/physics/RigidBody.hpp"
 #include "yqlora/scene/Node.hpp"
+#include "yqlora/scene/Node3D.hpp"
+
+#include <glm/trigonometric.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 
 namespace yqlora {
@@ -189,6 +195,35 @@ std::vector<VehicleWheel*> Vehicle::wheels() const
     collect(*node);
 
     return found;
+}
+
+bool Vehicle::isTipped() const
+{
+    const auto* node = dynamic_cast<const Node3D*>(owner());
+
+    return node && node->worldUp().y < std::cos(glm::radians(kVehicleTippedAngle));
+}
+
+bool Vehicle::recover()
+{
+    auto* node = dynamic_cast<Node3D*>(owner());
+    if (!node || !isTipped()) {
+        return false;
+    }
+    // Курс - по оси вперёд на плане; у машины, стоящей на носу, - по верху.
+    const Vec3 forward = node->worldForward();
+    const Vec3 heading = std::abs(forward.y) < 1.0f - math::kEpsilon ? forward : node->worldUp();
+    const Pose upright{
+        .position = node->worldPosition() + math::kWorldUp * kVehicleRecoverLift,
+        .rotation = lookRotationOf(yawDegreesOf(heading), 0.0f),
+    };
+    node->setWorldMatrix(worldWithPose(node->worldMatrix(), upright));
+    if (auto* body = node->getComponent<RigidBody>()) {
+        body->setVelocity(Vec3(0.0f));
+        body->setAngularVelocity(Vec3(0.0f));
+    }
+
+    return true;
 }
 
 int Vehicle::wheelCount() const

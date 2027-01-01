@@ -1,8 +1,8 @@
 {
-    "id": "2099aefa855449f8",
+    "id": "ad73952e235b1b36",
     "subresources": {
-        "material:Petals": "63b38b5ed5c0ca5e",
-        "mesh:Flowers": "d97912216c0dc04f"
+        "material:Petals": "c5f03349081ec2b9",
+        "mesh:Flowers": "44d46f4562cb4e5a"
     },
     "version": 1
 }

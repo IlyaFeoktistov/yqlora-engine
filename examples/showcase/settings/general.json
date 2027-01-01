@@ -5,14 +5,14 @@
         "gameName": "Yqlora Showcase",
         "gameVersion": "0.0.1",
         "globalNodes": [
-            "db6db094fd81dfc6"
+            "b7317d8bf32c9636"
         ],
         "icon": "0000000000000000",
         "splashScreens": [],
-        "startupScene": "522d984b6a5ea6a2",
+        "startupScene": "994e83fe6c633167",
         "translations": [
-            "e91f9f686f1cbeea",
-            "cfc5bca935cd605b"
+            "ec88c8da7f857d75",
+            "a13d5b365459c684"
         ]
     },
     "version": 2

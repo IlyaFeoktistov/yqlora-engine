@@ -60,6 +60,7 @@ std::vector<InputAction> defaultInputActions()
             kVehicleInputGroup
         ),
         button("Handbrake", {{"Space"}, {"GamepadSouth"}}, kVehicleInputGroup),
+        button("Recover", {{"F"}, {"GamepadNorth"}}, kVehicleInputGroup),
         // Без группы: открывает меню паузы и закрывает его, поэтому работает
         // под любым контекстом.
         button("Pause", {{"Escape"}, {"GamepadStart"}}, {}),

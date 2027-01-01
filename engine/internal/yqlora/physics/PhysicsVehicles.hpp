@@ -3,6 +3,7 @@
 // Только для кода движка, который включает Jolt (Jolt.h - раньше этого файла).
 
 #include "yqlora/math/Math.hpp"
+#include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/Vehicle.hpp"
 #include "yqlora/scene/ObjectId.hpp"
 
@@ -42,6 +43,9 @@ public:
     void sync();
     void beforeStep();
     void afterStep();
+    // Узлы колёс - между двумя последними шагами; fraction - доля шага,
+    // см. GameTime::fixedStepFraction.
+    void interpolate(float fraction);
 
     std::size_t vehicleCount() const;
     void drawDebug(DebugLines& lines) const;
@@ -56,6 +60,11 @@ private:
         Quat joltRest{1.0f, 0.0f, 0.0f, 0.0f};
         // Масштаб узла колеса в мире: узел переставляется без него.
         Vec3 scale{1.0f};
+        // Положение колеса в осях тела после двух последних шагов: между
+        // ними узел колеса сглаживается каждый кадр, как тело.
+        Pose previous;
+        Pose current;
+        bool sampled = false;
         bool grounded = false;
     };
 
@@ -72,7 +81,7 @@ private:
     void bodyRemoved(JPH::BodyID id);
     void build(Entry& entry, JPH::BodyID body);
     void remove(Entry& entry);
-    void placeWheels(Entry& entry);
+    void sampleWheels(Entry& entry);
 
     Scene& m_scene;
     JPH::PhysicsSystem& m_system;

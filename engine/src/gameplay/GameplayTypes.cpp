@@ -59,6 +59,12 @@ void registerGameplayTypes(TypeRegistry& registry)
             &VehicleController::handbrakeAction,
             &VehicleController::setHandbrakeAction,
             PropertyHint::InputActionName
+        )
+        .property(
+            "recoverAction",
+            &VehicleController::recoverAction,
+            &VehicleController::setRecoverAction,
+            PropertyHint::InputActionName
         );
 
     registry.registerComponent<PlayerController>()

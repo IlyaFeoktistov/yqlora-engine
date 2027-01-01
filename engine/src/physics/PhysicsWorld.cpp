@@ -204,6 +204,7 @@ void PhysicsWorld::update(float /*deltaSeconds*/)
         m_impl->bodies.interpolate(fraction);
         m_impl->chains.interpolate(fraction);
         m_impl->softBodies.interpolate(fraction);
+        m_impl->vehicles.interpolate(fraction);
     }
 }
 

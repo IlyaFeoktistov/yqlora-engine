@@ -39,6 +39,12 @@ inline constexpr float kVehicleAxleTolerance = 0.1f;
 inline constexpr float kMaxVehicleSteerAngle = 89.0f;
 // Мотоцикл не наклоняется дальше, градусы.
 inline constexpr float kMaxVehicleLeanAngle = 80.0f;
+// Машина, наклонённая сильнее этого, градусы, лежит на боку или крыше:
+// recover ставит её на колёса.
+inline constexpr float kVehicleTippedAngle = 60.0f;
+// На столько метров recover приподнимает машину, чтобы колёса встали на
+// землю, а не в неё.
+inline constexpr float kVehicleRecoverLift = 1.0f;
 
 // Колёсная машина на теле своего узла (RigidBody, подвижное): двигатель с
 // кривой момента, коробка передач, дифференциалы ведущих осей,
@@ -232,6 +238,13 @@ public:
 
     // Включает передачу в коробке Manual (от -1 до числа передач).
     void shiftTo(int gear);
+
+    // Лежит ли машина на боку или крыше (наклон больше kVehicleTippedAngle).
+    bool isTipped() const;
+    // Ставит перевёрнутую машину на колёса: курс тот же, поднята на
+    // kVehicleRecoverLift, скорость погашена. Стоящую на колёсах не трогает;
+    // false - нечего было делать.
+    bool recover();
 
     // Колёса машины в порядке дерева; пока машина не построена - те, что
     // под узлом сейчас.

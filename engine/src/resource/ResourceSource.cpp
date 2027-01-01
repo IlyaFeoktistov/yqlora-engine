@@ -11,14 +11,9 @@ namespace fs = std::filesystem;
 
 FileStamp diskStampOf(const fs::path& file)
 {
-    FileStamp stamp;
-    std::error_code ec;
-    stamp.existed = fs::is_regular_file(file, ec);
-    if (stamp.existed) {
-        stamp.time = fs::last_write_time(file, ec);
-    }
+    const std::optional<platform::FileVersion> version = platform::fileVersion(file);
 
-    return stamp;
+    return version ? FileStamp{.existed = true, .version = *version} : FileStamp{};
 }
 
 ProjectFolderSource::ProjectFolderSource(fs::path directory, std::shared_ptr<ImportCache> importCache)

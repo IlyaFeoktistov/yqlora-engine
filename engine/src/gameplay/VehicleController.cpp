@@ -94,6 +94,9 @@ void VehicleController::onUpdate(float deltaSeconds)
         std::clamp(input.actionValue(m_throttleAction), 0.0f, 1.0f),
         std::clamp(input.actionValue(m_brakeAction), 0.0f, 1.0f)
     );
+    if (input.wasActionPressed(m_recoverAction)) {
+        driven->recover();
+    }
     const float handbrake = input.isActionDown(m_handbrakeAction) ? 1.0f : 0.0f;
     driven->setInput(pedals.throttle, pedals.brake, m_steer * steerScale, handbrake);
 }

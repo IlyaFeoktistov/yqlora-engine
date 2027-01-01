@@ -704,28 +704,17 @@ void PhysicsVehicles::afterStep()
                 });
             }
         }
-        placeWheels(entry);
+        sampleWheels(entry);
     }
     for (const auto& event : events) {
         event();
     }
 }
 
-void PhysicsVehicles::placeWheels(Entry& entry)
+void PhysicsVehicles::sampleWheels(Entry& entry)
 {
-    const auto* vehicleNode = dynamic_cast<const Node3D*>(entry.vehicle->owner());
-    if (!vehicleNode) {
-        return;
-    }
-    // Колесо ставится относительно узла машины, а не мира: узел машины
-    // может ещё стоять в сглаженном положении прошлого кадра.
-    const Mat4 vehicleFrame = poseMatrix(poseOf(vehicleNode->worldMatrix()));
     for (std::size_t i = 0; i < entry.wheels.size(); ++i) {
-        const Wheel& wheel = entry.wheels[i];
-        auto* node = dynamic_cast<Node3D*>(wheel.component->owner());
-        if (!node) {
-            continue;
-        }
+        Wheel& wheel = entry.wheels[i];
         const JPH::Mat44 transform = entry.constraint->GetWheelLocalTransform(
             static_cast<JPH::uint>(i),
             kWheelModelRight,
@@ -736,9 +725,31 @@ void PhysicsVehicles::placeWheels(Entry& entry)
             fromJolt(transform.GetTranslation()),
             glm::normalize(turn * glm::inverse(wheel.joltRest) * wheel.rest),
         };
-        // Родитель колеса сдвинут вместе с узлом машины, поэтому местное
-        // положение узла выходит верным относительно тела.
-        node->setWorldMatrix(vehicleFrame * poseMatrix(inBody) * glm::scale(Mat4(1.0f), wheel.scale));
+        wheel.previous = wheel.sampled ? wheel.current : inBody;
+        wheel.current = inBody;
+        wheel.sampled = true;
+    }
+}
+
+void PhysicsVehicles::interpolate(float fraction)
+{
+    for (auto& [id, entry] : m_vehicles) {
+        const auto* vehicleNode = entry.constraint ? dynamic_cast<const Node3D*>(entry.vehicle->owner()) : nullptr;
+        if (!vehicleNode) {
+            continue;
+        }
+        // Колесо ставится относительно узла машины, а не мира: узел машины
+        // сглажен так же, и его родитель сдвинут вместе с ним, поэтому
+        // местное положение узла выходит верным относительно тела.
+        const Mat4 vehicleFrame = poseMatrix(poseOf(vehicleNode->worldMatrix()));
+        for (const Wheel& wheel : entry.wheels) {
+            auto* node = dynamic_cast<Node3D*>(wheel.component->owner());
+            if (!node || !wheel.sampled) {
+                continue;
+            }
+            const Pose pose = blendPoses(wheel.previous, wheel.current, fraction);
+            node->setWorldMatrix(vehicleFrame * poseMatrix(pose) * glm::scale(Mat4(1.0f), wheel.scale));
+        }
     }
 }
 

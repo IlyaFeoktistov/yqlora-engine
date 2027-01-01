@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yqlora/core/Export.hpp"
+#include "yqlora/platform/Files.hpp"
 #include "yqlora/resource/ResourceLoader.hpp"
 
 #include <filesystem>
@@ -18,7 +19,7 @@ struct PackageFile;
 // замечает, что файл изменился, появился или пропал.
 struct FileStamp {
     bool existed = false;
-    std::filesystem::file_time_type time{};
+    platform::FileVersion version{};
 
     bool operator==(const FileStamp&) const = default;
 };

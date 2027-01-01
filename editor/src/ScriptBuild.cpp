@@ -376,7 +376,7 @@ ScriptBuildResult buildGameModule(const ScriptBuildSetup& setup, LogBuffer& log,
         return result;
     }
     const auto previous = readGameModuleRecord(paths.directory);
-    const auto previousTime = previous ? fs::last_write_time(*previous, ec) : fs::file_time_type{};
+    const auto previousVersion = previous ? platform::fileVersion(*previous) : std::nullopt;
     if (!runCMake(setup, {"--build", toUtf8(paths.build)}, messages, stop)) {
         messages.note(log::Level::Error, stop.stop_requested() ? "Build stopped" : "Building scripts failed");
 
@@ -391,7 +391,7 @@ ScriptBuildResult buildGameModule(const ScriptBuildSetup& setup, LogBuffer& log,
     }
     result.succeeded = true;
     result.library = *library;
-    result.changed = library != previous || fs::last_write_time(*library, ec) != previousTime;
+    result.changed = library != previous || platform::fileVersion(*library) != previousVersion;
     if (messages.announced()) {
         const std::chrono::duration<float> elapsed = std::chrono::steady_clock::now() - started;
         messages.add(log::Level::Info, std::format("Scripts built in {:.1f} s", elapsed.count()));

@@ -1,5 +1,14 @@
 #include "yqlora/platform/Files.hpp"
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#endif
+
 #include <atomic>
 #include <cstdint>
 #include <format>
@@ -16,6 +25,38 @@ namespace {
 constexpr std::string_view kTemporarySuffix = ".tmp";
 
 } // namespace
+
+std::optional<FileVersion> fileVersion(const std::filesystem::path& file)
+{
+#if defined(_WIN32)
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    if (!GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &data)
+        || (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        return std::nullopt;
+    }
+    const auto high = [](DWORD high, DWORD low) {
+        return (static_cast<std::uint64_t>(high) << 32U) | low;
+    };
+
+    return FileVersion{
+        .writeTime = static_cast<std::int64_t>(
+            high(data.ftLastWriteTime.dwHighDateTime, data.ftLastWriteTime.dwLowDateTime)
+        ),
+        .size = high(data.nFileSizeHigh, data.nFileSizeLow),
+    };
+#else
+    struct stat info{};
+    if (stat(file.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) {
+        return std::nullopt;
+    }
+    constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
+
+    return FileVersion{
+        .writeTime = static_cast<std::int64_t>(info.st_mtim.tv_sec) * kNanosecondsPerSecond + info.st_mtim.tv_nsec,
+        .size = static_cast<std::uintmax_t>(info.st_size),
+    };
+#endif
+}
 
 std::optional<std::string> readFile(const std::filesystem::path& file)
 {

@@ -603,3 +603,93 @@ TEST_CASE_FIXTURE(Fixture, "Vehicles: the debug channel draws the wheels only wh
     scene.drawDebug(shown, {vehicles});
     CHECK_FALSE(shown.tested().empty());
 }
+
+TEST_CASE_FIXTURE(
+    Fixture,
+    "Vehicles: at 144 frames a second a moving car turns its wheels a little every frame, without stops and jumps"
+)
+{
+    ground();
+    Vehicle& vehicle = car();
+    nodeOf(vehicle).getComponent<RigidBody>()->setInterpolation(true);
+    vehicle.setInput(1.0f, 0.0f, 0.0f, 0.0f);
+    run(2.0f);
+    Node3D& wheel = nodeOf(*vehicle.wheels().front());
+    constexpr float kFast = 1.0f / 144.0f;
+    Quat previous = wheel.transform().rotation();
+    std::vector<float> turns;
+    for (int i = 0; i < 60; ++i) {
+        scene.advance(kFast);
+        const Quat now = wheel.transform().rotation();
+        // Кратчайший угол: разница поворотов через полный оборот - не 350, а 10 градусов.
+        const float turned = glm::degrees(glm::angle(glm::inverse(previous) * now));
+        turns.push_back(std::min(turned, 360.0f - turned));
+        previous = now;
+    }
+    const auto [least, most] = std::minmax_element(turns.begin(), turns.end());
+    // Шаг физики - раз в 2.4 кадра: без сглаживания колесо то стоит, то прыгает.
+    CHECK(*least > 0.0f);
+    CHECK(*most < 3.0f * *least);
+}
+
+TEST_CASE_FIXTURE(Fixture, "Vehicles: the motorcycle preset has its frame above the axles and stays up in a turn")
+{
+    ground();
+    const auto preset = editor::VehiclePreset::Motorcycle;
+    std::unique_ptr<Node> built = editor::buildVehicle({.name = "Bike", .preset = preset});
+    auto& node = static_cast<Node3D&>(scene.root()->addChild(std::move(built)));
+    node.transform().setPosition({0.0f, editor::vehicleRideHeight(preset), 0.0f});
+    node.getComponents<VehicleController>().front()->setInputEnabled(false);
+    Vehicle& bike = *node.getComponent<Vehicle>();
+    run(1.0f);
+    // Низ рамы выше осей колёс.
+    const auto* frame = node.getComponent<BoxCollider>();
+    REQUIRE(frame);
+    const float frameBottom = node.worldPosition().y - frame->size().y * 0.5f;
+    for (const VehicleWheel* wheel : bike.wheels()) {
+        CHECK(frameBottom > nodeOf(const_cast<VehicleWheel&>(*wheel)).worldPosition().y);
+    }
+    bike.setInput(0.6f, 0.0f, 0.0f, 0.0f);
+    run(3.0f);
+    bike.setInput(0.4f, 0.0f, 0.5f, 0.0f);
+    for (int i = 0; i < 60 * 3; ++i) {
+        scene.advance(kFrame);
+        REQUIRE(node.worldUp().y > 0.5f);
+    }
+    CHECK(bike.speed() > 3.0f);
+}
+
+TEST_CASE_FIXTURE(
+    DriveFixture,
+    "Vehicles: F puts a car lying on its roof back on its wheels with its heading, and does nothing to a standing one"
+)
+{
+    run(1.0f);
+    Node3D& node = nodeOf(*driven);
+    CHECK_FALSE(driven->isTipped());
+    const Vec3 standing = node.worldPosition();
+    drive(0.1f, {Key::F});
+    run(0.5f);
+    CHECK(glm::length(node.worldPosition() - standing) < 0.05f);
+
+    // На крыше, носом на восток (+X).
+    node.setWorldPosition(standing + Vec3(0.0f, 1.0f, 0.0f));
+    node.transform().setRotation(
+        glm::angleAxis(glm::radians(180.0f), Vec3(0.0f, 0.0f, 1.0f))
+        * glm::angleAxis(glm::radians(-90.0f), Vec3(0.0f, 1.0f, 0.0f))
+    );
+    run(2.0f);
+    REQUIRE(driven->isTipped());
+    const Vec3 heading = node.worldForward();
+    drive(0.1f, {Key::F});
+    run(2.0f);
+    CHECK_FALSE(driven->isTipped());
+    CHECK(node.worldUp().y > 0.95f);
+    for (const VehicleWheel* wheel : driven->wheels()) {
+        CHECK(wheel->isGrounded());
+    }
+    // Курс остался: вперёд - туда же по плану.
+    const Vec2 before = glm::normalize(Vec2(heading.x, heading.z));
+    const Vec2 after = glm::normalize(Vec2(node.worldForward().x, node.worldForward().z));
+    CHECK(glm::dot(before, after) > 0.95f);
+}

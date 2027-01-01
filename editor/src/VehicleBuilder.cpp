@@ -101,7 +101,8 @@ Preset presetOf(VehiclePreset preset)
     case VehiclePreset::Motorcycle:
         return {
             .kind = VehicleKind::Motorcycle,
-            .bodySize = {0.3f, 0.2f, 1.2f},
+            // Рама над осями колёс: середина на 0.8 м, низ выше осей.
+            .bodySize = {0.35f, 0.45f, 1.3f},
             .mass = 240.0f,
             .engineTorque = 150.0f,
             .maxRpm = 10000.0f,
@@ -110,8 +111,8 @@ Preset presetOf(VehiclePreset preset)
             .wheelWidth = 0.06f,
             .brake = 500.0f,
             .wheels = {
-                {.position = {0.0f, -0.09f, -0.75f}, .steer = 30.0f},
-                {.position = {0.0f, -0.09f, 0.75f}, .driven = true},
+                {.position = {0.0f, -0.49f, -0.75f}, .steer = 30.0f},
+                {.position = {0.0f, -0.49f, 0.75f}, .driven = true},
             },
         };
     case VehiclePreset::Tank: {

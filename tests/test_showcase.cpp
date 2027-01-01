@@ -661,10 +661,11 @@ constexpr Text kTexts[] = {
     {"showcase.sign.motor", "Vehicles: test ground and race track", "Транспорт: полигон и гоночная трасса"},
     {"showcase.hint.villageCar",
      "A car to drive at once: come up and press E. W - throttle, S - brake and, almost at a stop, reverse, A and D - "
-     "steering, Space - handbrake, E again - get out. The road to the north-east leads to the test ground and the race "
-     "track",
+     "steering, Space - handbrake, F - back on the wheels after a roll, E again - get out. The road to the north-east "
+     "leads to the test ground and the race track",
      "Машина, чтобы сразу поехать: подойдите и нажмите E. W - газ, S - тормоз, а почти стоя - задний ход, A и D - "
-     "руль, пробел - ручник, E ещё раз - выйти. Дорога на северо-восток ведёт к полигону и гоночной трассе"},
+     "руль, пробел - ручник, F - снова на колёса после переворота, E ещё раз - выйти. Дорога на северо-восток ведёт к "
+     "полигону и гоночной трассе"},
     {"showcase.hint.motorPick",
      "Pick a vehicle: a car, a truck with two driven rear axles, a motorcycle that balances and leans into turns, a "
      "tank that turns in place on its tracks. All are Vehicle on Jolt with the ready VehicleController. In the "
@@ -767,6 +768,12 @@ struct Assets {
     ResourceId flagCloth = 0;
     ResourceId curtainCloth = 0;
     ResourceId ropeMaterial = 0;
+    // Машины: крашеный металл кузовов и резина колёс.
+    ResourceId carPaint = 0;
+    ResourceId truckPaint = 0;
+    ResourceId bikePaint = 0;
+    ResourceId tankPaint = 0;
+    ResourceId tyre = 0;
     ResourceId flameMaterial = 0;
     ResourceId ice = 0;
     ResourceId bouncy = 0;
@@ -5341,9 +5348,9 @@ Node3D& addDrivable(
     if (auto* shell = car.find("Body")) {
         shell->getComponent<MeshRenderer>()->setMaterials({{body}});
     }
-    forEachInBranch(car, [](Node& node) {
+    forEachInBranch(car, [&](Node& node) {
         if (node.name() == "Model") {
-            node.getComponent<MeshRenderer>()->setMaterials({{builtin::kBlockoutDarkMaterial}});
+            node.getComponent<MeshRenderer>()->setMaterials({{generator.assets.tyre}});
         }
     });
     // За рулём работают вождение, обзор и клавиша взаимодействия (выйти).
@@ -5513,10 +5520,10 @@ void buildMotor(const Generator& generator, Scene& scene, Node3D& area)
         float x;
         ResourceId body;
     } lineup[] = {
-        {editor::VehiclePreset::Car, "Car", -62.0f, builtin::kBlockoutRedMaterial},
-        {editor::VehiclePreset::Truck, "Truck", -55.0f, builtin::kBlockoutOrangeMaterial},
-        {editor::VehiclePreset::Motorcycle, "Motorcycle", -49.0f, builtin::kBlockoutGreyMaterial},
-        {editor::VehiclePreset::Tank, "Tank", -42.0f, builtin::kBlockoutGreenMaterial},
+        {editor::VehiclePreset::Car, "Car", -62.0f, generator.assets.carPaint},
+        {editor::VehiclePreset::Truck, "Truck", -55.0f, generator.assets.truckPaint},
+        {editor::VehiclePreset::Motorcycle, "Motorcycle", -49.0f, generator.assets.bikePaint},
+        {editor::VehiclePreset::Tank, "Tank", -42.0f, generator.assets.tankPaint},
     };
     for (const auto& each : lineup) {
         addDrivable(generator, scene, area, each.preset, each.name, {each.x, 0.0f, 28.0f}, 0.0f, each.body);
@@ -5569,7 +5576,7 @@ void buildWorld(const Generator& generator, Scene& scene)
         "Village Car",
         {-6.0f, 0.0f, 12.0f},
         0.0f,
-        builtin::kBlockoutRedMaterial
+        generator.assets.carPaint
     );
     hint(
         generator,
@@ -5852,6 +5859,20 @@ TEST_CASE("Showcase: regenerate" * doctest::skip())
     rope.values["baseColor"] = {0.55f, 0.42f, 0.25f, 1.0f};
     rope.values["roughness"] = {0.95f};
     assets.ropeMaterial = material("Rope", rope);
+    const auto paint = [&](const char* name, const Vec4& color, float metallic, float roughness) {
+        MaterialData data;
+        data.values["baseColor"] = {color.r, color.g, color.b, color.a};
+        data.values["metallic"] = {metallic};
+        data.values["roughness"] = {roughness};
+
+        return material(name, data);
+    };
+    // Лак кузова гладкий, краска танка матовая, резина шершавая и не металл.
+    assets.carPaint = paint("Car Paint", {0.62f, 0.05f, 0.04f, 1.0f}, 0.6f, 0.3f);
+    assets.truckPaint = paint("Truck Paint", {0.85f, 0.42f, 0.08f, 1.0f}, 0.5f, 0.4f);
+    assets.bikePaint = paint("Bike Paint", {0.08f, 0.08f, 0.09f, 1.0f}, 0.8f, 0.25f);
+    assets.tankPaint = paint("Tank Paint", {0.28f, 0.32f, 0.18f, 1.0f}, 0.2f, 0.8f);
+    assets.tyre = paint("Tyre", {0.03f, 0.03f, 0.03f, 1.0f}, 0.0f, 0.9f);
     MaterialData swamp;
     swamp.values["baseColor"] = {0.25f, 0.32f, 0.12f, 1.0f};
     swamp.values["roughness"] = {0.9f};
