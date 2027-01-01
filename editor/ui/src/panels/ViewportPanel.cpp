@@ -20,6 +20,7 @@
 #include "yqlora/editor/ui/gizmos/SelectionGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/SplineGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/TerrainBrushGizmo.hpp"
+#include "yqlora/editor/ui/gizmos/VehicleGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/VolumeGizmo.hpp"
 #include "yqlora/editor/ui/gizmos/WindGizmo.hpp"
 #include "yqlora/editor/ui/style/Icons.hpp"
@@ -166,6 +167,7 @@ ViewportPanel::ViewportPanel()
     m_gizmos.add(std::make_unique<BlockoutGizmo>());
     m_gizmos.add(std::make_unique<SplineGizmo>());
     m_gizmos.add(std::make_unique<JointGizmo>());
+    m_gizmos.add(std::make_unique<VehicleGizmo>());
     m_gizmos.add(std::make_unique<MotionGizmo>());
     m_gizmos.add(std::make_unique<InteractionGizmo>());
     m_gizmos.add(std::make_unique<ParticleGizmo>());

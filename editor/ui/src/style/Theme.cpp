@@ -176,6 +176,7 @@ void applyEditorColors(const Json& json, EditorColors& colors)
     read("lightGizmo", colors.lightGizmo);
     read("colliderGizmo", colors.colliderGizmo);
     read("jointGizmo", colors.jointGizmo);
+    read("vehicleGizmo", colors.vehicleGizmo);
     read("motionGizmo", colors.motionGizmo);
     read("uiOutline", colors.uiOutline);
     read("uiAnchor", colors.uiAnchor);

@@ -86,6 +86,7 @@
         "lightGizmo": "#F2D16B",
         "colliderGizmo": "#7FD38A",
         "jointGizmo": "#7AB8F5",
+        "vehicleGizmo": "#F2A64D",
         "motionGizmo": "#D98CF2",
         "uiOutline": "#FFFFFF59",
         "uiAnchor": "#7AB8F5",

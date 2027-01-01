@@ -697,6 +697,10 @@
         "VehicleWheel": {
             "name": "Vehicle wheel",
             "description": "A wheel of the vehicle above: the node stands where the wheel is when the car stands on the ground, and the vehicle steers, spins and moves it on the suspension, so a wheel model under it follows."
+        },
+        "VehicleController": {
+            "name": "Vehicle controller",
+            "description": "Drives the vehicle on its node from input actions: throttle, brake (also reverse), steering and handbrake. Steering eases in and weakens with speed."
         }
     },
     "editor": {
@@ -927,7 +931,8 @@
             "saveAsModel": "Save as model...",
             "saveAsModelTitle": "Save as model (glTF)",
             "createTerrain": "Terrain",
-            "createFoliage": "Foliage"
+            "createFoliage": "Foliage",
+            "createVehicle": "Vehicle"
         },
         "chain": {
             "title": "Chain",
@@ -1472,6 +1477,13 @@
             "self": "Self, ms",
             "pass": "Pass",
             "noGpu": "No GPU timings yet: they arrive a couple of frames after recording starts."
+        },
+        "vehicle": {
+            "title": "Vehicle",
+            "name": "Name",
+            "preset": "Preset",
+            "hint": "The vehicle is placed where the camera looks, wheels on the ground. Drive it in Play with W, S, A, D and Space.",
+            "create": "Create"
         }
     },
     "projects": {
@@ -2340,7 +2352,14 @@
         "driven": "Driven",
         "longitudinalGrip": "Grip along",
         "lateralGrip": "Grip across",
-        "maxLeanAngle": "Max lean angle"
+        "maxLeanAngle": "Max lean angle",
+        "steerRate": "Steering speed",
+        "highSpeed": "High speed, m/s",
+        "highSpeedSteer": "Steering at high speed",
+        "throttleAction": "Throttle action",
+        "brakeAction": "Brake action",
+        "steerAction": "Steering action",
+        "handbrakeAction": "Handbrake action"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2541,7 +2560,10 @@
         "Manual": "Manual",
         "Wheeled": "Wheeled",
         "Motorcycle": "Motorcycle",
-        "Tracked": "Tracked"
+        "Tracked": "Tracked",
+        "Car": "Car",
+        "Truck": "Truck",
+        "Tank": "Tank"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -4265,6 +4287,16 @@
             "driven": "Whether the engine turns this wheel.",
             "longitudinalGrip": "Friction of the tyre along the wheel by slip: time - slip as a share of speed, value - the friction coefficient.",
             "lateralGrip": "Friction of the tyre across the wheel by slip: time - slip angle in degrees, value - the friction coefficient."
+        },
+        "VehicleController": {
+            "inputEnabled": "Whether the controller reads input; turned off, it releases the pedals and the steering: the player is not in the car.",
+            "steerRate": "The share of full steering the wheel turns per second: 4 - from straight to full lock in a quarter of a second. 0 - at once.",
+            "highSpeed": "At this speed the steering turns the wheels only by the high-speed share.",
+            "highSpeedSteer": "The share of full steering left at high speed, from 0 to 1: less - the car is calmer at speed.",
+            "throttleAction": "The input action of the throttle pedal (an axis from 0 to 1).",
+            "brakeAction": "The input action of the brake pedal (an axis from 0 to 1); almost at a stop it drives backwards.",
+            "steerAction": "The input action of steering (an axis from -1, left, to 1, right).",
+            "handbrakeAction": "The input action of the handbrake (a button)."
         }
     },
     "builtinMesh": {
@@ -4544,7 +4576,11 @@
         "Aim": "Aim",
         "Interact": "Interact",
         "Pause": "Pause",
-        "Statistics": "Statistics"
+        "Statistics": "Statistics",
+        "Throttle": "Throttle",
+        "Brake": "Brake and reverse",
+        "Steer": "Steering",
+        "Handbrake": "Handbrake"
     },
     "menu": {
         "settings": "Settings",

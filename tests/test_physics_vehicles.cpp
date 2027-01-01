@@ -4,14 +4,21 @@
 #include <doctest/doctest.h>
 
 #include <yqlora/core/EngineServices.hpp>
+#include <yqlora/debug/DebugLines.hpp>
+#include <yqlora/debug/DebugRequest.hpp>
+#include <yqlora/editor/VehicleBuilder.hpp>
+#include <yqlora/gameplay/VehicleController.hpp>
 #include <yqlora/input/Input.hpp>
+#include <yqlora/input/InputSettings.hpp>
 #include <yqlora/physics/BoxCollider.hpp>
+#include <yqlora/physics/PhysicsDebug.hpp>
 #include <yqlora/physics/PhysicsMaterialData.hpp>
 #include <yqlora/physics/PhysicsMaterialFile.hpp>
 #include <yqlora/physics/PhysicsWorld.hpp>
 #include <yqlora/physics/PhysicsWorldAccess.hpp>
 #include <yqlora/physics/RigidBody.hpp>
 #include <yqlora/physics/Vehicle.hpp>
+#include <yqlora/platform/InputFeeder.hpp>
 #include <yqlora/project/Project.hpp>
 #include <yqlora/resource/ResourceCache.hpp>
 #include <yqlora/scene/Node3D.hpp>
@@ -458,4 +465,141 @@ TEST_CASE_FIXTURE(
     const float normal = brakingDistance(*this, onGround);
     CHECK(normal > 1.0f);
     CHECK(icy > 3.0f * normal);
+}
+
+TEST_CASE("Vehicles: pedals brake at speed and drive backwards almost at a stop")
+{
+    // На ходу вперёд: газ - газ, тормоз - тормоз.
+    CHECK(vehiclePedals(10.0f, 1.0f, 0.0f).throttle == 1.0f);
+    CHECK(vehiclePedals(10.0f, 0.0f, 0.7f).brake == doctest::Approx(0.7f));
+    CHECK(vehiclePedals(10.0f, 0.0f, 0.7f).throttle == 0.0f);
+    // Почти стоит: тормоз - задний ход, обе педали - стоять.
+    CHECK(vehiclePedals(0.2f, 0.0f, 0.5f).throttle == doctest::Approx(-0.5f));
+    CHECK(vehiclePedals(0.0f, 1.0f, 1.0f).throttle == 0.0f);
+    CHECK(vehiclePedals(0.0f, 1.0f, 1.0f).brake == 1.0f);
+    // Едет назад: газ тормозит, тормоз - газ назад.
+    CHECK(vehiclePedals(-5.0f, 0.6f, 0.0f).brake == doctest::Approx(0.6f));
+    CHECK(vehiclePedals(-5.0f, 0.0f, 0.4f).throttle == doctest::Approx(-0.4f));
+}
+
+namespace {
+
+// Машина с готовым управлением и клавиатурой.
+struct DriveFixture : Fixture {
+    DriveFixture()
+    {
+        settings.actions = defaultInputActions();
+        ground();
+        driven = &car();
+        controller = &nodeOf(*driven).addComponent<VehicleController>();
+    }
+
+    void drive(float seconds, std::initializer_list<Key> keys)
+    {
+        const std::vector<Key> held(keys);
+        for (int i = 0; i < static_cast<int>(std::lround(seconds / kFrame)); ++i) {
+            feeder.beginFrame();
+            for (const Key key : held) {
+                feeder.keyDown(key);
+            }
+            feeder.updateActions(settings);
+            scene.advance(kFrame);
+        }
+        feeder.beginFrame();
+        for (const Key key : held) {
+            feeder.keyUp(key);
+        }
+        feeder.updateActions(settings);
+    }
+
+    InputSettings settings;
+    InputFeeder feeder{input};
+    Vehicle* driven = nullptr;
+    VehicleController* controller = nullptr;
+};
+
+} // namespace
+
+TEST_CASE_FIXTURE(DriveFixture, "Vehicles: the controller drives from the keys, brakes first on S and then reverses")
+{
+    drive(4.0f, {Key::W});
+    const float fast = driven->speed();
+    CHECK(fast > 8.0f);
+    drive(0.5f, {Key::S});
+    CHECK(driven->speed() < fast);
+    CHECK(driven->speed() > 0.0f);
+    CHECK(driven->brake() > 0.0f);
+    CHECK(driven->throttle() == 0.0f);
+    drive(8.0f, {Key::S});
+    CHECK(driven->speed() < -1.0f);
+
+    controller->setInputEnabled(false);
+    CHECK(driven->throttle() == 0.0f);
+    drive(0.5f, {Key::W});
+    CHECK(driven->throttle() == 0.0f);
+}
+
+TEST_CASE_FIXTURE(DriveFixture, "Vehicles: the controller steers gradually and less at high speed")
+{
+    controller->setHighSpeed(10.0f);
+    controller->setHighSpeedSteer(0.3f);
+    drive(1.0f / controller->steerRate() / 2.0f, {Key::D});
+    // Полпути до упора за половину времени поворота руля.
+    CHECK(driven->steering() == doctest::Approx(0.5f).epsilon(0.1));
+    drive(5.0f, {Key::W});
+    REQUIRE(driven->speed() > 10.0f);
+    drive(0.5f, {Key::W, Key::D});
+    CHECK(driven->steering() == doctest::Approx(0.3f).epsilon(0.05));
+}
+
+TEST_CASE_FIXTURE(Fixture, "Vehicles: every preset of Create > Vehicle stands on its wheels and drives")
+{
+    ground();
+    float x = -15.0f;
+    for (const std::string_view name : EnumNames<editor::VehiclePreset>::names) {
+        const editor::VehiclePreset preset = *enumFromName<editor::VehiclePreset>(name);
+        std::unique_ptr<Node> built = editor::buildVehicle({.name = std::string(name), .preset = preset});
+        auto& node = static_cast<Node3D&>(scene.root()->addChild(std::move(built)));
+        node.transform().setPosition({x, editor::vehicleRideHeight(preset), 0.0f});
+        x += 10.0f;
+        // Готовое управление здесь не нужно: ввода нет.
+        node.getComponents<VehicleController>().front()->setInputEnabled(false);
+    }
+    run(2.0f);
+    std::vector<Vehicle*> vehicles;
+    for (const auto& child : scene.root()->children()) {
+        for (Vehicle* vehicle : child->getComponents<Vehicle>()) {
+            vehicles.push_back(vehicle);
+        }
+    }
+    REQUIRE(vehicles.size() == std::size(EnumNames<editor::VehiclePreset>::names));
+    for (Vehicle* vehicle : vehicles) {
+        INFO(vehicle->owner()->name());
+        for (const VehicleWheel* wheel : vehicle->wheels()) {
+            CHECK(wheel->isGrounded());
+        }
+        CHECK(nodeOf(*vehicle).worldUp().y > 0.95f);
+        vehicle->setInput(1.0f, 0.0f, 0.0f, 0.0f);
+    }
+    run(4.0f);
+    for (Vehicle* vehicle : vehicles) {
+        INFO(vehicle->owner()->name());
+        CHECK(vehicle->speed() > 2.0f);
+        CHECK(nodeOf(*vehicle).worldUp().y > 0.9f);
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "Vehicles: the debug channel draws the wheels only when shown")
+{
+    ground();
+    car();
+    run(0.5f);
+    const DebugChannels none;
+    DebugLines hidden;
+    scene.drawDebug(hidden, {none});
+    CHECK(hidden.tested().empty());
+    const DebugChannels vehicles{std::string(kVehiclesDebugChannel)};
+    DebugLines shown;
+    scene.drawDebug(shown, {vehicles});
+    CHECK_FALSE(shown.tested().empty());
 }

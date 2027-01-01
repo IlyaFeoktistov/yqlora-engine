@@ -35,6 +35,9 @@ struct InputBinding {
 inline constexpr std::string_view kGameplayInputGroup = "Gameplay";
 inline constexpr std::string_view kCameraInputGroup = "Camera";
 inline constexpr std::string_view kUiInputGroup = "UI";
+// Вождение (VehicleController): контекст машины пускает эту группу вместо
+// ходьбы, пока игрок за рулём.
+inline constexpr std::string_view kVehicleInputGroup = "Vehicle";
 
 // Действия интерфейса игрока: фокус к соседу, нажатие элемента в фокусе,
 // отмена (закрыть экран меню).

@@ -20,6 +20,7 @@ class PhysicsSystem;
 
 namespace yqlora {
 
+class DebugLines;
 class PhysicsBodies;
 class Scene;
 
@@ -43,6 +44,7 @@ public:
     void afterStep();
 
     std::size_t vehicleCount() const;
+    void drawDebug(DebugLines& lines) const;
 
 private:
     struct Wheel {

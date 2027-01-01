@@ -67,6 +67,7 @@ inline constexpr const char* kCloth = "\uE0D1";              // flag
 inline constexpr const char* kRope = "\uE4E3";               // cable
 inline constexpr const char* kVehicle = "\uE1D5";            // car
 inline constexpr const char* kVehicleWheel = "\uE494";       // disc-3
+inline constexpr const char* kVehicleController = "\uE4FD";  // car-front
 inline constexpr const char* kScript = "\uE093";             // code
 inline constexpr const char* kCameraRig = "\uE064";          // camera
 inline constexpr const char* kStaticCamera = "\uE57D";       // cctv

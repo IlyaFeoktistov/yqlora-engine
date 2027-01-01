@@ -42,6 +42,7 @@ add_library(yqlora_editor STATIC
     src/ChainBuilder.cpp
     src/ClothEditing.cpp
     src/RopeBuilder.cpp
+    src/VehicleBuilder.cpp
     src/ColliderEditing.cpp
     src/ComponentSetup.cpp
     src/ComponentSnapshot.cpp
@@ -154,6 +155,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/dialogs/BodyChainDialog.cpp
     ui/src/gizmos/ClothGizmo.cpp
     ui/src/dialogs/RopeDialog.cpp
+    ui/src/dialogs/VehicleDialog.cpp
     ui/src/dialogs/ChainDialog.cpp
     ui/src/dialogs/GameBuildDialog.cpp
     ui/src/dialogs/ImportArchiveDialog.cpp
@@ -164,6 +166,7 @@ add_library(yqlora_editor_ui STATIC
     ui/src/gizmos/GizmoLayer.cpp
     ui/src/gizmos/ColliderGizmo.cpp
     ui/src/gizmos/JointGizmo.cpp
+    ui/src/gizmos/VehicleGizmo.cpp
     ui/src/gizmos/LightGizmo.cpp
     ui/src/gizmos/AudioGizmo.cpp
     ui/src/gizmos/VolumeGizmo.cpp

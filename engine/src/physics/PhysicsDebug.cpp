@@ -192,7 +192,8 @@ void PhysicsWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
     };
     const bool contacts = channels.contains(kContactsDebugChannel);
     const bool cloth = channels.contains(kClothDebugChannel);
-    if (!bodies.any() && !contacts && !cloth) {
+    const bool vehicles = channels.contains(kVehiclesDebugChannel);
+    if (!bodies.any() && !contacts && !cloth && !vehicles) {
         return;
     }
     // Тела - на месте узлов, как для запроса.
@@ -216,6 +217,9 @@ void PhysicsWorld::drawDebug(DebugLines& lines, const DebugRequest& request)
     }
     if (cloth) {
         world->softBodies.drawDebug(lines);
+    }
+    if (vehicles) {
+        world->vehicles.drawDebug(lines);
     }
 }
 

@@ -12,6 +12,7 @@
 #include "yqlora/editor/ui/dialogs/ChainDialog.hpp"
 #include "yqlora/editor/ui/dialogs/RopeDialog.hpp"
 #include "yqlora/editor/ui/dialogs/TypePickerDialog.hpp"
+#include "yqlora/editor/ui/dialogs/VehicleDialog.hpp"
 #include "yqlora/editor/ui/widgets/NameDialog.hpp"
 #include "yqlora/editor/ui/widgets/ReleaseClick.hpp"
 
@@ -55,6 +56,7 @@ private:
     ChainDialog m_chain;
     BodyChainDialog m_bodyChain;
     RopeDialog m_rope;
+    VehicleDialog m_vehicle;
     // Что было выбрано в прошлом кадре: если выбор сменился не здесь,
     // дерево раскрывается и прокручивается к выбранному узлу.
     NodeId m_lastSelected = 0;

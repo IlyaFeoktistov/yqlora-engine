@@ -23,6 +23,9 @@ inline constexpr std::string_view kSleepDebugChannel = "physics.sleep";
 // Частицы тканей и верёвок (закреплённые своим цветом) и сила воздуха на них.
 inline constexpr std::string_view kClothDebugChannel = "physics.cloth";
 
+// Колёса машин (цветом сцепление: зелёное держит, красное скользит), ход
+// подвески от точки крепления, точки касания с нормалью.
+inline constexpr std::string_view kVehiclesDebugChannel = "physics.vehicles";
 inline constexpr std::array kPhysicsDebugChannels{
     kCollidersDebugChannel,
     kTriggersDebugChannel,
@@ -31,6 +34,7 @@ inline constexpr std::array kPhysicsDebugChannels{
     kVelocitiesDebugChannel,
     kSleepDebugChannel,
     kClothDebugChannel,
+    kVehiclesDebugChannel,
 };
 
 } // namespace yqlora

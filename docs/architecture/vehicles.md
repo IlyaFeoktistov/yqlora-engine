@@ -161,11 +161,15 @@ controller. How a car sounds, which cars a game has and how they feel
 - Sinking into mud and snow and the ruts come later with soft ground,
   see [terrain](terrain.md#soft-ground-mud-and-snow).
 
-### VH.3 The controller, the editor and debugging
+### VH.3 The controller, the editor and debugging [done]
 
 - `VehicleController`, the default actions, the debug channel, the wheel
-  gizmo, "Create > Vehicle" (a body with four wheels), getting in and out
-  in the guide's scene.
+  gizmo, "Create > Vehicle" (presets: a car, a truck, a motorcycle, a tank),
+  getting in and out in the guide's scene (with VH.6 and VH.7). The actions
+  `Throttle`, `Brake`, `Steer` and `Handbrake` are in the group `Vehicle`:
+  the brake pedal brakes at speed and drives backwards almost at a stop
+  (`vehiclePedals`), the steering eases in at `steerRate` and weakens to
+  `highSpeedSteer` at `highSpeed`.
 - Tests: the controller drives the car from simulated actions; reversing
   the throttle at speed brakes first, then reverses.
 
@@ -211,7 +215,9 @@ under water.
 
 - A car at the player's spawn to get in and drive at once; next to it a
   test ground: ramps, bumps, potholes and a washboard, where the travel
-  of the springs, the rebound and the roll show; cars at the village and
+  of the springs, the rebound and the roll show; a race track along a
+  spline road with a start, a finish and lap times; a car, a truck, a
+  motorcycle and a tank to pick at the ground; cars at the village and
   at the far quarters to drive along the roads to any stand, dents and
   all.
 - The sea past the shore of the showcase world: big waves, a sailing

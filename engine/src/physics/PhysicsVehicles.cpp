@@ -4,6 +4,7 @@
 #include "yqlora/physics/PhysicsVehicles.hpp"
 
 #include "yqlora/core/Log.hpp"
+#include "yqlora/debug/DebugLines.hpp"
 #include "yqlora/math/Pose.hpp"
 #include "yqlora/physics/JoltMaterials.hpp"
 #include "yqlora/physics/JoltMath.hpp"
@@ -58,6 +59,19 @@ constexpr float kTrackInnerRatio = 0.4f;
 // доля критического затухания - как у примера мотоцикла Jolt.
 constexpr float kLeanFrequency = 12.5f;
 constexpr float kLeanDampingRatio = 1.25f;
+// Отладка: колесо - многоугольник из стольких отрезков; скользит колесо,
+// у которого проскальзывание вдоль или поперёк больше этих; длина нормали
+// касания, м.
+constexpr int kWheelDebugSegments = 24;
+constexpr float kSlidingLongitudinal = 0.2f;
+constexpr float kSlidingLateralDegrees = 8.0f;
+constexpr float kContactNormalLength = 0.3f;
+constexpr float kContactMarkSize = 0.05f;
+const Vec4 kGripColor(0.3f, 0.9f, 0.3f, 1.0f);
+const Vec4 kSlideColor(1.0f, 0.25f, 0.2f, 1.0f);
+const Vec4 kAirWheelColor(0.6f, 0.6f, 0.6f, 1.0f);
+const Vec4 kSuspensionColor(1.0f, 0.8f, 0.2f, 1.0f);
+const Vec4 kContactColor(0.3f, 0.8f, 1.0f, 1.0f);
 
 // Ломаная Jolt по кривой сцены между её первым и последним ключом.
 JPH::LinearCurve linearCurveOf(const Curve& curve)
@@ -725,6 +739,60 @@ void PhysicsVehicles::placeWheels(Entry& entry)
         // Родитель колеса сдвинут вместе с узлом машины, поэтому местное
         // положение узла выходит верным относительно тела.
         node->setWorldMatrix(vehicleFrame * poseMatrix(inBody) * glm::scale(Mat4(1.0f), wheel.scale));
+    }
+}
+
+} // namespace yqlora
+
+namespace yqlora {
+
+void PhysicsVehicles::drawDebug(DebugLines& lines) const
+{
+    const JPH::BodyInterface& bodies = m_system.GetBodyInterface();
+    for (const auto& [id, entry] : m_vehicles) {
+        if (!entry.constraint) {
+            continue;
+        }
+        JPH::RVec3 bodyPosition;
+        JPH::Quat bodyRotation;
+        bodies.GetPositionAndRotation(entry.body, bodyPosition, bodyRotation);
+        const Vec3 origin = fromJolt(JPH::Vec3(bodyPosition));
+        const Quat rotation = glm::normalize(fromJolt(bodyRotation));
+        for (std::size_t i = 0; i < entry.wheels.size(); ++i) {
+            const JPH::Wheel& wheel = *entry.constraint->GetWheel(static_cast<JPH::uint>(i));
+            const VehicleWheel& component = *entry.wheels[i].component;
+            const JPH::RMat44 world = entry.constraint->GetWheelWorldTransform(
+                static_cast<JPH::uint>(i),
+                kWheelModelRight,
+                kWheelModelUp
+            );
+            const Vec3 center = fromJolt(JPH::Vec3(world.GetTranslation()));
+            // Ось колеса - X модели: круг - в плоскости Y и Z.
+            const Vec3 up = fromJolt(world.GetAxisY());
+            const Vec3 forward = fromJolt(world.GetAxisZ());
+            const bool sliding = std::abs(component.longitudinalSlip()) > kSlidingLongitudinal
+                                 || std::abs(component.lateralSlip()) > kSlidingLateralDegrees;
+            const DebugPen pen{.color = !wheel.HasContact() ? kAirWheelColor : (sliding ? kSlideColor : kGripColor)};
+            const float radius = component.radius();
+            Vec3 previous = center + up * radius;
+            for (int segment = 1; segment <= kWheelDebugSegments; ++segment) {
+                const float angle = glm::two_pi<float>() * static_cast<float>(segment) / kWheelDebugSegments;
+                const Vec3 next = center + (up * std::cos(angle) + forward * std::sin(angle)) * radius;
+                lines.line(previous, next, pen);
+                previous = next;
+            }
+            const Vec3 attachment = origin + rotation * fromJolt(wheel.GetSettings()->mPosition);
+            lines.line(attachment, center, DebugPen{.color = kSuspensionColor});
+            if (wheel.HasContact()) {
+                const Vec3 contact = fromJolt(JPH::Vec3(wheel.GetContactPosition()));
+                lines.point(contact, kContactMarkSize, DebugPen{.color = kContactColor});
+                lines.arrow(
+                    contact,
+                    contact + fromJolt(wheel.GetContactNormal()) * kContactNormalLength,
+                    DebugPen{.color = kContactColor}
+                );
+            }
+        }
     }
 }
 

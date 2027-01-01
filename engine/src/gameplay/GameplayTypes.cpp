@@ -12,7 +12,9 @@
 #include "yqlora/gameplay/PlayerController.hpp"
 #include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
+#include "yqlora/gameplay/VehicleController.hpp"
 #include "yqlora/physics/CharacterController.hpp"
+#include "yqlora/physics/Vehicle.hpp"
 #include "yqlora/reflection/TypeCategories.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/scene/Node3D.hpp"
@@ -22,6 +24,43 @@ namespace yqlora {
 
 void registerGameplayTypes(TypeRegistry& registry)
 {
+    registry.registerComponent<VehicleController>()
+        .category(std::string(categories::kGameplay))
+        .guide(std::string(guides::kGameplay))
+        .requiresNode<Node3D>()
+        .requiresComponent<Vehicle>()
+        .property("inputEnabled", &VehicleController::inputEnabled, &VehicleController::setInputEnabled)
+        .property("steerRate", &VehicleController::steerRate, &VehicleController::setSteerRate)
+        .min(0.0f)
+        .property("highSpeed", &VehicleController::highSpeed, &VehicleController::setHighSpeed)
+        .min(0.0f)
+        .property("highSpeedSteer", &VehicleController::highSpeedSteer, &VehicleController::setHighSpeedSteer)
+        .range(0.0f, 1.0f)
+        .property(
+            "throttleAction",
+            &VehicleController::throttleAction,
+            &VehicleController::setThrottleAction,
+            PropertyHint::InputActionName
+        )
+        .property(
+            "brakeAction",
+            &VehicleController::brakeAction,
+            &VehicleController::setBrakeAction,
+            PropertyHint::InputActionName
+        )
+        .property(
+            "steerAction",
+            &VehicleController::steerAction,
+            &VehicleController::setSteerAction,
+            PropertyHint::InputActionName
+        )
+        .property(
+            "handbrakeAction",
+            &VehicleController::handbrakeAction,
+            &VehicleController::setHandbrakeAction,
+            PropertyHint::InputActionName
+        );
+
     registry.registerComponent<PlayerController>()
         .category(std::string(categories::kGameplay))
         .guide(std::string(guides::kGameplay))

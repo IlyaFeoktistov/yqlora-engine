@@ -52,6 +52,14 @@ std::vector<InputAction> defaultInputActions()
         button("Fire", {{"MouseLeft"}, {"GamepadRightTrigger"}}),
         button("Aim", {{"MouseRight"}, {"GamepadLeftTrigger"}}),
         button("Interact", {{"E"}, {"GamepadWest"}}),
+        axis("Throttle", {{"W", 1.0f}, {"Up", 1.0f}, {"GamepadRightTrigger", 1.0f}}, kVehicleInputGroup),
+        axis("Brake", {{"S", 1.0f}, {"Down", 1.0f}, {"GamepadLeftTrigger", 1.0f}}, kVehicleInputGroup),
+        axis(
+            "Steer",
+            {{"D", 1.0f}, {"A", -1.0f}, {"Right", 1.0f}, {"Left", -1.0f}, {"GamepadLeftStickX", 1.0f}},
+            kVehicleInputGroup
+        ),
+        button("Handbrake", {{"Space"}, {"GamepadSouth"}}, kVehicleInputGroup),
         // Без группы: открывает меню паузы и закрывает его, поэтому работает
         // под любым контекстом.
         button("Pause", {{"Escape"}, {"GamepadStart"}}, {}),

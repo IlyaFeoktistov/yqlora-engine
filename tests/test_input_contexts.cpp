@@ -281,6 +281,8 @@ TEST_CASE("InputSettings: standard actions have their groups, Pause none")
     CHECK(groupOf("Zoom") == kCameraInputGroup);
     CHECK(groupOf("Pause").empty());
     CHECK(groupOf(kUiAcceptAction) == kUiInputGroup);
+    CHECK(groupOf("Throttle") == kVehicleInputGroup);
+    CHECK(groupOf("Steer") == kVehicleInputGroup);
 
     const auto groups = inputActionGroups(actions);
     CHECK(
@@ -289,6 +291,7 @@ TEST_CASE("InputSettings: standard actions have their groups, Pause none")
             std::string(kCameraInputGroup),
             std::string(kGameplayInputGroup),
             std::string(kUiInputGroup),
+            std::string(kVehicleInputGroup),
         }
     );
 }

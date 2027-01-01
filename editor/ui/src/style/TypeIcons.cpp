@@ -36,6 +36,7 @@
 #include "yqlora/gameplay/PlayerController.hpp"
 #include "yqlora/gameplay/Respawner.hpp"
 #include "yqlora/gameplay/Rotator.hpp"
+#include "yqlora/gameplay/VehicleController.hpp"
 #include "yqlora/input/InputContext.hpp"
 #include "yqlora/navigation/NavigationAgent.hpp"
 #include "yqlora/navigation/NavigationLink3D.hpp"
@@ -143,6 +144,7 @@ const IconRow kIcons[] = {
     {Rope::staticTypeName(), icons::kRope},
     {Vehicle::staticTypeName(), icons::kVehicle},
     {VehicleWheel::staticTypeName(), icons::kVehicleWheel},
+    {VehicleController::staticTypeName(), icons::kVehicleController},
     {Script::staticTypeName(), icons::kScript},
     {CameraRig::staticTypeName(), icons::kCameraRig},
     {StaticCamera::staticTypeName(), icons::kStaticCamera},

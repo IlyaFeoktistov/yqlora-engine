@@ -190,6 +190,7 @@ add_library(yqlora SHARED
     src/gameplay/PathMover.cpp
     src/gameplay/Pickup.cpp
     src/gameplay/PlayerController.cpp
+    src/gameplay/VehicleController.cpp
     src/gameplay/Respawner.cpp
     src/gameplay/Rotator.cpp
     src/gameplay/TriggerWatch.cpp
