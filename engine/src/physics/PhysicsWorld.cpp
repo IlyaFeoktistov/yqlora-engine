@@ -24,6 +24,7 @@
 #include "yqlora/physics/PhysicsWorldAccess.hpp"
 #include "yqlora/physics/RigidBody.hpp"
 #include "yqlora/physics/SoftBody.hpp"
+#include "yqlora/physics/Vehicle.hpp"
 #include "yqlora/scene/Scene.hpp"
 
 #include <Jolt/Physics/Body/BodyInterface.h>
@@ -67,6 +68,7 @@ PhysicsWorld::Impl::Impl(Scene& scene, PhysicsRuntime& physicsRuntime, const Phy
           physicsRuntime.clothBindings(),
           physicsRuntime.tempAllocator()
       )
+    , vehicles(scene, system, bodies)
     , contacts(scene, bodies)
     , queries(system, bodies)
 {
@@ -157,6 +159,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.ragdolls.sync();
     world.softBodies.sync();
     world.characters.sync();
+    world.vehicles.sync();
     PhysicsMaterialCache& materials = world.runtime.materials();
     materials.refresh(scene().services().resources());
     if (materials.generation() != world.materials) {
@@ -169,6 +172,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.chains.beforeStep();
     world.ragdolls.beforeStep(stepSeconds);
     world.softBodies.beforeStep(stepSeconds);
+    world.vehicles.beforeStep();
     const JPH::EPhysicsUpdateError errors = world.system.Update(
         stepSeconds,
         kCollisionStepsPerStep,
@@ -182,6 +186,7 @@ void PhysicsWorld::afterFixedUpdate(float stepSeconds)
     world.chains.afterStep(touches);
     world.ragdolls.afterStep();
     world.softBodies.afterStep();
+    world.vehicles.afterStep();
     world.contacts.deliver(touches);
     // У флагов Jolt нет operator~: новые ошибки - побитово по числам.
     using Flags = std::underlying_type_t<JPH::EPhysicsUpdateError>;
@@ -382,6 +387,38 @@ void PhysicsWorldAccess::tuned(SoftBody& body)
     if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(body)) {
         impl->softBodies.tuned(body);
     }
+}
+
+void PhysicsWorldAccess::changed(Vehicle& vehicle)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::createdImplOf(vehicle)) {
+        impl->vehicles.changed(vehicle);
+    }
+}
+
+void PhysicsWorldAccess::changed(VehicleWheel& wheel)
+{
+    // Колесо меняет машину над собой.
+    for (Node* node = wheel.owner() ? wheel.owner()->parent() : nullptr; node; node = node->parent()) {
+        const std::vector<Vehicle*> vehicles = node->getComponents<Vehicle>();
+        if (!vehicles.empty()) {
+            changed(*vehicles.front());
+
+            return;
+        }
+    }
+}
+
+void PhysicsWorldAccess::left(Vehicle& vehicle)
+{
+    if (PhysicsWorld::Impl* impl = PhysicsWorldJolt::existingImplOf(vehicle)) {
+        impl->vehicles.left(vehicle);
+    }
+}
+
+std::size_t PhysicsWorldAccess::vehicleCount(const PhysicsWorld& world)
+{
+    return world.m_impl ? world.m_impl->vehicles.vehicleCount() : 0;
 }
 
 void PhysicsWorldAccess::left(Collider& collider)

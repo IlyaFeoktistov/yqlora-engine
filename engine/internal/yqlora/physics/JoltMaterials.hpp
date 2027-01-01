@@ -43,6 +43,10 @@ private:
     PhysicsMaterialData m_data;
 };
 
+// Материал подфигуры part тела; пустая часть - материал всей фигуры (первой
+// выпуклой), у мягкого тела - его материал.
+const PhysicsMaterialData& joltMaterialOf(const JPH::Body& body, const JPH::SubShapeID& part);
+
 // Функции сведения мира (PhysicsSystem::SetCombineFriction и
 // SetCombineRestitution). Jolt вызывает их из рабочих потоков для каждого
 // контакта: они только читают материалы.

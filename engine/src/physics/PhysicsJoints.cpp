@@ -386,14 +386,14 @@ PhysicsJoints::PhysicsJoints(Scene& scene, JPH::PhysicsSystem& system, PhysicsBo
     , m_bodies(bodies)
     , m_ignores(ignores)
 {
-    m_bodies.setBodyRemovedListener([this](JPH::BodyID id) {
+    m_bodyRemovedListener = m_bodies.addBodyRemovedListener([this](JPH::BodyID id) {
         bodyRemoved(id);
     });
 }
 
 PhysicsJoints::~PhysicsJoints()
 {
-    m_bodies.setBodyRemovedListener({});
+    m_bodies.removeBodyRemovedListener(m_bodyRemovedListener);
     for (auto& [id, entry] : m_joints) {
         remove(entry);
     }

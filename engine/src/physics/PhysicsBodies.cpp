@@ -356,11 +356,31 @@ void PhysicsBodies::remove(NodeId owner)
     m_bodies.erase(it);
 }
 
+int PhysicsBodies::addBodyRemovedListener(std::function<void(JPH::BodyID)> listener)
+{
+    const int handle = m_nextBodyRemovedListener++;
+    m_bodyRemoved.emplace_back(handle, std::move(listener));
+
+    return handle;
+}
+
+void PhysicsBodies::removeBodyRemovedListener(int handle)
+{
+    std::erase_if(m_bodyRemoved, [handle](const auto& entry) {
+        return entry.first == handle;
+    });
+}
+
+void PhysicsBodies::notifyBodyRemoved(JPH::BodyID id)
+{
+    for (const auto& [handle, listener] : m_bodyRemoved) {
+        listener(id);
+    }
+}
+
 void PhysicsBodies::destroyJoltBody(JPH::BodyID id)
 {
-    if (m_bodyRemoved) {
-        m_bodyRemoved(id);
-    }
+    notifyBodyRemoved(id);
     m_byJoltId.erase(id.GetIndexAndSequenceNumber());
     m_interface.RemoveBody(id);
     m_interface.DestroyBody(id);
@@ -849,9 +869,7 @@ void PhysicsBodies::setFoliageInstances(JPH::BodyID id, std::vector<std::uint32_
 
 void PhysicsBodies::removeFoliageBody(JPH::BodyID id)
 {
-    if (m_bodyRemoved) {
-        m_bodyRemoved(id);
-    }
+    notifyBodyRemoved(id);
     m_byJoltId.erase(id.GetIndexAndSequenceNumber());
     m_foliageInstances.erase(id.GetIndexAndSequenceNumber());
     ++m_staticRevision;

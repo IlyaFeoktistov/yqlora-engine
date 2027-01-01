@@ -55,6 +55,7 @@
 #include "yqlora/physics/RigidBody.hpp"
 #include "yqlora/physics/Rope.hpp"
 #include "yqlora/physics/SphereCollider.hpp"
+#include "yqlora/physics/Vehicle.hpp"
 #include "yqlora/reflection/TypeRegistry.hpp"
 #include "yqlora/render/Camera3D.hpp"
 #include "yqlora/render/Decal.hpp"
@@ -140,6 +141,8 @@ const IconRow kIcons[] = {
     {PhysicsChain::staticTypeName(), icons::kPhysicsChain},
     {Cloth::staticTypeName(), icons::kCloth},
     {Rope::staticTypeName(), icons::kRope},
+    {Vehicle::staticTypeName(), icons::kVehicle},
+    {VehicleWheel::staticTypeName(), icons::kVehicleWheel},
     {Script::staticTypeName(), icons::kScript},
     {CameraRig::staticTypeName(), icons::kCameraRig},
     {StaticCamera::staticTypeName(), icons::kStaticCamera},

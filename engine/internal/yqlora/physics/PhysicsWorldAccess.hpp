@@ -16,6 +16,8 @@ class PhysicsWorld;
 class Ragdoll;
 class RigidBody;
 class SoftBody;
+class Vehicle;
+class VehicleWheel;
 
 // Закрытая часть мира для компонентов физики движка (тела, коллайдеры) и
 // тестов движка: кода игры она не касается.
@@ -43,6 +45,11 @@ struct YQLORA_API PhysicsWorldAccess {
     static void changed(Ragdoll& ragdoll);
     static void left(Ragdoll& ragdoll);
     static void tuned(Ragdoll& ragdoll);
+    // Машина вошла в сцену или изменилась (её нужно построить заново), ушла;
+    // колесо меняет машину над собой.
+    static void changed(Vehicle& vehicle);
+    static void changed(VehicleWheel& wheel);
+    static void left(Vehicle& vehicle);
     // Мягкое тело (ткань, верёвка) вошло в сцену или его нужно построить
     // заново, ушло, сменило значения, которые применяются к готовому телу.
     static void changed(SoftBody& body);
@@ -63,6 +70,8 @@ struct YQLORA_API PhysicsWorldAccess {
     static std::uint64_t meshShapesCooked(const PhysicsWorld& world);
     // Мягких тел в мире Jolt (ткани и верёвки).
     static std::size_t softBodyCount(const PhysicsWorld& world);
+    // Построенных машин в мире Jolt.
+    static std::size_t vehicleCount(const PhysicsWorld& world);
     // Перестраивает изменённые тела сейчас, как перед шагом.
     static void flush(PhysicsWorld& world);
 };

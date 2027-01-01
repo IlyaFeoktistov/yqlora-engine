@@ -93,6 +93,7 @@ private:
     // По ID компонентов: разрывы и создание идут в устойчивом порядке.
     std::map<ComponentId, Entry> m_joints;
     WarnOnce m_warnings;
+    int m_bodyRemovedListener = 0;
 };
 
 } // namespace yqlora

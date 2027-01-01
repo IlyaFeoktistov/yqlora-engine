@@ -689,6 +689,14 @@
         "TerrainCollider": {
             "name": "Terrain collider",
             "description": "The ground of the terrain on its node for collisions: the heights that are seen, no collisions in holes, and on every cell the physics material of the layer with the largest weight - sand, ice, asphalt. Static and kinematic bodies only."
+        },
+        "Vehicle": {
+            "name": "Vehicle",
+            "description": "A car or a truck on the body of its node: an engine with a torque curve, a gearbox, differentials and anti-roll bars. Wheels are VehicleWheel on child nodes; it drives along the node's forward axis."
+        },
+        "VehicleWheel": {
+            "name": "Vehicle wheel",
+            "description": "A wheel of the vehicle above: the node stands where the wheel is when the car stands on the ground, and the vehicle steers, spins and moves it on the suspension, so a wheel model under it follows."
         }
     },
     "editor": {
@@ -2305,7 +2313,33 @@
         "startNode": "Start node",
         "pinEnd": "Pin the end",
         "endNode": "End node",
-        "endPosition": "End position"
+        "endPosition": "End position",
+        "engineTorque": "Engine torque, N*m",
+        "torqueCurve": "Torque curve",
+        "minRpm": "Idle RPM",
+        "maxRpm": "Max RPM",
+        "engineInertia": "Engine inertia",
+        "gearbox": "Gearbox",
+        "gearRatios": "Gear ratios",
+        "reverseRatio": "Reverse ratio",
+        "shiftSeconds": "Shift time, s",
+        "shiftUpRpm": "Shift up at RPM",
+        "shiftDownRpm": "Shift down at RPM",
+        "differentialRatio": "Final drive ratio",
+        "limitedSlipRatio": "Limited slip",
+        "frontTorqueShare": "Front torque share",
+        "antiRollStiffness": "Anti-roll bar, N/m",
+        "onGearChanged": "On gear changed",
+        "onWheelContact": "On wheel contact",
+        "suspensionTravel": "Suspension travel, m",
+        "suspensionFrequency": "Suspension frequency, Hz",
+        "suspensionDamping": "Suspension damping",
+        "maxSteerAngle": "Max steering angle",
+        "maxBrakeTorque": "Brake torque, N*m",
+        "maxHandbrakeTorque": "Handbrake torque, N*m",
+        "driven": "Driven",
+        "longitudinalGrip": "Grip along",
+        "lateralGrip": "Grip across"
     },
     "enum": {
         "Repeat": "Repeat",
@@ -2502,7 +2536,8 @@
         "Curtain": "Curtain",
         "Cape": "Cape",
         "Sail": "Sail",
-        "Net": "Net"
+        "Net": "Net",
+        "Manual": "Manual"
     },
     "group": {
         "ambientLight": "Ambient light",
@@ -4192,6 +4227,38 @@
         },
         "WindModule": {
             "influence": "How fast the velocity of a particle catches up with the wind of the scene at its point, per second: 1 - light smoke catches up in about a second, 0.2 - heavy sparks drift slowly, 0 - the wind does not act."
+        },
+        "Vehicle": {
+            "engineTorque": "The most torque the engine gives, in N*m: about 200 for a small car, 500 for a sports car, 1500 for a truck.",
+            "torqueCurve": "The share of the engine torque by RPM: time from idle (0) to the cut-off (1), value from 0 to 1.",
+            "minRpm": "The engine never turns slower than this, in revolutions per minute.",
+            "maxRpm": "The engine never turns faster than this, in revolutions per minute.",
+            "engineInertia": "Moment of inertia of the engine, kg*m2: more - it spins up and down slower.",
+            "gearbox": "Auto shifts by RPM by itself, Manual shifts only from code (shiftTo).",
+            "gearRatios": "Ratios of the forward gears, the first gear first: bigger pulls harder and tops out sooner.",
+            "reverseRatio": "Ratio of the reverse gear, below zero.",
+            "shiftSeconds": "How long a shift takes: no torque reaches the wheels meanwhile.",
+            "shiftUpRpm": "The automatic gearbox shifts up above these RPM.",
+            "shiftDownRpm": "The automatic gearbox shifts down below these RPM.",
+            "differentialRatio": "The final drive between the gearbox and the wheels: bigger accelerates harder, lower top speed.",
+            "limitedSlipRatio": "How many times faster one wheel of an axle may spin than the other before the torque goes to the slower one; closer to 1 - stiffer.",
+            "frontTorqueShare": "The share of torque of the front driven axle when several axles are driven; the rear ones share the rest equally.",
+            "antiRollStiffness": "Stiffness of the anti-roll bar of every axle with two wheels, in N/m: more - the car leans less in turns. 0 - none.",
+            "onGearChanged": "Methods called when the gearbox changes gear; the gear is passed (-1 reverse, 0 neutral).",
+            "onWheelContact": "Methods called when a wheel touches the ground or leaves it; the wheel number and whether it touches are passed."
+        },
+        "VehicleWheel": {
+            "radius": "Radius of the wheel, in metres.",
+            "width": "Width of the wheel, in metres.",
+            "suspensionTravel": "Full travel of the suspension, in metres: the wheel goes up and down from where it stands.",
+            "suspensionFrequency": "Stiffness of the suspension as a frequency, Hz: 1 to 2 for a car, more for a race car.",
+            "suspensionDamping": "Damping of the suspension, from 0 to 1: less - the car bounces longer after a bump.",
+            "maxSteerAngle": "How far the steering turns this wheel, in degrees; 0 - the wheel does not steer.",
+            "maxBrakeTorque": "The most torque of the brake on this wheel, in N*m.",
+            "maxHandbrakeTorque": "The most torque of the handbrake on this wheel, in N*m; 0 - the handbrake does not hold it.",
+            "driven": "Whether the engine turns this wheel.",
+            "longitudinalGrip": "Friction of the tyre along the wheel by slip: time - slip as a share of speed, value - the friction coefficient.",
+            "lateralGrip": "Friction of the tyre across the wheel by slip: time - slip angle in degrees, value - the friction coefficient."
         }
     },
     "builtinMesh": {

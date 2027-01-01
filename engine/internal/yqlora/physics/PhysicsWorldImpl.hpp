@@ -14,6 +14,7 @@
 #include "yqlora/physics/PhysicsQueries.hpp"
 #include "yqlora/physics/PhysicsRagdolls.hpp"
 #include "yqlora/physics/PhysicsSoftBodies.hpp"
+#include "yqlora/physics/PhysicsVehicles.hpp"
 #include "yqlora/physics/PhysicsWorld.hpp"
 
 #include <Jolt/Physics/EPhysicsUpdateError.h>
@@ -54,6 +55,8 @@ struct PhysicsWorld::Impl {
     PhysicsRagdolls ragdolls;
     // После тел: мягкие тела уходят раньше мира тел, который знает их.
     PhysicsSoftBodies softBodies;
+    // После тел: машины уходят раньше тел, на которых построены.
+    PhysicsVehicles vehicles;
     PhysicsContacts contacts;
     PhysicsQueries queries;
     // Поколение материалов, которое мир уже видел (PhysicsMaterialCache::generation).

@@ -34,7 +34,9 @@ const JPH::PhysicsMaterial* wholeMaterialOf(const JPH::Shape& shape)
     }
 }
 
-const PhysicsMaterialData& materialOf(const JPH::Body& body, const JPH::SubShapeID& part)
+} // namespace
+
+const PhysicsMaterialData& joltMaterialOf(const JPH::Body& body, const JPH::SubShapeID& part)
 {
     // Касание мягкого тела Jolt сводит без частей (пустые SubShapeID), а
     // пустая часть у составной фигуры или у мягкого тела - номер за концом.
@@ -51,8 +53,6 @@ const PhysicsMaterialData& materialOf(const JPH::Body& body, const JPH::SubShape
     return dataOf(wholeMaterialOf(*body.GetShape()));
 }
 
-} // namespace
-
 float combineJoltFriction(
     const JPH::Body& first,
     const JPH::SubShapeID& firstPart,
@@ -60,7 +60,7 @@ float combineJoltFriction(
     const JPH::SubShapeID& secondPart
 )
 {
-    return combinedFriction(materialOf(first, firstPart), materialOf(second, secondPart));
+    return combinedFriction(joltMaterialOf(first, firstPart), joltMaterialOf(second, secondPart));
 }
 
 float combineJoltRestitution(
@@ -70,7 +70,7 @@ float combineJoltRestitution(
     const JPH::SubShapeID& secondPart
 )
 {
-    return combinedRestitution(materialOf(first, firstPart), materialOf(second, secondPart));
+    return combinedRestitution(joltMaterialOf(first, firstPart), joltMaterialOf(second, secondPart));
 }
 
 } // namespace yqlora

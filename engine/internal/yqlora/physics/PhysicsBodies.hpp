@@ -186,11 +186,10 @@ public:
     std::optional<std::pair<ComponentId, int>> chainLinkOf(std::uint32_t joltId) const;
 
     // Зовётся перед тем, как тело Jolt уходит из мира (перестройка,
-    // удаление): скрепления, которые на него ссылаются, снимаются раньше.
-    void setBodyRemovedListener(std::function<void(JPH::BodyID)> listener)
-    {
-        m_bodyRemoved = std::move(listener);
-    }
+    // удаление): скрепления и транспорт, которые на него ссылаются,
+    // снимаются раньше. Возвращает номер для removeBodyRemovedListener.
+    int addBodyRemovedListener(std::function<void(JPH::BodyID)> listener);
+    void removeBodyRemovedListener(int handle);
 
 private:
     // Датчик коллайдера-триггера: своё кинематическое тело на месте
@@ -338,6 +337,7 @@ private:
     );
     void remove(NodeId owner);
     void destroy(const Body& body);
+    void notifyBodyRemoved(JPH::BodyID id);
     void destroyJoltBody(JPH::BodyID id);
     // Узел, телу которого принадлежит коллайдер на node.
     NodeId ownerOf(const Node& node) const;
@@ -367,7 +367,8 @@ private:
     std::map<std::pair<NodeId, int>, JPH::BodyID> m_chainLinks;
     // Номера экземпляров по частям форм тел растительности.
     std::unordered_map<std::uint32_t, std::vector<std::uint32_t>> m_foliageInstances;
-    std::function<void(JPH::BodyID)> m_bodyRemoved;
+    std::vector<std::pair<int, std::function<void(JPH::BodyID)>>> m_bodyRemoved;
+    int m_nextBodyRemovedListener = 0;
     std::vector<NodeId> m_dirtyBranches;
     std::unordered_set<NodeId> m_dirtyOwners;
     std::uint64_t m_staticRevision = 0;

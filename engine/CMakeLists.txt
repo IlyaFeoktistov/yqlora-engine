@@ -594,6 +594,8 @@ add_library(yqlora SHARED
     src/physics/PhysicsFoliage.cpp
     src/physics/PhysicsCharacters.cpp
     src/physics/PhysicsJoints.cpp
+    src/physics/PhysicsVehicles.cpp
+    src/physics/Vehicle.cpp
     src/physics/PhysicsDebug.cpp
     src/physics/PhysicsQueryDebug.cpp
     src/physics/PhysicsContacts.cpp
